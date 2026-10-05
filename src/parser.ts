@@ -1,0 +1,306 @@
+import { SlideData, SlideType, SlideImage } from './types';
+import { extractChartData } from './utils/chartUtils';
+import { resolveIconId } from './utils/slideIcons';
+
+// Ultra-fast LRU parse cache
+let lastMarkdownInput = '';
+let cachedParsedSlides: SlideData[] = [];
+
+/**
+ * 마크다운 원본 문서를 슬라이드 데이터 배열로 초고속 파싱합니다.
+ * 동일한 마크다운 입력에 대해서는 0ms 메모이제이션 캐시를 반환합니다.
+ */
+export function parseMarkdownToSlides(markdown: string): SlideData[] {
+  if (!markdown || markdown.trim() === '') {
+    return [];
+  }
+
+  // 캐시 적중 시 즉시 반환
+  if (markdown === lastMarkdownInput && cachedParsedSlides.length > 0) {
+    return cachedParsedSlides;
+  }
+
+  // '\n---' 이나 '---' 개행을 기준으로 슬라이드 분리
+  const rawBlocks = markdown.split(/(?:\r?\n|^)\\?---(?:\r?\n|$)/);
+  
+  const slides: SlideData[] = [];
+  let idCounter = 1;
+
+  for (let block of rawBlocks) {
+    block = block.trim();
+    if (block === '') continue;
+
+    const lines = block.split(/\r?\n/).map(line => line.trim()).filter(line => line !== '');
+    
+    let title = '';
+    let subtitle: string | undefined = undefined;
+    const items: string[] = [];
+    const content: string[] = [];
+    let align: 'left' | 'center' | 'right' = 'left';
+    let fontSize: 'normal' | 'large' | 'xl' | 'xxl' = 'normal';
+    let category: string | undefined = undefined;
+    let explicitType: SlideType | undefined = undefined;
+    let background: string | undefined = undefined;
+    let backgroundPattern: string | undefined = undefined;
+    let layoutPreset: string | undefined = undefined;
+    let fontFamily: string | undefined = undefined;
+    let chartType: 'bar' | 'line' | undefined = undefined;
+    let speakerNotes: string | undefined = undefined;
+    let icon: string | undefined = undefined;
+    const images: SlideImage[] = [];
+    
+    // 첫 패스로 제목, 부제목, 리스트, 일반 본문 분리 및 스타일 주석 파싱
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      
+      // 마크다운 스타일 주석 지시자 파싱 (<!-- ... -->)
+      const commentMatch = line.match(/^<!--\s*([\s\S]*?)(?:-->|→|$)/);
+      if (commentMatch) {
+        const commentBody = commentMatch[1];
+
+        // 대본 / 노트 주석 검출
+        const noteMatch = commentBody.match(/^(?:notes?|대본|스크립트|메모)\s*:\s*([\s\S]+)$/i);
+        if (noteMatch) {
+          speakerNotes = noteMatch[1].trim();
+          continue;
+        }
+
+        const parts = commentBody.split(',');
+        for (const part of parts) {
+          const colonIdx = part.indexOf(':');
+          if (colonIdx !== -1) {
+            const key = part.substring(0, colonIdx).trim().toLowerCase();
+            const val = part.substring(colonIdx + 1).trim();
+            if (key === 'align' || key === 'alignment') {
+              const lowerVal = val.toLowerCase();
+              if (lowerVal === 'left' || lowerVal === 'center' || lowerVal === 'right') {
+                align = lowerVal as any;
+              }
+            } else if (key === 'size' || key === 'fontsize' || key === 'font-size') {
+              const lowerVal = val.toLowerCase();
+              if (lowerVal === 'normal' || lowerVal === 'large' || lowerVal === 'xl' || lowerVal === 'xxl') {
+                fontSize = lowerVal as any;
+              }
+            } else if (key === 'category' || key === 'badge' || key === 'tag') {
+              category = val;
+            } else if (key === 'bg' || key === 'background') {
+              background = val;
+            } else if (key === 'pattern' || key === 'background-pattern') {
+              backgroundPattern = val;
+            } else if (key === 'font' || key === 'font-family') {
+              fontFamily = val;
+            } else if (key === 'layout' || key === 'layout-preset' || key === 'preset') {
+              layoutPreset = val;
+              const valLower = val.toLowerCase();
+              if (valLower.includes('bar')) chartType = 'bar';
+              if (valLower.includes('line')) chartType = 'line';
+              if (valLower.includes('terminal') || valLower.includes('dos') || valLower.includes('cli') || valLower.includes('spec')) {
+                explicitType = 'terminal';
+              } else if (valLower.includes('quote') || valLower.includes('statement') || valLower.includes('manifesto')) {
+                explicitType = 'quote';
+              } else if (valLower.includes('lookbook') || valLower.includes('grid') || valLower.includes('catalog')) {
+                explicitType = 'lookbook';
+              } else if (valLower.includes('split') || valLower.includes('narrative')) {
+                explicitType = 'split';
+              } else if (valLower.includes('agenda') || valLower.includes('toc') || valLower.includes('index')) {
+                explicitType = 'agenda';
+              } else if (valLower.includes('two-column') || valLower.includes('column') || valLower.includes('compare')) {
+                explicitType = 'two-column';
+              } else if (valLower.includes('cover')) {
+                explicitType = 'cover';
+              } else if (valLower.includes('stats') || valLower.includes('metric')) {
+                explicitType = 'stats';
+              } else if (valLower.includes('list')) {
+                explicitType = 'list';
+              }
+            } else if (key === 'chart' || key === 'charttype' || key === 'chart-type') {
+              const lowerVal = val.toLowerCase();
+              if (lowerVal === 'line' || lowerVal === 'bar') {
+                chartType = lowerVal as 'bar' | 'line';
+              }
+            } else if (key === 'type' || key === 'style') {
+              const lowerVal = val.toLowerCase();
+              if (['cover', 'stats', 'list', 'text', 'chart', 'two-column', 'terminal', 'toc', 'quote', 'lookbook', 'split', 'agenda'].includes(lowerVal)) {
+                explicitType = lowerVal as SlideType;
+              }
+            } else if (key === 'icon' || key === '아이콘' || key === 'svg') {
+              const cleanVal = val.toLowerCase().replace(/^:|:$/g, '').trim();
+              icon = resolveIconId(cleanVal) || cleanVal;
+            }
+          }
+        }
+        continue;
+      }
+      
+      // 마크다운 이미지 태그 감지 및 추출: ![설명](url)
+      const imageRegex = /!\[(.*?)\]\((.*?)\)/g;
+      let imgMatch: RegExpExecArray | null;
+      while ((imgMatch = imageRegex.exec(line)) !== null) {
+        const alt = imgMatch[1]?.trim() || '';
+        const url = imgMatch[2]?.trim() || '';
+        if (url) {
+          images.push({ alt, url, caption: alt || undefined });
+        }
+      }
+
+      const standaloneImageMatch = line.match(/^!\[(.*?)\]\((.*?)\)$/);
+      if (standaloneImageMatch) {
+        content.push(line);
+        continue;
+      }
+
+      if (line.startsWith('# ')) {
+        if (!title) {
+          title = line.replace('# ', '').trim();
+          if (!icon) {
+            const titleIconMatch = title.match(/^:([a-zA-Z0-9가-힣_-]+):\s*/);
+            if (titleIconMatch) {
+              const resolved = resolveIconId(titleIconMatch[1]);
+              if (resolved) {
+                icon = resolved;
+              }
+            }
+          }
+        } else {
+          content.push(line.replace('# ', '').trim());
+        }
+      } else if (line.startsWith('## ')) {
+        if (!subtitle) {
+          subtitle = line.replace('## ', '').trim();
+        } else {
+          content.push(line.replace('## ', '').trim());
+        }
+      } else if (line.startsWith('### ') || line.startsWith('#### ')) {
+        const headingText = line.replace(/^#{3,4}\s+/, '').trim();
+        content.push(`### ${headingText}`);
+      } else if (line.startsWith('- ') || line.startsWith('* ')) {
+        items.push(line.substring(2).trim());
+      } else if (line.startsWith('-') && line.length > 1) {
+        items.push(line.substring(1).trim());
+      } else {
+        content.push(line);
+        const noteMatch = line.match(/^(?:notes?|대본|스크립트|메모)\s*:\s*([\s\S]+)$/i);
+        if (noteMatch && !speakerNotes) {
+          speakerNotes = noteMatch[1].trim();
+        }
+      }
+    }
+
+    if (!title && content.length > 0) {
+      title = content[0];
+      content.shift();
+    }
+
+    // 슬라이드 형태(Type) 판단
+    let type: SlideType = 'text';
+    
+    if (explicitType) {
+      type = explicitType;
+    } else {
+      const isFirstSlide = idCounter === 1;
+      const isAgendaContext = 
+        title.includes('목차') || 
+        title.includes('AGENDA') || 
+        title.includes('INDEX') || 
+        title.includes('TABLE OF CONTENTS') ||
+        title.includes('아젠다');
+
+      const isQuoteContext = 
+        content.some(c => c.startsWith('> ')) ||
+        (content.length === 1 && content[0].startsWith('"') && content[0].endsWith('"'));
+
+      const isSplitContext =
+        content.some(c => c.startsWith('### ')) && (content.length >= 2 || items.length >= 2);
+
+      const itemsWithStatsCount = items.filter(l => /%|[\d,]+\s*(?:명|개국|위|배|KB|MB|ms|fps)/i.test(l)).length;
+      const contentWithStatsCount = content.filter(l => /%|[\d,]+\s*(?:명|개국|위|배|KB|MB|ms|fps)/i.test(l)).length;
+      const statsCount = itemsWithStatsCount + contentWithStatsCount;
+
+      const hasPercentagesOrStats = 
+        title.includes('확률') || 
+        title.includes('순위') || 
+        title.includes('통계') || 
+        title.includes('지표') || 
+        title.includes('수치') ||
+        title.includes('METRIC') ||
+        title.includes('BENCHMARK') ||
+        (statsCount >= 2 && (items.length + content.length) <= statsCount * 2);
+
+      const hasTwoColumns = content.some(c => c.startsWith('### ')) && (items.length >= 2 || content.length >= 3);
+      const isTerminalLike = content.some(c => c.includes('C:\\') || c.includes('>') || c.includes('—') || c.includes('SPECIFICATION'));
+
+      if (isFirstSlide) {
+        type = 'cover';
+      } else if (isAgendaContext) {
+        type = 'agenda';
+      } else if (isQuoteContext) {
+        type = 'quote';
+      } else if (isTerminalLike) {
+        type = 'terminal';
+      } else if (hasTwoColumns) {
+        type = 'two-column';
+      } else if (hasPercentagesOrStats) {
+        type = 'stats';
+      } else if (items.length >= 2) {
+        type = 'list';
+      } else {
+        type = 'text';
+      }
+    }
+
+    // 하이라이트할 핵심 수치 또는 단어 추출 (통계 슬라이드 전용)
+    const highlightWords: string[] = [];
+    if (type === 'stats' || type === 'chart') {
+      const allText = [title, subtitle || '', ...items, ...content].join(' ');
+      const statMatches = allText.match(/\b\d+(?:\.\d+)?%|\b\d+\s*(?:위|개국|명|배|ms|fps|KB|MB)\b|\b\d+-FILE\b/gi);
+      if (statMatches) {
+        highlightWords.push(...Array.from(new Set(statMatches)));
+      }
+    }
+
+    const slideObj: SlideData = {
+      id: idCounter++,
+      type,
+      title,
+      subtitle,
+      items,
+      content,
+      rawText: block,
+      highlightWords,
+      align,
+      fontSize,
+      category,
+      background,
+      backgroundPattern,
+      layoutPreset,
+      fontFamily,
+      chartType,
+      speakerNotes,
+      icon,
+      images: images.length > 0 ? images : undefined
+    };
+
+    const detectedChart = extractChartData(slideObj);
+    if (detectedChart) {
+      slideObj.chart = detectedChart;
+      if (
+        layoutPreset === 'chart' ||
+        layoutPreset === 'bar-chart' ||
+        layoutPreset === 'line-chart' ||
+        layoutPreset === 'bar' ||
+        layoutPreset === 'line' ||
+        explicitType === 'chart'
+      ) {
+        slideObj.type = 'chart';
+      }
+    }
+
+    slides.push(slideObj);
+  }
+
+  // 캐시 갱신
+  lastMarkdownInput = markdown;
+  cachedParsedSlides = slides;
+
+  return slides;
+}

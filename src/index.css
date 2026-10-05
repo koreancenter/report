@@ -1,0 +1,186 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Nanum+Gothic:wght@400;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-display: "Outfit", "Plus Jakarta Sans", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-nanum: "Nanum Gothic", sans-serif;
+}
+
+body {
+  background-color: #f7f5f0;
+  color: #2c2825;
+  font-family: var(--font-sans);
+}
+
+/* ==========================================================================
+   글로벌 아이보리 & 웜 앰버 스크롤바 (Custom Modern Ivory Scrollbar)
+   ========================================================================== */
+
+/* WebKit & Blink 브라우저 (Chrome, Edge, Whale, Safari 등) */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f4efe6;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #dcd3c4;
+  border-radius: 9999px;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  transition: background-color 0.2s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #b45309; /* 호버 시 따뜻한 앰버 */
+}
+
+::-webkit-scrollbar-thumb:active {
+  background: #92400e;
+}
+
+::-webkit-scrollbar-corner {
+  background: #f4efe6;
+}
+
+/* Firefox 표준 속성 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #dcd3c4 #f4efe6;
+}
+
+/* 섬세한 컴팩트 투명 트랙 스크롤바 유틸리티 */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #ded7c8;
+  border-radius: 9999px;
+  border: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #b45309;
+}
+
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #ded7c8 transparent;
+}
+
+/* ==========================================================================
+   전체 프론트엔드 텍스트 일반 폰트 적용 (타이틀 H1, H2 및 .slide-title 제외)
+   Remove all bold font styles across the entire frontend except for slide titles
+   ========================================================================== */
+
+/* 1. strong, b, th, h3, h4, h5, h6 등 브라우저 기본 볼드 태그 초기화 */
+strong:not(h1 *):not(h2 *):not(.slide-title *),
+b:not(h1 *):not(h2 *):not(.slide-title *),
+th:not(h1 *):not(h2 *):not(.slide-title *),
+h3:not(.slide-title),
+h4:not(.slide-title),
+h5:not(.slide-title),
+h6:not(.slide-title) {
+  font-weight: 400 !important;
+}
+
+/* 2. Tailwind의 볼드 유틸리티 클래스가 H1, H2, .slide-title 외부의 모든 요소에 적용될 때 400으로 오버라이드 */
+:not(h1):not(h2):not(.slide-title):not(h1 *):not(h2 *):not(.slide-title *).font-semibold,
+:not(h1):not(h2):not(.slide-title):not(h1 *):not(h2 *):not(.slide-title *).font-bold,
+:not(h1):not(h2):not(.slide-title):not(h1 *):not(h2 *):not(.slide-title *).font-extrabold,
+:not(h1):not(h2):not(.slide-title):not(h1 *):not(h2 *):not(.slide-title *).font-black {
+  font-weight: 400 !important;
+}
+
+/* 3. 복합 클래스 및 중첩 요소에 대한 안전한 볼드 제거 */
+*:not(h1):not(h2):not(.slide-title):not(h1 *):not(h2 *):not(.slide-title *) > .font-semibold,
+*:not(h1):not(h2):not(.slide-title):not(h1 *):not(h2 *):not(.slide-title *) > .font-bold,
+*:not(h1):not(h2):not(.slide-title):not(h1 *):not(h2 *):not(.slide-title *) > .font-extrabold,
+*:not(h1):not(h2):not(.slide-title):not(h1 *):not(h2 *):not(.slide-title *) > .font-black {
+  font-weight: 400 !important;
+}
+
+/* 4. inline style 속성으로 font-weight가 지정된 경우 (타이틀 제외) */
+*:not(h1):not(h2):not(.slide-title):not(h1 *):not(h2 *):not(.slide-title *)[style*="font-weight"] {
+  font-weight: 400 !important;
+}
+
+/* 5. 타이틀 (H1, H2, .slide-title)은 시인성을 위해 볼드체 유지 */
+html body h1,
+html body h2,
+html body .slide-title,
+html body h1 *,
+html body h2 *,
+html body .slide-title * {
+  font-weight: 700 !important;
+}
+
+/* ==========================================================================
+   0초 고선명 무손실 벡터 PDF 인쇄 최적화 (Native CSS @media print)
+   ========================================================================== */
+@media print {
+  @page {
+    size: landscape;
+    margin: 0;
+  }
+  
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    overflow: visible !important;
+    height: auto !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* 화면 전용 UI 요소 전면 숨김 */
+  header,
+  aside,
+  nav,
+  footer,
+  .no-print,
+  .toast-container,
+  button {
+    display: none !important;
+  }
+
+  /* 메인 작업 화면 숨김 */
+  .app-workspace-layout {
+    display: none !important;
+  }
+
+  /* 전용 벡터 인쇄 스테이지 활성화 */
+  .vector-print-stage {
+    display: block !important;
+    visibility: visible !important;
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .vector-print-slide {
+    width: 100vw !important;
+    height: 100vh !important;
+    max-height: 100vh !important;
+    page-break-after: always !important;
+    break-after: page !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    position: relative !important;
+  }
+}
+
