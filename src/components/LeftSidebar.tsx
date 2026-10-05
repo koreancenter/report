@@ -736,21 +736,18 @@ export function LeftSidebar({
 
         {/* ===================== TAB 4: 배포 & 내보내기 ===================== */}
         {activeTab === 'exporter' && (
-          <div className="flex-1 flex flex-col min-h-0 p-3 gap-3 overflow-y-auto custom-scrollbar">
+          <div className="flex-1 flex flex-col min-h-0 p-3 gap-2.5 overflow-y-auto custom-scrollbar">
             
             {/* Card 1: Zero-Dependency Standalone HTML Bundle */}
             <div className="p-3 bg-[#111722] border border-[#232d3d] rounded-lg space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-amber-400">단일 HTML 영구 배포 (100% Offline)</span>
-                <span className="text-[10px] px-1 py-0.2 bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 rounded font-mono">
+                <span className="text-[10px] px-1.5 py-0.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 rounded font-mono">
                   추천
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 leading-relaxed font-mono">
-                외부 서버, DB, Node.js 없이 단 1개의 <code className="text-amber-300">index.html</code> 파일로 패키징되어 브라우저에서 바로 열거나 Cloudflare Pages, Vercel, GitHub Pages에 올릴 수 있습니다.
-              </p>
 
-              <div className="grid grid-cols-2 gap-2 pt-1">
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   onClick={() => setShowHtmlPreview(true)}
                   className="flex items-center justify-center gap-1 py-1.5 px-2 bg-[#161e2c] hover:bg-[#20293b] border border-[#2a374c] rounded text-xs text-slate-200 transition-all cursor-pointer"
@@ -780,9 +777,6 @@ export function LeftSidebar({
             {/* Card 2: PDF Export */}
             <div className="p-3 bg-[#111722] border border-[#232d3d] rounded-lg space-y-2">
               <span className="text-xs font-bold text-slate-200">16:9 와이드 PDF 문서 추출</span>
-              <p className="text-[11px] text-slate-400 leading-relaxed font-mono">
-                모든 슬라이드를 고선명 16:9 규격의 합본 PDF 파일로 일괄 변환하여 저장합니다.
-              </p>
               <button
                 onClick={handleExportToPdf}
                 disabled={isExportingPdf}
@@ -796,9 +790,6 @@ export function LeftSidebar({
             {/* Card 3: Markdown Raw File */}
             <div className="p-3 bg-[#111722] border border-[#232d3d] rounded-lg space-y-2">
               <span className="text-xs font-bold text-slate-200">마크다운 원본 대본 (.md)</span>
-              <p className="text-[11px] text-slate-400 leading-relaxed font-mono">
-                작성된 전체 슬라이드 덱을 순수 마크다운 파일로 다운로드합니다.
-              </p>
               <button
                 onClick={() => {
                   try {
