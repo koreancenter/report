@@ -602,7 +602,7 @@ export default function App() {
         
         {/* Left Sidebar */}
         {isSidebarOpen && (
-          <aside className="w-[380px] xl:w-[420px] h-full shrink-0 border-r border-white/[0.07] bg-[#121316] z-20 flex flex-col overflow-hidden">
+          <aside className="w-80 md:w-[350px] lg:w-[380px] h-full shrink-0 border-r border-neutral-800 bg-[#121316] z-20 flex flex-col overflow-hidden">
             <LeftSidebar
               activeTab={activeTab}
               setActiveTab={setActiveTab}
@@ -632,6 +632,7 @@ export default function App() {
               onApplyLayoutToCurrent={handleApplyLayoutToCurrent}
               currentThemeId={exportConfig.themeId}
               onChangeTheme={handleChangeTheme}
+              onToggleSidebar={() => setIsSidebarOpen(false)}
             />
           </aside>
         )}
