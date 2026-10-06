@@ -177,10 +177,10 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
     <div className="w-screen h-screen flex flex-col bg-[#090b0e] overflow-hidden">
       <div 
         ref={containerRef}
-        className="flex-1 flex items-center justify-center relative p-0 md:p-4 overflow-hidden"
+        className="flex-1 flex items-center justify-center relative p-0 md:p-4 overflow-hidden bg-[#0c0d0f]"
       >
         <div 
-          className="absolute shadow-[0_45px_120px_rgba(0,0,0,0.85)] pointer-events-auto select-none overflow-hidden transition-all duration-300"
+          className="absolute shadow-[0_40px_100px_-20px_rgba(0,0,0,0.9),0_20px_40px_-15px_rgba(0,0,0,0.7)] rounded-xl ring-1 ring-white/[0.1] border border-white/[0.06] pointer-events-auto select-none overflow-hidden transition-all duration-300"
           style={{
             width: '1920px',
             height: '1080px',
@@ -214,44 +214,44 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
           </AnimatePresence>
         </div>
       </div>
-      <div className={`h-16 shrink-0 bg-[#11141a] border-t border-[#232932] flex flex-col relative z-20 transition-all duration-500 ${isFullscreen ? 'h-0 overflow-hidden border-t-0 opacity-0' : ''}`}>
+      <div className={`h-16 shrink-0 bg-[#121316] border-t border-white/[0.07] flex flex-col relative z-20 transition-all duration-500 ${isFullscreen ? 'h-0 overflow-hidden border-t-0 opacity-0' : ''}`}>
         {/* Progress bar */}
-        <div className="absolute top-0 left-0 right-0 h-1 bg-[#1a212d]">
+        <div className="absolute top-0 left-0 right-0 h-0.5 bg-white/[0.05]">
           <div 
-            className="h-full bg-amber-500 transition-all duration-300 ease-out"
+            className="h-full bg-[#c8a97e] transition-all duration-300 ease-out"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
         
         <div className="flex-1 flex items-center justify-between px-6 pt-1">
-          <div className="text-xs text-[#94a3b8] font-mono">
-            <span className="text-white font-bold">{currentSlideIdx + 1}</span> / {slides.length}
+          <div className="text-xs text-stone-400 font-mono tracking-wider">
+            <span className="text-[#c8a97e] font-semibold">{String(currentSlideIdx + 1).padStart(2, '0')}</span> / {String(slides.length).padStart(2, '0')}
           </div>
           
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             <button
               onClick={() => changeSlide(prev => Math.max(0, prev - 1))}
               disabled={currentSlideIdx === 0}
-              className="p-2 text-[#94a3b8] hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              className="p-1.5 rounded-md hover:bg-white/[0.06] text-stone-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
             >
-              <ChevronLeft className="w-6 h-6" />
+              <ChevronLeft className="w-5 h-5" />
             </button>
             <button
               onClick={() => changeSlide(prev => Math.min(slides.length - 1, prev + 1))}
               disabled={currentSlideIdx === slides.length - 1}
-              className="p-2 text-[#94a3b8] hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              className="p-1.5 rounded-md hover:bg-white/[0.06] text-stone-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
             >
-              <ChevronRight className="w-6 h-6" />
+              <ChevronRight className="w-5 h-5" />
             </button>
           </div>
 
           <div>
             <button
               onClick={toggleFullscreen}
-              className="p-2 text-[#94a3b8] hover:text-white transition-colors"
+              className="p-1.5 rounded-md hover:bg-white/[0.06] text-stone-400 hover:text-white transition-colors"
               title="전체화면 (F)"
             >
-              <Maximize2 className="w-5 h-5" />
+              <Maximize2 className="w-4 h-4" />
             </button>
           </div>
         </div>

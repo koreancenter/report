@@ -75,13 +75,13 @@ export const Header = React.memo(function Header({
   }, []);
 
   return (
-    <header className="h-13 px-4 bg-[#111317] border-b border-[#222731] flex items-center justify-between shrink-0 z-40 select-none shadow-sm font-sans">
+    <header className="h-13 px-4 bg-[#121316] border-b border-white/[0.07] flex items-center justify-between shrink-0 z-40 select-none shadow-sm font-sans text-[#f3efe6]">
       
       {/* Zone 1: Sidebar Toggle, Brand & Auto-Save */}
       <div className="flex items-center gap-3">
         <button
           onClick={onToggleSidebar}
-          className="p-1.5 rounded-lg border border-[#2c3340] bg-[#171a21] text-stone-300 hover:text-white hover:bg-[#1f232c] transition-colors cursor-pointer"
+          className="p-1.5 rounded-lg border border-white/[0.08] bg-[#18191d] text-stone-300 hover:text-white hover:bg-[#202228] transition-colors cursor-pointer"
           title={isSidebarOpen ? "사이드바 접기 (Ctrl+B)" : "사이드바 열기 (Ctrl+B)"}
           aria-label="사이드바 토글"
         >
@@ -89,16 +89,16 @@ export const Header = React.memo(function Header({
         </button>
 
         {/* Brand: Clean single text element wordmark */}
-        <span className="text-sm font-bold tracking-tight text-white select-none">
+        <span className="text-sm font-semibold tracking-wider text-stone-100 select-none uppercase text-[13px]">
           Slide Studio
         </span>
 
         {/* Clean Save State */}
-        <div className="hidden sm:flex items-center gap-2 pl-3 border-l border-[#242b38]">
+        <div className="hidden sm:flex items-center gap-2 pl-3 border-l border-white/[0.07]">
           {onManualSave && (
             <button
               onClick={onManualSave}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#191d25] hover:bg-[#222834] border border-[#2b3342] text-[11px] font-medium text-stone-300 hover:text-white transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#18191d] hover:bg-[#202228] border border-white/[0.08] text-[11px] font-medium text-stone-300 hover:text-white transition-colors cursor-pointer"
               title="저장 (Ctrl+S)"
             >
               <Save className="w-3.5 h-3.5 text-stone-400" />
@@ -107,14 +107,14 @@ export const Header = React.memo(function Header({
           )}
 
           <div className="flex items-center gap-1.5 text-[11px] text-stone-400 font-sans">
-            <span className={`w-1.5 h-1.5 rounded-full ${saveStatus === 'saving' ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400'}`}></span>
+            <span className={`w-1.5 h-1.5 rounded-full ${saveStatus === 'saving' ? 'bg-[#c8a97e] animate-pulse' : 'bg-emerald-400/90'}`}></span>
             <span>{saveStatus === 'saving' ? '동기화 중' : '저장됨'}</span>
           </div>
         </div>
       </div>
 
       {/* Zone 2: Slide Navigation & Playback */}
-      <div className="flex items-center gap-1 bg-[#171b22] border border-[#282f3d] rounded-lg px-2 py-0.5">
+      <div className="flex items-center gap-1 bg-[#18191d] border border-white/[0.08] rounded-lg px-2 py-0.5">
         <button
           onClick={() => {
             setCurrentSlideIdx(prev => Math.max(0, typeof prev === 'number' ? prev - 1 : 0));
@@ -145,7 +145,7 @@ export const Header = React.memo(function Header({
           <ChevronRight className="w-4 h-4" />
         </button>
 
-        <div className="w-px h-3.5 bg-[#2d3545] mx-1"></div>
+        <div className="w-px h-3.5 bg-white/[0.08] mx-1"></div>
 
         {/* Slide Show Play/Pause */}
         <button
@@ -153,11 +153,11 @@ export const Header = React.memo(function Header({
           className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${
             isPlaying 
               ? 'bg-rose-500/15 text-rose-300 border border-rose-500/30' 
-              : 'text-stone-300 hover:text-white hover:bg-[#202632]'
+              : 'text-stone-300 hover:text-white hover:bg-white/[0.05]'
           }`}
           title={isPlaying ? "슬라이드쇼 정지 (Space)" : "자동 재생 (Space)"}
         >
-          {isPlaying ? <Square className="w-3 h-3 text-rose-400 fill-rose-400" /> : <Play className="w-3 h-3 text-emerald-400 fill-emerald-400" />}
+          {isPlaying ? <Square className="w-3 h-3 text-rose-400 fill-rose-400" /> : <Play className="w-3 h-3 text-stone-300 fill-stone-300" />}
           <span className="text-[11px] hidden md:inline">{isPlaying ? '정지' : '재생'}</span>
         </button>
       </div>
@@ -167,7 +167,7 @@ export const Header = React.memo(function Header({
         {/* Add Slide */}
         <button
           onClick={() => onAddSlide()}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#191d25] hover:bg-[#222834] border border-[#2b3342] text-stone-200 hover:text-white text-xs font-medium transition-colors cursor-pointer"
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#18191d] hover:bg-[#202228] border border-white/[0.08] text-stone-200 hover:text-white text-xs font-medium transition-colors cursor-pointer"
           title="새 슬라이드 추가"
         >
           <Plus className="w-3.5 h-3.5" />
@@ -177,7 +177,7 @@ export const Header = React.memo(function Header({
         {/* File Open */}
         <button
           onClick={onOpenFileImport}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#191d25] hover:bg-[#222834] border border-[#2b3342] text-stone-200 hover:text-white text-xs font-medium transition-colors cursor-pointer"
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#18191d] hover:bg-[#202228] border border-white/[0.08] text-stone-200 hover:text-white text-xs font-medium transition-colors cursor-pointer"
           title="마크다운(.md) 파일 열기"
         >
           <FolderOpen className="w-3.5 h-3.5 text-stone-400" />
@@ -188,10 +188,10 @@ export const Header = React.memo(function Header({
         {onOpenPrompter && (
           <button
             onClick={onOpenPrompter}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#191d25] hover:bg-[#222834] border border-[#2b3342] text-stone-200 hover:text-white text-xs font-medium transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#18191d] hover:bg-[#202228] border border-white/[0.08] text-stone-200 hover:text-white text-xs font-medium transition-colors cursor-pointer"
             title="발표자 프롬프터 모드 (단축키: P)"
           >
-            <Tv className="w-3.5 h-3.5 text-amber-400" />
+            <Tv className="w-3.5 h-3.5 text-[#c8a97e]" />
             <span className="hidden lg:inline">프롬프터</span>
           </button>
         )}
@@ -199,7 +199,7 @@ export const Header = React.memo(function Header({
         {/* Vector PDF Native Print */}
         <button
           onClick={onPrintVectorPdf}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#191d25] hover:bg-[#222834] border border-[#2b3342] text-stone-200 hover:text-white text-xs font-medium transition-colors cursor-pointer"
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#18191d] hover:bg-[#202228] border border-white/[0.08] text-stone-200 hover:text-white text-xs font-medium transition-colors cursor-pointer"
           title="고선명 벡터 PDF 인쇄 (0초 무손실 · Ctrl+P)"
         >
           <Printer className="w-3.5 h-3.5 text-stone-400" />
@@ -209,7 +209,7 @@ export const Header = React.memo(function Header({
         {/* Standalone Export CTA */}
         <button
           onClick={onOpenExporter}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-stone-100 hover:bg-white text-stone-900 font-semibold text-xs transition-colors cursor-pointer"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#c8a97e] hover:bg-[#d4b992] text-[#0e0f12] font-semibold text-xs tracking-wide shadow-[0_2px_12px_rgba(200,169,126,0.22)] transition-all cursor-pointer"
           title="독립형 단일 HTML 배포 파일 생성 (단축키: E)"
         >
           <Download className="w-3.5 h-3.5" />
@@ -219,7 +219,7 @@ export const Header = React.memo(function Header({
         {/* Fullscreen */}
         <button
           onClick={onToggleFullscreen}
-          className="p-1.5 rounded-md bg-[#191d25] hover:bg-[#222834] border border-[#2b3342] text-stone-400 hover:text-white transition-colors cursor-pointer"
+          className="p-1.5 rounded-md bg-[#18191d] hover:bg-[#202228] border border-white/[0.08] text-stone-400 hover:text-white transition-colors cursor-pointer"
           title="전체화면 프레젠테이션 (단축키: F / Ctrl+Enter)"
           aria-label="전체화면"
         >
@@ -230,7 +230,7 @@ export const Header = React.memo(function Header({
         <div className="relative" ref={moreMenuRef}>
           <button
             onClick={() => setShowMoreMenu(prev => !prev)}
-            className="p-1.5 rounded-md bg-[#191d25] hover:bg-[#222834] border border-[#2b3342] text-stone-400 hover:text-white transition-colors cursor-pointer"
+            className="p-1.5 rounded-md bg-[#18191d] hover:bg-[#202228] border border-white/[0.08] text-stone-400 hover:text-white transition-colors cursor-pointer"
             title="추가 옵션"
             aria-label="추가 옵션"
           >
@@ -238,12 +238,12 @@ export const Header = React.memo(function Header({
           </button>
 
           {showMoreMenu && (
-            <div className="absolute right-0 top-full mt-1.5 w-60 bg-[#171b22] border border-[#2c3444] rounded-lg shadow-xl p-1.5 z-50 animate-in fade-in duration-100 text-xs">
+            <div className="absolute right-0 top-full mt-1.5 w-60 bg-[#18191d] border border-white/[0.1] rounded-lg shadow-2xl p-1.5 z-50 animate-in fade-in duration-100 text-xs">
               <button
                 onClick={() => { onPrintVectorPdf(); setShowMoreMenu(false); }}
-                className="w-full text-left px-2.5 py-2 rounded text-stone-200 hover:text-white hover:bg-[#222834] flex items-center gap-2.5 cursor-pointer"
+                className="w-full text-left px-2.5 py-2 rounded text-stone-200 hover:text-white hover:bg-[#22242b] flex items-center gap-2.5 cursor-pointer"
               >
-                <Printer className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <Printer className="w-3.5 h-3.5 text-[#c8a97e] shrink-0" />
                 <div className="flex flex-col">
                   <span className="font-medium">고선명 벡터 PDF 인쇄</span>
                   <span className="text-[10px] opacity-50">브라우저 네이티브 무손실 0초 (Ctrl+P)</span>
@@ -252,7 +252,7 @@ export const Header = React.memo(function Header({
 
               <button
                 onClick={() => { onExportPdf(); setShowMoreMenu(false); }}
-                className="w-full text-left px-2.5 py-2 rounded text-stone-200 hover:text-white hover:bg-[#222834] flex items-center gap-2.5 cursor-pointer"
+                className="w-full text-left px-2.5 py-2 rounded text-stone-200 hover:text-white hover:bg-[#22242b] flex items-center gap-2.5 cursor-pointer"
               >
                 <FileDown className="w-3.5 h-3.5 text-stone-400 shrink-0" />
                 <span>PNG 래스터 PDF 파일 저장</span>
@@ -260,17 +260,17 @@ export const Header = React.memo(function Header({
 
               <button
                 onClick={() => { onDownloadMarkdown(); setShowMoreMenu(false); }}
-                className="w-full text-left px-2.5 py-2 rounded text-stone-200 hover:text-white hover:bg-[#222834] flex items-center gap-2.5 cursor-pointer"
+                className="w-full text-left px-2.5 py-2 rounded text-stone-200 hover:text-white hover:bg-[#22242b] flex items-center gap-2.5 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5 text-stone-400 shrink-0" />
                 <span>마크다운 원본 다운로드 (.md)</span>
               </button>
 
-              <div className="h-px bg-[#262f3f] my-1"></div>
+              <div className="h-px bg-white/[0.07] my-1"></div>
 
               <button
                 onClick={() => { onResetMarkdown(DEFAULT_MARKDOWN); setShowMoreMenu(false); }}
-                className="w-full text-left px-2.5 py-2 rounded text-stone-400 hover:text-stone-200 hover:bg-[#222834] flex items-center gap-2.5 cursor-pointer"
+                className="w-full text-left px-2.5 py-2 rounded text-stone-400 hover:text-stone-200 hover:bg-[#22242b] flex items-center gap-2.5 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                 <span>에디토리얼 예제 대본 복원</span>

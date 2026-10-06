@@ -560,7 +560,7 @@ export default function App() {
 
   return (
     <>
-      <div className="app-workspace-layout flex flex-col h-screen w-full bg-[#0a0d12] text-[#f1f5f9] overflow-hidden font-sans">
+      <div className="app-workspace-layout flex flex-col h-screen w-full bg-[#0c0d0f] text-[#f3efe6] overflow-hidden font-sans">
         
         {/* Hidden File Input */}
         <input
@@ -600,11 +600,11 @@ export default function App() {
         />
 
       {/* 2. Workspace: Left Sidebar + Center Stage */}
-      <main className="flex flex-1 overflow-hidden relative bg-[#07090d] select-none">
+      <main className="flex flex-1 overflow-hidden relative bg-[#0c0d0f] select-none">
         
         {/* Left Sidebar */}
         {isSidebarOpen && (
-          <aside className="w-[380px] xl:w-[420px] h-full shrink-0 border-r border-[#1c2432] bg-[#0c1017] z-20 flex flex-col overflow-hidden">
+          <aside className="w-[380px] xl:w-[420px] h-full shrink-0 border-r border-white/[0.07] bg-[#121316] z-20 flex flex-col overflow-hidden">
             <LeftSidebar
               activeTab={activeTab}
               setActiveTab={setActiveTab}
@@ -639,19 +639,26 @@ export default function App() {
         )}
 
         {/* Center / Right Slide Stage */}
-        <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden relative bg-[#05070a]">
+        <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden relative bg-[#0c0d0f]">
           
           {/* Top Status Bar */}
           {!isFullscreen && (
-            <div className="h-10 px-4 bg-[#0e131b] border-b border-[#1c2432] flex items-center justify-between shrink-0 select-none text-xs">
+            <div className="h-10 px-4 bg-[#121316]/90 backdrop-blur-sm border-b border-white/[0.07] flex items-center justify-between shrink-0 select-none text-xs text-stone-300">
               <div className="flex items-center gap-2 truncate">
-                <span className="font-bold text-amber-400 truncate">
-                  {activeSlide?.title || 'Slide'}
+                <span className="font-mono text-xs tabular-nums text-[#c8a97e] font-medium tracking-wider">
+                  PLATE {String(currentSlideIdx + 1).padStart(2, '0')}
+                </span>
+                <span className="text-white/20 select-none">·</span>
+                <span className="font-medium text-[#f3efe6] tracking-tight truncate max-w-sm sm:max-w-md">
+                  {activeSlide?.title || '무제 슬라이드'}
                 </span>
                 {getSlideCategory(activeSlide || slides[0]) && (
-                  <span className="hidden sm:inline px-1.5 py-0.2 rounded bg-amber-500/10 border border-amber-500/30 text-[10px] text-amber-300 font-mono">
-                    {getSlideCategory(activeSlide || slides[0])}
-                  </span>
+                  <>
+                    <span className="hidden sm:inline text-white/20 select-none">·</span>
+                    <span className="hidden sm:inline text-stone-400 font-mono text-[10px] tracking-[0.16em] uppercase">
+                      {getSlideCategory(activeSlide || slides[0])}
+                    </span>
+                  </>
                 )}
               </div>
 
@@ -661,20 +668,20 @@ export default function App() {
                     changeSlideIdx(prev => Math.max(0, prev - 1));
                   }}
                   disabled={currentSlideIdx === 0}
-                  className="p-1 rounded hover:bg-[#1a2332] disabled:opacity-30 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                  className="p-1 rounded hover:bg-white/[0.06] disabled:opacity-25 text-stone-400 hover:text-white transition-colors cursor-pointer"
                   title="이전 슬라이드 (←)"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
-                <span className="text-[11px] font-mono text-amber-300 px-1 font-bold">
-                  {currentSlideIdx + 1} / {slides.length}
+                <span className="text-[11px] font-mono text-[#c8a97e] px-1 font-semibold tabular-nums">
+                  {String(currentSlideIdx + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
                 </span>
                 <button
                   onClick={() => {
                     changeSlideIdx(prev => Math.min(slides.length - 1, prev + 1));
                   }}
                   disabled={currentSlideIdx === slides.length - 1}
-                  className="p-1 rounded hover:bg-[#1a2332] disabled:opacity-30 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                  className="p-1 rounded hover:bg-white/[0.06] disabled:opacity-25 text-stone-400 hover:text-white transition-colors cursor-pointer"
                   title="다음 슬라이드 (→)"
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -682,7 +689,7 @@ export default function App() {
                 
                 <button
                   onClick={toggleFullscreen}
-                  className="p-1 rounded hover:bg-[#1a2332] text-slate-400 hover:text-white transition-colors ml-1 cursor-pointer"
+                  className="p-1 rounded hover:bg-white/[0.06] text-stone-400 hover:text-white transition-colors ml-1 cursor-pointer"
                   title="전체화면 발표 (Ctrl+Enter / F)"
                 >
                   <Maximize2 className="w-3.5 h-3.5" />
@@ -695,7 +702,7 @@ export default function App() {
           <div 
             ref={previewContainerRef}
             className={`flex-1 flex items-center justify-center relative select-none overflow-hidden ${
-              isFullscreen ? 'bg-black p-0' : 'bg-[#05070a] p-4'
+              isFullscreen ? 'bg-black p-0' : 'bg-[#0c0d0f] p-4'
             }`} 
             id="slide-stage-preview"
             onMouseMove={handleStageMouseMove}
@@ -707,14 +714,14 @@ export default function App() {
                   showFullscreenHud ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'
                 }`}
               >
-                <div className="flex items-center gap-3 px-5 py-2.5 bg-[#0e131b]/95 backdrop-blur-md border border-amber-500/30 rounded-xl shadow-2xl text-white font-mono">
-                  <div className="flex items-center gap-2 pr-3 border-r border-white/10 text-xs font-bold">
-                    <span className="text-amber-400">#{currentSlideIdx + 1}</span>
+                <div className="flex items-center gap-3 px-5 py-2.5 bg-[#141519]/95 backdrop-blur-md border border-white/[0.1] rounded-xl shadow-2xl text-white font-mono">
+                  <div className="flex items-center gap-2 pr-3 border-r border-white/10 text-xs font-medium">
+                    <span className="text-[#c8a97e]">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
                     <span className="text-white/40">/</span>
-                    <span>{slides.length}</span>
+                    <span>{String(slides.length).padStart(2, '0')}</span>
                     <span className="text-white/20">|</span>
-                    <span className="text-amber-300 text-[11px] flex items-center gap-1">
-                      <Clock className="w-3 h-3 text-amber-400" />
+                    <span className="text-stone-300 text-[11px] flex items-center gap-1">
+                      <Clock className="w-3 h-3 text-[#c8a97e]" />
                       {formatTimer(timerSeconds)}
                     </span>
                   </div>
@@ -732,11 +739,11 @@ export default function App() {
 
                     <button
                       onClick={() => setIsPlaying(prev => !prev)}
-                      className={`flex items-center gap-1.5 px-3 h-8 rounded text-xs font-bold cursor-pointer ${
-                        isPlaying ? 'bg-rose-600' : 'bg-emerald-600'
+                      className={`flex items-center gap-1.5 px-3 h-8 rounded text-xs font-medium cursor-pointer ${
+                        isPlaying ? 'bg-rose-600/90' : 'bg-stone-200 text-stone-950 font-semibold'
                       }`}
                     >
-                      {isPlaying ? <Square className="w-3 h-3 fill-white" /> : <Play className="w-3 h-3 fill-white" />}
+                      {isPlaying ? <Square className="w-3 h-3 fill-white" /> : <Play className="w-3 h-3 fill-current" />}
                       <span>{isPlaying ? '정지' : '재생'}</span>
                     </button>
 
@@ -754,7 +761,7 @@ export default function App() {
                   <div className="pl-3 border-l border-white/10">
                     <button
                       onClick={toggleFullscreen}
-                      className="flex items-center gap-1.5 px-3 h-8 rounded bg-white/10 hover:bg-white/20 text-xs font-bold text-amber-400 cursor-pointer"
+                      className="flex items-center gap-1.5 px-3 h-8 rounded bg-white/10 hover:bg-white/20 text-xs font-medium text-stone-200 cursor-pointer"
                     >
                       <Minimize2 className="w-3.5 h-3.5" />
                       <span>복귀</span>
@@ -767,7 +774,7 @@ export default function App() {
             {/* Slide Viewport */}
             {activeSlide ? (
               <div 
-                className="absolute shadow-[0_25px_80px_rgba(0,0,0,0.95)] rounded-lg pointer-events-auto select-text overflow-hidden transition-all duration-300 ring-1 ring-white/10"
+                className="absolute shadow-[0_40px_100px_-20px_rgba(0,0,0,0.9),0_20px_40px_-15px_rgba(0,0,0,0.7)] rounded-xl pointer-events-auto select-text overflow-hidden transition-all duration-300 ring-1 ring-white/[0.1] border border-white/[0.06]"
                 style={{
                   width: '1920px',
                   height: '1080px',
@@ -793,15 +800,15 @@ export default function App() {
                     />
 
                     {/* Master Footer */}
-                    <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-between text-[16px] opacity-40 tracking-widest font-sans pointer-events-none select-none">
-                      <span>SLIDE STUDIO</span>
-                      <span>{currentSlideIdx + 1} / {slides.length}</span>
+                    <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-between text-[14px] opacity-35 tracking-[0.25em] font-mono pointer-events-none select-none uppercase">
+                      <span>SLIDE STUDIO · ATELIER</span>
+                      <span>{String(currentSlideIdx + 1).padStart(2, '0')} — {String(slides.length).padStart(2, '0')}</span>
                     </div>
                   </motion.div>
                 </AnimatePresence>
               </div>
             ) : (
-              <div className="text-center text-slate-500 text-sm font-sans">
+              <div className="text-center text-stone-500 text-sm font-sans">
                 [슬라이드가 없습니다. 새 슬라이드를 추가해 주세요.]
               </div>
             )}
@@ -809,31 +816,31 @@ export default function App() {
           </div>
 
           {/* Progress bar */}
-          <div className="w-full h-1 bg-[#121822] relative overflow-hidden shrink-0">
+          <div className="w-full h-0.5 bg-white/[0.04] relative overflow-hidden shrink-0">
             <div 
-              className="h-full bg-gradient-to-r from-amber-600 to-amber-400 transition-all duration-200 ease-out"
+              className="h-full bg-[#c8a97e] transition-all duration-200 ease-out"
               style={{ width: `${slides.length > 0 ? ((currentSlideIdx + 1) / slides.length) * 100 : 0}%` }}
             />
           </div>
 
           {/* Bottom Bar: Timer, Controls & Status */}
-          <div className="h-8 px-4 bg-[#0e131b] border-t border-[#1c2432] flex items-center justify-between z-10 shrink-0 select-none text-[11px] font-mono text-slate-400">
+          <div className="h-8 px-4 bg-[#121316] border-t border-white/[0.07] flex items-center justify-between z-10 shrink-0 select-none text-[11px] font-mono text-stone-400">
             {/* Left: Stopwatch */}
             <div className="flex items-center gap-2">
               <button 
                 onClick={() => setIsTimerRunning(prev => !prev)}
-                className={`flex items-center gap-1 px-2 py-0.5 rounded cursor-pointer ${
-                  isTimerRunning ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' : 'hover:text-white'
+                className={`flex items-center gap-1.5 px-2 py-0.5 rounded transition-colors cursor-pointer ${
+                  isTimerRunning ? 'bg-[#c8a97e]/15 text-[#f5ede0] border border-[#c8a97e]/30' : 'hover:text-white'
                 }`}
                 title={isTimerRunning ? "발표 타이머 일시정지" : "발표 타이머 시작"}
               >
-                <Clock className="w-3 h-3 text-amber-400" />
-                <span>{formatTimer(timerSeconds)}</span>
+                <Clock className="w-3 h-3 text-[#c8a97e]" />
+                <span className="tabular-nums">{formatTimer(timerSeconds)}</span>
               </button>
               {timerSeconds > 0 && (
                 <button
                   onClick={handleResetTimer}
-                  className="text-[10px] text-slate-500 hover:text-rose-400 cursor-pointer"
+                  className="text-[10px] text-stone-500 hover:text-stone-300 transition-colors cursor-pointer"
                 >
                   리셋
                 </button>
@@ -841,13 +848,16 @@ export default function App() {
             </div>
 
             {/* Center: Slide indicator */}
-            <div className="flex items-center gap-1 font-bold text-amber-400">
-              <span>SLIDE #{currentSlideIdx + 1} OF {slides.length}</span>
+            <div className="flex items-center gap-1.5 tracking-[0.18em] text-[10px] text-stone-400">
+              <span>PLATE</span>
+              <span className="text-[#c8a97e] font-semibold">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
+              <span className="text-stone-600">/</span>
+              <span>{String(slides.length).padStart(2, '0')}</span>
             </div>
 
             {/* Right: Keyboard navigation prompt */}
-            <div className="hidden sm:flex items-center gap-2 text-[10px] text-slate-500">
-              <span>[←/→] 넘김</span>
+            <div className="hidden sm:flex items-center gap-2 text-[10px] text-stone-500 font-sans tracking-wide">
+              <span>[←/→] 이동</span>
               <span>[CTRL+ENTER] 전체화면</span>
               <span>[CTRL+S] 저장</span>
             </div>
@@ -864,28 +874,28 @@ export default function App() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-4 md:p-8"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 md:p-8"
           >
             <motion.div 
-              initial={{ scale: 0.95, y: 15, opacity: 0 }}
+              initial={{ scale: 0.96, y: 12, opacity: 0 }}
               animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 0.95, y: 15, opacity: 0 }}
-              className="w-full max-w-5xl bg-[#0f141d] rounded-xl border border-[#263246] shadow-2xl flex flex-col overflow-hidden max-h-[92vh] font-mono"
+              exit={{ scale: 0.96, y: 12, opacity: 0 }}
+              className="w-full max-w-5xl bg-[#141519] rounded-xl border border-white/[0.1] shadow-2xl flex flex-col overflow-hidden max-h-[92vh] font-sans"
             >
               {/* Simulator Header */}
-              <div className="flex items-center justify-between px-5 py-3 bg-[#131a26] border-b border-[#263246] shrink-0">
+              <div className="flex items-center justify-between px-5 py-3.5 bg-[#18191e] border-b border-white/[0.08] shrink-0">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded bg-amber-500/10 border border-amber-500/30 flex items-center justify-center">
-                    <Eye className="w-4 h-4 text-amber-400" />
+                  <div className="w-7 h-7 rounded bg-white/[0.06] border border-white/[0.08] flex items-center justify-center">
+                    <Eye className="w-3.5 h-3.5 text-[#c8a97e]" />
                   </div>
                   <div>
-                    <h2 className="text-xs font-bold text-white flex items-center gap-2">
-                      독립형 단일 HTML 실시간 시뮬레이터
-                      <span className="text-[9px] bg-emerald-500/10 text-emerald-400 px-1 py-0.2 rounded border border-emerald-500/30 font-bold uppercase">
-                        ZERO-DEPENDENCY
+                    <h2 className="text-xs font-semibold text-white flex items-center gap-2">
+                      <span>단일 HTML 실시간 시뮬레이터</span>
+                      <span className="text-[10px] text-stone-400 font-mono tracking-widest uppercase">
+                        · STANDALONE
                       </span>
                     </h2>
-                    <p className="text-[10px] text-slate-400">외부 서버 없이 브라우저 단독으로 구동되는 배포 빌드입니다.</p>
+                    <p className="text-[10px] text-stone-400 mt-0.5">외부 서버 없이 브라우저 단독으로 구동되는 독립형 배포 빌드입니다.</p>
                   </div>
                 </div>
 
@@ -898,15 +908,15 @@ export default function App() {
                         window.open(url, '_blank');
                       } catch (_) {}
                     }}
-                    className="flex items-center gap-1 px-2.5 py-1.5 rounded bg-[#1c2534] hover:bg-[#253246] border border-amber-500/30 text-amber-400 text-xs font-bold transition-all cursor-pointer"
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] text-stone-200 hover:text-white text-xs font-medium transition-all cursor-pointer"
                   >
-                    <ExternalLink className="w-3.5 h-3.5" />
+                    <ExternalLink className="w-3.5 h-3.5 text-[#c8a97e]" />
                     <span>새 탭에서 열기</span>
                   </button>
 
                   <button 
                     onClick={() => setShowHtmlPreview(false)}
-                    className="p-1.5 rounded bg-[#1c2534] hover:bg-[#253246] border border-[#263246] text-slate-400 hover:text-white transition-all cursor-pointer"
+                    className="p-1.5 rounded-md bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] text-stone-400 hover:text-white transition-all cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -914,8 +924,8 @@ export default function App() {
               </div>
 
               {/* Iframe Sandbox */}
-              <div className="flex-1 min-h-[340px] bg-[#07090d] flex items-center justify-center p-4 overflow-auto">
-                <div className="w-full max-w-[960px] aspect-video rounded-lg overflow-hidden shadow-2xl border border-[#263246] bg-black">
+              <div className="flex-1 min-h-[340px] bg-[#0c0d0f] flex items-center justify-center p-4 overflow-auto">
+                <div className="w-full max-w-[960px] aspect-video rounded-lg overflow-hidden shadow-[0_25px_60px_-15px_rgba(0,0,0,0.8)] border border-white/[0.08] bg-black">
                   <iframe 
                     srcDoc={generatedHtml} 
                     className="w-full h-full border-0 select-none" 
@@ -926,11 +936,11 @@ export default function App() {
               </div>
 
               {/* Simulator Footer */}
-              <div className="px-5 py-2.5 bg-[#131a26] border-t border-[#263246] flex items-center justify-between text-[11px] text-slate-400 shrink-0">
-                <span>파일 크기: <strong className="text-amber-400 font-bold">{(new Blob([generatedHtml]).size / 1024).toFixed(1)} KB</strong> (초고속 로딩 0초 준수)</span>
+              <div className="px-5 py-2.5 bg-[#18191e] border-t border-white/[0.08] flex items-center justify-between text-[11px] text-stone-400 shrink-0 font-mono">
+                <span>파일 크기: <strong className="text-[#c8a97e] font-semibold">{(new Blob([generatedHtml]).size / 1024).toFixed(1)} KB</strong></span>
                 <button
                   onClick={handleDownloadFile}
-                  className="px-3 py-1 rounded bg-amber-400 text-black font-bold text-xs hover:bg-amber-300 transition-all cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-md bg-[#c8a97e] hover:bg-[#d4b992] text-[#0e0f12] font-semibold text-xs tracking-wide shadow-[0_2px_12px_rgba(200,169,126,0.22)] transition-all cursor-pointer font-sans"
                 >
                   지금 다운로드
                 </button>

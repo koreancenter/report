@@ -308,24 +308,25 @@ export function LeftSidebar({
   ];
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 bg-[#0c1017] text-[#cbd5e1] font-mono select-none">
+    <div className="flex-1 flex flex-col min-h-0 bg-[#121316] text-[#a6a199] font-sans select-none">
       
-      {/* Toast alert banner */}
+      {/* Quiet Luxury Subtle Toast Alert Banner */}
       {toastMsg && (
-        <div className="bg-amber-400 text-black px-3 py-1 text-center text-xs font-bold font-mono tracking-wider animate-in fade-in slide-in-from-top duration-150">
-          &gt; {toastMsg}
+        <div className="bg-[#18191d] border-b border-white/[0.08] text-[#c8a97e] px-3 py-1.5 text-center text-[11px] font-mono tracking-wider animate-in fade-in slide-in-from-top duration-150 flex items-center justify-center gap-1.5">
+          <span className="w-1 h-1 rounded-full bg-[#c8a97e]" />
+          <span>{toastMsg}</span>
         </div>
       )}
 
       {/* Navigation Tab Bar */}
-      <div className="flex border-b border-[#212836] bg-[#0f141d] px-1 pt-1 shrink-0">
+      <div className="flex border-b border-white/[0.07] bg-[#0e0f12] px-1.5 pt-1.5 shrink-0 gap-1">
         <button
           type="button"
           onClick={() => setActiveTab('editor')}
-          className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-2 text-xs font-semibold rounded-t transition-all border-t-2 cursor-pointer ${
+          className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-2 text-xs font-medium rounded-t transition-all cursor-pointer ${
             activeTab === 'editor'
-              ? 'bg-[#141b26] text-amber-400 border-amber-400 shadow-sm'
-              : 'text-[#8492a6] hover:text-white hover:bg-[#131822] border-transparent'
+              ? 'bg-[#18191d] text-[#f3efe6] border-b-2 border-[#c8a97e] font-semibold'
+              : 'text-stone-400 hover:text-white hover:bg-white/[0.03] border-b-2 border-transparent'
           }`}
         >
           <FileText className="w-3.5 h-3.5" />
@@ -335,26 +336,26 @@ export function LeftSidebar({
         <button
           type="button"
           onClick={() => setActiveTab('navigation')}
-          className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-2 text-xs font-semibold rounded-t transition-all border-t-2 cursor-pointer ${
+          className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-2 text-xs font-medium rounded-t transition-all cursor-pointer ${
             activeTab === 'navigation'
-              ? 'bg-[#141b26] text-amber-400 border-amber-400 shadow-sm'
-              : 'text-[#8492a6] hover:text-white hover:bg-[#131822] border-transparent'
+              ? 'bg-[#18191d] text-[#f3efe6] border-b-2 border-[#c8a97e] font-semibold'
+              : 'text-stone-400 hover:text-white hover:bg-white/[0.03] border-b-2 border-transparent'
           }`}
         >
           <Layers className="w-3.5 h-3.5" />
           <span>슬라이드</span>
-          <span className="text-[10px] px-1 py-0.2 rounded bg-black/40 text-amber-400 font-mono">
-            {slides.length}
+          <span className="text-[11px] font-mono tabular-nums text-[#c8a97e]/90 font-normal ml-0.5">
+            ({slides.length})
           </span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('theme')}
-          className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-2 text-xs font-semibold rounded-t transition-all border-t-2 cursor-pointer ${
+          className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-2 text-xs font-medium rounded-t transition-all cursor-pointer ${
             activeTab === 'theme'
-              ? 'bg-[#141b26] text-amber-400 border-amber-400 shadow-sm'
-              : 'text-[#8492a6] hover:text-white hover:bg-[#131822] border-transparent'
+              ? 'bg-[#18191d] text-[#f3efe6] border-b-2 border-[#c8a97e] font-semibold'
+              : 'text-stone-400 hover:text-white hover:bg-white/[0.03] border-b-2 border-transparent'
           }`}
         >
           <Palette className="w-3.5 h-3.5" />
@@ -364,10 +365,10 @@ export function LeftSidebar({
         <button
           type="button"
           onClick={() => setActiveTab('exporter')}
-          className={`flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-semibold rounded-t transition-all border-t-2 cursor-pointer ${
+          className={`flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-medium rounded-t transition-all cursor-pointer ${
             activeTab === 'exporter'
-              ? 'bg-[#141b26] text-amber-400 border-amber-400 shadow-sm'
-              : 'text-[#8492a6] hover:text-white hover:bg-[#131822] border-transparent'
+              ? 'bg-[#18191d] text-[#f3efe6] border-b-2 border-[#c8a97e] font-semibold'
+              : 'text-stone-400 hover:text-white hover:bg-white/[0.03] border-b-2 border-transparent'
           }`}
           title="단일 HTML 배포 및 파일 내보내기"
         >
@@ -377,22 +378,22 @@ export function LeftSidebar({
       </div>
 
       {/* Tab Contents */}
-      <div className="flex-1 flex flex-col min-h-0 overflow-hidden bg-[#0c1017]">
+      <div className="flex-1 flex flex-col min-h-0 overflow-hidden bg-[#121316]">
         
         {/* ===================== TAB 1: 에디터 ===================== */}
         {activeTab === 'editor' && (
           <div className="flex-1 flex flex-col min-h-0 p-2.5 gap-2">
             
             {/* Editor Sub-mode Switcher */}
-            <div className="flex items-center justify-between p-1 bg-[#121822] border border-[#232d3d] rounded text-xs select-none">
+            <div className="flex items-center justify-between p-1 bg-[#0e0f12] border border-white/[0.07] rounded-md text-xs select-none">
               <div className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={() => setEditorMode('tiptap')}
                   className={`px-2.5 py-1 rounded text-[11px] font-medium transition-all cursor-pointer ${
                     editorMode === 'tiptap'
-                      ? 'bg-stone-200 text-stone-900 font-semibold shadow-sm'
-                      : 'text-slate-400 hover:text-white hover:bg-[#1b2434]'
+                      ? 'bg-white/[0.1] text-white border border-white/[0.08] shadow-xs'
+                      : 'text-stone-400 hover:text-white hover:bg-white/[0.04]'
                   }`}
                   title="비주얼 위지윅 에디터"
                 >
@@ -404,8 +405,8 @@ export function LeftSidebar({
                   onClick={() => setEditorMode('markdown')}
                   className={`px-2.5 py-1 rounded text-[11px] font-medium transition-all cursor-pointer ${
                     editorMode === 'markdown'
-                      ? 'bg-stone-200 text-stone-900 font-semibold shadow-sm'
-                      : 'text-slate-400 hover:text-white hover:bg-[#1b2434]'
+                      ? 'bg-white/[0.1] text-white border border-white/[0.08] shadow-xs'
+                      : 'text-stone-400 hover:text-white hover:bg-white/[0.04]'
                   }`}
                   title="초고속 원시 마크다운 텍스트 에디터"
                 >
@@ -417,8 +418,8 @@ export function LeftSidebar({
                   onClick={() => setEditorMode('split')}
                   className={`px-2 py-1 rounded text-[11px] font-medium transition-all cursor-pointer ${
                     editorMode === 'split'
-                      ? 'bg-stone-200 text-stone-900 font-semibold shadow-sm'
-                      : 'text-slate-400 hover:text-white hover:bg-[#1b2434]'
+                      ? 'bg-white/[0.1] text-white border border-white/[0.08] shadow-xs'
+                      : 'text-stone-400 hover:text-white hover:bg-white/[0.04]'
                   }`}
                   title="위지윅 & 마크다운 동시 분할 뷰"
                 >
@@ -427,10 +428,10 @@ export function LeftSidebar({
               </div>
 
               {/* Current Slide Indicator */}
-              <div className="flex items-center gap-1.5 px-2 text-[10px] text-stone-400 font-mono">
-                <span className="font-semibold text-stone-200">#{currentSlideIdx + 1}</span>
-                <span className="text-slate-500">/</span>
-                <span>{slides.length}</span>
+              <div className="flex items-center gap-1.5 px-2 text-[10px] text-stone-400 font-mono tabular-nums">
+                <span className="text-[#c8a97e] font-semibold">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
+                <span className="text-stone-600">/</span>
+                <span>{String(slides.length).padStart(2, '0')}</span>
               </div>
             </div>
 
@@ -447,14 +448,14 @@ export function LeftSidebar({
 
             {/* Sub-mode 2: Ultra-Fast Markdown Raw Editor */}
             {(editorMode === 'markdown' || editorMode === 'split') && (
-              <div className={`flex flex-col min-h-0 ${editorMode === 'split' ? 'h-1/2' : 'flex-1'} bg-[#090c10] border border-[#232d3d] rounded overflow-hidden`}>
+              <div className={`flex flex-col min-h-0 ${editorMode === 'split' ? 'h-1/2' : 'flex-1'} bg-[#0c0d0f] border border-white/[0.07] rounded overflow-hidden`}>
                 {/* Fast Syntax Quick Bar */}
-                <div className="h-7 px-2 bg-[#121822] border-b border-[#232d3d] flex items-center justify-between text-[11px] select-none">
+                <div className="h-7 px-2 bg-[#16171b] border-b border-white/[0.07] flex items-center justify-between text-[11px] select-none">
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
                       onClick={() => applyMarkdownFormat('**', '**', '강조')}
-                      className="px-1.5 py-0.5 rounded hover:bg-[#1e2736] text-slate-300 hover:text-white font-bold cursor-pointer"
+                      className="px-1.5 py-0.5 rounded hover:bg-white/[0.06] text-stone-300 hover:text-white font-bold cursor-pointer"
                       title="Bold"
                     >
                       B
@@ -462,7 +463,7 @@ export function LeftSidebar({
                     <button
                       type="button"
                       onClick={() => applyMarkdownFormat('*', '*', '기울임')}
-                      className="px-1.5 py-0.5 rounded hover:bg-[#1e2736] text-slate-300 hover:text-white italic cursor-pointer"
+                      className="px-1.5 py-0.5 rounded hover:bg-white/[0.06] text-stone-300 hover:text-white italic cursor-pointer"
                       title="Italic"
                     >
                       I
@@ -470,7 +471,7 @@ export function LeftSidebar({
                     <button
                       type="button"
                       onClick={() => applyMarkdownFormat('# ', '', '제목')}
-                      className="px-1.5 py-0.5 rounded hover:bg-[#1e2736] text-slate-300 hover:text-white cursor-pointer"
+                      className="px-1.5 py-0.5 rounded hover:bg-white/[0.06] text-stone-300 hover:text-white cursor-pointer"
                       title="H1 Title"
                     >
                       H1
@@ -478,7 +479,7 @@ export function LeftSidebar({
                     <button
                       type="button"
                       onClick={() => applyMarkdownFormat('## ', '', '부제목')}
-                      className="px-1.5 py-0.5 rounded hover:bg-[#1e2736] text-slate-300 hover:text-white cursor-pointer"
+                      className="px-1.5 py-0.5 rounded hover:bg-white/[0.06] text-stone-300 hover:text-white cursor-pointer"
                       title="H2 Subtitle"
                     >
                       H2
@@ -486,7 +487,7 @@ export function LeftSidebar({
                     <button
                       type="button"
                       onClick={() => applyMarkdownFormat('- ', '', '리스트 항목')}
-                      className="px-1.5 py-0.5 rounded hover:bg-[#1e2736] text-slate-300 hover:text-white cursor-pointer"
+                      className="px-1.5 py-0.5 rounded hover:bg-white/[0.06] text-stone-300 hover:text-white cursor-pointer"
                       title="List"
                     >
                       •
@@ -494,14 +495,14 @@ export function LeftSidebar({
                     <button
                       type="button"
                       onClick={() => applyMarkdownFormat('\n---\n# 새로운 슬라이드\n## 부제목\n- 내용 1\n- 내용 2\n', '')}
-                      className="px-1.5 py-0.5 rounded bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-[10px] cursor-pointer"
+                      className="px-1.5 py-0.5 rounded bg-white/[0.06] hover:bg-white/[0.1] text-stone-200 border border-white/[0.08] text-[10px] cursor-pointer"
                       title="새 슬라이드 분할 구분자 (---)"
                     >
                       + 구분자 (---)
                     </button>
                   </div>
 
-                  <span className="text-[10px] text-slate-500 font-mono">
+                  <span className="text-[10px] text-stone-500 font-mono">
                     {markdown.length}자
                   </span>
                 </div>
@@ -517,7 +518,7 @@ export function LeftSidebar({
                   onClick={handleEditorCursorMove}
                   onPaste={handlePaste}
                   placeholder="마크다운 대본을 작성하세요. '---' 로 슬라이드가 분할됩니다."
-                  className="flex-1 w-full bg-[#080b0f] text-stone-200 p-3 font-mono text-xs leading-relaxed resize-none focus:outline-none custom-scrollbar select-text selection:bg-amber-400 selection:text-black"
+                  className="flex-1 w-full bg-[#0c0d0f] text-[#f3efe6] p-3 font-mono text-xs leading-relaxed resize-none focus:outline-none custom-scrollbar select-text selection:bg-[#c8a97e]/30 selection:text-white"
                   spellCheck={false}
                 />
               </div>
@@ -531,42 +532,114 @@ export function LeftSidebar({
           <div className="flex-1 flex flex-col min-h-0 p-2.5 gap-2">
             
             {/* View Mode & Add Slide bar */}
-            <div className="flex items-center justify-between pb-1 border-b border-[#212836]">
-              <div className="flex items-center gap-1">
+            <div className="flex items-center justify-between pb-1.5 border-b border-white/[0.07]">
+              <div className="flex items-center gap-1 bg-[#0e0f12] p-0.5 rounded-md border border-white/[0.07]">
                 <button
+                  type="button"
                   onClick={() => setTimelineViewMode('outline')}
-                  className={`px-2 py-0.5 rounded text-[11px] font-bold ${
-                    timelineViewMode === 'outline' ? 'bg-amber-400 text-black' : 'text-slate-400 hover:text-white'
+                  className={`px-2.5 py-1 rounded text-[11px] font-medium transition-all cursor-pointer ${
+                    timelineViewMode === 'outline'
+                      ? 'bg-white/[0.1] text-white border border-white/[0.08] shadow-xs'
+                      : 'text-stone-400 hover:text-stone-200'
                   }`}
                 >
-                  아웃라인
+                  목차 도록
                 </button>
                 <button
+                  type="button"
                   onClick={() => setTimelineViewMode('thumbnail')}
-                  className={`px-2 py-0.5 rounded text-[11px] font-bold ${
-                    timelineViewMode === 'thumbnail' ? 'bg-amber-400 text-black' : 'text-slate-400 hover:text-white'
+                  className={`px-2.5 py-1 rounded text-[11px] font-medium transition-all cursor-pointer ${
+                    timelineViewMode === 'thumbnail'
+                      ? 'bg-white/[0.1] text-white border border-white/[0.08] shadow-xs'
+                      : 'text-stone-400 hover:text-stone-200'
                   }`}
                 >
-                  썸네일
+                  썸네일 뷰
                 </button>
               </div>
 
               <button
+                type="button"
                 onClick={() => handleAddSlide()}
-                className="flex items-center gap-1 px-2 py-1 rounded bg-[#161c26] hover:bg-[#1e2636] border border-[#293548] text-xs text-amber-300 cursor-pointer"
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#18191d] hover:bg-[#202228] border border-white/[0.08] text-xs text-stone-200 hover:text-white transition-colors cursor-pointer"
               >
-                <Plus className="w-3 h-3" />
+                <Plus className="w-3 h-3 text-[#c8a97e]" />
                 <span>추가</span>
               </button>
             </div>
 
             {/* Slides List */}
-            <div className="flex-1 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+            <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 custom-scrollbar">
               {slides.map((s, idx) => {
                 const isSelected = idx === currentSlideIdx;
                 const isDragging = draggedIdx === idx;
                 const isOver = dragOverIdx === idx;
 
+                if (timelineViewMode === 'thumbnail') {
+                  return (
+                    <div
+                      key={s.id || idx}
+                      ref={isSelected ? activeCardRef : null}
+                      draggable
+                      onDragStart={(e) => handleDragStart(e, idx)}
+                      onDragOver={(e) => handleDragOver(e, idx)}
+                      onDragEnd={handleDragEnd}
+                      onDrop={(e) => handleDrop(e, idx)}
+                      onClick={() => setCurrentSlideIdx(idx)}
+                      className={`p-2.5 rounded-lg border transition-all cursor-pointer relative group ${
+                        isSelected
+                          ? 'bg-[#18191e] border-[#c8a97e]/60 shadow-[0_4px_20px_rgba(0,0,0,0.4)] ring-1 ring-[#c8a97e]/20'
+                          : 'bg-[#131418] border-white/[0.06] hover:border-white/[0.14] hover:bg-[#16171b]'
+                      } ${isDragging ? 'opacity-30' : ''}`}
+                    >
+                      {/* Zero-Pill Monospace Plate Metadata Header */}
+                      <div className="flex items-center justify-between text-[11px] mb-2 px-0.5">
+                        <div className="flex items-center gap-2 font-mono">
+                          <span className={`text-xs tabular-nums font-semibold tracking-wide ${isSelected ? 'text-[#c8a97e]' : 'text-stone-400'}`}>
+                            PLATE {String(idx + 1).padStart(2, '0')}
+                          </span>
+                          <span className="text-white/20 select-none">·</span>
+                          <span className="text-[10px] text-stone-400 font-mono uppercase tracking-[0.16em] truncate max-w-[120px]">
+                            {s.type}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <button
+                            type="button"
+                            onClick={(e) => handleDuplicateSlide(idx, e)}
+                            className="p-1 hover:text-[#c8a97e] text-stone-400 transition-colors"
+                            title="복제"
+                          >
+                            <Copy className="w-3 h-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => handleDeleteSlide(idx, e)}
+                            className="p-1 hover:text-rose-400 text-stone-400 transition-colors"
+                            title="삭제"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <SlideThumbnail slide={s} themeId={currentThemeId} isActive={isSelected} />
+
+                      <div className="mt-2 px-0.5">
+                        <div className="text-xs font-medium text-stone-100 truncate tracking-tight">
+                          {s.title || '무제 슬라이드'}
+                        </div>
+                        {s.subtitle && (
+                          <div className="text-[11px] text-stone-500 truncate mt-0.5 font-normal">
+                            {s.subtitle}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                }
+
+                // Curated Exhibition Catalogue Index (도록 스타일 목차)
                 return (
                   <div
                     key={s.id || idx}
@@ -577,35 +650,38 @@ export function LeftSidebar({
                     onDragEnd={handleDragEnd}
                     onDrop={(e) => handleDrop(e, idx)}
                     onClick={() => setCurrentSlideIdx(idx)}
-                    className={`p-2.5 rounded border transition-all cursor-pointer relative group ${
+                    className={`p-2.5 rounded-md transition-all cursor-pointer relative group border-l-2 ${
                       isSelected
-                        ? 'bg-[#151c27] border-amber-400 text-white shadow-[0_0_10px_rgba(245,158,11,0.15)]'
-                        : 'bg-[#0f141d] border-[#1e2636] text-slate-300 hover:bg-[#131924] hover:border-slate-600'
-                    } ${isDragging ? 'opacity-40' : ''} ${isOver ? 'border-sky-400 scale-[1.01]' : ''}`}
+                        ? 'bg-[#18191e] border-l-[#c8a97e] text-white shadow-sm'
+                        : 'bg-[#131417]/40 hover:bg-[#16171b] border-l-transparent text-stone-300 hover:text-white'
+                    } ${isDragging ? 'opacity-30' : ''} ${isOver ? 'border-l-[#c8a97e] bg-[#1a1b20]' : ''}`}
                   >
                     <div className="flex items-center justify-between text-xs mb-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className={`font-mono text-[10px] px-1 py-0.2 rounded font-bold ${
-                          isSelected ? 'bg-amber-400 text-black' : 'bg-black/40 text-slate-400'
+                      <div className="flex items-center gap-2">
+                        <span className={`font-mono text-xs tabular-nums font-semibold tracking-wider ${
+                          isSelected ? 'text-[#c8a97e]' : 'text-stone-500 group-hover:text-stone-400'
                         }`}>
-                          #{idx + 1}
+                          {String(idx + 1).padStart(2, '0')}
                         </span>
-                        <span className="text-[10px] text-amber-300/80 uppercase">
-                          [{s.type}]
+                        <span className="text-white/20 select-none">·</span>
+                        <span className="text-[10px] text-stone-400 font-mono uppercase tracking-[0.16em]">
+                          {s.type}
                         </span>
                       </div>
 
                       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                         <button
+                          type="button"
                           onClick={(e) => handleDuplicateSlide(idx, e)}
-                          className="p-1 hover:text-amber-400"
+                          className="p-1 hover:text-[#c8a97e] text-stone-400 transition-colors"
                           title="슬라이드 복제"
                         >
                           <Copy className="w-3 h-3" />
                         </button>
                         <button
+                          type="button"
                           onClick={(e) => handleDeleteSlide(idx, e)}
-                          className="p-1 hover:text-rose-400"
+                          className="p-1 hover:text-rose-400 text-stone-400 transition-colors"
                           title="슬라이드 삭제"
                         >
                           <Trash2 className="w-3 h-3" />
@@ -613,11 +689,11 @@ export function LeftSidebar({
                       </div>
                     </div>
 
-                    <div className="text-xs font-bold truncate text-slate-100">
-                      {s.title || '제목 없음'}
+                    <div className="text-xs font-medium text-stone-100 tracking-tight truncate group-hover:text-white pl-5.5">
+                      {s.title || '무제 슬라이드'}
                     </div>
                     {s.subtitle && (
-                      <div className="text-[11px] opacity-60 truncate mt-0.5">
+                      <div className="text-[11px] text-stone-500 font-normal truncate mt-0.5 pl-5.5 leading-normal">
                         {s.subtitle}
                       </div>
                     )}
@@ -635,9 +711,9 @@ export function LeftSidebar({
             
             {/* Luxury Minimalist Themes Section */}
             <div>
-              <div className="text-xs font-bold text-amber-400 mb-2 flex items-center gap-1.5">
-                <Palette className="w-3.5 h-3.5" />
-                <span>럭셔리 미니멀리즘 테마 (6종)</span>
+              <div className="text-xs font-semibold text-stone-200 mb-2.5 flex items-center gap-1.5">
+                <Palette className="w-3.5 h-3.5 text-[#c8a97e]" />
+                <span className="tracking-wide">럭셔리 미니멀리즘 테마 (6종)</span>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {Object.values(SLIDE_THEMES).slice(0, 6).map((theme) => {
@@ -650,17 +726,17 @@ export function LeftSidebar({
                         if (onChangeTheme) onChangeTheme(theme.id);
                         showToast(`테마: ${theme.name}`);
                       }}
-                      className={`p-2 rounded border text-left transition-all cursor-pointer relative ${
+                      className={`p-2.5 rounded-md border text-left transition-all cursor-pointer relative ${
                         isSelected 
-                          ? 'border-amber-400 bg-amber-500/15 shadow-[0_0_8px_rgba(245,158,11,0.25)]' 
-                          : 'border-[#212836] bg-[#111722] hover:bg-[#161e2c]'
+                          ? 'border-[#c8a97e] bg-[#c8a97e]/10 shadow-[0_0_12px_rgba(200,169,126,0.18)]' 
+                          : 'border-white/[0.06] bg-[#16171b] hover:bg-[#1b1c21] hover:border-white/[0.14]'
                       }`}
                     >
-                      <div className="flex items-center justify-between text-[11px] font-bold mb-1">
-                        <span className="text-slate-100 truncate">{theme.name.split('(')[0]}</span>
-                        {isSelected && <Check className="w-3 h-3 text-amber-400 shrink-0" />}
+                      <div className="flex items-center justify-between text-[11px] font-medium mb-1">
+                        <span className="text-stone-100 truncate">{theme.name.split('(')[0]}</span>
+                        {isSelected && <Check className="w-3 h-3 text-[#c8a97e] shrink-0" />}
                       </div>
-                      <div className="text-[9px] text-amber-300 font-mono opacity-80">
+                      <div className="text-[10px] text-[#c8a97e] font-mono tracking-wider opacity-90 uppercase mt-0.5">
                         {theme.categoryBadge || theme.id}
                       </div>
                     </button>
@@ -670,12 +746,12 @@ export function LeftSidebar({
             </div>
 
             {/* Quick Layout Presets Section */}
-            <div className="pt-2 border-t border-[#212836]">
-              <div className="text-xs font-bold text-amber-400 mb-2 flex items-center gap-1.5">
-                <Columns className="w-3.5 h-3.5" />
-                <span>현재 슬라이드에 레이아웃 적용</span>
+            <div className="pt-2 border-t border-white/[0.07]">
+              <div className="text-xs font-semibold text-stone-200 mb-2.5 flex items-center gap-1.5">
+                <Columns className="w-3.5 h-3.5 text-[#c8a97e]" />
+                <span className="tracking-wide">현재 슬라이드에 레이아웃 적용</span>
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 {EDITORIAL_LAYOUTS.map((layout) => (
                   <button
                     key={layout.id}
@@ -686,18 +762,18 @@ export function LeftSidebar({
                         showToast(`'${layout.name}' 레이아웃 적용됨`);
                       }
                     }}
-                    className="w-full p-2 rounded bg-[#111722] hover:bg-[#161e2c] border border-[#212836] flex items-center justify-between text-left text-xs transition-all cursor-pointer group"
+                    className="w-full py-2 px-3 rounded-md bg-[#16171b] hover:bg-[#1a1b20] border border-white/[0.06] hover:border-white/[0.14] flex items-center justify-between text-left text-xs transition-all cursor-pointer group"
                   >
                     <div>
-                      <div className="font-bold text-slate-200 group-hover:text-amber-300">
+                      <div className="font-medium text-stone-200 group-hover:text-white text-xs tracking-tight">
                         {layout.name}
                       </div>
-                      <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                      <div className="text-[10px] text-stone-500 font-mono mt-0.5">
                         &lt;!-- layout: {layout.id} --&gt;
                       </div>
                     </div>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/40 text-amber-400 font-mono border border-amber-500/20">
-                      {layout.badge}
+                    <span className="text-[10px] text-stone-500 font-mono tracking-[0.16em] uppercase group-hover:text-[#c8a97e] transition-colors">
+                      {layout.id}
                     </span>
                   </button>
                 ))}
@@ -705,9 +781,9 @@ export function LeftSidebar({
             </div>
 
             {/* Retro Icons Insertion */}
-            <div className="pt-2 border-t border-[#212836]">
-              <div className="text-xs font-bold text-amber-400 mb-2 flex items-center gap-1.5">
-                <Shapes className="w-3.5 h-3.5" />
+            <div className="pt-2 border-t border-white/[0.07]">
+              <div className="text-xs font-semibold text-stone-200 mb-2 flex items-center gap-1.5">
+                <Shapes className="w-3.5 h-3.5 text-[#c8a97e]" />
                 <span>슬라이드 SVG 아이콘 삽입 ({filteredIcons.length})</span>
               </div>
               <input
@@ -715,14 +791,14 @@ export function LeftSidebar({
                 value={iconSearchTerm}
                 onChange={(e) => setIconSearchTerm(e.target.value)}
                 placeholder="아이콘 검색 (cross, bible, flame...)"
-                className="w-full px-2 py-1 rounded bg-[#090c10] border border-[#212836] text-xs text-slate-200 mb-2 focus:outline-none font-mono"
+                className="w-full px-2 py-1 rounded bg-[#0c0d0f] border border-white/[0.08] text-xs text-stone-200 mb-2 focus:outline-none focus:border-[#c8a97e]/60 font-mono"
               />
-              <div className="grid grid-cols-5 gap-1 max-h-36 overflow-y-auto custom-scrollbar p-1 bg-[#090c10] rounded border border-[#212836]">
+              <div className="grid grid-cols-5 gap-1 max-h-36 overflow-y-auto custom-scrollbar p-1 bg-[#0c0d0f] rounded border border-white/[0.07]">
                 {filteredIcons.slice(0, 25).map((icon) => (
                   <button
                     key={icon.id}
                     onClick={() => handleInsertIcon(icon.id)}
-                    className="p-1.5 rounded hover:bg-[#161e2c] border border-transparent hover:border-amber-400/40 flex items-center justify-center text-amber-400 transition-all cursor-pointer"
+                    className="p-1.5 rounded hover:bg-[#18191d] border border-transparent hover:border-white/[0.12] flex items-center justify-center text-stone-300 hover:text-[#c8a97e] transition-all cursor-pointer"
                     title={`:${icon.id}:`}
                   >
                     <SlideIconSvg id={icon.id} size={20} strokeWidth={1.8} />
@@ -739,35 +815,38 @@ export function LeftSidebar({
           <div className="flex-1 flex flex-col min-h-0 p-3 gap-2.5 overflow-y-auto custom-scrollbar">
             
             {/* Card 1: Zero-Dependency Standalone HTML Bundle */}
-            <div className="p-3 bg-[#111722] border border-[#232d3d] rounded-lg space-y-2.5">
+            <div className="p-3 bg-[#141518] border border-white/[0.06] rounded-lg space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-amber-400">단일 HTML 영구 배포 (100% Offline)</span>
-                <span className="text-[10px] px-1.5 py-0.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 rounded font-mono">
-                  추천
+                <span className="text-xs font-semibold text-stone-200">단일 HTML 영구 배포 (100% Offline)</span>
+                <span className="text-[10px] text-[#c8a97e] font-mono tracking-widest uppercase">
+                  STANDALONE · 0MS
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <button
+                  type="button"
                   onClick={() => setShowHtmlPreview(true)}
-                  className="flex items-center justify-center gap-1 py-1.5 px-2 bg-[#161e2c] hover:bg-[#20293b] border border-[#2a374c] rounded text-xs text-slate-200 transition-all cursor-pointer"
+                  className="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] rounded-md text-xs text-stone-200 hover:text-white transition-all cursor-pointer"
                 >
-                  <Eye className="w-3.5 h-3.5 text-amber-400" />
+                  <Eye className="w-3.5 h-3.5 text-[#c8a97e]" />
                   <span>실시간 시뮬레이터</span>
                 </button>
 
                 <button
+                  type="button"
                   onClick={handleCopyCode}
-                  className="flex items-center justify-center gap-1 py-1.5 px-2 bg-[#161e2c] hover:bg-[#20293b] border border-[#2a374c] rounded text-xs text-slate-200 transition-all cursor-pointer"
+                  className="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] rounded-md text-xs text-stone-200 hover:text-white transition-all cursor-pointer"
                 >
-                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-amber-400" />}
+                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-stone-400" />}
                   <span>{copied ? '복사됨!' : 'HTML 복사'}</span>
                 </button>
               </div>
 
               <button
+                type="button"
                 onClick={handleDownloadFile}
-                className="w-full flex items-center justify-center gap-1.5 py-2 px-3 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold rounded text-xs transition-all shadow-md cursor-pointer"
+                className="w-full flex items-center justify-center gap-1.5 py-2 px-3 bg-[#c8a97e] hover:bg-[#d4b992] text-[#0e0f12] font-semibold rounded-md text-xs tracking-wide transition-all shadow-[0_2px_12px_rgba(200,169,126,0.22)] cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>index.html 파일 다운로드</span>
@@ -775,22 +854,24 @@ export function LeftSidebar({
             </div>
 
             {/* Card 2: PDF Export */}
-            <div className="p-3 bg-[#111722] border border-[#232d3d] rounded-lg space-y-2">
-              <span className="text-xs font-bold text-slate-200">16:9 와이드 PDF 문서 추출</span>
+            <div className="p-3 bg-[#141518] border border-white/[0.06] rounded-lg space-y-2">
+              <span className="text-xs font-semibold text-stone-200">16:9 와이드 PDF 문서 추출</span>
               <button
+                type="button"
                 onClick={handleExportToPdf}
                 disabled={isExportingPdf}
-                className="w-full flex items-center justify-center gap-1.5 py-2 px-3 bg-[#161e2c] hover:bg-[#20293b] border border-[#2a374c] rounded text-xs text-sky-400 transition-all disabled:opacity-50 cursor-pointer"
+                className="w-full flex items-center justify-center gap-1.5 py-2 px-3 bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] rounded-md text-xs text-stone-200 hover:text-white transition-all disabled:opacity-40 cursor-pointer"
               >
-                <Download className={`w-3.5 h-3.5 ${isExportingPdf ? 'animate-spin' : ''}`} />
+                <Download className={`w-3.5 h-3.5 text-stone-400 ${isExportingPdf ? 'animate-spin' : ''}`} />
                 <span>{isExportingPdf ? (pdfProgress || 'PDF 추출 중...') : '발표용 PDF 일괄 추출'}</span>
               </button>
             </div>
 
             {/* Card 3: Markdown Raw File */}
-            <div className="p-3 bg-[#111722] border border-[#232d3d] rounded-lg space-y-2">
-              <span className="text-xs font-bold text-slate-200">마크다운 원본 대본 (.md)</span>
+            <div className="p-3 bg-[#141518] border border-white/[0.06] rounded-lg space-y-2">
+              <span className="text-xs font-semibold text-stone-200">마크다운 원본 대본 (.md)</span>
               <button
+                type="button"
                 onClick={() => {
                   try {
                     const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8;' });
@@ -803,9 +884,9 @@ export function LeftSidebar({
                     document.body.removeChild(link);
                   } catch (_) {}
                 }}
-                className="w-full flex items-center justify-center gap-1.5 py-1.5 px-3 bg-[#161e2c] hover:bg-[#20293b] border border-[#2a374c] rounded text-xs text-purple-300 transition-all cursor-pointer"
+                className="w-full flex items-center justify-center gap-1.5 py-2 px-3 bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] rounded-md text-xs text-stone-200 hover:text-white transition-all cursor-pointer"
               >
-                <FileText className="w-3.5 h-3.5" />
+                <FileText className="w-3.5 h-3.5 text-stone-400" />
                 <span>마크다운 대본 다운로드</span>
               </button>
             </div>

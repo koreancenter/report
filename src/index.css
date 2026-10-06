@@ -10,54 +10,53 @@
 }
 
 body {
-  background-color: #f7f5f0;
-  color: #2c2825;
+  background-color: #0c0d0f;
+  color: #f3efe6;
   font-family: var(--font-sans);
 }
 
 /* ==========================================================================
-   글로벌 아이보리 & 웜 앰버 스크롤바 (Custom Modern Ivory Scrollbar)
+   글로벌 럭셔리 다크 티타늄 스크롤바 (Custom Quiet Luxury Dark Scrollbar)
    ========================================================================== */
 
 /* WebKit & Blink 브라우저 (Chrome, Edge, Whale, Safari 등) */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #f4efe6;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #dcd3c4;
+  background: rgba(255, 255, 255, 0.12);
   border-radius: 9999px;
-  border: 1px solid rgba(0, 0, 0, 0.05);
   transition: background-color 0.2s ease;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #b45309; /* 호버 시 따뜻한 앰버 */
+  background: rgba(200, 169, 126, 0.45); /* 은은한 샴페인 틴트 */
 }
 
 ::-webkit-scrollbar-thumb:active {
-  background: #92400e;
+  background: rgba(200, 169, 126, 0.65);
 }
 
 ::-webkit-scrollbar-corner {
-  background: #f4efe6;
+  background: transparent;
 }
 
 /* Firefox 표준 속성 */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #dcd3c4 #f4efe6;
+  scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
 }
 
 /* 섬세한 컴팩트 투명 트랙 스크롤바 유틸리티 */
 .custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
@@ -65,18 +64,17 @@ body {
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #ded7c8;
+  background: rgba(255, 255, 255, 0.1);
   border-radius: 9999px;
-  border: 1px solid rgba(0, 0, 0, 0.04);
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #b45309;
+  background: rgba(200, 169, 126, 0.45);
 }
 
 .custom-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: #ded7c8 transparent;
+  scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
 }
 
 /* ==========================================================================
