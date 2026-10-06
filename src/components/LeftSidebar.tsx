@@ -64,13 +64,13 @@ export interface LeftSidebarProps {
   handleDrop: (e: React.DragEvent, idx: number) => void;
   exportConfig?: ExporterConfig;
   setExportConfig?: React.Dispatch<React.SetStateAction<ExporterConfig>>;
-  setShowHtmlPreview: (val: boolean) => void;
-  handleExportToPdf: () => void;
-  isExportingPdf: boolean;
-  pdfProgress: string;
-  handleCopyCode: () => void;
-  copied: boolean;
-  handleDownloadFile: () => void;
+  setShowHtmlPreview?: (val: boolean) => void;
+  handleExportToPdf?: () => void;
+  isExportingPdf?: boolean;
+  pdfProgress?: string;
+  handleCopyCode?: () => void;
+  copied?: boolean;
+  handleDownloadFile?: () => void;
   downloadMsg?: string;
   onApplyLayoutToCurrent?: (layoutId: string, sampleMarkdown?: string) => void;
   currentThemeId?: ThemeId;
@@ -82,11 +82,9 @@ export function LeftSidebar({
   markdown, setMarkdown,
   slides, currentSlideIdx, setCurrentSlideIdx,
   handleAddSlide,
-  saveStatus,
+  saveStatus: _saveStatus,
   textImportRef, handleTextImport, moveSlide,
   draggedIdx, dragOverIdx, handleDragStart, handleDragOver, handleDragEnd, handleDrop,
-  setShowHtmlPreview,
-  handleExportToPdf, isExportingPdf, pdfProgress, handleCopyCode, copied, handleDownloadFile,
   onApplyLayoutToCurrent,
   currentThemeId = 'sacred-ivory',
   onChangeTheme,
@@ -360,20 +358,6 @@ export function LeftSidebar({
         >
           <Palette className="w-3.5 h-3.5" />
           <span>테마/서식</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('exporter')}
-          className={`flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-medium rounded-t transition-all cursor-pointer ${
-            activeTab === 'exporter'
-              ? 'bg-[#18191d] text-[#f3efe6] border-b-2 border-[#c8a97e] font-semibold'
-              : 'text-stone-400 hover:text-white hover:bg-white/[0.03] border-b-2 border-transparent'
-          }`}
-          title="단일 HTML 배포 및 파일 내보내기"
-        >
-          <Download className="w-3.5 h-3.5" />
-          <span>배포</span>
         </button>
       </div>
 
@@ -805,90 +789,6 @@ export function LeftSidebar({
                   </button>
                 ))}
               </div>
-            </div>
-
-          </div>
-        )}
-
-        {/* ===================== TAB 4: 배포 & 내보내기 ===================== */}
-        {activeTab === 'exporter' && (
-          <div className="flex-1 flex flex-col min-h-0 p-3 gap-2.5 overflow-y-auto custom-scrollbar">
-            
-            {/* Card 1: Zero-Dependency Standalone HTML Bundle */}
-            <div className="p-3 bg-[#141518] border border-white/[0.06] rounded-lg space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-stone-200">단일 HTML 영구 배포 (100% Offline)</span>
-                <span className="text-[10px] text-[#c8a97e] font-mono tracking-widest uppercase">
-                  STANDALONE · 0MS
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowHtmlPreview(true)}
-                  className="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] rounded-md text-xs text-stone-200 hover:text-white transition-all cursor-pointer"
-                >
-                  <Eye className="w-3.5 h-3.5 text-[#c8a97e]" />
-                  <span>실시간 시뮬레이터</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleCopyCode}
-                  className="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] rounded-md text-xs text-stone-200 hover:text-white transition-all cursor-pointer"
-                >
-                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-stone-400" />}
-                  <span>{copied ? '복사됨!' : 'HTML 복사'}</span>
-                </button>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleDownloadFile}
-                className="w-full flex items-center justify-center gap-1.5 py-2 px-3 bg-[#c8a97e] hover:bg-[#d4b992] text-[#0e0f12] font-semibold rounded-md text-xs tracking-wide transition-all shadow-[0_2px_12px_rgba(200,169,126,0.22)] cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>index.html 파일 다운로드</span>
-              </button>
-            </div>
-
-            {/* Card 2: PDF Export */}
-            <div className="p-3 bg-[#141518] border border-white/[0.06] rounded-lg space-y-2">
-              <span className="text-xs font-semibold text-stone-200">16:9 와이드 PDF 문서 추출</span>
-              <button
-                type="button"
-                onClick={handleExportToPdf}
-                disabled={isExportingPdf}
-                className="w-full flex items-center justify-center gap-1.5 py-2 px-3 bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] rounded-md text-xs text-stone-200 hover:text-white transition-all disabled:opacity-40 cursor-pointer"
-              >
-                <Download className={`w-3.5 h-3.5 text-stone-400 ${isExportingPdf ? 'animate-spin' : ''}`} />
-                <span>{isExportingPdf ? (pdfProgress || 'PDF 추출 중...') : '발표용 PDF 일괄 추출'}</span>
-              </button>
-            </div>
-
-            {/* Card 3: Markdown Raw File */}
-            <div className="p-3 bg-[#141518] border border-white/[0.06] rounded-lg space-y-2">
-              <span className="text-xs font-semibold text-stone-200">마크다운 원본 대본 (.md)</span>
-              <button
-                type="button"
-                onClick={() => {
-                  try {
-                    const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8;' });
-                    const url = URL.createObjectURL(blob);
-                    const link = document.createElement('a');
-                    link.href = url;
-                    link.download = 'presentation.md';
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
-                  } catch (_) {}
-                }}
-                className="w-full flex items-center justify-center gap-1.5 py-2 px-3 bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] rounded-md text-xs text-stone-200 hover:text-white transition-all cursor-pointer"
-              >
-                <FileText className="w-3.5 h-3.5 text-stone-400" />
-                <span>마크다운 대본 다운로드</span>
-              </button>
             </div>
 
           </div>

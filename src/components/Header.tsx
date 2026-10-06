@@ -196,24 +196,14 @@ export const Header = React.memo(function Header({
           </button>
         )}
 
-        {/* Vector PDF Native Print */}
-        <button
-          onClick={onPrintVectorPdf}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#18191d] hover:bg-[#202228] border border-white/[0.08] text-stone-200 hover:text-white text-xs font-medium transition-colors cursor-pointer"
-          title="고선명 벡터 PDF 인쇄 (0초 무손실 · Ctrl+P)"
-        >
-          <Printer className="w-3.5 h-3.5 text-stone-400" />
-          <span className="hidden xl:inline">인쇄</span>
-        </button>
-
-        {/* Standalone Export CTA */}
+        {/* Standalone Export CTA: Unified Deploy & Share */}
         <button
           onClick={onOpenExporter}
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#c8a97e] hover:bg-[#d4b992] text-[#0e0f12] font-semibold text-xs tracking-wide shadow-[0_2px_12px_rgba(200,169,126,0.22)] transition-all cursor-pointer"
-          title="독립형 단일 HTML 배포 파일 생성 (단축키: E)"
+          title="슬라이드 내보내기 & 배포 (단축키: E)"
         >
           <Download className="w-3.5 h-3.5" />
-          <span>배포</span>
+          <span>내보내기</span>
         </button>
 
         {/* Fullscreen */}

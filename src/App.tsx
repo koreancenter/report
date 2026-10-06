@@ -18,6 +18,7 @@ import { SlideRenderer } from './components/SlideRenderer';
 import { Viewer } from './components/Viewer';
 import { ToastContainer, ToastMessage } from './components/Toast';
 import { PresenterPrompterModal } from './components/PresenterPrompterModal';
+import { ExportModal } from './components/ExportModal';
 import { motion, AnimatePresence } from 'motion/react';
 import { DEFAULT_MARKDOWN } from './defaultMarkdown';
 import { parseMarkdownToSlides } from './parser';
@@ -77,6 +78,7 @@ export default function App() {
 
   const [copied, setCopied] = useState<boolean>(false);
   const [showHtmlPreview, setShowHtmlPreview] = useState<boolean>(false);
+  const [isExportModalOpen, setIsExportModalOpen] = useState<boolean>(false);
 
   // Layout applicator
   const handleApplyLayoutToCurrent = (layoutId: string, sampleMarkdown?: string) => {
@@ -370,8 +372,7 @@ export default function App() {
         setShowPrompterModal(prev => !prev);
       } else if (e.key === 'e' || e.key === 'E') {
         e.preventDefault();
-        setActiveTab('exporter');
-        setShowHtmlPreview(true);
+        setIsExportModalOpen(prev => !prev);
       }
     };
 
@@ -591,10 +592,7 @@ export default function App() {
           isPlaying={isPlaying}
           onTogglePlay={() => setIsPlaying(prev => !prev)}
           onToggleFullscreen={toggleFullscreen}
-          onOpenExporter={() => {
-            setActiveTab('exporter');
-            setShowHtmlPreview(true);
-          }}
+          onOpenExporter={() => setIsExportModalOpen(true)}
           onOpenPrompter={() => setShowPrompterModal(true)}
           onManualSave={handleManualSave}
         />
@@ -998,6 +996,22 @@ export default function App() {
         onToggleTimer={() => setIsTimerRunning(prev => !prev)}
         onResetTimer={handleResetTimer}
         formatTimer={formatTimer}
+      />
+
+      {/* Unified Export & Share Modal */}
+      <ExportModal
+        isOpen={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
+        onDownloadHtml={handleDownloadFile}
+        onCopyHtml={handleCopyCode}
+        isCopiedHtml={copied}
+        onOpenSimulator={() => setShowHtmlPreview(true)}
+        onExportPdf={handleExportToPdf}
+        isExportingPdf={isExportingPdf}
+        pdfProgress={pdfProgress}
+        onPrintVectorPdf={handlePrintVectorPdf}
+        onDownloadMarkdown={handleDownloadRawMarkdown}
+        htmlSizeKb={new Blob([generatedHtml]).size / 1024}
       />
 
       {/* Toast Notification Container */}
