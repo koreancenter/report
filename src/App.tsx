@@ -28,6 +28,34 @@ import { SLIDE_THEMES, generateSingleHtmlCode } from './exporter';
 import { SlideData, ExporterConfig, ThemeId } from './types';
 import { getSlideCategory } from './utils/slideUtils';
 
+const NEW_PROJECT_MARKDOWN = `<!-- layout: cover -->
+# 새 프레젠테이션
+## 부제목이나 프로젝트 주제를 입력하세요
+- 작성자: 발표자
+- 날짜: 2026
+
+---
+
+<!-- layout: split -->
+# 첫 번째 슬라이드
+## 핵심 아젠다 및 주요 메시지
+
+좌측에는 핵심 대형 타이포그래피를 배치하고, 우측 영역에는 구체적인 설명과 핵심 목록을 기술합니다.
+
+### 핵심 추진 과제
+- 첫 번째 목표: 텍스트 중심의 고품격 미니멀리즘
+- 두 번째 목표: 0ms 즉각 반응하는 에디터 환경
+- 세 번째 목표: 영구 보존 가능한 단일 독립 HTML 배포
+
+---
+
+<!-- layout: quote -->
+# 핵심 메시지
+## 인상적인 문장으로 마무리하세요
+
+> "디자인은 단순함 속에서 가장 강력한 힘을 발휘합니다."
+— 에디토리얼 슬라이드 스튜디오`;
+
 export default function App() {
   // Toast notifications
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -148,6 +176,24 @@ export default function App() {
 
   // Autoplay
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
+
+  // Document Title
+  const [docTitle, setDocTitle] = useState<string>(() => {
+    return localStorage.getItem('atelier_slide_title') || '에디토리얼 슬라이드';
+  });
+
+  const handleUpdateDocTitle = (newTitle: string) => {
+    setDocTitle(newTitle);
+    localStorage.setItem('atelier_slide_title', newTitle);
+  };
+
+  const handleNewProject = () => {
+    setMarkdown(NEW_PROJECT_MARKDOWN);
+    changeSlideIdx(0);
+    handleUpdateDocTitle('새 프레젠테이션');
+    localStorage.setItem('atelier_slide_markdown', NEW_PROJECT_MARKDOWN);
+    addToast('success', '새로운 프레젠테이션 프로젝트가 생성되었습니다.', '새 프로젝트');
+  };
   const autoPlayIntervalSec = 4;
   const playTimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -515,7 +561,7 @@ export default function App() {
   const activeSlide = slides[currentSlideIdx];
 
   // Standalone HTML compilation
-  const generatedHtml = generateSingleHtmlCode(slides, exportConfig, "Editorial Slide Deck");
+  const generatedHtml = generateSingleHtmlCode(slides, exportConfig, docTitle || "Editorial Slide Deck");
 
   const handleCopyCode = async () => {
     try {
@@ -623,10 +669,15 @@ export default function App() {
           slidesCount={slides.length}
           currentSlideIdx={currentSlideIdx}
           setCurrentSlideIdx={changeSlideIdx}
+          onNewProject={handleNewProject}
           onResetMarkdown={(val) => {
             setMarkdown(val);
+            changeSlideIdx(0);
+            handleUpdateDocTitle('에디토리얼 슬라이드');
             addToast('success', '에디토리얼 예제 대본으로 복원되었습니다.');
           }}
+          docTitle={docTitle}
+          setDocTitle={handleUpdateDocTitle}
           saveStatus={saveStatus}
           isSidebarOpen={isSidebarOpen}
           onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}

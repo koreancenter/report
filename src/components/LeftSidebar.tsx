@@ -289,7 +289,7 @@ export function LeftSidebar({
           <button
             type="button"
             onClick={() => setActiveTab('editor')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2.5 text-xs rounded-md transition-all cursor-pointer ${
+            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2.5 text-xs rounded-md cursor-pointer ${
               activeTab === 'editor'
                 ? 'bg-stone-800/80 text-stone-100 font-medium shadow-xs border border-stone-700/40'
                 : 'text-stone-400 hover:text-stone-200 hover:bg-stone-800/30'
@@ -303,7 +303,7 @@ export function LeftSidebar({
           <button
             type="button"
             onClick={() => setActiveTab('navigation')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2.5 text-xs rounded-md transition-all cursor-pointer ${
+            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2.5 text-xs rounded-md cursor-pointer ${
               activeTab === 'navigation'
                 ? 'bg-stone-800/80 text-stone-100 font-medium shadow-xs border border-stone-700/40'
                 : 'text-stone-400 hover:text-stone-200 hover:bg-stone-800/30'
@@ -322,7 +322,7 @@ export function LeftSidebar({
           <button
             type="button"
             onClick={onToggleSidebar}
-            className="p-1.5 rounded-md text-stone-400 hover:text-stone-200 hover:bg-stone-800/50 transition-colors cursor-pointer shrink-0"
+            className="p-1.5 rounded-md text-stone-400 hover:text-stone-200 hover:bg-stone-800/50 cursor-pointer shrink-0"
             title="사이드바 접기"
             aria-label="사이드바 접기"
           >
@@ -344,7 +344,7 @@ export function LeftSidebar({
                 <button
                   type="button"
                   onClick={() => setEditorMode('tiptap')}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-all cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer ${
                     editorMode === 'tiptap'
                       ? 'bg-stone-800 text-stone-100 shadow-xs border border-stone-700/50'
                       : 'text-stone-400 hover:text-stone-200 hover:bg-stone-800/40'
@@ -357,7 +357,7 @@ export function LeftSidebar({
                 <button
                   type="button"
                   onClick={() => setEditorMode('markdown')}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-all cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer ${
                     editorMode === 'markdown'
                       ? 'bg-stone-800 text-stone-100 shadow-xs border border-stone-700/50'
                       : 'text-stone-400 hover:text-stone-200 hover:bg-stone-800/40'
@@ -370,7 +370,7 @@ export function LeftSidebar({
                 <button
                   type="button"
                   onClick={() => setEditorMode('split')}
-                  className={`px-2 py-1 rounded-md text-[11px] font-medium transition-all cursor-pointer ${
+                  className={`px-2 py-1 rounded-md text-[11px] font-medium cursor-pointer ${
                     editorMode === 'split'
                       ? 'bg-stone-800 text-stone-100 shadow-xs border border-stone-700/50'
                       : 'text-stone-400 hover:text-stone-200 hover:bg-stone-800/40'
@@ -410,7 +410,7 @@ export function LeftSidebar({
                     <button
                       type="button"
                       onClick={() => applyMarkdownFormat('**', '**', '강조')}
-                      className="px-1.5 py-0.5 rounded hover:bg-stone-800 text-stone-300 hover:text-white font-bold cursor-pointer transition-colors"
+                      className="px-1.5 py-0.5 rounded hover:bg-stone-800 text-stone-300 hover:text-white font-bold cursor-pointer"
                       title="굵게 (Bold)"
                     >
                       B
@@ -418,7 +418,7 @@ export function LeftSidebar({
                     <button
                       type="button"
                       onClick={() => applyMarkdownFormat('*', '*', '기울임')}
-                      className="px-1.5 py-0.5 rounded hover:bg-stone-800 text-stone-300 hover:text-white italic cursor-pointer transition-colors"
+                      className="px-1.5 py-0.5 rounded hover:bg-stone-800 text-stone-300 hover:text-white italic cursor-pointer"
                       title="기울임 (Italic)"
                     >
                       I
@@ -426,7 +426,7 @@ export function LeftSidebar({
                     <button
                       type="button"
                       onClick={() => applyMarkdownFormat('# ', '', '제목')}
-                      className="px-1.5 py-0.5 rounded hover:bg-stone-800 text-stone-300 hover:text-white cursor-pointer transition-colors font-medium"
+                      className="px-1.5 py-0.5 rounded hover:bg-stone-800 text-stone-300 hover:text-white cursor-pointer font-medium"
                       title="H1 대제목"
                     >
                       H1
@@ -434,7 +434,7 @@ export function LeftSidebar({
                     <button
                       type="button"
                       onClick={() => applyMarkdownFormat('## ', '', '부제목')}
-                      className="px-1.5 py-0.5 rounded hover:bg-stone-800 text-stone-300 hover:text-white cursor-pointer transition-colors font-medium"
+                      className="px-1.5 py-0.5 rounded hover:bg-stone-800 text-stone-300 hover:text-white cursor-pointer font-medium"
                       title="H2 중제목"
                     >
                       H2
@@ -442,7 +442,7 @@ export function LeftSidebar({
                     <button
                       type="button"
                       onClick={() => applyMarkdownFormat('- ', '', '리스트 항목')}
-                      className="px-1.5 py-0.5 rounded hover:bg-stone-800 text-stone-300 hover:text-white cursor-pointer transition-colors"
+                      className="px-1.5 py-0.5 rounded hover:bg-stone-800 text-stone-300 hover:text-white cursor-pointer"
                       title="글머리 기호 (List)"
                     >
                       •
@@ -450,7 +450,7 @@ export function LeftSidebar({
                     <button
                       type="button"
                       onClick={() => applyMarkdownFormat('\n---\n# 새로운 슬라이드\n## 부제목\n- 내용 1\n- 내용 2\n', '')}
-                      className="px-2 py-0.5 rounded bg-stone-800/90 hover:bg-stone-700 text-stone-200 border border-neutral-700 text-[10px] cursor-pointer transition-colors font-mono"
+                      className="px-2 py-0.5 rounded bg-stone-800/90 hover:bg-stone-700 text-stone-200 border border-neutral-700 text-[10px] cursor-pointer font-mono"
                       title="새 슬라이드 분할 구분자 (---)"
                     >
                       + 구분자 (---)
@@ -492,7 +492,7 @@ export function LeftSidebar({
                 <button
                   type="button"
                   onClick={() => setTimelineViewMode('outline')}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-all cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer ${
                     timelineViewMode === 'outline'
                       ? 'bg-stone-800 text-stone-100 shadow-xs border border-stone-700/50'
                       : 'text-stone-400 hover:text-stone-200'
@@ -503,7 +503,7 @@ export function LeftSidebar({
                 <button
                   type="button"
                   onClick={() => setTimelineViewMode('thumbnail')}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-all cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer ${
                     timelineViewMode === 'thumbnail'
                       ? 'bg-stone-800 text-stone-100 shadow-xs border border-stone-700/50'
                       : 'text-stone-400 hover:text-stone-200'
@@ -516,7 +516,7 @@ export function LeftSidebar({
               <button
                 type="button"
                 onClick={() => handleAddSlide()}
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-stone-900/90 hover:bg-stone-800 border border-neutral-800 text-xs text-stone-200 hover:text-white transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-stone-900/90 hover:bg-stone-800 border border-neutral-800 text-xs text-stone-200 hover:text-white cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5 text-[#c8a97e]" />
                 <span>+ 슬라이드 추가</span>
