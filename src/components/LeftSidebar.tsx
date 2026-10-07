@@ -5,8 +5,7 @@ import {
   Plus, 
   Copy, 
   Trash2, 
-  SplitSquareVertical,
-  PanelLeftClose
+  SplitSquareVertical
 } from 'lucide-react';
 import { SlideData, ExporterConfig, ThemeId } from '../types';
 import { findSlideRangeInMarkdown } from '../utils/slideUtils';
@@ -137,7 +136,7 @@ export function LeftSidebar({
   moveSlide: _moveSlide,
   draggedIdx, dragOverIdx, handleDragStart, handleDragOver, handleDragEnd, handleDrop,
   currentThemeId = 'sacred-ivory',
-  onToggleSidebar,
+  onToggleSidebar: _onToggleSidebar,
 }: LeftSidebarProps) {
 
   const editorRef = useRef<HTMLTextAreaElement>(null);
@@ -316,19 +315,6 @@ export function LeftSidebar({
             </span>
           </button>
         </div>
-
-        {/* Collapse Toggle */}
-        {onToggleSidebar && (
-          <button
-            type="button"
-            onClick={onToggleSidebar}
-            className="p-1.5 rounded-md text-stone-400 hover:text-stone-200 hover:bg-stone-800/50 cursor-pointer shrink-0"
-            title="사이드바 접기"
-            aria-label="사이드바 접기"
-          >
-            <PanelLeftClose className="w-4 h-4" />
-          </button>
-        )}
       </div>
 
       {/* 2. Tab Contents */}

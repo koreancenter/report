@@ -55,9 +55,9 @@ export const Header = React.memo(function Header({
   setCurrentSlideIdx,
   onNewProject,
   onResetMarkdown,
-  docTitle: externalDocTitle,
-  setDocTitle: externalSetDocTitle,
-  saveStatus,
+  docTitle: _docTitle,
+  setDocTitle: _setDocTitle,
+  saveStatus: _saveStatus,
   isSidebarOpen,
   onToggleSidebar,
   onAddSlide,
@@ -75,11 +75,7 @@ export const Header = React.memo(function Header({
 }: HeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
-  const [internalDocTitle, setInternalDocTitle] = useState('에디토리얼 슬라이드');
   const menuRef = useRef<HTMLDivElement>(null);
-
-  const docTitle = externalDocTitle !== undefined ? externalDocTitle : internalDocTitle;
-  const setDocTitle = externalSetDocTitle || setInternalDocTitle;
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -111,7 +107,7 @@ export const Header = React.memo(function Header({
   return (
     <header className="h-13 px-3 sm:px-4 bg-[#121316] border-b border-neutral-800 flex items-center justify-between shrink-0 z-40 select-none shadow-xs font-sans text-[#f3efe6]">
       
-      {/* ================= Zone 1: Brand & Status ================= */}
+      {/* ================= Zone 1: Brand Wordmark ================= */}
       <div className="flex items-center gap-2.5 sm:gap-3">
         {/* Sidebar Collapse/Expand Toggle */}
         <button
@@ -123,33 +119,10 @@ export const Header = React.memo(function Header({
           {isSidebarOpen ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeft className="w-4 h-4" />}
         </button>
 
-        {/* Brand Wordmark & Document Title */}
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold tracking-[0.2em] uppercase text-stone-100 font-mono">
-            SLIDE STUDIO
-          </span>
-          <span className="hidden sm:inline text-white/20 select-none">·</span>
-          <input
-            type="text"
-            value={docTitle}
-            onChange={(e) => setDocTitle(e.target.value)}
-            placeholder="문서 제목"
-            className="hidden sm:inline-block bg-transparent text-xs text-stone-400 hover:text-stone-200 focus:text-white focus:bg-stone-900/90 px-1.5 py-0.5 rounded border border-transparent focus:border-neutral-800 focus:outline-none max-w-[140px] md:max-w-[180px] truncate"
-            title="문서 제목 클릭하여 변경"
-          />
-        </div>
-
-        {/* Compact Auto-Save Indicator */}
-        <div className="hidden md:flex items-center gap-1.5 text-[11px] text-stone-400 font-sans pl-2.5 border-l border-neutral-800">
-          <span 
-            className={`w-1.5 h-1.5 rounded-full transition-colors ${
-              saveStatus === 'saving' ? 'bg-[#c8a97e] animate-pulse' : 'bg-emerald-400/80'
-            }`} 
-          />
-          <span className="opacity-80">
-            {saveStatus === 'saving' ? '동기화 중' : '저장됨'}
-          </span>
-        </div>
+        {/* Brand Wordmark */}
+        <span className="text-xs font-semibold tracking-[0.2em] uppercase text-stone-100 font-mono">
+          SLIDE STUDIO
+        </span>
       </div>
 
       {/* ================= Zone 2: Slide Navigation & Playback ================= */}
