@@ -19,6 +19,7 @@ import { Viewer } from './components/Viewer';
 import { ToastContainer, ToastMessage } from './components/Toast';
 import { PresenterPrompterModal } from './components/PresenterPrompterModal';
 import { ExportModal } from './components/ExportModal';
+import { BottomDock } from './components/BottomDock';
 import { motion, AnimatePresence } from 'motion/react';
 import { DEFAULT_MARKDOWN } from './defaultMarkdown';
 import { parseMarkdownToSlides } from './parser';
@@ -79,6 +80,18 @@ export default function App() {
   const [copied, setCopied] = useState<boolean>(false);
   const [showHtmlPreview, setShowHtmlPreview] = useState<boolean>(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState<boolean>(false);
+
+  // Icon inserter into active slide markdown
+  const handleInsertIconToCurrentSlide = (iconId: string) => {
+    const token = `:${iconId}: `;
+    const blocks = markdown.split(/(?:\r?\n|^)\\?---(?:\r?\n|$)/);
+    if (currentSlideIdx >= 0 && currentSlideIdx < blocks.length) {
+      const currentBlock = blocks[currentSlideIdx];
+      blocks[currentSlideIdx] = currentBlock.trimEnd() + `\n- ${token}새 아이콘 항목`;
+      setMarkdown(blocks.join('\n\n---\n\n'));
+      addToast('success', `:${iconId}: 아이콘이 현재 슬라이드에 추가되었습니다.`, '아이콘 삽입');
+    }
+  };
 
   // Layout applicator
   const handleApplyLayoutToCurrent = (layoutId: string, sampleMarkdown?: string) => {
@@ -253,7 +266,8 @@ export default function App() {
 
   const handleChangeTheme = (themeId: ThemeId) => {
     setExportConfig(prev => ({ ...prev, themeId }));
-    addToast('success', `테마가 '${themeId}'(으)로 변경되었습니다.`, 'THEME SWITCH');
+    const themeName = SLIDE_THEMES[themeId]?.name.split('(')[0].trim() || themeId;
+    addToast('success', `'${themeName}' 테마가 적용되었습니다.`, '테마 변경');
   };
 
   // 16:9 responsive scaler
@@ -822,45 +836,25 @@ export default function App() {
             />
           </div>
 
-          {/* Bottom Bar: Timer, Controls & Status */}
-          <div className="h-8 px-4 bg-[#121316] border-t border-white/[0.07] flex items-center justify-between z-10 shrink-0 select-none text-[11px] font-mono text-stone-400">
-            {/* Left: Stopwatch */}
-            <div className="flex items-center gap-2">
-              <button 
-                onClick={() => setIsTimerRunning(prev => !prev)}
-                className={`flex items-center gap-1.5 px-2 py-0.5 rounded transition-colors cursor-pointer ${
-                  isTimerRunning ? 'bg-[#c8a97e]/15 text-[#f5ede0] border border-[#c8a97e]/30' : 'hover:text-white'
-                }`}
-                title={isTimerRunning ? "발표 타이머 일시정지" : "발표 타이머 시작"}
-              >
-                <Clock className="w-3 h-3 text-[#c8a97e]" />
-                <span className="tabular-nums">{formatTimer(timerSeconds)}</span>
-              </button>
-              {timerSeconds > 0 && (
-                <button
-                  onClick={handleResetTimer}
-                  className="text-[10px] text-stone-500 hover:text-stone-300 transition-colors cursor-pointer"
-                >
-                  리셋
-                </button>
-              )}
-            </div>
-
-            {/* Center: Slide indicator */}
-            <div className="flex items-center gap-1.5 tracking-[0.18em] text-[10px] text-stone-400">
-              <span>PLATE</span>
-              <span className="text-[#c8a97e] font-semibold">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
-              <span className="text-stone-600">/</span>
-              <span>{String(slides.length).padStart(2, '0')}</span>
-            </div>
-
-            {/* Right: Keyboard navigation prompt */}
-            <div className="hidden sm:flex items-center gap-2 text-[10px] text-stone-500 font-sans tracking-wide">
-              <span>[←/→] 이동</span>
-              <span>[CTRL+ENTER] 전체화면</span>
-              <span>[CTRL+S] 저장</span>
-            </div>
-          </div>
+          {/* Persistent Bottom Control Dock & Expandable Drawer */}
+          {!isFullscreen && (
+            <BottomDock
+              currentThemeId={exportConfig.themeId}
+              onChangeTheme={handleChangeTheme}
+              activeSlide={activeSlide}
+              onApplyLayoutToCurrent={handleApplyLayoutToCurrent}
+              onInsertIcon={handleInsertIconToCurrentSlide}
+              currentSlideIdx={currentSlideIdx}
+              slidesCount={slides.length}
+              onPrevSlide={() => changeSlideIdx(prev => Math.max(0, prev - 1))}
+              onNextSlide={() => changeSlideIdx(prev => Math.min(slides.length - 1, prev + 1))}
+              timerSeconds={timerSeconds}
+              isTimerRunning={isTimerRunning}
+              onToggleTimer={() => setIsTimerRunning(prev => !prev)}
+              onResetTimer={handleResetTimer}
+              formatTimer={formatTimer}
+            />
+          )}
 
         </div>
 
