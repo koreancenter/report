@@ -2,15 +2,10 @@ import React, { useState, useRef, useEffect } from 'react';
 import { 
   PanelLeftClose, 
   PanelLeft,
-  ChevronLeft,
-  ChevronRight,
   Plus,
   FilePlus,
   FolderOpen,
   Download,
-  Maximize2,
-  Play,
-  Square,
   Menu,
   RotateCcw,
   FileDown,
@@ -25,14 +20,14 @@ import {
 import { DEFAULT_MARKDOWN } from '../defaultMarkdown';
 
 export interface HeaderProps {
-  slidesCount: number;
-  currentSlideIdx: number;
-  setCurrentSlideIdx: (val: number | ((prev: number) => number)) => void;
+  slidesCount?: number;
+  currentSlideIdx?: number;
+  setCurrentSlideIdx?: (val: number | ((prev: number) => number)) => void;
   onNewProject?: () => void;
   onResetMarkdown: (markdown: string) => void;
   docTitle?: string;
   setDocTitle?: (title: string) => void;
-  saveStatus: string;
+  saveStatus?: string;
   isSidebarOpen: boolean;
   onToggleSidebar: () => void;
   onAddSlide: (templateId?: string) => void;
@@ -40,19 +35,19 @@ export interface HeaderProps {
   onDownloadMarkdown: () => void;
   onExportPdf: () => void;
   onPrintVectorPdf: () => void;
-  isPlaying: boolean;
-  onTogglePlay: () => void;
-  onToggleFullscreen: () => void;
-  onOpenExporter: () => void;
+  isPlaying?: boolean;
+  onTogglePlay?: () => void;
+  onToggleFullscreen?: () => void;
+  onOpenExporter?: () => void;
   onOpenPrompter?: () => void;
   onManualSave?: () => void;
   onOpenShortcuts?: () => void;
 }
 
 export const Header = React.memo(function Header({
-  slidesCount,
-  currentSlideIdx,
-  setCurrentSlideIdx,
+  slidesCount: _slidesCount,
+  currentSlideIdx: _currentSlideIdx,
+  setCurrentSlideIdx: _setCurrentSlideIdx,
   onNewProject,
   onResetMarkdown,
   docTitle: _docTitle,
@@ -65,10 +60,10 @@ export const Header = React.memo(function Header({
   onDownloadMarkdown,
   onExportPdf,
   onPrintVectorPdf,
-  isPlaying,
-  onTogglePlay,
-  onToggleFullscreen,
-  onOpenExporter,
+  isPlaying: _isPlaying,
+  onTogglePlay: _onTogglePlay,
+  onToggleFullscreen: _onToggleFullscreen,
+  onOpenExporter: _onOpenExporter,
   onOpenPrompter,
   onManualSave,
   onOpenShortcuts
@@ -125,84 +120,8 @@ export const Header = React.memo(function Header({
         </span>
       </div>
 
-      {/* ================= Zone 2: Slide Navigation & Playback ================= */}
-      <div className="flex items-center gap-1 bg-[#16171b] border border-neutral-800 rounded-lg px-2 py-0.5 shadow-xs">
-        {/* Previous Slide */}
-        <button
-          onClick={() => {
-            setCurrentSlideIdx(prev => Math.max(0, typeof prev === 'number' ? prev - 1 : 0));
-          }}
-          disabled={currentSlideIdx === 0}
-          className="p-1 rounded text-stone-400 hover:text-white disabled:opacity-25 cursor-pointer"
-          title="이전 슬라이드 (← / PgUp)"
-          aria-label="이전 슬라이드"
-        >
-          <ChevronLeft className="w-3.5 h-3.5" />
-        </button>
-
-        {/* Slide Counter */}
-        <div className="px-1.5 text-xs font-mono font-medium text-stone-300 tabular-nums select-none">
-          <span className="text-[#c8a97e] font-semibold">{currentSlideIdx + 1}</span>
-          <span className="text-stone-600 mx-1">/</span>
-          <span className="text-stone-400">{slidesCount}</span>
-        </div>
-
-        {/* Next Slide */}
-        <button
-          onClick={() => {
-            setCurrentSlideIdx(prev => Math.min(slidesCount - 1, typeof prev === 'number' ? prev + 1 : 0));
-          }}
-          disabled={currentSlideIdx >= slidesCount - 1}
-          className="p-1 rounded text-stone-400 hover:text-white disabled:opacity-25 cursor-pointer"
-          title="다음 슬라이드 (→ / PgDn)"
-          aria-label="다음 슬라이드"
-        >
-          <ChevronRight className="w-3.5 h-3.5" />
-        </button>
-
-        <div className="w-px h-3.5 bg-neutral-800 mx-1" />
-
-        {/* Primary Presentation Trigger: [ ▶ 재생 (Present) ] */}
-        <button
-          onClick={onTogglePlay}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer ${
-            isPlaying 
-              ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 shadow-xs' 
-              : 'text-stone-300 hover:text-white hover:bg-stone-800/60'
-          }`}
-          title={isPlaying ? "슬라이드쇼 정지 (Space)" : "슬라이드쇼 재생 (Space)"}
-        >
-          {isPlaying ? (
-            <Square className="w-3 h-3 text-rose-400 fill-rose-400" />
-          ) : (
-            <Play className="w-3 h-3 text-[#c8a97e] fill-[#c8a97e]" />
-          )}
-          <span className="text-[11px] font-sans">{isPlaying ? '정지' : '재생'}</span>
-        </button>
-      </div>
-
-      {/* ================= Zone 3: Essential Controls + Main Menu ================= */}
+      {/* ================= Actions: Main Menu ================= */}
       <div className="flex items-center gap-2">
-        {/* Primary Highlighted Action: [ 배포 (Share / Export) ] */}
-        <button
-          onClick={onOpenExporter}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#c8a97e] hover:bg-[#d4b992] text-[#0e0f12] font-semibold text-xs tracking-wide shadow-[0_2px_12px_rgba(200,169,126,0.22)] cursor-pointer"
-          title="슬라이드 내보내기 & 영구 배포 (단축키: E)"
-        >
-          <Download className="w-3.5 h-3.5" />
-          <span>배포</span>
-        </button>
-
-        {/* Subtle Icon-Only: [ ⛶ 전체화면 (Fullscreen) ] */}
-        <button
-          onClick={onToggleFullscreen}
-          className="p-2 rounded-lg bg-[#16171b] hover:bg-[#202228] border border-neutral-800 text-stone-400 hover:text-white cursor-pointer"
-          title="전체화면 프레젠테이션 (F / Ctrl+Enter)"
-          aria-label="전체화면"
-        >
-          <Maximize2 className="w-3.5 h-3.5" />
-        </button>
-
         {/* Consolidated Main Dropdown Menu Trigger: [ ☰ 메인 메뉴 ] */}
         <div className="relative" ref={menuRef}>
           <button

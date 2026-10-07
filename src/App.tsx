@@ -934,6 +934,10 @@ export default function App() {
               }}
               saveStatus={saveStatus}
               onOpenShortcuts={() => setIsShortcutsOpen(true)}
+              isPlaying={isPlaying}
+              onTogglePlay={() => setIsPlaying(prev => !prev)}
+              onOpenExporter={() => setIsExportModalOpen(true)}
+              onToggleFullscreen={toggleFullscreen}
             />
           )}
 

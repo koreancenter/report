@@ -13,7 +13,11 @@ import {
   ArrowRightLeft,
   Zap,
   Wand2,
-  Keyboard
+  Keyboard,
+  Play,
+  Square,
+  Download,
+  Maximize2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ThemeId, SlideData } from '../types';
@@ -48,6 +52,10 @@ export interface BottomDockProps {
   onChangeTransitionEffect: (effect: TransitionType) => void;
   saveStatus?: string;
   onOpenShortcuts?: () => void;
+  isPlaying?: boolean;
+  onTogglePlay?: () => void;
+  onOpenExporter?: () => void;
+  onToggleFullscreen?: () => void;
 }
 
 type DrawerType = 'theme' | 'layout' | 'transition' | 'icon' | null;
@@ -70,7 +78,11 @@ export function BottomDock({
   transitionEffect,
   onChangeTransitionEffect,
   saveStatus = 'saved',
-  onOpenShortcuts
+  onOpenShortcuts,
+  isPlaying = false,
+  onTogglePlay,
+  onOpenExporter,
+  onToggleFullscreen
 }: BottomDockProps) {
   const [activeDrawer, setActiveDrawer] = useState<DrawerType>(null);
   const [iconSearchTerm, setIconSearchTerm] = useState('');
@@ -788,6 +800,53 @@ export function BottomDock({
               </button>
             </div>
           </div>
+
+          {/* Presentation Play Trigger */}
+          {onTogglePlay && (
+            <button
+              type="button"
+              onClick={onTogglePlay}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer ${
+                isPlaying 
+                  ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 shadow-xs' 
+                  : 'bg-stone-800/80 hover:bg-stone-700 text-stone-200 hover:text-white border border-neutral-700/60 hover:border-[#c8a97e]/40'
+              }`}
+              title={isPlaying ? "슬라이드쇼 정지 (Space)" : "슬라이드쇼 재생 (Space)"}
+            >
+              {isPlaying ? (
+                <Square className="w-3 h-3 text-rose-400 fill-rose-400" />
+              ) : (
+                <Play className="w-3 h-3 text-[#c8a97e] fill-[#c8a97e]" />
+              )}
+              <span className="text-[11px] font-sans font-medium">{isPlaying ? '정지' : '재생'}</span>
+            </button>
+          )}
+
+          {/* Primary Highlighted Action: [ 배포 (Share / Export) ] */}
+          {onOpenExporter && (
+            <button
+              type="button"
+              onClick={onOpenExporter}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#c8a97e] hover:bg-[#d4b992] text-[#0e0f12] font-semibold text-xs tracking-wide shadow-[0_2px_12px_rgba(200,169,126,0.22)] cursor-pointer"
+              title="슬라이드 내보내기 & 영구 배포 (단축키: E)"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span className="font-sans font-semibold">배포</span>
+            </button>
+          )}
+
+          {/* Fullscreen Button */}
+          {onToggleFullscreen && (
+            <button
+              type="button"
+              onClick={onToggleFullscreen}
+              className="p-1 rounded-md bg-stone-800/80 hover:bg-stone-700 border border-neutral-700/60 text-stone-300 hover:text-white cursor-pointer"
+              title="전체화면 프레젠테이션 (F / Ctrl+Enter)"
+              aria-label="전체화면"
+            >
+              <Maximize2 className="w-3.5 h-3.5" />
+            </button>
+          )}
 
           {/* Quick Shortcuts Guide Trigger */}
           {onOpenShortcuts && (
