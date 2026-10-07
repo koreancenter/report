@@ -13,7 +13,6 @@ import {
   ArrowRightLeft,
   Zap,
   Wand2,
-  Keyboard,
   Play,
   Square,
   Download,
@@ -78,7 +77,7 @@ export function BottomDock({
   transitionEffect,
   onChangeTransitionEffect,
   saveStatus = 'saved',
-  onOpenShortcuts,
+  onOpenShortcuts: _onOpenShortcuts,
   isPlaying = false,
   onTogglePlay,
   onOpenExporter,
@@ -845,20 +844,6 @@ export function BottomDock({
               aria-label="전체화면"
             >
               <Maximize2 className="w-3.5 h-3.5" />
-            </button>
-          )}
-
-          {/* Quick Shortcuts Guide Trigger */}
-          {onOpenShortcuts && (
-            <button
-              type="button"
-              onClick={onOpenShortcuts}
-              className="hidden md:flex items-center gap-1.5 px-2 py-1 rounded bg-neutral-900/90 hover:bg-stone-800 border border-neutral-800 text-stone-400 hover:text-stone-200 transition-colors cursor-pointer text-[10px]"
-              title="단축키 가이드 보기 (?)"
-            >
-              <Keyboard className="w-3 h-3 text-[#c8a97e]" />
-              <span>단축키</span>
-              <kbd className="font-mono text-[9px] text-[#c8a97e] bg-stone-900 px-1 py-0.2 rounded border border-neutral-700/60">?</kbd>
             </button>
           )}
         </div>
