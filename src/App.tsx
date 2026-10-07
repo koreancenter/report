@@ -15,6 +15,7 @@ import {
 import { Header } from './components/Header';
 import { LeftSidebar } from './components/LeftSidebar';
 import { SlideRenderer } from './components/SlideRenderer';
+import { SlideActionControls } from './components/SlideActionControls';
 import { Viewer } from './components/Viewer';
 import { ToastContainer, ToastMessage } from './components/Toast';
 import { PresenterPrompterModal } from './components/PresenterPrompterModal';
@@ -526,25 +527,35 @@ export default function App() {
     event.target.value = '';
   };
 
-  const handleAddSlide = () => {
-    const newSlidePattern = `\n\n---\n# 새로운 슬라이드 제목\n## 부제목을 입력하세요\n- 첫 번째 핵심 요점\n- 두 번째 핵심 요점\n- 세 번째 핵심 요점\n`;
-    setMarkdown(prev => prev + newSlidePattern);
-    setTimeout(() => {
+  const handleAddSlideAfter = (idx: number = currentSlideIdx) => {
+    const newSlidePattern = `<!-- layout: split -->\n# 새로운 슬라이드\n## 부제목을 입력하세요\n\n- 첫 번째 핵심 전략\n- 두 번째 핵심 전략\n- 세 번째 핵심 전략\n`;
+    const blocks = markdown.split(/(?:\r?\n|^)\\?---(?:\r?\n|$)/).map(b => b.trim());
+    if (idx >= 0 && idx < blocks.length) {
+      blocks.splice(idx + 1, 0, newSlidePattern.trim());
+      setMarkdown(blocks.join('\n\n---\n\n'));
+      changeSlideIdx(idx + 1);
+    } else {
+      setMarkdown(prev => prev.trimEnd() + `\n\n---\n\n` + newSlidePattern.trim());
       changeSlideIdx(slides.length);
-    }, 40);
+    }
+    addToast('success', '새 슬라이드가 추가되었습니다.', '슬라이드 추가');
   };
 
-  const handleDuplicateSlide = () => {
-    if (!slides[currentSlideIdx]) return;
-    const target = slides[currentSlideIdx];
+  const handleAddSlide = () => {
+    handleAddSlideAfter(slides.length - 1);
+  };
+
+  const handleDuplicateSlide = (idx: number = currentSlideIdx) => {
+    if (!slides[idx]) return;
+    const target = slides[idx];
     const slideTexts = slides.map(s => s.rawText.trim());
-    slideTexts.splice(currentSlideIdx + 1, 0, target.rawText.trim());
+    slideTexts.splice(idx + 1, 0, target.rawText.trim());
     setMarkdown(slideTexts.join('\n\n---\n\n'));
-    changeSlideIdx(currentSlideIdx + 1);
-    addToast('success', `슬라이드 #${currentSlideIdx + 1}이(가) 복제되었습니다.`, '복제 완료');
+    changeSlideIdx(idx + 1);
+    addToast('success', `슬라이드 #${idx + 1}이(가) 복제되었습니다.`, '복제 완료');
   };
 
-  const handleDeleteSlide = (idx = currentSlideIdx) => {
+  const handleDeleteSlide = (idx: number = currentSlideIdx) => {
     if (slides.length <= 1) {
       addToast('info', '최소 1개의 슬라이드가 유지되어야 합니다.', '삭제 불가');
       return;
@@ -553,8 +564,22 @@ export default function App() {
     setMarkdown(updated.map(s => s.rawText.trim()).join('\n\n---\n\n'));
     if (currentSlideIdx >= updated.length) {
       changeSlideIdx(updated.length - 1);
+    } else if (currentSlideIdx === idx && idx > 0) {
+      changeSlideIdx(idx - 1);
     }
-    addToast('info', `슬라이드가 삭제되었습니다.`, '삭제 완료');
+    addToast('info', '슬라이드가 삭제되었습니다.', '삭제 완료');
+  };
+
+  const handleMoveSlideUp = (idx: number = currentSlideIdx) => {
+    if (idx <= 0) return;
+    moveSlide(idx, idx - 1);
+    addToast('info', '슬라이드가 위로 이동했습니다.', '순서 변경');
+  };
+
+  const handleMoveSlideDown = (idx: number = currentSlideIdx) => {
+    if (idx >= slides.length - 1) return;
+    moveSlide(idx, idx + 1);
+    addToast('info', '슬라이드가 아래로 이동했습니다.', '순서 변경');
   };
 
   const currentTheme = SLIDE_THEMES[exportConfig.themeId] || SLIDE_THEMES['sacred-ivory'];
@@ -712,6 +737,11 @@ export default function App() {
               currentSlideIdx={currentSlideIdx}
               setCurrentSlideIdx={changeSlideIdx}
               handleAddSlide={handleAddSlide}
+              onAddSlideAfter={handleAddSlideAfter}
+              onDuplicateSlide={handleDuplicateSlide}
+              onDeleteSlide={handleDeleteSlide}
+              onMoveSlideUp={handleMoveSlideUp}
+              onMoveSlideDown={handleMoveSlideDown}
               saveStatus={saveStatus}
               textImportRef={textImportRef}
               handleTextImport={handleFileImport}
@@ -844,6 +874,38 @@ export default function App() {
                   transformOrigin: 'center center'
                 }}
               >
+                {/* 각 슬라이드 우측 상단 럭셔리 퀵 액션 컨트롤러 (슬라이드 전체보기 상태일 때는 숨김) */}
+                {!isFullscreen && (
+                  <div className="absolute top-[20px] right-[28px] z-40 pointer-events-auto">
+                    <SlideActionControls
+                      size="canvas"
+                      onAdd={(e) => {
+                        e.stopPropagation();
+                        handleAddSlideAfter(currentSlideIdx);
+                      }}
+                      onDuplicate={(e) => {
+                        e.stopPropagation();
+                        handleDuplicateSlide(currentSlideIdx);
+                      }}
+                      onMoveUp={(e) => {
+                        e.stopPropagation();
+                        handleMoveSlideUp(currentSlideIdx);
+                      }}
+                      onMoveDown={(e) => {
+                        e.stopPropagation();
+                        handleMoveSlideDown(currentSlideIdx);
+                      }}
+                      onDelete={(e) => {
+                        e.stopPropagation();
+                        handleDeleteSlide(currentSlideIdx);
+                      }}
+                      canMoveUp={currentSlideIdx > 0}
+                      canMoveDown={currentSlideIdx < slides.length - 1}
+                      canDelete={slides.length > 1}
+                    />
+                  </div>
+                )}
+
                 {exportConfig.transition === 'none' ? (
                   <div key={currentSlideIdx} className="absolute inset-0 duration-0">
                     <SlideRenderer 

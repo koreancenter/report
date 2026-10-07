@@ -12,6 +12,7 @@ import { findSlideRangeInMarkdown } from '../utils/slideUtils';
 import { resizeImageFile } from '../utils/imageUtils';
 import { SlideThumbnail } from './SlideThumbnail';
 import { RetroTiptapEditor } from './RetroTiptapEditor';
+import { SlideActionControls } from './SlideActionControls';
 
 export interface EditorialLayoutPreset {
   id: string;
@@ -98,6 +99,11 @@ export interface LeftSidebarProps {
   currentSlideIdx: number;
   setCurrentSlideIdx: (val: number) => void;
   handleAddSlide: (templateId?: string) => void;
+  onAddSlideAfter?: (idx: number) => void;
+  onDuplicateSlide?: (idx: number) => void;
+  onDeleteSlide?: (idx: number) => void;
+  onMoveSlideUp?: (idx: number) => void;
+  onMoveSlideDown?: (idx: number) => void;
   saveStatus: string;
   fileInputRef?: React.RefObject<HTMLInputElement | null>;
   textImportRef: React.RefObject<HTMLInputElement | null>;
@@ -132,8 +138,13 @@ export function LeftSidebar({
   markdown, setMarkdown,
   slides, currentSlideIdx, setCurrentSlideIdx,
   handleAddSlide,
+  onAddSlideAfter,
+  onDuplicateSlide,
+  onDeleteSlide,
+  onMoveSlideUp,
+  onMoveSlideDown,
   saveStatus: _saveStatus,
-  moveSlide: _moveSlide,
+  moveSlide,
   draggedIdx, dragOverIdx, handleDragStart, handleDragOver, handleDragEnd, handleDrop,
   currentThemeId = 'sacred-ivory',
   onToggleSidebar: _onToggleSidebar,
@@ -243,31 +254,78 @@ export function LeftSidebar({
     }
   };
 
+  // Insert new slide immediately after idx
+  const handleInsertSlideAfter = (idx: number, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (onAddSlideAfter) {
+      onAddSlideAfter(idx);
+    } else {
+      const newSlidePattern = `<!-- layout: split -->\n# 새로운 슬라이드\n## 부제목을 입력하세요\n\n- 첫 번째 핵심 전략\n- 두 번째 핵심 전략\n- 세 번째 핵심 전략\n`;
+      const blocks = markdown.split(/(?:\r?\n|^)\\?---(?:\r?\n|$)/).map(b => b.trim());
+      blocks.splice(idx + 1, 0, newSlidePattern.trim());
+      setMarkdown(blocks.join('\n\n---\n\n'));
+      setCurrentSlideIdx(idx + 1);
+      showToast('새 슬라이드가 추가되었습니다.');
+    }
+  };
+
   // Duplicate slide
   const handleDuplicateSlide = (idx: number, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!slides[idx]) return;
-    const slideToCopy = slides[idx].rawText.trim();
-    const blocks = slides.map(s => s.rawText.trim());
-    blocks.splice(idx + 1, 0, slideToCopy);
-    setMarkdown(blocks.join('\n\n---\n\n'));
-    setCurrentSlideIdx(idx + 1);
-    showToast(`슬라이드 #${idx + 1}이(가) 복제되었습니다.`);
+    if (onDuplicateSlide) {
+      onDuplicateSlide(idx);
+    } else {
+      if (!slides[idx]) return;
+      const slideToCopy = slides[idx].rawText.trim();
+      const blocks = slides.map(s => s.rawText.trim());
+      blocks.splice(idx + 1, 0, slideToCopy);
+      setMarkdown(blocks.join('\n\n---\n\n'));
+      setCurrentSlideIdx(idx + 1);
+      showToast(`슬라이드 #${idx + 1}이(가) 복제되었습니다.`);
+    }
   };
 
   // Delete slide
   const handleDeleteSlide = (idx: number, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (slides.length <= 1) {
-      showToast('최소 1개의 슬라이드가 유지되어야 합니다.');
-      return;
+    if (onDeleteSlide) {
+      onDeleteSlide(idx);
+    } else {
+      if (slides.length <= 1) {
+        showToast('최소 1개의 슬라이드가 유지되어야 합니다.');
+        return;
+      }
+      const updated = slides.filter((_, i) => i !== idx);
+      setMarkdown(updated.map(s => s.rawText.trim()).join('\n\n---\n\n'));
+      if (currentSlideIdx >= updated.length) {
+        setCurrentSlideIdx(updated.length - 1);
+      } else if (currentSlideIdx === idx && idx > 0) {
+        setCurrentSlideIdx(idx - 1);
+      }
+      showToast('슬라이드가 삭제되었습니다.');
     }
-    const updated = slides.filter((_, i) => i !== idx);
-    setMarkdown(updated.map(s => s.rawText.trim()).join('\n\n---\n\n'));
-    if (currentSlideIdx >= updated.length) {
-      setCurrentSlideIdx(updated.length - 1);
+  };
+
+  // Move slide up
+  const handleMoveSlideUp = (idx: number, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (onMoveSlideUp) {
+      onMoveSlideUp(idx);
+    } else if (moveSlide && idx > 0) {
+      moveSlide(idx, idx - 1);
+      showToast('슬라이드가 위로 이동했습니다.');
     }
-    showToast(`슬라이드가 삭제되었습니다.`);
+  };
+
+  // Move slide down
+  const handleMoveSlideDown = (idx: number, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (onMoveSlideDown) {
+      onMoveSlideDown(idx);
+    } else if (moveSlide && idx < slides.length - 1) {
+      moveSlide(idx, idx + 1);
+      showToast('슬라이드가 아래로 이동했습니다.');
+    }
   };
 
   return (
@@ -545,24 +603,17 @@ export function LeftSidebar({
                             {s.type}
                           </span>
                         </div>
-                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100">
-                          <button
-                            type="button"
-                            onClick={(e) => handleDuplicateSlide(idx, e)}
-                            className="p-1 hover:text-[#c8a97e] text-stone-400"
-                            title="복제"
-                          >
-                            <Copy className="w-3 h-3" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => handleDeleteSlide(idx, e)}
-                            className="p-1 hover:text-rose-400 text-stone-400"
-                            title="삭제"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </button>
-                        </div>
+                        <SlideActionControls
+                          size="sidebar"
+                          onAdd={(e) => handleInsertSlideAfter(idx, e)}
+                          onDuplicate={(e) => handleDuplicateSlide(idx, e)}
+                          onMoveUp={(e) => handleMoveSlideUp(idx, e)}
+                          onMoveDown={(e) => handleMoveSlideDown(idx, e)}
+                          onDelete={(e) => handleDeleteSlide(idx, e)}
+                          canMoveUp={idx > 0}
+                          canMoveDown={idx < slides.length - 1}
+                          canDelete={slides.length > 1}
+                        />
                       </div>
 
                       <SlideThumbnail slide={s} themeId={currentThemeId} isActive={isSelected} />
@@ -611,24 +662,17 @@ export function LeftSidebar({
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100">
-                        <button
-                          type="button"
-                          onClick={(e) => handleDuplicateSlide(idx, e)}
-                          className="p-1 hover:text-[#c8a97e] text-stone-400"
-                          title="슬라이드 복제"
-                        >
-                          <Copy className="w-3 h-3" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => handleDeleteSlide(idx, e)}
-                          className="p-1 hover:text-rose-400 text-stone-400"
-                          title="슬라이드 삭제"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                        </button>
-                      </div>
+                      <SlideActionControls
+                        size="sidebar"
+                        onAdd={(e) => handleInsertSlideAfter(idx, e)}
+                        onDuplicate={(e) => handleDuplicateSlide(idx, e)}
+                        onMoveUp={(e) => handleMoveSlideUp(idx, e)}
+                        onMoveDown={(e) => handleMoveSlideDown(idx, e)}
+                        onDelete={(e) => handleDeleteSlide(idx, e)}
+                        canMoveUp={idx > 0}
+                        canMoveDown={idx < slides.length - 1}
+                        canDelete={slides.length > 1}
+                      />
                     </div>
 
                     <div className={`text-xs font-medium tracking-tight truncate pl-5.5 ${isSelected ? 'text-stone-100' : 'text-stone-300 group-hover:text-stone-200'}`}>
