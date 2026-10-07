@@ -55,7 +55,7 @@ export const SlideThumbnail: React.FC<SlideThumbnailProps> = React.memo(({
   return (
     <div
       ref={containerRef}
-      className={`relative w-full aspect-video rounded-md overflow-hidden bg-[#0c0d0f] select-none pointer-events-none transition-all ${
+      className={`relative w-full aspect-video rounded-md overflow-hidden bg-[#0c0d0f] select-none pointer-events-none ${
         isActive 
           ? 'border-2 border-[#c8a97e] shadow-lg ring-1 ring-[#c8a97e]/30' 
           : 'border border-white/[0.08] shadow-xs'

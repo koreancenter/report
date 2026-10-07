@@ -20,6 +20,7 @@ import { ToastContainer, ToastMessage } from './components/Toast';
 import { PresenterPrompterModal } from './components/PresenterPrompterModal';
 import { ExportModal } from './components/ExportModal';
 import { BottomDock } from './components/BottomDock';
+import { ShortcutsModal } from './components/ShortcutsModal';
 import { motion, AnimatePresence } from 'motion/react';
 import { DEFAULT_MARKDOWN } from './defaultMarkdown';
 import { parseMarkdownToSlides } from './parser';
@@ -70,7 +71,7 @@ export default function App() {
   // Export & Theme config
   const [exportConfig, setExportConfig] = useState<ExporterConfig>({
     themeId: 'sacred-ivory',
-    transition: 'fade',
+    transition: 'none',
     animationSpeed: 'normal',
     includeNavigation: true,
     slideIndicator: true,
@@ -261,8 +262,9 @@ export default function App() {
     setIsTimerRunning(false);
   };
 
-  // Prompter modal
+  // Prompter & Shortcuts modal state
   const [showPrompterModal, setShowPrompterModal] = useState<boolean>(false);
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState<boolean>(false);
 
   const handleChangeTheme = (themeId: ThemeId) => {
     setExportConfig(prev => ({ ...prev, themeId }));
@@ -270,8 +272,8 @@ export default function App() {
     addToast('success', `'${themeName}' 테마가 적용되었습니다.`, '테마 변경');
   };
 
-  // 16:9 responsive scaler
-  const resizeSlides = () => {
+  // 16:9 responsive scaler with strict aspect-ratio locking
+  const resizeSlides = useCallback(() => {
     const isFs = !!document.fullscreenElement;
     let containerWidth: number;
     let containerHeight: number;
@@ -281,8 +283,11 @@ export default function App() {
       containerHeight = window.innerHeight;
     } else {
       if (!previewContainerRef.current) return;
-      containerWidth = previewContainerRef.current.clientWidth - 40;
-      containerHeight = previewContainerRef.current.clientHeight - 80;
+      // Generous breathing room so canvas floats with elegant elevation
+      const padX = window.innerWidth < 640 ? 20 : 44;
+      const padY = window.innerWidth < 640 ? 20 : 44;
+      containerWidth = Math.max(260, previewContainerRef.current.clientWidth - padX);
+      containerHeight = Math.max(150, previewContainerRef.current.clientHeight - padY);
     }
     
     const designWidth = 1920;
@@ -291,7 +296,20 @@ export default function App() {
     const scaleY = containerHeight / designHeight;
     const bestScale = Math.min(scaleX, scaleY);
     setScaleFactor(bestScale > 0 ? bestScale : 0.5);
-  };
+  }, []);
+
+  // Sync canvas scale during sidebar width transition (Zen Focus Mode)
+  useEffect(() => {
+    resizeSlides();
+    const t1 = setTimeout(resizeSlides, 60);
+    const t2 = setTimeout(resizeSlides, 160);
+    const t3 = setTimeout(resizeSlides, 310);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
+    };
+  }, [isSidebarOpen, resizeSlides]);
 
   const handleStageMouseMove = () => {
     if (!document.fullscreenElement) return;
@@ -313,11 +331,21 @@ export default function App() {
     }
   };
 
-  // Mount keyboard shortcuts
+  // Mount keyboard shortcuts & ResizeObserver for dynamic canvas fitting
   useEffect(() => {
     resizeSlides();
     const handleResize = () => resizeSlides();
     window.addEventListener('resize', handleResize);
+
+    // Dynamic resize observer for instant responsive canvas scaling
+    const container = previewContainerRef.current;
+    let observer: ResizeObserver | null = null;
+    if (container) {
+      observer = new ResizeObserver(() => {
+        resizeSlides();
+      });
+      observer.observe(container);
+    }
 
     const handleFullscreenChange = () => {
       const isFs = !!document.fullscreenElement;
@@ -347,8 +375,8 @@ export default function App() {
         return;
       }
 
-      // Ctrl + B: Toggle sidebar
-      if ((e.ctrlKey || e.metaKey) && (e.key === 'b' || e.key === 'B')) {
+      // Ctrl + \ or Ctrl + B: Toggle sidebar (Zen Focus Mode)
+      if ((e.ctrlKey || e.metaKey) && (e.key === '\\' || e.key === 'b' || e.key === 'B')) {
         e.preventDefault();
         setIsSidebarOpen(prev => !prev);
         return;
@@ -387,6 +415,9 @@ export default function App() {
       } else if (e.key === 'e' || e.key === 'E') {
         e.preventDefault();
         setIsExportModalOpen(prev => !prev);
+      } else if (e.key === '?' || (e.shiftKey && e.key === '/')) {
+        e.preventDefault();
+        setIsShortcutsOpen(prev => !prev);
       }
     };
 
@@ -396,9 +427,10 @@ export default function App() {
       window.removeEventListener('resize', handleResize);
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
       window.removeEventListener('keydown', handleKeyDown);
+      if (observer) observer.disconnect();
       if (hudTimerRef.current) clearTimeout(hudTimerRef.current);
     };
-  }, [slides.length, changeSlideIdx]);
+  }, [slides.length, changeSlideIdx, resizeSlides]);
 
   // Mouse wheel navigation
   const lastWheelTimeRef = useRef<number>(0);
@@ -609,14 +641,17 @@ export default function App() {
           onOpenExporter={() => setIsExportModalOpen(true)}
           onOpenPrompter={() => setShowPrompterModal(true)}
           onManualSave={handleManualSave}
+          onOpenShortcuts={() => setIsShortcutsOpen(true)}
         />
 
       {/* 2. Workspace: Left Sidebar + Center Stage */}
       <main className="flex flex-1 overflow-hidden relative bg-[#0c0d0f] select-none">
         
-        {/* Left Sidebar */}
-        {isSidebarOpen && (
-          <aside className="w-80 md:w-[350px] lg:w-[380px] h-full shrink-0 border-r border-neutral-800 bg-[#121316] z-20 flex flex-col overflow-hidden">
+        {/* Left Sidebar with Smooth CSS Width Transition (Zen Canvas Mode) */}
+        <aside className={`h-full shrink-0 border-r border-neutral-800 bg-[#121316] z-20 flex flex-col overflow-hidden transition-all duration-300 ease-in-out ${
+          isSidebarOpen ? 'w-80 md:w-[350px] lg:w-[380px] opacity-100' : 'w-0 border-r-0 opacity-0 pointer-events-none'
+        }`}>
+          <div className="w-80 md:w-[350px] lg:w-[380px] h-full flex flex-col overflow-hidden shrink-0">
             <LeftSidebar
               activeTab={activeTab}
               setActiveTab={setActiveTab}
@@ -648,74 +683,35 @@ export default function App() {
               onChangeTheme={handleChangeTheme}
               onToggleSidebar={() => setIsSidebarOpen(false)}
             />
-          </aside>
+          </div>
+        </aside>
+
+        {/* Subtle Boundary Toggle Trigger (Zen Focus Mode) */}
+        {!isFullscreen && (
+          <button
+            onClick={() => setIsSidebarOpen(prev => !prev)}
+            className={`absolute top-1/2 -translate-y-1/2 z-30 w-4.5 h-14 bg-[#141519]/95 hover:bg-[#1f2027] border border-l-0 border-neutral-800/80 text-stone-400 hover:text-[#c8a97e] flex items-center justify-center rounded-r-lg transition-all duration-300 shadow-xl cursor-pointer group backdrop-blur-md ${
+              isSidebarOpen ? 'left-80 md:left-[350px] lg:left-[380px]' : 'left-0'
+            }`}
+            title={isSidebarOpen ? "사이드바 접기 (Ctrl+\\ / Cmd+\\)" : "사이드바 열기 (Ctrl+\\ / Cmd+\\)"}
+            aria-label="사이드바 토글"
+          >
+            {isSidebarOpen ? (
+              <ChevronLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
+            ) : (
+              <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+            )}
+          </button>
         )}
 
-        {/* Center / Right Slide Stage */}
-        <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden relative bg-[#0c0d0f]">
-          
-          {/* Top Status Bar */}
-          {!isFullscreen && (
-            <div className="h-10 px-4 bg-[#121316]/90 backdrop-blur-sm border-b border-white/[0.07] flex items-center justify-between shrink-0 select-none text-xs text-stone-300">
-              <div className="flex items-center gap-2 truncate">
-                <span className="font-mono text-xs tabular-nums text-[#c8a97e] font-medium tracking-wider">
-                  PLATE {String(currentSlideIdx + 1).padStart(2, '0')}
-                </span>
-                <span className="text-white/20 select-none">·</span>
-                <span className="font-medium text-[#f3efe6] tracking-tight truncate max-w-sm sm:max-w-md">
-                  {activeSlide?.title || '무제 슬라이드'}
-                </span>
-                {getSlideCategory(activeSlide || slides[0]) && (
-                  <>
-                    <span className="hidden sm:inline text-white/20 select-none">·</span>
-                    <span className="hidden sm:inline text-stone-400 font-mono text-[10px] tracking-[0.16em] uppercase">
-                      {getSlideCategory(activeSlide || slides[0])}
-                    </span>
-                  </>
-                )}
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  onClick={() => {
-                    changeSlideIdx(prev => Math.max(0, prev - 1));
-                  }}
-                  disabled={currentSlideIdx === 0}
-                  className="p-1 rounded hover:bg-white/[0.06] disabled:opacity-25 text-stone-400 hover:text-white transition-colors cursor-pointer"
-                  title="이전 슬라이드 (←)"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                </button>
-                <span className="text-[11px] font-mono text-[#c8a97e] px-1 font-semibold tabular-nums">
-                  {String(currentSlideIdx + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
-                </span>
-                <button
-                  onClick={() => {
-                    changeSlideIdx(prev => Math.min(slides.length - 1, prev + 1));
-                  }}
-                  disabled={currentSlideIdx === slides.length - 1}
-                  className="p-1 rounded hover:bg-white/[0.06] disabled:opacity-25 text-stone-400 hover:text-white transition-colors cursor-pointer"
-                  title="다음 슬라이드 (→)"
-                >
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-                
-                <button
-                  onClick={toggleFullscreen}
-                  className="p-1 rounded hover:bg-white/[0.06] text-stone-400 hover:text-white transition-colors ml-1 cursor-pointer"
-                  title="전체화면 발표 (Ctrl+Enter / F)"
-                >
-                  <Maximize2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          )}
+        {/* Center / Right Slide Stage (Zen Presentation Canvas) */}
+        <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden relative bg-[#0a0b0d]">
 
           {/* 16:9 Presentation Stage */}
           <div 
             ref={previewContainerRef}
             className={`flex-1 flex items-center justify-center relative select-none overflow-hidden ${
-              isFullscreen ? 'bg-black p-0' : 'bg-[#0c0d0f] p-4'
+              isFullscreen ? 'bg-black p-0' : 'bg-[#0a0b0d] p-4 sm:p-6 lg:p-8'
             }`} 
             id="slide-stage-preview"
             onMouseMove={handleStageMouseMove}
@@ -784,10 +780,10 @@ export default function App() {
               </div>
             )}
 
-            {/* Slide Viewport */}
+            {/* Slide Viewport: Proportional 16:9 Floating Canvas */}
             {activeSlide ? (
               <div 
-                className="absolute shadow-[0_40px_100px_-20px_rgba(0,0,0,0.9),0_20px_40px_-15px_rgba(0,0,0,0.7)] rounded-xl pointer-events-auto select-text overflow-hidden transition-all duration-300 ring-1 ring-white/[0.1] border border-white/[0.06]"
+                className="absolute aspect-[16/9] shadow-[0_40px_100px_-20px_rgba(0,0,0,0.85),0_20px_50px_-15px_rgba(0,0,0,0.7)] rounded-xl pointer-events-auto select-text overflow-hidden ring-1 ring-white/[0.08] border border-stone-800/40 bg-[#0c0d0f]"
                 style={{
                   width: '1920px',
                   height: '1080px',
@@ -797,16 +793,8 @@ export default function App() {
                   transformOrigin: 'center center'
                 }}
               >
-                <AnimatePresence mode="wait" custom={slideDirection}>
-                  <motion.div
-                    key={currentSlideIdx}
-                    custom={slideDirection}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.18, ease: "easeOut" }}
-                    className="absolute inset-0"
-                  >
+                {exportConfig.transition === 'none' ? (
+                  <div key={currentSlideIdx} className="absolute inset-0 duration-0">
                     <SlideRenderer 
                       slide={activeSlide} 
                       currentTheme={currentTheme}
@@ -817,8 +805,42 @@ export default function App() {
                       <span>SLIDE STUDIO · ATELIER</span>
                       <span>{String(currentSlideIdx + 1).padStart(2, '0')} — {String(slides.length).padStart(2, '0')}</span>
                     </div>
-                  </motion.div>
-                </AnimatePresence>
+                  </div>
+                ) : (
+                  <AnimatePresence mode="wait" custom={slideDirection}>
+                    <motion.div
+                      key={currentSlideIdx}
+                      custom={slideDirection}
+                      initial={
+                        exportConfig.transition === 'slide'
+                          ? { opacity: 0, x: slideDirection > 0 ? 80 : -80 }
+                          : { opacity: 0, x: 0 }
+                      }
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={
+                        exportConfig.transition === 'slide'
+                          ? { opacity: 0, x: slideDirection > 0 ? -80 : 80 }
+                          : { opacity: 0, x: 0 }
+                      }
+                      transition={{
+                        duration: 0.22,
+                        ease: exportConfig.transition === 'slide' ? [0.16, 1, 0.3, 1] : "easeInOut"
+                      }}
+                      className="absolute inset-0"
+                    >
+                      <SlideRenderer 
+                        slide={activeSlide} 
+                        currentTheme={currentTheme}
+                      />
+
+                      {/* Master Footer */}
+                      <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-between text-[14px] opacity-35 tracking-[0.25em] font-mono pointer-events-none select-none uppercase">
+                        <span>SLIDE STUDIO · ATELIER</span>
+                        <span>{String(currentSlideIdx + 1).padStart(2, '0')} — {String(slides.length).padStart(2, '0')}</span>
+                      </div>
+                    </motion.div>
+                  </AnimatePresence>
+                )}
               </div>
             ) : (
               <div className="text-center text-stone-500 text-sm font-sans">
@@ -853,6 +875,14 @@ export default function App() {
               onToggleTimer={() => setIsTimerRunning(prev => !prev)}
               onResetTimer={handleResetTimer}
               formatTimer={formatTimer}
+              transitionEffect={(exportConfig.transition === 'slide' || exportConfig.transition === 'fade') ? exportConfig.transition : 'none'}
+              onChangeTransitionEffect={(effect) => {
+                setExportConfig(prev => ({ ...prev, transition: effect }));
+                const label = effect === 'fade' ? '페이드' : effect === 'slide' ? '슬라이드' : '없음';
+                addToast('success', `전환 애니메이션이 '${label}'(으)로 설정되었습니다.`, '전환 효과');
+              }}
+              saveStatus={saveStatus}
+              onOpenShortcuts={() => setIsShortcutsOpen(true)}
             />
           )}
 
@@ -1007,6 +1037,12 @@ export default function App() {
         onPrintVectorPdf={handlePrintVectorPdf}
         onDownloadMarkdown={handleDownloadRawMarkdown}
         htmlSizeKb={new Blob([generatedHtml]).size / 1024}
+      />
+
+      {/* Keyboard Shortcuts Cheatsheet Modal */}
+      <ShortcutsModal
+        isOpen={isShortcutsOpen}
+        onClose={() => setIsShortcutsOpen(false)}
       />
 
       {/* Toast Notification Container */}

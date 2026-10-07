@@ -28,7 +28,7 @@ export const SlideImageView = React.memo(function SlideImageView({
 
   if (hasError) {
     return (
-      <div className={`w-full ${maxHeight} min-h-[160px] rounded-2xl border ${currentTheme.accentBorder} ${currentTheme.cardBg} flex flex-col items-center justify-center p-6 text-center transition-all ${className}`}>
+      <div className={`w-full ${maxHeight} min-h-[160px] rounded-2xl border ${currentTheme.accentBorder} ${currentTheme.cardBg} flex flex-col items-center justify-center p-6 text-center ${className}`}>
         <ImageIcon className={`w-10 h-10 mb-2 opacity-40 ${currentTheme.accent}`} />
         <p className="text-base font-medium opacity-75 font-sans mb-1">{image.alt || '이미지 로드 불가'}</p>
         <p className="text-xs font-mono opacity-40 truncate max-w-xs">{image.url}</p>
@@ -119,12 +119,12 @@ export const SlideRenderer = React.memo(function SlideRenderer({
     return (
       <div className={`flex items-center gap-3.5 mb-8 shrink-0 ${slideAlign === 'center' ? 'self-center justify-center' : slideAlign === 'right' ? 'self-end justify-end' : 'self-start justify-start'}`}>
         {hasIcon && (
-          <div className={`p-2.5 md:p-3 rounded-xl border flex items-center justify-center transition-transform ${currentTheme.cardBg} ${currentTheme.accentBorder} ${currentTheme.accent}`}>
+          <div className={`p-2.5 md:p-3 rounded-xl border flex items-center justify-center ${currentTheme.cardBg} ${currentTheme.accentBorder} ${currentTheme.accent}`}>
             <SlideIconSvg id={slide.icon!} size={isCover ? 38 : 26} strokeWidth={1.8} />
           </div>
         )}
         {showBadge && (
-          <div className={`text-[18px] tracking-[0.2em] font-medium uppercase transition-all ${currentTheme.accent}`}>
+          <div className={`text-[18px] tracking-[0.2em] font-medium uppercase ${currentTheme.accent}`}>
             {badgeText}
           </div>
         )}
@@ -974,7 +974,7 @@ export const SlideRenderer = React.memo(function SlideRenderer({
 
   return (
     <div 
-      className={`w-full h-full p-[80px] md:p-[100px] flex flex-col justify-center relative select-text cursor-default ${currentTheme.bg} ${currentTheme.text} transition-all duration-300 overflow-hidden`}
+      className={`w-full h-full p-[80px] md:p-[100px] flex flex-col justify-center relative select-text cursor-default ${currentTheme.bg} ${currentTheme.text} overflow-hidden`}
       style={{ fontFamily: currentFontFamily }}
     >
       {/* Main Slide Content */}

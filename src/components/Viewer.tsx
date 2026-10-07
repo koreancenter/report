@@ -22,7 +22,7 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
   
   const currentTheme = SLIDE_THEMES[themeId] || SLIDE_THEMES['deep-mission'];
   
-  const transitionType = exportConfig?.transition || 'fade';
+  const transitionType = exportConfig?.transition || 'none';
   const animationSpeed = exportConfig?.animationSpeed || 'normal';
   
   const getDuration = () => {
@@ -180,7 +180,7 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
         className="flex-1 flex items-center justify-center relative p-0 md:p-4 overflow-hidden bg-[#0c0d0f]"
       >
         <div 
-          className="absolute shadow-[0_40px_100px_-20px_rgba(0,0,0,0.9),0_20px_40px_-15px_rgba(0,0,0,0.7)] rounded-xl ring-1 ring-white/[0.1] border border-white/[0.06] pointer-events-auto select-none overflow-hidden transition-all duration-300"
+          className="absolute shadow-[0_40px_100px_-20px_rgba(0,0,0,0.9),0_20px_40px_-15px_rgba(0,0,0,0.7)] rounded-xl ring-1 ring-white/[0.1] border border-white/[0.06] pointer-events-auto select-none overflow-hidden"
           style={{
             width: '1920px',
             height: '1080px',
@@ -190,17 +190,8 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
             transformOrigin: 'center center'
           }}
         >
-          <AnimatePresence mode="wait" custom={direction}>
-            <motion.div
-              key={currentSlideIdx}
-              custom={direction}
-              variants={variants}
-              initial="initial"
-              animate="animate"
-              exit="exit"
-              transition={{ duration, ease: "easeInOut" }}
-              className="absolute inset-0"
-            >
+          {transitionType === 'none' ? (
+            <div key={currentSlideIdx} className="absolute inset-0 duration-0">
               <SlideRenderer slide={activeSlide} currentTheme={currentTheme} />
               
               {/* 마스터 슬라이드 카운터 푸터 */}
@@ -210,8 +201,31 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
                   {String(currentSlideIdx + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
                 </span>
               </div>
-            </motion.div>
-          </AnimatePresence>
+            </div>
+          ) : (
+            <AnimatePresence mode="wait" custom={direction}>
+              <motion.div
+                key={currentSlideIdx}
+                custom={direction}
+                variants={variants}
+                initial="initial"
+                animate="animate"
+                exit="exit"
+                transition={{ duration, ease: "easeInOut" }}
+                className="absolute inset-0"
+              >
+                <SlideRenderer slide={activeSlide} currentTheme={currentTheme} />
+                
+                {/* 마스터 슬라이드 카운터 푸터 */}
+                <div className="absolute bottom-[35px] left-[100px] right-[100px] flex items-center justify-between text-[16px] opacity-35 tracking-wider uppercase pointer-events-none select-none">
+                  <span className={currentTheme.fontClass}>{currentTheme.name}</span>
+                  <span className={`font-mono font-bold ${currentTheme.fontClass}`}>
+                    {String(currentSlideIdx + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
+                  </span>
+                </div>
+              </motion.div>
+            </AnimatePresence>
+          )}
         </div>
       </div>
       <div className={`h-16 shrink-0 bg-[#121316] border-t border-white/[0.07] flex flex-col relative z-20 transition-all duration-500 ${isFullscreen ? 'h-0 overflow-hidden border-t-0 opacity-0' : ''}`}>

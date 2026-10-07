@@ -554,7 +554,7 @@ export function generateSingleHtmlCode(
     ${slideStyles}
   </style>
 </head>
-<body class="theme-${config.themeId}">
+<body class="theme-${config.themeId} transition-${config.transition || 'none'}">
 
   <!-- 마스터 스테이지 (16:9 비율 고정 가상 뷰포트) -->
   <div class="presentation-stage" id="presentation-stage">
@@ -1138,7 +1138,6 @@ function getEmbeddedStyles(): string {
       height: 100%;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.4s cubic-bezier(0.25, 1, 0.5, 1);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1149,7 +1148,23 @@ function getEmbeddedStyles(): string {
       pointer-events: auto;
     }
 
-    /* 슬라이드 화려한 카드 마운팅 */
+    /* 슬라이드 전환 효과 모드 (Fade, Slide, None) */
+    body.transition-none .slide {
+      transition: none !important;
+    }
+    body.transition-fade .slide {
+      transition: opacity 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+    body.transition-slide .slide {
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+      transform: translateX(45px);
+    }
+    body.transition-slide .slide.active {
+      transform: translateX(0);
+      opacity: 1;
+    }
+
+    /* 슬라이드 카드 마운팅 */
     .slide-interior {
       position: relative;
       width: 92%;
@@ -1160,7 +1175,6 @@ function getEmbeddedStyles(): string {
       flex-direction: column;
       justify-content: center;
       overflow: hidden;
-      transition: background-color 0.4s, border-color 0.4s, box-shadow 0.4s;
     }
 
     /* 1. 커버(표지) 레이아웃 스타일 */

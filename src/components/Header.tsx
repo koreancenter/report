@@ -42,6 +42,7 @@ export interface HeaderProps {
   onOpenExporter: () => void;
   onOpenPrompter?: () => void;
   onManualSave?: () => void;
+  onOpenShortcuts?: () => void;
 }
 
 export const Header = React.memo(function Header({
@@ -62,7 +63,8 @@ export const Header = React.memo(function Header({
   onToggleFullscreen,
   onOpenExporter,
   onOpenPrompter,
-  onManualSave
+  onManualSave,
+  onOpenShortcuts
 }: HeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
@@ -105,7 +107,7 @@ export const Header = React.memo(function Header({
         <button
           onClick={onToggleSidebar}
           className="p-1.5 rounded-lg border border-neutral-800 bg-[#16171b] text-stone-400 hover:text-white hover:bg-stone-800/60 transition-colors cursor-pointer"
-          title={isSidebarOpen ? "사이드바 접기 (Ctrl+B)" : "사이드바 열기 (Ctrl+B)"}
+          title={isSidebarOpen ? "사이드바 접기 (Ctrl+\\ / Ctrl+B)" : "사이드바 열기 (Ctrl+\\ / Ctrl+B)"}
           aria-label="사이드바 토글"
         >
           {isSidebarOpen ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeft className="w-4 h-4" />}
@@ -348,13 +350,20 @@ export const Header = React.memo(function Header({
 
               <button
                 onClick={() => {
-                  setIsShortcutsOpen(true);
+                  if (onOpenShortcuts) {
+                    onOpenShortcuts();
+                  } else {
+                    setIsShortcutsOpen(true);
+                  }
                   setIsMenuOpen(false);
                 }}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center gap-2.5 cursor-pointer transition-colors"
+                className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center justify-between cursor-pointer transition-colors"
               >
-                <Keyboard className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                <span>단축키 가이드</span>
+                <div className="flex items-center gap-2.5">
+                  <Keyboard className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                  <span>단축키 가이드</span>
+                </div>
+                <span className="text-[10px] text-stone-500 font-mono">?</span>
               </button>
 
               <button

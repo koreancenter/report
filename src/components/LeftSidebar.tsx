@@ -542,11 +542,11 @@ export function LeftSidebar({
                       onDragEnd={handleDragEnd}
                       onDrop={(e) => handleDrop(e, idx)}
                       onClick={() => setCurrentSlideIdx(idx)}
-                      className={`p-2.5 rounded-lg border transition-all cursor-pointer relative group ${
+                      className={`p-2.5 rounded-lg border-l-2 cursor-pointer relative group ${
                         isSelected
-                          ? 'bg-stone-800/40 border-amber-600/70 border-l-2 border-l-amber-600 shadow-[0_4px_20px_rgba(0,0,0,0.4)] ring-1 ring-amber-600/20'
-                          : 'bg-neutral-900/50 border-neutral-800/80 hover:border-neutral-700 hover:bg-stone-800/20'
-                      } ${isDragging ? 'opacity-30' : ''}`}
+                          ? 'bg-stone-800 text-stone-100 border-amber-600'
+                          : 'bg-transparent text-stone-400 hover:bg-stone-850 hover:text-stone-200 border-transparent'
+                      } ${isDragging ? 'opacity-30' : ''} ${isOver ? 'border-amber-600 bg-stone-800' : ''}`}
                     >
                       {/* Plate Metadata Header */}
                       <div className="flex items-center justify-between text-[11px] mb-2 px-0.5">
@@ -559,11 +559,11 @@ export function LeftSidebar({
                             {s.type}
                           </span>
                         </div>
-                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100">
                           <button
                             type="button"
                             onClick={(e) => handleDuplicateSlide(idx, e)}
-                            className="p-1 hover:text-[#c8a97e] text-stone-400 transition-colors"
+                            className="p-1 hover:text-[#c8a97e] text-stone-400"
                             title="복제"
                           >
                             <Copy className="w-3 h-3" />
@@ -571,7 +571,7 @@ export function LeftSidebar({
                           <button
                             type="button"
                             onClick={(e) => handleDeleteSlide(idx, e)}
-                            className="p-1 hover:text-rose-400 text-stone-400 transition-colors"
+                            className="p-1 hover:text-rose-400 text-stone-400"
                             title="삭제"
                           >
                             <Trash2 className="w-3 h-3" />
@@ -582,7 +582,7 @@ export function LeftSidebar({
                       <SlideThumbnail slide={s} themeId={currentThemeId} isActive={isSelected} />
 
                       <div className="mt-2 px-0.5">
-                        <div className="text-xs font-medium text-stone-100 truncate tracking-tight">
+                        <div className={`text-xs font-medium truncate tracking-tight ${isSelected ? 'text-stone-100' : 'text-stone-300 group-hover:text-stone-200'}`}>
                           {s.title || '무제 슬라이드'}
                         </div>
                         {s.subtitle && (
@@ -606,11 +606,11 @@ export function LeftSidebar({
                     onDragEnd={handleDragEnd}
                     onDrop={(e) => handleDrop(e, idx)}
                     onClick={() => setCurrentSlideIdx(idx)}
-                    className={`p-2.5 rounded-lg transition-all cursor-pointer relative group border-l-2 ${
+                    className={`p-2.5 rounded-lg cursor-pointer relative group border-l-2 ${
                       isSelected
-                        ? 'bg-stone-800/40 border-l-amber-600/90 text-white shadow-sm ring-1 ring-white/[0.04]'
-                        : 'bg-neutral-900/40 hover:bg-stone-800/20 border-l-transparent text-stone-300 hover:text-white border-b border-b-neutral-800/40'
-                    } ${isDragging ? 'opacity-30' : ''} ${isOver ? 'border-l-amber-600 bg-stone-800/50' : ''}`}
+                        ? 'bg-stone-800 text-stone-100 border-amber-600'
+                        : 'bg-transparent text-stone-400 hover:bg-stone-850 hover:text-stone-200 border-transparent'
+                    } ${isDragging ? 'opacity-30' : ''} ${isOver ? 'border-amber-600 bg-stone-800' : ''}`}
                   >
                     <div className="flex items-center justify-between text-xs mb-1">
                       <div className="flex items-center gap-2">
@@ -625,11 +625,11 @@ export function LeftSidebar({
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100">
                         <button
                           type="button"
                           onClick={(e) => handleDuplicateSlide(idx, e)}
-                          className="p-1 hover:text-[#c8a97e] text-stone-400 transition-colors"
+                          className="p-1 hover:text-[#c8a97e] text-stone-400"
                           title="슬라이드 복제"
                         >
                           <Copy className="w-3 h-3" />
@@ -637,7 +637,7 @@ export function LeftSidebar({
                         <button
                           type="button"
                           onClick={(e) => handleDeleteSlide(idx, e)}
-                          className="p-1 hover:text-rose-400 text-stone-400 transition-colors"
+                          className="p-1 hover:text-rose-400 text-stone-400"
                           title="슬라이드 삭제"
                         >
                           <Trash2 className="w-3 h-3" />
@@ -645,7 +645,7 @@ export function LeftSidebar({
                       </div>
                     </div>
 
-                    <div className="text-xs font-medium text-stone-100 tracking-tight truncate group-hover:text-white pl-5.5">
+                    <div className={`text-xs font-medium tracking-tight truncate pl-5.5 ${isSelected ? 'text-stone-100' : 'text-stone-300 group-hover:text-stone-200'}`}>
                       {s.title || '무제 슬라이드'}
                     </div>
                     {s.subtitle && (
