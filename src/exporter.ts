@@ -625,17 +625,19 @@ export function generateSingleHtmlCode(
     const nextSlideTitle = document.getElementById('next-slide-title');
     const timerEl = document.getElementById('lecture-timer');
 
-    // 16:9 렌더링 유지 기술 (Scale-to-Fit)
+    // 16:9 렌더링 유지 기술 (Scale-to-Fit & Viewport Maximizer)
     function resizeSlides() {
-      const stageWidth = stage.clientWidth;
-      const stageHeight = stage.clientHeight;
+      const isFs = !!document.fullscreenElement || document.body.classList.contains('is-fullscreen');
+      const stageWidth = isFs ? window.innerWidth : stage.clientWidth;
+      const stageHeight = isFs ? window.innerHeight : stage.clientHeight;
       
       const designWidth = 1920;
       const designHeight = 1080;
       
-      const scaleX = stageWidth / designWidth;
-      const scaleY = stageHeight / designHeight;
-      const scale = Math.min(scaleX, scaleY);
+      // width: min(100vw, calc(100vh * (16 / 9)))
+      // height: min(100vh, calc(100vw * (9 / 16)))
+      const fitWidth = Math.min(stageWidth, stageHeight * (16 / 9));
+      const scale = fitWidth / designWidth;
       
       viewport.style.transform = "translate(-50%, -50%) scale(" + scale + ")";
     }
@@ -740,6 +742,11 @@ export function generateSingleHtmlCode(
 
     // 이벤트 리스너 바인딩
     window.addEventListener('resize', resizeSlides);
+    document.addEventListener('fullscreenchange', function() {
+      const isFs = !!document.fullscreenElement;
+      document.body.classList.toggle('is-fullscreen', isFs);
+      resizeSlides();
+    });
     
     prevBtn.addEventListener('click', prevSlide);
     nextBtn.addEventListener('click', nextSlide);
@@ -946,6 +953,29 @@ function getEmbeddedStyles(currentFontSet: CuratedFontSet, currentTheme: SlideTh
       padding: 20px;
     }
 
+    /* 전체화면 프레젠테이션 모드 최적화 (Dynamic Viewport Fit & Edge-to-Edge) */
+    :fullscreen,
+    :-webkit-full-screen,
+    body.is-fullscreen {
+      overflow: hidden !important;
+      background-color: #000000 !important;
+    }
+
+    :fullscreen .presentation-stage,
+    :-webkit-full-screen .presentation-stage,
+    body.is-fullscreen .presentation-stage {
+      top: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      max-width: none !important;
+      max-height: none !important;
+    }
+
     /* 표준 PPT 1920x1080 뷰포트 배치 */
     .slides-viewport {
       position: absolute;
@@ -954,6 +984,23 @@ function getEmbeddedStyles(currentFontSet: CuratedFontSet, currentTheme: SlideTh
       width: 1920px;
       height: 1080px;
       transform-origin: center center;
+    }
+
+    :fullscreen .slides-viewport,
+    :-webkit-full-screen .slides-viewport,
+    body.is-fullscreen .slides-viewport {
+      width: min(100vw, calc(100vh * (16 / 9))) !important;
+      height: min(100vh, calc(100vw * (9 / 16))) !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+    }
+
+    :fullscreen .slide-interior,
+    :-webkit-full-screen .slide-interior,
+    body.is-fullscreen .slide-interior {
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      border: none !important;
     }
 
     .slide {

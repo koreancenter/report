@@ -3,7 +3,7 @@ import { SlideData, ThemeId, ExporterConfig } from '../types';
 import { SLIDE_THEMES } from '../exporter';
 import { SlideRenderer } from './SlideRenderer';
 import { parseMarkdownToSlides } from '../parser';
-import { ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Maximize2, Scan } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 interface ViewerProps {
@@ -17,6 +17,7 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
   const [currentSlideIdx, setCurrentSlideIdx] = useState(0);
   const [direction, setDirection] = useState(1); // 1 for forward, -1 for backward
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isEdgeToEdge, setIsEdgeToEdge] = useState(true);
   const [scaleFactor, setScaleFactor] = useState<number>(0.5);
   const containerRef = useRef<HTMLDivElement>(null);
   
@@ -60,34 +61,39 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
   }, [markdown]);
 
   const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch((err) => {
-        console.error(`Error attempting to enable full-screen mode: ${err.message} (${err.name})`);
-      });
-      setIsFullscreen(true);
+    if (!document.fullscreenElement && !isFullscreen) {
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().then(() => {
+          setIsFullscreen(true);
+        }).catch((err) => {
+          console.warn(`Fullscreen request failed: ${err.message}`);
+          setIsFullscreen(true);
+        });
+      } else {
+        setIsFullscreen(true);
+      }
     } else {
-      document.exitFullscreen();
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
       setIsFullscreen(false);
     }
   };
 
   const resizeSlides = () => {
     if (!containerRef.current) return;
+    const isFs = !!document.fullscreenElement || isFullscreen;
     const container = containerRef.current;
     
-    // Get container dimensions minus some padding for safety
-    const containerWidth = container.clientWidth - (isFullscreen ? 0 : 32); 
-    const containerHeight = container.clientHeight - (isFullscreen ? 0 : 32);
+    // In fullscreen mode, calculate viewport fit without static constraints or padding
+    const containerWidth = isFs ? window.innerWidth : Math.max(260, container.clientWidth - 32); 
+    const containerHeight = isFs ? window.innerHeight : Math.max(150, container.clientHeight - 32);
 
-    const targetRatio = 1920 / 1080;
-    const containerRatio = containerWidth / containerHeight;
-    
-    let bestScale = 1;
-    if (containerRatio > targetRatio) {
-      bestScale = containerHeight / 1080;
-    } else {
-      bestScale = containerWidth / 1920;
-    }
+    // Dynamic 16:9 canvas dimensions:
+    // width: min(100vw, calc(100vh * (16 / 9)))
+    // height: min(100vh, calc(100vw * (9 / 16)))
+    const fitWidth = Math.min(containerWidth, containerHeight * (16 / 9));
+    const bestScale = fitWidth / 1920;
     
     setScaleFactor(bestScale > 0 ? bestScale : 0.5);
   };
@@ -97,11 +103,20 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
     let resizeTimer: NodeJS.Timeout;
     const handleResize = () => {
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(resizeSlides, 100);
+      resizeTimer = setTimeout(resizeSlides, 50);
+    };
+    const handleFsChange = () => {
+      const isFs = !!document.fullscreenElement;
+      setIsFullscreen(isFs);
+      resizeSlides();
+      requestAnimationFrame(resizeSlides);
+      setTimeout(resizeSlides, 100);
     };
     window.addEventListener('resize', handleResize);
+    document.addEventListener('fullscreenchange', handleFsChange);
     return () => {
       window.removeEventListener('resize', handleResize);
+      document.removeEventListener('fullscreenchange', handleFsChange);
       clearTimeout(resizeTimer);
     };
   }, [isFullscreen]);
@@ -123,11 +138,18 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
         changeSlide((prev) => Math.max(0, prev - 1));
       } else if (e.key === 'f' || e.key === 'F') {
         toggleFullscreen();
+      } else if (e.key === 't' || e.key === 'T') {
+        setIsEdgeToEdge(prev => !prev);
+      } else if (e.key === 'Escape' && isFullscreen) {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+        setIsFullscreen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [slides.length]);
+  }, [slides.length, isFullscreen]);
 
   // 마우스 휠로 위/아래 슬라이드 이동
   const lastWheelTimeRef = useRef<number>(0);
@@ -177,42 +199,46 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
     <div className="w-screen h-screen flex flex-col bg-[#090b0e] overflow-hidden">
       <div 
         ref={containerRef}
-        className="flex-1 flex items-center justify-center relative p-0 md:p-4 overflow-hidden bg-[#0c0d0f]"
+        className={`flex-1 flex items-center justify-center relative overflow-hidden bg-[#0c0d0f] ${
+          isFullscreen ? 'p-0' : 'p-0 md:p-4'
+        }`}
       >
         <div 
-          className="absolute shadow-[0_40px_100px_-20px_rgba(0,0,0,0.9),0_20px_40px_-15px_rgba(0,0,0,0.7)] rounded-xl ring-1 ring-white/[0.1] border border-white/[0.06] pointer-events-auto select-none overflow-hidden"
+          id="viewer-presentation-canvas"
+          className={`relative flex items-center justify-center pointer-events-auto select-none overflow-hidden transition-[border-radius,box-shadow] duration-200 ${
+            isFullscreen
+              ? (isEdgeToEdge
+                  ? 'rounded-none shadow-none ring-0 border-0'
+                  : 'rounded-2xl shadow-2xl ring-1 ring-white/10 border border-white/[0.06]')
+              : 'rounded-xl shadow-[0_40px_100px_-20px_rgba(0,0,0,0.9),0_20px_40px_-15px_rgba(0,0,0,0.7)] ring-1 ring-white/[0.1] border border-white/[0.06]'
+          }`}
           style={{
-            width: '1920px',
-            height: '1080px',
-            transform: `translate(-50%, -50%) scale(${scaleFactor})`,
-            left: '50%',
-            top: '50%',
-            transformOrigin: 'center center'
+            width: isFullscreen
+              ? 'min(100vw, calc(100vh * (16 / 9)))'
+              : `${1920 * scaleFactor}px`,
+            height: isFullscreen
+              ? 'min(100vh, calc(100vw * (9 / 16)))'
+              : `${1080 * scaleFactor}px`,
+            maxWidth: 'none',
+            maxHeight: 'none',
           }}
         >
-          {transitionType === 'none' ? (
-            <div key={currentSlideIdx} className="absolute inset-0 duration-0">
-              <SlideRenderer slide={activeSlide} currentTheme={currentTheme} />
-              
-              {/* 마스터 슬라이드 카운터 푸터 */}
-              <div className="absolute bottom-[35px] left-[100px] right-[100px] flex items-center justify-end text-[16px] opacity-35 tracking-wider uppercase pointer-events-none select-none">
-                <span className={`font-mono font-bold ${currentTheme.fontClass}`}>
-                  {String(currentSlideIdx + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
-                </span>
-              </div>
-            </div>
-          ) : (
-            <AnimatePresence mode="wait" custom={direction}>
-              <motion.div
-                key={currentSlideIdx}
-                custom={direction}
-                variants={variants}
-                initial="initial"
-                animate="animate"
-                exit="exit"
-                transition={{ duration, ease: "easeInOut" }}
-                className="absolute inset-0"
-              >
+          {/* 1920x1080 design plate */}
+          <div
+            style={{
+              width: '1920px',
+              height: '1080px',
+              transform: `scale(${scaleFactor})`,
+              transformOrigin: 'center center',
+              position: 'absolute',
+              top: '50%',
+              left: '50%',
+              marginLeft: '-960px',
+              marginTop: '-540px',
+            }}
+          >
+            {transitionType === 'none' ? (
+              <div key={currentSlideIdx} className="absolute inset-0 duration-0">
                 <SlideRenderer slide={activeSlide} currentTheme={currentTheme} />
                 
                 {/* 마스터 슬라이드 카운터 푸터 */}
@@ -221,9 +247,31 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
                     {String(currentSlideIdx + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
                   </span>
                 </div>
-              </motion.div>
-            </AnimatePresence>
-          )}
+              </div>
+            ) : (
+              <AnimatePresence mode="wait" custom={direction}>
+                <motion.div
+                  key={currentSlideIdx}
+                  custom={direction}
+                  variants={variants}
+                  initial="initial"
+                  animate="animate"
+                  exit="exit"
+                  transition={{ duration, ease: "easeInOut" }}
+                  className="absolute inset-0"
+                >
+                  <SlideRenderer slide={activeSlide} currentTheme={currentTheme} />
+                  
+                  {/* 마스터 슬라이드 카운터 푸터 */}
+                  <div className="absolute bottom-[35px] left-[100px] right-[100px] flex items-center justify-end text-[16px] opacity-35 tracking-wider uppercase pointer-events-none select-none">
+                    <span className={`font-mono font-bold ${currentTheme.fontClass}`}>
+                      {String(currentSlideIdx + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
+                    </span>
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+            )}
+          </div>
         </div>
       </div>
       <div className={`h-16 shrink-0 bg-[#121316] border-t border-white/[0.07] flex flex-col relative z-20 transition-all duration-500 ${isFullscreen ? 'h-0 overflow-hidden border-t-0 opacity-0' : ''}`}>
@@ -257,7 +305,18 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
             </button>
           </div>
 
-          <div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setIsEdgeToEdge(prev => !prev)}
+              className={`p-1.5 rounded-md transition-colors ${
+                isEdgeToEdge 
+                  ? 'bg-[#c8a97e]/20 text-[#c8a97e]' 
+                  : 'hover:bg-white/[0.06] text-stone-400 hover:text-white'
+              }`}
+              title={isEdgeToEdge ? "엣지 투 엣지 모드 켜짐 (클릭시 카드 모드)" : "카드 모드 (클릭시 엣지 투 엣지)"}
+            >
+              <Scan className="w-4 h-4" />
+            </button>
             <button
               onClick={toggleFullscreen}
               className="p-1.5 rounded-md hover:bg-white/[0.06] text-stone-400 hover:text-white transition-colors"

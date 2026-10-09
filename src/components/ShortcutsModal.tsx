@@ -33,6 +33,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
     items: [
       { desc: '사이드바 접기 / 열기 (집중 모드)', keys: ['Ctrl + \\', 'Ctrl + B'] },
       { desc: '전체화면 프레젠테이션', keys: ['F', 'Ctrl + Enter'] },
+      { desc: '엣지 투 엣지 / 카드 프레임 토글', keys: ['T'] },
       { desc: '하단 도크 서랍 닫기 / 모달 닫기', keys: ['ESC'] }
     ]
   },

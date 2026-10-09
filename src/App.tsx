@@ -12,7 +12,8 @@ import {
   Clock,
   Save,
   Sparkles,
-  ArrowRightLeft
+  ArrowRightLeft,
+  Scan
 } from 'lucide-react';
 import { Header } from './components/Header';
 import { LeftSidebar } from './components/LeftSidebar';
@@ -292,8 +293,20 @@ export default function App() {
   }, [isPlaying, slides.length, autoPlayIntervalSec, changeSlideIdx]);
 
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [isEdgeToEdge, setIsEdgeToEdge] = useState<boolean>(() => {
+    return localStorage.getItem('atelier_edge_to_edge') !== 'false';
+  });
   const [showFullscreenHud, setShowFullscreenHud] = useState<boolean>(false);
   const hudTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const toggleEdgeToEdge = useCallback(() => {
+    setIsEdgeToEdge(prev => {
+      const next = !prev;
+      localStorage.setItem('atelier_edge_to_edge', String(next));
+      addToast('info', next ? '엣지 투 엣지 영사판 모드: 테두리 및 그림자가 제거되어 화면에 밀착됩니다.' : '카드 프레임 모드: 플로팅 라운드 카드와 그림자가 적용됩니다.', '화면 모드');
+      return next;
+    });
+  }, []);
 
   // Ephemeral transition indicator state
   const [showTransitionIndicator, setShowTransitionIndicator] = useState<boolean>(false);
@@ -368,9 +381,9 @@ export default function App() {
     }
   };
 
-  // 16:9 responsive scaler with strict aspect-ratio locking
+  // 16:9 dynamic responsive scaler with strict viewport fit
   const resizeSlides = useCallback(() => {
-    const isFs = !!document.fullscreenElement;
+    const isFs = !!document.fullscreenElement || isFullscreen;
     let containerWidth: number;
     let containerHeight: number;
 
@@ -379,7 +392,7 @@ export default function App() {
       containerHeight = window.innerHeight;
     } else {
       if (!previewContainerRef.current) return;
-      // Generous breathing room so canvas floats with elegant elevation
+      // Generous breathing room so canvas floats with elegant elevation in workspace
       const padX = window.innerWidth < 640 ? 20 : 44;
       const padY = window.innerWidth < 640 ? 20 : 44;
       containerWidth = Math.max(260, previewContainerRef.current.clientWidth - padX);
@@ -388,11 +401,13 @@ export default function App() {
     
     const designWidth = 1920;
     const designHeight = 1080;
-    const scaleX = containerWidth / designWidth;
-    const scaleY = containerHeight / designHeight;
-    const bestScale = Math.min(scaleX, scaleY);
+    // Dynamic 16:9 dimension calculation:
+    // width: min(100vw, calc(100vh * (16 / 9)))
+    // height: min(100vh, calc(100vw * (9 / 16)))
+    const fitWidth = Math.min(containerWidth, containerHeight * (16 / 9));
+    const bestScale = fitWidth / designWidth;
     setScaleFactor(bestScale > 0 ? bestScale : 0.5);
-  }, []);
+  }, [isFullscreen]);
 
   // Sync canvas scale during sidebar width transition (Zen Focus Mode)
   useEffect(() => {
@@ -408,7 +423,7 @@ export default function App() {
   }, [isSidebarOpen, resizeSlides]);
 
   const handleStageMouseMove = () => {
-    if (!document.fullscreenElement) return;
+    if (!document.fullscreenElement && !isFullscreen) return;
     setShowFullscreenHud(true);
     if (hudTimerRef.current) clearTimeout(hudTimerRef.current);
     hudTimerRef.current = setTimeout(() => {
@@ -418,12 +433,22 @@ export default function App() {
 
   const toggleFullscreen = () => {
     const stage = document.getElementById('slide-stage-preview');
-    if (stage) {
-      if (!document.fullscreenElement) {
-        stage.requestFullscreen().catch(() => {});
+    if (!document.fullscreenElement && !isFullscreen) {
+      if (stage && stage.requestFullscreen) {
+        stage.requestFullscreen().then(() => {
+          setIsFullscreen(true);
+        }).catch(() => {
+          // Fallback when requestFullscreen is rejected by browser/iframe environment
+          setIsFullscreen(true);
+        });
       } else {
-        document.exitFullscreen();
+        setIsFullscreen(true);
       }
+    } else {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+      setIsFullscreen(false);
     }
   };
 
@@ -447,7 +472,10 @@ export default function App() {
       const isFs = !!document.fullscreenElement;
       setIsFullscreen(isFs);
       if (!isFs) setShowFullscreenHud(false);
+      resizeSlides();
+      requestAnimationFrame(resizeSlides);
       setTimeout(resizeSlides, 60);
+      setTimeout(resizeSlides, 160);
     };
     document.addEventListener('fullscreenchange', handleFullscreenChange);
 
@@ -456,6 +484,16 @@ export default function App() {
       const isInput = e.target instanceof HTMLTextAreaElement || 
                       e.target instanceof HTMLInputElement || 
                       (e.target as HTMLElement)?.isContentEditable;
+
+      // Escape: Exit presentation / fullscreen
+      if (e.key === 'Escape' && isFullscreen) {
+        e.preventDefault();
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+        setIsFullscreen(false);
+        return;
+      }
 
       // Ctrl + S: Manual save
       if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
@@ -486,6 +524,13 @@ export default function App() {
       }
 
       if (isInput) return;
+
+      // T / t: Toggle Edge-to-Edge Projector Plate in presentation
+      if (e.key === 't' || e.key === 'T') {
+        e.preventDefault();
+        toggleEdgeToEdge();
+        return;
+      }
 
       if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === 'j' || e.key === 'J') {
         e.preventDefault();
@@ -767,6 +812,8 @@ export default function App() {
           onOpenPrompter={() => setShowPrompterModal(true)}
           onManualSave={handleManualSave}
           onOpenShortcuts={() => setIsShortcutsOpen(true)}
+          isEdgeToEdge={isEdgeToEdge}
+          onToggleEdgeToEdge={toggleEdgeToEdge}
         />
 
       {/* 2. Workspace: Left Sidebar + Center Stage */}
@@ -841,7 +888,7 @@ export default function App() {
           <div 
             ref={previewContainerRef}
             className={`flex-1 flex items-center justify-center relative select-none overflow-hidden ${
-              isFullscreen ? 'bg-black p-0' : 'bg-[#0a0b0d] p-4 sm:p-6 lg:p-8'
+              isFullscreen ? 'fixed inset-0 z-50 bg-black p-0 m-0 w-screen h-screen' : 'bg-[#0a0b0d] p-4 sm:p-6 lg:p-8'
             }`} 
             id="slide-stage-preview"
             onMouseMove={handleStageMouseMove}
@@ -897,7 +944,20 @@ export default function App() {
                     </button>
                   </div>
 
-                  <div className="pl-3 border-l border-white/10">
+                  <div className="pl-3 border-l border-white/10 flex items-center gap-1.5">
+                    <button
+                      onClick={toggleEdgeToEdge}
+                      className={`flex items-center gap-1.5 px-3 h-8 rounded text-xs font-medium cursor-pointer transition-colors ${
+                        isEdgeToEdge
+                          ? 'bg-[#c8a97e]/20 text-[#c8a97e] border border-[#c8a97e]/40 hover:bg-[#c8a97e]/30'
+                          : 'bg-white/10 hover:bg-white/20 text-stone-200'
+                      }`}
+                      title={isEdgeToEdge ? "현재: 엣지 투 엣지 영사판 모드 (T)" : "현재: 카드 프레임 모드 (T)"}
+                    >
+                      <Scan className="w-3.5 h-3.5" />
+                      <span>{isEdgeToEdge ? '엣지 투 엣지' : '카드 프레임'}</span>
+                    </button>
+
                     <button
                       onClick={toggleFullscreen}
                       className="flex items-center gap-1.5 px-3 h-8 rounded bg-white/10 hover:bg-white/20 text-xs font-medium text-stone-200 cursor-pointer"
@@ -910,86 +970,77 @@ export default function App() {
               </div>
             )}
 
-            {/* Slide Viewport: Proportional 16:9 Floating Canvas */}
+            {/* Slide Viewport: Dynamic 16:9 Screen-Maximizing Canvas Plate */}
             {activeSlide ? (
               <div 
-                className={`absolute aspect-[16/9] shadow-[0_40px_100px_-20px_rgba(0,0,0,0.85),0_20px_50px_-15px_rgba(0,0,0,0.7)] rounded-xl pointer-events-auto select-text overflow-hidden ring-1 ring-black/[0.08] border ${currentTheme.accentBorder || 'border-amber-900/20'} ${currentTheme.bg} ${currentTheme.text}`}
+                id="slide-presentation-canvas"
+                className={`relative flex items-center justify-center pointer-events-auto select-text overflow-hidden transition-[border-radius,box-shadow] duration-200 ${
+                  isFullscreen
+                    ? (isEdgeToEdge 
+                        ? 'rounded-none shadow-none ring-0 border-0' 
+                        : 'rounded-2xl shadow-[0_40px_100px_-20px_rgba(0,0,0,0.9),0_20px_40px_-15px_rgba(0,0,0,0.7)] ring-1 ring-white/10 border ' + (currentTheme.accentBorder || 'border-amber-900/20'))
+                    : `rounded-xl shadow-[0_40px_100px_-20px_rgba(0,0,0,0.85),0_20px_50px_-15px_rgba(0,0,0,0.7)] ring-1 ring-black/[0.08] border ${currentTheme.accentBorder || 'border-amber-900/20'}`
+                } ${currentTheme.bg} ${currentTheme.text}`}
                 style={{
-                  width: '1920px',
-                  height: '1080px',
-                  transform: `translate(-50%, -50%) scale(${scaleFactor})`,
-                  left: '50%',
-                  top: '50%',
-                  transformOrigin: 'center center',
+                  width: isFullscreen 
+                    ? 'min(100vw, calc(100vh * (16 / 9)))' 
+                    : `${1920 * scaleFactor}px`,
+                  height: isFullscreen 
+                    ? 'min(100vh, calc(100vw * (9 / 16)))' 
+                    : `${1080 * scaleFactor}px`,
+                  maxWidth: 'none',
+                  maxHeight: 'none',
                   fontFamily: 'var(--slide-font-family)'
                 }}
               >
-                {/* 각 슬라이드 우측 상단 럭셔리 퀵 액션 컨트롤러 (슬라이드 전체보기 상태일 때는 숨김) */}
-                {!isFullscreen && (
-                  <div className="absolute top-[20px] right-[28px] z-40 pointer-events-auto">
-                    <SlideActionControls
-                      size="canvas"
-                      onAdd={(e) => {
-                        e.stopPropagation();
-                        handleAddSlideAfter(currentSlideIdx);
-                      }}
-                      onDuplicate={(e) => {
-                        e.stopPropagation();
-                        handleDuplicateSlide(currentSlideIdx);
-                      }}
-                      onMoveUp={(e) => {
-                        e.stopPropagation();
-                        handleMoveSlideUp(currentSlideIdx);
-                      }}
-                      onMoveDown={(e) => {
-                        e.stopPropagation();
-                        handleMoveSlideDown(currentSlideIdx);
-                      }}
-                      onDelete={(e) => {
-                        e.stopPropagation();
-                        handleDeleteSlide(currentSlideIdx);
-                      }}
-                      canMoveUp={currentSlideIdx > 0}
-                      canMoveDown={currentSlideIdx < slides.length - 1}
-                      canDelete={slides.length > 1}
-                    />
-                  </div>
-                )}
-
-                {exportConfig.transition === 'none' ? (
-                  <div key={currentSlideIdx} className="absolute inset-0 duration-0">
-                    <SlideRenderer 
-                      slide={activeSlide} 
-                      currentTheme={currentTheme}
-                    />
-
-                    {/* Master Footer */}
-                    <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-end text-[14px] opacity-35 tracking-[0.25em] font-mono pointer-events-none select-none uppercase">
-                      <span>{String(currentSlideIdx + 1).padStart(2, '0')} — {String(slides.length).padStart(2, '0')}</span>
+                {/* 1920x1080 Design Canvas scaled seamlessly into the 16:9 plate */}
+                <div
+                  style={{
+                    width: '1920px',
+                    height: '1080px',
+                    transform: `scale(${scaleFactor})`,
+                    transformOrigin: 'center center',
+                    position: 'absolute',
+                    top: '50%',
+                    left: '50%',
+                    marginLeft: '-960px',
+                    marginTop: '-540px',
+                  }}
+                >
+                  {/* 각 슬라이드 우측 상단 럭셔리 퀵 액션 컨트롤러 (슬라이드 전체보기 상태일 때는 숨김) */}
+                  {!isFullscreen && (
+                    <div className="absolute top-[20px] right-[28px] z-40 pointer-events-auto">
+                      <SlideActionControls
+                        size="canvas"
+                        onAdd={(e) => {
+                          e.stopPropagation();
+                          handleAddSlideAfter(currentSlideIdx);
+                        }}
+                        onDuplicate={(e) => {
+                          e.stopPropagation();
+                          handleDuplicateSlide(currentSlideIdx);
+                        }}
+                        onMoveUp={(e) => {
+                          e.stopPropagation();
+                          handleMoveSlideUp(currentSlideIdx);
+                        }}
+                        onMoveDown={(e) => {
+                          e.stopPropagation();
+                          handleMoveSlideDown(currentSlideIdx);
+                        }}
+                        onDelete={(e) => {
+                          e.stopPropagation();
+                          handleDeleteSlide(currentSlideIdx);
+                        }}
+                        canMoveUp={currentSlideIdx > 0}
+                        canMoveDown={currentSlideIdx < slides.length - 1}
+                        canDelete={slides.length > 1}
+                      />
                     </div>
-                  </div>
-                ) : (
-                  <AnimatePresence mode="wait" custom={slideDirection}>
-                    <motion.div
-                      key={currentSlideIdx}
-                      custom={slideDirection}
-                      initial={
-                        exportConfig.transition === 'slide'
-                          ? { opacity: 0, x: slideDirection > 0 ? 80 : -80 }
-                          : { opacity: 0, x: 0 }
-                      }
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={
-                        exportConfig.transition === 'slide'
-                          ? { opacity: 0, x: slideDirection > 0 ? -80 : 80 }
-                          : { opacity: 0, x: 0 }
-                      }
-                      transition={{
-                        duration: 0.22,
-                        ease: exportConfig.transition === 'slide' ? [0.16, 1, 0.3, 1] : "easeInOut"
-                      }}
-                      className="absolute inset-0"
-                    >
+                  )}
+
+                  {exportConfig.transition === 'none' ? (
+                    <div key={currentSlideIdx} className="absolute inset-0 duration-0">
                       <SlideRenderer 
                         slide={activeSlide} 
                         currentTheme={currentTheme}
@@ -999,43 +1050,76 @@ export default function App() {
                       <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-end text-[14px] opacity-35 tracking-[0.25em] font-mono pointer-events-none select-none uppercase">
                         <span>{String(currentSlideIdx + 1).padStart(2, '0')} — {String(slides.length).padStart(2, '0')}</span>
                       </div>
-                    </motion.div>
-                  </AnimatePresence>
-                )}
+                    </div>
+                  ) : (
+                    <AnimatePresence mode="wait" custom={slideDirection}>
+                      <motion.div
+                        key={currentSlideIdx}
+                        custom={slideDirection}
+                        initial={
+                          exportConfig.transition === 'slide'
+                            ? { opacity: 0, x: slideDirection > 0 ? 80 : -80 }
+                            : { opacity: 0, x: 0 }
+                        }
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={
+                          exportConfig.transition === 'slide'
+                            ? { opacity: 0, x: slideDirection > 0 ? -80 : 80 }
+                            : { opacity: 0, x: 0 }
+                        }
+                        transition={{
+                          duration: 0.22,
+                          ease: exportConfig.transition === 'slide' ? [0.16, 1, 0.3, 1] : "easeInOut"
+                        }}
+                        className="absolute inset-0"
+                      >
+                        <SlideRenderer 
+                          slide={activeSlide} 
+                          currentTheme={currentTheme}
+                        />
 
-                {/* Ephemeral Luxury Transition Motion Indicator */}
-                <AnimatePresence>
-                  {showTransitionIndicator && (exportConfig.transition === 'slide' || exportConfig.transition === 'fade') && (
-                    <motion.div
-                      key={`trans-indicator-${currentSlideIdx}-${exportConfig.transition}`}
-                      initial={{ opacity: 0, y: 14, scale: 0.95 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -6, scale: 0.95 }}
-                      transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-                      className="absolute bottom-[54px] left-1/2 -translate-x-1/2 z-40 pointer-events-none select-none"
-                    >
-                      <div className="flex items-center gap-3 px-5 py-2 rounded-full bg-[#0c0d10]/90 backdrop-blur-2xl border border-white/[0.14] shadow-[0_12px_36px_rgba(0,0,0,0.7),0_1px_2px_rgba(255,255,255,0.06)] font-mono text-[16px] text-stone-200">
-                        {exportConfig.transition === 'fade' ? (
-                          <>
-                            <Sparkles className="w-4.5 h-4.5 text-[#c8a97e] shrink-0" />
-                            <span className="font-semibold tracking-[0.2em] text-[#f5ede0]">FADE</span>
-                            <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
-                            <span className="text-stone-400 text-[14px] tracking-wider">0.20s DISSOLVE</span>
-                          </>
-                        ) : (
-                          <>
-                            <ArrowRightLeft className="w-4.5 h-4.5 text-[#c8a97e] shrink-0" />
-                            <span className="font-semibold tracking-[0.2em] text-[#f5ede0]">SLIDE</span>
-                            <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
-                            <span className="text-stone-400 text-[14px] tracking-wider">
-                              {slideDirection > 0 ? 'NEXT →' : '← PREV'} 0.22s FLOW
-                            </span>
-                          </>
-                        )}
-                      </div>
-                    </motion.div>
+                        {/* Master Footer */}
+                        <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-end text-[14px] opacity-35 tracking-[0.25em] font-mono pointer-events-none select-none uppercase">
+                          <span>{String(currentSlideIdx + 1).padStart(2, '0')} — {String(slides.length).padStart(2, '0')}</span>
+                        </div>
+                      </motion.div>
+                    </AnimatePresence>
                   )}
-                </AnimatePresence>
+
+                  {/* Ephemeral Luxury Transition Motion Indicator */}
+                  <AnimatePresence>
+                    {showTransitionIndicator && (exportConfig.transition === 'slide' || exportConfig.transition === 'fade') && (
+                      <motion.div
+                        key={`trans-indicator-${currentSlideIdx}-${exportConfig.transition}`}
+                        initial={{ opacity: 0, y: 14, scale: 0.95 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -6, scale: 0.95 }}
+                        transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                        className="absolute bottom-[54px] left-1/2 -translate-x-1/2 z-40 pointer-events-none select-none"
+                      >
+                        <div className="flex items-center gap-3 px-5 py-2 rounded-full bg-[#0c0d10]/90 backdrop-blur-2xl border border-white/[0.14] shadow-[0_12px_36px_rgba(0,0,0,0.7),0_1px_2px_rgba(255,255,255,0.06)] font-mono text-[16px] text-stone-200">
+                          {exportConfig.transition === 'fade' ? (
+                            <>
+                              <Sparkles className="w-4.5 h-4.5 text-[#c8a97e] shrink-0" />
+                              <span className="font-semibold tracking-[0.2em] text-[#f5ede0]">FADE</span>
+                              <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
+                              <span className="text-stone-400 text-[14px] tracking-wider">0.20s DISSOLVE</span>
+                            </>
+                          ) : (
+                            <>
+                              <ArrowRightLeft className="w-4.5 h-4.5 text-[#c8a97e] shrink-0" />
+                              <span className="font-semibold tracking-[0.2em] text-[#f5ede0]">SLIDE</span>
+                              <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
+                              <span className="text-stone-400 text-[14px] tracking-wider">
+                                {slideDirection > 0 ? 'NEXT →' : '← PREV'} 0.22s FLOW
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
               </div>
             ) : (
               <div className="text-center text-stone-500 text-sm font-sans">

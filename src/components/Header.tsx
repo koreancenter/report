@@ -15,7 +15,8 @@ import {
   Save,
   X,
   FileText,
-  SlidersHorizontal
+  SlidersHorizontal,
+  Scan
 } from 'lucide-react';
 import { DEFAULT_MARKDOWN } from '../defaultMarkdown';
 
@@ -42,6 +43,8 @@ export interface HeaderProps {
   onOpenPrompter?: () => void;
   onManualSave?: () => void;
   onOpenShortcuts?: () => void;
+  isEdgeToEdge?: boolean;
+  onToggleEdgeToEdge?: () => void;
 }
 
 export const Header = React.memo(function Header({
@@ -66,7 +69,9 @@ export const Header = React.memo(function Header({
   onOpenExporter: _onOpenExporter,
   onOpenPrompter,
   onManualSave,
-  onOpenShortcuts
+  onOpenShortcuts,
+  isEdgeToEdge,
+  onToggleEdgeToEdge
 }: HeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
@@ -279,6 +284,24 @@ export const Header = React.memo(function Header({
                 </div>
                 <span className="text-[10px] text-stone-500 font-mono">?</span>
               </button>
+
+              {onToggleEdgeToEdge && (
+                <button
+                  onClick={() => {
+                    onToggleEdgeToEdge();
+                    setIsMenuOpen(false);
+                  }}
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center justify-between cursor-pointer"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Scan className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                    <span>전체화면 엣지 투 엣지 모드</span>
+                  </div>
+                  <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded font-semibold ${isEdgeToEdge ? 'bg-[#c8a97e]/20 text-[#c8a97e]' : 'bg-white/10 text-stone-400'}`}>
+                    {isEdgeToEdge ? 'ON' : 'OFF'}
+                  </span>
+                </button>
+              )}
 
               <button
                 onClick={() => {
