@@ -77,3 +77,33 @@ export function findSlideRangeInMarkdown(markdown: string, targetIdx: number): {
   return { start: 0, end: markdown.length };
 }
 
+/**
+ * 특정 마크다운 문자열에서 대상 슬라이드의 <!-- layout: ... --> 디렉티브를
+ * 지정한 layoutId로 갱신하거나 삽입합니다.
+ */
+export function applyLayoutDirectiveToMarkdown(
+  markdown: string,
+  slideIndex: number,
+  layoutId: string
+): string {
+  const blocks = markdown.split(/(?:\r?\n|^)\\?---(?:\r?\n|$)/).map(b => b.trim());
+  if (slideIndex < 0 || slideIndex >= blocks.length) {
+    return markdown;
+  }
+
+  let currentBlock = blocks[slideIndex];
+  if (/<!--.*?-->/.test(currentBlock)) {
+    currentBlock = currentBlock.replace(/<!--(.*?)-->/, (_, inner) => {
+      if (/layout:\s*[^,>]+/i.test(inner)) {
+        return `<!--${inner.replace(/layout:\s*[^,>]+/i, `layout: ${layoutId}`)}-->`;
+      }
+      return `<!--${inner.trim()}, layout: ${layoutId}-->`;
+    });
+  } else {
+    currentBlock = `<!-- layout: ${layoutId} -->\n` + currentBlock;
+  }
+
+  blocks[slideIndex] = currentBlock;
+  return blocks.join('\n\n---\n\n');
+}
+

@@ -13,16 +13,9 @@ import {
   ListOrdered, 
   Quote, 
   Undo, 
-  Redo, 
-  Sparkles,
-  Wand2,
-  Check,
-  X,
-  Layers,
-  ChevronRight
+  Redo
 } from 'lucide-react';
 import { SlideData } from '../types';
-import { analyzeSlideAndRecommendLayout, LAYOUT_INFO } from '../utils/layoutRecommender';
 
 interface RetroTiptapEditorProps {
   activeSlide?: SlideData;
@@ -185,39 +178,9 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
   onUpdateSlideContent,
   currentThemeId: _currentThemeId,
   slideIndex = 0,
-  onApplyLayoutToCurrent
 }) => {
   const metaRef = useRef<{ metaComment?: string; speakerNotes?: string }>({});
   const isInternalChangeRef = useRef(false);
-  const [showRecommendationPanel, setShowRecommendationPanel] = useState<boolean>(false);
-  const [justAppliedLayout, setJustAppliedLayout] = useState<string | null>(null);
-
-  // 실시간 마크다운 대본 텍스트 양 & 구조 분석 기반 추천 레이아웃 산출
-  const recommendation = analyzeSlideAndRecommendLayout(activeSlide, slideIndex);
-
-  const handleApplyLayout = (layoutId: string) => {
-    if (onApplyLayoutToCurrent) {
-      onApplyLayoutToCurrent(layoutId);
-    } else {
-      const currentBlock = activeSlide?.rawText || '';
-      let updatedBlock = currentBlock;
-      if (/<!--.*?-->/.test(updatedBlock)) {
-        updatedBlock = updatedBlock.replace(/<!--(.*?)-->/, (_, inner) => {
-          if (/layout:\s*[^,>]+/i.test(inner)) {
-            return `<!--${inner.replace(/layout:\s*[^,>]+/i, `layout: ${layoutId}`)}-->`;
-          }
-          return `<!--${inner.trim()}, layout: ${layoutId}-->`;
-        });
-      } else {
-        updatedBlock = `<!-- layout: ${layoutId} -->\n` + updatedBlock;
-      }
-      onUpdateSlideContent(updatedBlock);
-    }
-    setJustAppliedLayout(layoutId);
-    setTimeout(() => {
-      setJustAppliedLayout(null);
-    }, 2000);
-  };
 
   const editor = useEditor({
     extensions: [
@@ -280,28 +243,11 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
   return (
     <div className="flex flex-col h-full bg-[#121316] border border-white/[0.07] rounded-lg overflow-hidden font-sans">
       {/* Editor Header / Status Bar */}
-      <div className="h-8 px-3 bg-[#16171b] border-b border-white/[0.07] flex items-center justify-end text-[11px] text-stone-300 select-none">
-        <div className="flex items-center gap-2">
-          {/* Smart Layout Recommendation Trigger Button */}
-          <button
-            type="button"
-            onClick={() => setShowRecommendationPanel(prev => !prev)}
-            className={`flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10.5px] font-medium transition-all duration-150 cursor-pointer shadow-xs ${
-              showRecommendationPanel
-                ? 'bg-[#c8a97e] text-[#121316] font-semibold ring-1 ring-[#c8a97e]'
-                : 'bg-[#c8a97e]/15 hover:bg-[#c8a97e]/25 text-[#f5ede0] border border-[#c8a97e]/40 hover:border-[#c8a97e]/60'
-            }`}
-            title="마크다운 대본의 텍스트 양과 구조를 분석하여 최적의 레이아웃을 자동 추천합니다"
-          >
-            <Sparkles className={`w-3 h-3 ${showRecommendationPanel ? 'text-[#121316]' : 'text-[#c8a97e]'}`} />
-            <span>레이아웃 추천</span>
-            <span className={`text-[9px] px-1 py-0.2 rounded font-mono ${
-              showRecommendationPanel ? 'bg-[#121316]/20 text-[#121316]' : 'bg-[#c8a97e]/20 text-[#c8a97e]'
-            }`}>
-              {recommendation.confidence}%
-            </span>
-          </button>
-        </div>
+      <div className="h-7 px-3 bg-[#16171b] border-b border-white/[0.07] flex items-center justify-between text-[11px] text-stone-400 select-none">
+        <span className="font-mono text-[10px] text-stone-400 font-semibold tracking-wider">VISUAL SLIDE EDITOR</span>
+        <span className="text-[10px] text-stone-500 font-mono">
+          SLIDE {String(slideIndex + 1).padStart(2, '0')}
+        </span>
       </div>
 
       {/* Clean Minimalist Toolbar */}
@@ -461,162 +407,7 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
         >
           <Redo className="w-3 h-3" />
         </button>
-
-        <div className="w-px h-4 bg-white/[0.08] mx-0.5"></div>
-
-        {/* Quick Recommended Layout Apply Button */}
-        <button
-          type="button"
-          onClick={() => handleApplyLayout(recommendation.layoutId)}
-          className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] border cursor-pointer transition-all duration-150 ${
-            justAppliedLayout === recommendation.layoutId
-              ? 'bg-emerald-600 text-white border-emerald-500 font-semibold shadow-xs'
-              : 'bg-[#211e18] text-[#f5ede0] border-[#c8a97e]/40 hover:bg-[#2d2820] hover:border-[#c8a97e]/70'
-          }`}
-          title={`분석 기반 추천 레이아웃 즉시 적용: ${recommendation.name} (${recommendation.reason})`}
-        >
-          {justAppliedLayout === recommendation.layoutId ? (
-            <>
-              <Check className="w-3 h-3 text-white" />
-              <span className="text-[10px]">적용됨</span>
-            </>
-          ) : (
-            <>
-              <Wand2 className="w-3 h-3 text-[#c8a97e]" />
-              <span className="text-[10.5px] font-medium truncate max-w-[110px]">
-                {recommendation.name.split('(')[0].trim()}
-              </span>
-            </>
-          )}
-        </button>
       </div>
-
-      {/* Smart Layout Recommendation Panel Drawer */}
-      {showRecommendationPanel && (
-        <div className="p-3 bg-[#15161a] border-b border-[#c8a97e]/30 shadow-lg text-xs animate-in fade-in slide-in-from-top-2 duration-150 select-none">
-          {/* Header */}
-          <div className="flex items-center justify-between pb-2 mb-2 border-b border-white/[0.06]">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-3.5 h-3.5 text-[#c8a97e]" />
-              <span className="font-semibold text-[#f5ede0] text-[11px]">
-                대본 구조 분석 추천 레이아웃
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowRecommendationPanel(false)}
-              className="p-1 rounded hover:bg-white/[0.08] text-stone-400 hover:text-stone-200 cursor-pointer"
-            >
-              <X className="w-3 h-3" />
-            </button>
-          </div>
-
-          {/* Recommendation Card */}
-          <div className="p-2.5 rounded-lg bg-[#0e0f12] border border-[#c8a97e]/30 mb-2.5">
-            <div className="flex items-center justify-between mb-1.5">
-              <div className="flex items-center gap-1.5">
-                <span className="px-1.5 py-0.5 rounded text-[9.5px] font-mono bg-[#c8a97e]/20 text-[#c8a97e] font-semibold border border-[#c8a97e]/40">
-                  {recommendation.badge}
-                </span>
-                <span className="font-semibold text-stone-100 text-xs">
-                  {recommendation.name}
-                </span>
-              </div>
-              <span className="text-[10px] font-mono text-[#c8a97e] bg-[#c8a97e]/10 px-1.5 py-0.5 rounded">
-                적합도 {recommendation.confidence}%
-              </span>
-            </div>
-
-            {/* Metrics Chips */}
-            <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono text-stone-400 mb-2">
-              <span className="px-1.5 py-0.5 rounded bg-white/[0.04] border border-white/[0.06]">
-                글자수 {recommendation.metrics.charCount}자
-              </span>
-              <span className="px-1.5 py-0.5 rounded bg-white/[0.04] border border-white/[0.06]">
-                {recommendation.metrics.lineCount}행 / 단어 {recommendation.metrics.wordCount}개
-              </span>
-              {recommendation.metrics.itemCount > 0 && (
-                <span className="px-1.5 py-0.5 rounded bg-white/[0.04] border border-white/[0.06]">
-                  리스트 {recommendation.metrics.itemCount}개
-                </span>
-              )}
-              {recommendation.metrics.hasQuote && (
-                <span className="px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">
-                  인용구 감지
-                </span>
-              )}
-              {recommendation.metrics.hasStats && (
-                <span className="px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-300 border border-sky-500/20">
-                  수치/통계 감지
-                </span>
-              )}
-              {recommendation.metrics.hasAgenda && (
-                <span className="px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/20">
-                  아젠다 감지
-                </span>
-              )}
-              {recommendation.metrics.hasComparison && (
-                <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
-                  대조/비교 감지
-                </span>
-              )}
-            </div>
-
-            <p className="text-[11px] text-stone-300 mb-1 leading-relaxed">
-              <span className="text-[#c8a97e] font-medium">분석 근거:</span> {recommendation.reason}
-            </p>
-            <p className="text-[10px] text-stone-400 leading-normal mb-2.5">
-              {recommendation.detail}
-            </p>
-
-            {/* Apply Button */}
-            <button
-              type="button"
-              onClick={() => handleApplyLayout(recommendation.layoutId)}
-              className={`w-full py-1.5 px-3 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm ${
-                justAppliedLayout === recommendation.layoutId
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-[#c8a97e] hover:bg-[#dbbd92] text-[#121316]'
-              }`}
-            >
-              {justAppliedLayout === recommendation.layoutId ? (
-                <>
-                  <Check className="w-3.5 h-3.5" />
-                  <span>추천 레이아웃 적용 완료</span>
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>이 레이아웃 바로 적용하기</span>
-                </>
-              )}
-            </button>
-          </div>
-
-          {/* Alternatives */}
-          {recommendation.alternatives.length > 0 && (
-            <div className="pt-1">
-              <span className="text-[10px] font-mono text-stone-400 uppercase tracking-wider block mb-1">
-                다른 대안 레이아웃:
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {recommendation.alternatives.map((alt) => (
-                  <button
-                    key={alt.layoutId}
-                    type="button"
-                    onClick={() => handleApplyLayout(alt.layoutId)}
-                    className="px-2 py-1 rounded bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-[10.5px] text-stone-300 hover:text-white flex items-center gap-1 cursor-pointer transition-colors"
-                    title={alt.reason}
-                  >
-                    <span>{alt.name.split('(')[0].trim()}</span>
-                    <ChevronRight className="w-2.5 h-2.5 text-stone-500" />
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
 
       {/* Editor Content Area */}
       <div 

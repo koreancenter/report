@@ -2,8 +2,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { 
   SquarePen,
   Code2,
-  Layers, 
-  Sparkles
+  Layers
 } from 'lucide-react';
 import { SlideData, ExporterConfig, ThemeId } from '../types';
 import { findSlideRangeInMarkdown } from '../utils/slideUtils';
@@ -11,7 +10,6 @@ import { resizeImageFile } from '../utils/imageUtils';
 import { SlideThumbnail } from './SlideThumbnail';
 import { RetroTiptapEditor } from './RetroTiptapEditor';
 import { SlideActionControls } from './SlideActionControls';
-import { analyzeSlideAndRecommendLayout, applyLayoutDirectiveToMarkdown } from '../utils/layoutRecommender';
 
 export interface EditorialLayoutPreset {
   id: string;
@@ -155,20 +153,6 @@ export function LeftSidebar({
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const activeSlide = slides[currentSlideIdx];
-
-  // 현재 활성 슬라이드의 텍스트 양과 구조를 분석한 추천 레이아웃
-  const currentRecommendation = analyzeSlideAndRecommendLayout(activeSlide, currentSlideIdx);
-
-  // 모든 슬라이드의 대본을 분석하여 일괄 자동 레이아웃 최적화
-  const handleBatchAutoOptimizeLayouts = () => {
-    let updatedMd = markdown;
-    for (let i = 0; i < slides.length; i++) {
-      const rec = analyzeSlideAndRecommendLayout(slides[i], i);
-      updatedMd = applyLayoutDirectiveToMarkdown(updatedMd, i, rec.layoutId);
-    }
-    setMarkdown(updatedMd);
-    showToast(`전체 ${slides.length}개 슬라이드의 레이아웃이 자동 최적화되었습니다.`);
-  };
 
   // Guarantee that activeTab is restricted to the 3 primary tabs
   useEffect(() => {
@@ -421,16 +405,6 @@ export function LeftSidebar({
                 activeSlide={activeSlide}
                 onUpdateSlideContent={handleUpdateActiveSlideMarkdown}
                 currentThemeId={currentThemeId}
-                slideIndex={currentSlideIdx}
-                onApplyLayoutToCurrent={(layoutId) => {
-                  if (onApplyLayoutToCurrent) {
-                    onApplyLayoutToCurrent(layoutId);
-                  } else {
-                    const updatedMd = applyLayoutDirectiveToMarkdown(markdown, currentSlideIdx, layoutId);
-                    setMarkdown(updatedMd);
-                  }
-                  showToast(`'${layoutId}' 레이아웃이 적용되었습니다.`);
-                }}
               />
             </div>
           </div>
@@ -441,7 +415,7 @@ export function LeftSidebar({
           <div className="flex-1 flex flex-col min-h-0 p-2.5 gap-2">
             <div className="flex-1 flex flex-col min-h-0 bg-[#111111] border border-neutral-800 rounded-lg overflow-hidden">
               
-              {/* Fast Syntax Quick Bar with Smart Layout Recommendation */}
+              {/* Fast Syntax Quick Bar */}
               <div className="h-7 px-2.5 bg-neutral-900/80 border-b border-neutral-800 flex items-center justify-between text-[11px] select-none shrink-0">
                 <div className="flex items-center gap-1">
                   <button
@@ -495,26 +469,6 @@ export function LeftSidebar({
                 </div>
 
                 <div className="flex items-center gap-2">
-                  {/* Smart Layout Quick Apply in Markdown Mode */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (onApplyLayoutToCurrent) {
-                        onApplyLayoutToCurrent(currentRecommendation.layoutId);
-                      } else {
-                        const updatedMd = applyLayoutDirectiveToMarkdown(markdown, currentSlideIdx, currentRecommendation.layoutId);
-                        setMarkdown(updatedMd);
-                      }
-                      showToast(`'${currentRecommendation.name.split('(')[0].trim()}' 레이아웃이 적용되었습니다.`);
-                    }}
-                    className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#c8a97e]/15 hover:bg-[#c8a97e]/30 text-[#f5ede0] border border-[#c8a97e]/40 text-[10px] cursor-pointer transition-colors"
-                    title={`대본 구조 분석 추천 레이아웃 적용: ${currentRecommendation.name} (${currentRecommendation.reason})`}
-                  >
-                    <Sparkles className="w-2.5 h-2.5 text-[#c8a97e]" />
-                    <span className="font-mono text-[#c8a97e] font-semibold">{currentRecommendation.confidence}%</span>
-                    <span className="font-medium text-stone-200">{currentRecommendation.name.split('(')[0].trim()}</span>
-                  </button>
-
                   <span className="text-[10px] text-stone-500 font-mono">
                     {markdown.length}자
                   </span>
@@ -543,23 +497,11 @@ export function LeftSidebar({
         {(activeTab === 'slides' || activeTab === 'navigation') && (
           <div className="flex-1 flex flex-col min-h-0 p-2.5 gap-2">
             
-            {/* Header: Slide Count + Actions */}
+            {/* Header: Slide Count */}
             <div className="flex items-center justify-between pb-2 border-b border-neutral-800 shrink-0">
               <div className="flex items-center gap-1.5 text-xs text-stone-400 font-mono">
                 <span className="text-stone-300 font-medium tracking-wider">PLATES</span>
                 <span className="text-[#c8a97e] font-semibold">({slides.length})</span>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={handleBatchAutoOptimizeLayouts}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#c8a97e]/15 hover:bg-[#c8a97e]/25 border border-[#c8a97e]/35 text-[11px] text-[#f5ede0] cursor-pointer transition-colors"
-                  title="모든 슬라이드의 마크다운 대본 구조와 텍스트 양을 분석하여 최적의 레이아웃을 일괄 추천 및 적용합니다"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-[#c8a97e]" />
-                  <span>전체 자동 최적화</span>
-                </button>
               </div>
             </div>
 
