@@ -616,11 +616,6 @@ export function LeftSidebar({
                       <div className={`text-xs font-medium truncate tracking-tight ${isSelected ? 'text-stone-100' : 'text-stone-300 group-hover:text-stone-200'}`}>
                         {s.title || '무제 슬라이드'}
                       </div>
-                      {s.subtitle && (
-                        <div className="text-[11px] text-stone-500 truncate mt-0.5 font-normal">
-                          {s.subtitle}
-                        </div>
-                      )}
                     </div>
                   </div>
                 );

@@ -195,8 +195,7 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
               <SlideRenderer slide={activeSlide} currentTheme={currentTheme} />
               
               {/* 마스터 슬라이드 카운터 푸터 */}
-              <div className="absolute bottom-[35px] left-[100px] right-[100px] flex items-center justify-between text-[16px] opacity-35 tracking-wider uppercase pointer-events-none select-none">
-                <span className={currentTheme.fontClass}>{currentTheme.name}</span>
+              <div className="absolute bottom-[35px] left-[100px] right-[100px] flex items-center justify-end text-[16px] opacity-35 tracking-wider uppercase pointer-events-none select-none">
                 <span className={`font-mono font-bold ${currentTheme.fontClass}`}>
                   {String(currentSlideIdx + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
                 </span>
@@ -217,8 +216,7 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
                 <SlideRenderer slide={activeSlide} currentTheme={currentTheme} />
                 
                 {/* 마스터 슬라이드 카운터 푸터 */}
-                <div className="absolute bottom-[35px] left-[100px] right-[100px] flex items-center justify-between text-[16px] opacity-35 tracking-wider uppercase pointer-events-none select-none">
-                  <span className={currentTheme.fontClass}>{currentTheme.name}</span>
+                <div className="absolute bottom-[35px] left-[100px] right-[100px] flex items-center justify-end text-[16px] opacity-35 tracking-wider uppercase pointer-events-none select-none">
                   <span className={`font-mono font-bold ${currentTheme.fontClass}`}>
                     {String(currentSlideIdx + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
                   </span>

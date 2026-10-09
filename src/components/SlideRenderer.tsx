@@ -310,12 +310,6 @@ export const SlideRenderer = React.memo(function SlideRenderer({
                 </p>
               )}
             </div>
-
-            <div className="pt-6 border-t border-current/10">
-              <div className="text-xs font-mono tracking-[0.25em] uppercase opacity-40">
-                FRAMEWORK ARCHITECTURE • ATELIER
-              </div>
-            </div>
           </div>
 
           {/* Right Column (58%): Narrative Body & Points */}

@@ -964,8 +964,7 @@ export default function App() {
                     />
 
                     {/* Master Footer */}
-                    <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-between text-[14px] opacity-35 tracking-[0.25em] font-mono pointer-events-none select-none uppercase">
-                      <span>SLIDE STUDIO · ATELIER</span>
+                    <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-end text-[14px] opacity-35 tracking-[0.25em] font-mono pointer-events-none select-none uppercase">
                       <span>{String(currentSlideIdx + 1).padStart(2, '0')} — {String(slides.length).padStart(2, '0')}</span>
                     </div>
                   </div>
@@ -997,8 +996,7 @@ export default function App() {
                       />
 
                       {/* Master Footer */}
-                      <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-between text-[14px] opacity-35 tracking-[0.25em] font-mono pointer-events-none select-none uppercase">
-                        <span>SLIDE STUDIO · ATELIER</span>
+                      <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-end text-[14px] opacity-35 tracking-[0.25em] font-mono pointer-events-none select-none uppercase">
                         <span>{String(currentSlideIdx + 1).padStart(2, '0')} — {String(slides.length).padStart(2, '0')}</span>
                       </div>
                     </motion.div>

@@ -247,7 +247,7 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
 
             {/* Footer Notice */}
             <div className="px-6 py-3 border-t border-white/[0.06] bg-[#121316] flex items-center justify-between text-[11px] text-stone-500 font-mono">
-              <span>SLIDE STUDIO · ATELIER</span>
+              <span>MISSION REPORT</span>
               <span>LOCAL-FIRST ZERO LATENCY</span>
             </div>
           </motion.div>
