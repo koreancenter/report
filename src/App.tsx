@@ -96,7 +96,7 @@ export default function App() {
     });
   }, []);
 
-  const [activeTab, setActiveTab] = useState<string>('editor');
+  const [activeTab, setActiveTab] = useState<string>('visual');
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [pdfProgress, setPdfProgress] = useState<string>('');
 

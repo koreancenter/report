@@ -1,11 +1,9 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { 
-  FileText, 
+  SquarePen,
+  Code2,
   Layers, 
-  Plus, 
-  Copy, 
-  Trash2, 
-  SplitSquareVertical
+  Sparkles
 } from 'lucide-react';
 import { SlideData, ExporterConfig, ThemeId } from '../types';
 import { findSlideRangeInMarkdown } from '../utils/slideUtils';
@@ -13,6 +11,7 @@ import { resizeImageFile } from '../utils/imageUtils';
 import { SlideThumbnail } from './SlideThumbnail';
 import { RetroTiptapEditor } from './RetroTiptapEditor';
 import { SlideActionControls } from './SlideActionControls';
+import { analyzeSlideAndRecommendLayout, applyLayoutDirectiveToMarkdown } from '../utils/layoutRecommender';
 
 export interface EditorialLayoutPreset {
   id: string;
@@ -137,7 +136,7 @@ export function LeftSidebar({
   activeTab, setActiveTab,
   markdown, setMarkdown,
   slides, currentSlideIdx, setCurrentSlideIdx,
-  handleAddSlide,
+  handleAddSlide: _handleAddSlide,
   onAddSlideAfter,
   onDuplicateSlide,
   onDeleteSlide,
@@ -147,27 +146,42 @@ export function LeftSidebar({
   moveSlide,
   draggedIdx, dragOverIdx, handleDragStart, handleDragOver, handleDragEnd, handleDrop,
   currentThemeId = 'sacred-ivory',
+  onApplyLayoutToCurrent,
   onToggleSidebar: _onToggleSidebar,
 }: LeftSidebarProps) {
 
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const activeCardRef = useRef<HTMLDivElement | null>(null);
-  const [editorMode, setEditorMode] = useState<'tiptap' | 'markdown' | 'split'>('tiptap');
-  const [timelineViewMode, setTimelineViewMode] = useState<'outline' | 'thumbnail'>('outline');
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const activeSlide = slides[currentSlideIdx];
 
-  // Guarantee that activeTab is restricted to the two primary tabs
+  // 현재 활성 슬라이드의 텍스트 양과 구조를 분석한 추천 레이아웃
+  const currentRecommendation = analyzeSlideAndRecommendLayout(activeSlide, currentSlideIdx);
+
+  // 모든 슬라이드의 대본을 분석하여 일괄 자동 레이아웃 최적화
+  const handleBatchAutoOptimizeLayouts = () => {
+    let updatedMd = markdown;
+    for (let i = 0; i < slides.length; i++) {
+      const rec = analyzeSlideAndRecommendLayout(slides[i], i);
+      updatedMd = applyLayoutDirectiveToMarkdown(updatedMd, i, rec.layoutId);
+    }
+    setMarkdown(updatedMd);
+    showToast(`전체 ${slides.length}개 슬라이드의 레이아웃이 자동 최적화되었습니다.`);
+  };
+
+  // Guarantee that activeTab is restricted to the 3 primary tabs
   useEffect(() => {
-    if (activeTab !== 'editor' && activeTab !== 'navigation') {
-      setActiveTab('editor');
+    if (activeTab === 'editor') {
+      setActiveTab('visual');
+    } else if (activeTab !== 'visual' && activeTab !== 'markdown' && activeTab !== 'slides' && activeTab !== 'navigation') {
+      setActiveTab('visual');
     }
   }, [activeTab, setActiveTab]);
 
   // Auto-scroll to selected slide card
   useEffect(() => {
-    if (activeTab === 'navigation' && activeCardRef.current) {
+    if ((activeTab === 'slides' || activeTab === 'navigation') && activeCardRef.current) {
       activeCardRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
   }, [currentSlideIdx, activeTab]);
@@ -339,232 +353,214 @@ export function LeftSidebar({
         </div>
       )}
 
-      {/* 1. Left Navigation Tab Bar: Dual Mode (Editor & Slides) */}
-      <div className="flex items-center justify-between border-b border-neutral-800 bg-[#0e0f12] px-2 py-1.5 shrink-0 gap-2">
-        <div className="flex items-center gap-1 flex-1">
-          {/* Tab 1: 에디터 (Editor) */}
+      {/* 1. Left Navigation Tab Bar: [비주얼 편집] [마크다운 소스] [슬라이드] (Icon-only Minimalist Buttons) */}
+      <div className="flex items-center justify-between border-b border-neutral-800 bg-[#0e0f12] px-2.5 py-1.5 shrink-0 gap-2">
+        <div className="flex items-center gap-1 bg-neutral-900/90 p-0.5 rounded-lg border border-neutral-800">
+          {/* Tab 1: 비주얼 편집 (Visual Editor) */}
           <button
             type="button"
-            onClick={() => setActiveTab('editor')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2.5 text-xs rounded-md cursor-pointer ${
-              activeTab === 'editor'
-                ? 'bg-stone-800/80 text-stone-100 font-medium shadow-xs border border-stone-700/40'
-                : 'text-stone-400 hover:text-stone-200 hover:bg-stone-800/30'
+            onClick={() => setActiveTab('visual')}
+            className={`p-1.5 rounded-md cursor-pointer transition-colors ${
+              activeTab === 'visual'
+                ? 'bg-stone-800 text-[#c8a97e] shadow-xs border border-stone-700/50'
+                : 'text-stone-400 hover:text-stone-200 hover:bg-stone-800/40 border border-transparent'
             }`}
+            title="비주얼 편집"
+            aria-label="비주얼 편집"
           >
-            <FileText className="w-3.5 h-3.5" />
-            <span>에디터</span>
+            <SquarePen className="w-4 h-4" />
           </button>
 
-          {/* Tab 2: 슬라이드 (Slides) */}
+          {/* Tab 2: 마크다운 소스 (Markdown Source) */}
           <button
             type="button"
-            onClick={() => setActiveTab('navigation')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2.5 text-xs rounded-md cursor-pointer ${
-              activeTab === 'navigation'
-                ? 'bg-stone-800/80 text-stone-100 font-medium shadow-xs border border-stone-700/40'
-                : 'text-stone-400 hover:text-stone-200 hover:bg-stone-800/30'
+            onClick={() => setActiveTab('markdown')}
+            className={`p-1.5 rounded-md cursor-pointer transition-colors ${
+              activeTab === 'markdown'
+                ? 'bg-stone-800 text-[#c8a97e] shadow-xs border border-stone-700/50'
+                : 'text-stone-400 hover:text-stone-200 hover:bg-stone-800/40 border border-transparent'
             }`}
+            title="마크다운 소스"
+            aria-label="마크다운 소스"
           >
-            <Layers className="w-3.5 h-3.5" />
-            <span>슬라이드</span>
-            <span className="text-[11px] font-mono tabular-nums text-[#c8a97e] font-normal ml-0.5">
-              ({slides.length})
-            </span>
+            <Code2 className="w-4 h-4" />
           </button>
+
+          {/* Tab 3: 슬라이드 (Slides) */}
+          <button
+            type="button"
+            onClick={() => setActiveTab('slides')}
+            className={`p-1.5 rounded-md cursor-pointer transition-colors ${
+              activeTab === 'slides' || activeTab === 'navigation'
+                ? 'bg-stone-800 text-[#c8a97e] shadow-xs border border-stone-700/50'
+                : 'text-stone-400 hover:text-stone-200 hover:bg-stone-800/40 border border-transparent'
+            }`}
+            title="슬라이드"
+            aria-label="슬라이드"
+          >
+            <Layers className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Current Slide Indicator */}
+        <div className="flex items-center gap-1 px-1.5 text-[11px] text-stone-400 font-mono tabular-nums">
+          <span className="text-[#c8a97e] font-semibold">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
+          <span className="text-stone-600">/</span>
+          <span>{String(slides.length).padStart(2, '0')}</span>
         </div>
       </div>
 
       {/* 2. Tab Contents */}
       <div className="flex-1 flex flex-col min-h-0 overflow-hidden bg-[#121316]">
         
-        {/* ===================== TAB 1: EditorPane ===================== */}
-        {activeTab === 'editor' && (
+        {/* ===================== TAB 1: Visual Editor (비주얼 편집) ===================== */}
+        {activeTab === 'visual' && (
           <div className="flex-1 flex flex-col min-h-0 p-2.5 gap-2">
-            
-            {/* Editor Sub-mode Switcher */}
-            <div className="flex items-center justify-between p-1 bg-neutral-900 border border-neutral-800 rounded-lg text-xs select-none shrink-0">
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setEditorMode('tiptap')}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer ${
-                    editorMode === 'tiptap'
-                      ? 'bg-stone-800 text-stone-100 shadow-xs border border-stone-700/50'
-                      : 'text-stone-400 hover:text-stone-200 hover:bg-stone-800/40'
-                  }`}
-                  title="비주얼 위지윅 편집"
-                >
-                  비주얼 편집
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setEditorMode('markdown')}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer ${
-                    editorMode === 'markdown'
-                      ? 'bg-stone-800 text-stone-100 shadow-xs border border-stone-700/50'
-                      : 'text-stone-400 hover:text-stone-200 hover:bg-stone-800/40'
-                  }`}
-                  title="마크다운 소스 편집"
-                >
-                  마크다운 소스
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setEditorMode('split')}
-                  className={`px-2 py-1 rounded-md text-[11px] font-medium cursor-pointer ${
-                    editorMode === 'split'
-                      ? 'bg-stone-800 text-stone-100 shadow-xs border border-stone-700/50'
-                      : 'text-stone-400 hover:text-stone-200 hover:bg-stone-800/40'
-                  }`}
-                  title="위지윅 & 마크다운 분할 뷰"
-                >
-                  <SplitSquareVertical className="w-3 h-3" />
-                </button>
-              </div>
-
-              {/* Current Slide Indicator */}
-              <div className="flex items-center gap-1 px-2 text-[10px] text-stone-400 font-mono tabular-nums">
-                <span className="text-[#c8a97e] font-semibold">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
-                <span className="text-stone-600">/</span>
-                <span>{String(slides.length).padStart(2, '0')}</span>
-              </div>
+            <div className="flex-1 flex flex-col min-h-0 rounded-lg border border-neutral-800 overflow-hidden bg-neutral-900/30">
+              <RetroTiptapEditor
+                activeSlide={activeSlide}
+                onUpdateSlideContent={handleUpdateActiveSlideMarkdown}
+                currentThemeId={currentThemeId}
+                slideIndex={currentSlideIdx}
+                onApplyLayoutToCurrent={(layoutId) => {
+                  if (onApplyLayoutToCurrent) {
+                    onApplyLayoutToCurrent(layoutId);
+                  } else {
+                    const updatedMd = applyLayoutDirectiveToMarkdown(markdown, currentSlideIdx, layoutId);
+                    setMarkdown(updatedMd);
+                  }
+                  showToast(`'${layoutId}' 레이아웃이 적용되었습니다.`);
+                }}
+              />
             </div>
+          </div>
+        )}
 
-            {/* Sub-mode 1: Visual Editor (Tiptap) */}
-            {(editorMode === 'tiptap' || editorMode === 'split') && (
-              <div className={`flex flex-col min-h-0 ${editorMode === 'split' ? 'h-1/2' : 'flex-1'} rounded-lg border border-neutral-800 overflow-hidden bg-neutral-900/30`}>
-                <RetroTiptapEditor
-                  activeSlide={activeSlide}
-                  onUpdateSlideContent={handleUpdateActiveSlideMarkdown}
-                  currentThemeId={currentThemeId}
-                />
-              </div>
-            )}
+        {/* ===================== TAB 2: Markdown Source (마크다운 소스) ===================== */}
+        {activeTab === 'markdown' && (
+          <div className="flex-1 flex flex-col min-h-0 p-2.5 gap-2">
+            <div className="flex-1 flex flex-col min-h-0 bg-[#111111] border border-neutral-800 rounded-lg overflow-hidden">
+              
+              {/* Fast Syntax Quick Bar with Smart Layout Recommendation */}
+              <div className="h-7 px-2.5 bg-neutral-900/80 border-b border-neutral-800 flex items-center justify-between text-[11px] select-none shrink-0">
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => applyMarkdownFormat('**', '**', '강조')}
+                    className="px-1.5 py-0.5 rounded hover:bg-stone-800 text-stone-300 hover:text-white font-bold cursor-pointer"
+                    title="굵게 (Bold)"
+                  >
+                    B
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyMarkdownFormat('*', '*', '기울임')}
+                    className="px-1.5 py-0.5 rounded hover:bg-stone-800 text-stone-300 hover:text-white italic cursor-pointer"
+                    title="기울임 (Italic)"
+                  >
+                    I
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyMarkdownFormat('# ', '', '제목')}
+                    className="px-1.5 py-0.5 rounded hover:bg-stone-800 text-stone-300 hover:text-white cursor-pointer font-medium"
+                    title="H1 대제목"
+                  >
+                    H1
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyMarkdownFormat('## ', '', '부제목')}
+                    className="px-1.5 py-0.5 rounded hover:bg-stone-800 text-stone-300 hover:text-white cursor-pointer font-medium"
+                    title="H2 중제목"
+                  >
+                    H2
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyMarkdownFormat('- ', '', '리스트 항목')}
+                    className="px-1.5 py-0.5 rounded hover:bg-stone-800 text-stone-300 hover:text-white cursor-pointer"
+                    title="글머리 기호 (List)"
+                  >
+                    •
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyMarkdownFormat('\n---\n# 새로운 슬라이드\n## 부제목\n- 내용 1\n- 내용 2\n', '')}
+                    className="px-2 py-0.5 rounded bg-stone-800/90 hover:bg-stone-700 text-stone-200 border border-neutral-700 text-[10px] cursor-pointer font-mono"
+                    title="새 슬라이드 분할 구분자 (---)"
+                  >
+                    + 구분자 (---)
+                  </button>
+                </div>
 
-            {/* Sub-mode 2: Markdown Source Editor */}
-            {(editorMode === 'markdown' || editorMode === 'split') && (
-              <div className={`flex flex-col min-h-0 ${editorMode === 'split' ? 'h-1/2' : 'flex-1'} bg-[#111111] border border-neutral-800 rounded-lg overflow-hidden`}>
-                
-                {/* Fast Syntax Quick Bar */}
-                <div className="h-7 px-2.5 bg-neutral-900/80 border-b border-neutral-800 flex items-center justify-between text-[11px] select-none shrink-0">
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => applyMarkdownFormat('**', '**', '강조')}
-                      className="px-1.5 py-0.5 rounded hover:bg-stone-800 text-stone-300 hover:text-white font-bold cursor-pointer"
-                      title="굵게 (Bold)"
-                    >
-                      B
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => applyMarkdownFormat('*', '*', '기울임')}
-                      className="px-1.5 py-0.5 rounded hover:bg-stone-800 text-stone-300 hover:text-white italic cursor-pointer"
-                      title="기울임 (Italic)"
-                    >
-                      I
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => applyMarkdownFormat('# ', '', '제목')}
-                      className="px-1.5 py-0.5 rounded hover:bg-stone-800 text-stone-300 hover:text-white cursor-pointer font-medium"
-                      title="H1 대제목"
-                    >
-                      H1
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => applyMarkdownFormat('## ', '', '부제목')}
-                      className="px-1.5 py-0.5 rounded hover:bg-stone-800 text-stone-300 hover:text-white cursor-pointer font-medium"
-                      title="H2 중제목"
-                    >
-                      H2
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => applyMarkdownFormat('- ', '', '리스트 항목')}
-                      className="px-1.5 py-0.5 rounded hover:bg-stone-800 text-stone-300 hover:text-white cursor-pointer"
-                      title="글머리 기호 (List)"
-                    >
-                      •
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => applyMarkdownFormat('\n---\n# 새로운 슬라이드\n## 부제목\n- 내용 1\n- 내용 2\n', '')}
-                      className="px-2 py-0.5 rounded bg-stone-800/90 hover:bg-stone-700 text-stone-200 border border-neutral-700 text-[10px] cursor-pointer font-mono"
-                      title="새 슬라이드 분할 구분자 (---)"
-                    >
-                      + 구분자 (---)
-                    </button>
-                  </div>
+                <div className="flex items-center gap-2">
+                  {/* Smart Layout Quick Apply in Markdown Mode */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (onApplyLayoutToCurrent) {
+                        onApplyLayoutToCurrent(currentRecommendation.layoutId);
+                      } else {
+                        const updatedMd = applyLayoutDirectiveToMarkdown(markdown, currentSlideIdx, currentRecommendation.layoutId);
+                        setMarkdown(updatedMd);
+                      }
+                      showToast(`'${currentRecommendation.name.split('(')[0].trim()}' 레이아웃이 적용되었습니다.`);
+                    }}
+                    className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#c8a97e]/15 hover:bg-[#c8a97e]/30 text-[#f5ede0] border border-[#c8a97e]/40 text-[10px] cursor-pointer transition-colors"
+                    title={`대본 구조 분석 추천 레이아웃 적용: ${currentRecommendation.name} (${currentRecommendation.reason})`}
+                  >
+                    <Sparkles className="w-2.5 h-2.5 text-[#c8a97e]" />
+                    <span className="font-mono text-[#c8a97e] font-semibold">{currentRecommendation.confidence}%</span>
+                    <span className="font-medium text-stone-200">{currentRecommendation.name.split('(')[0].trim()}</span>
+                  </button>
 
                   <span className="text-[10px] text-stone-500 font-mono">
                     {markdown.length}자
                   </span>
                 </div>
-
-                {/* Markdown Source Textarea */}
-                <textarea
-                  ref={editorRef}
-                  value={markdown}
-                  onChange={(e) => {
-                    setMarkdown(e.target.value);
-                  }}
-                  onKeyUp={handleEditorCursorMove}
-                  onClick={handleEditorCursorMove}
-                  onPaste={handlePaste}
-                  placeholder="마크다운 대본을 작성하세요. '---' 로 슬라이드가 분할됩니다."
-                  className="flex-1 w-full bg-[#111111] text-[#f3efe6] p-3 font-mono text-xs leading-relaxed resize-none focus:outline-none custom-scrollbar select-text selection:bg-[#c8a97e]/30 selection:text-white"
-                  spellCheck={false}
-                />
               </div>
-            )}
 
+              {/* Markdown Source Textarea */}
+              <textarea
+                ref={editorRef}
+                value={markdown}
+                onChange={(e) => {
+                  setMarkdown(e.target.value);
+                }}
+                onKeyUp={handleEditorCursorMove}
+                onClick={handleEditorCursorMove}
+                onPaste={handlePaste}
+                placeholder="마크다운 대본을 작성하세요. '---' 로 슬라이드가 분할됩니다."
+                className="flex-1 w-full bg-[#111111] text-[#f3efe6] p-3 font-mono text-xs leading-relaxed resize-none focus:outline-none custom-scrollbar select-text selection:bg-[#c8a97e]/30 selection:text-white"
+                spellCheck={false}
+              />
+            </div>
           </div>
         )}
 
-        {/* ===================== TAB 2: SlideListPane ===================== */}
-        {activeTab === 'navigation' && (
+        {/* ===================== TAB 3: SlideListPane (슬라이드) ===================== */}
+        {(activeTab === 'slides' || activeTab === 'navigation') && (
           <div className="flex-1 flex flex-col min-h-0 p-2.5 gap-2">
             
-            {/* Sub-header options: [목차 도록 | 썸네일 뷰] + [+ 슬라이드 추가] */}
+            {/* Header: Slide Count + Actions */}
             <div className="flex items-center justify-between pb-2 border-b border-neutral-800 shrink-0">
-              <div className="flex items-center gap-1 bg-neutral-900 p-0.5 rounded-lg border border-neutral-800">
-                <button
-                  type="button"
-                  onClick={() => setTimelineViewMode('outline')}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer ${
-                    timelineViewMode === 'outline'
-                      ? 'bg-stone-800 text-stone-100 shadow-xs border border-stone-700/50'
-                      : 'text-stone-400 hover:text-stone-200'
-                  }`}
-                >
-                  목차 도록
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTimelineViewMode('thumbnail')}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer ${
-                    timelineViewMode === 'thumbnail'
-                      ? 'bg-stone-800 text-stone-100 shadow-xs border border-stone-700/50'
-                      : 'text-stone-400 hover:text-stone-200'
-                  }`}
-                >
-                  썸네일 뷰
-                </button>
+              <div className="flex items-center gap-1.5 text-xs text-stone-400 font-mono">
+                <span className="text-stone-300 font-medium tracking-wider">PLATES</span>
+                <span className="text-[#c8a97e] font-semibold">({slides.length})</span>
               </div>
 
-              <button
-                type="button"
-                onClick={() => handleAddSlide()}
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-stone-900/90 hover:bg-stone-800 border border-neutral-800 text-xs text-stone-200 hover:text-white cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5 text-[#c8a97e]" />
-                <span>+ 슬라이드 추가</span>
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleBatchAutoOptimizeLayouts}
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#c8a97e]/15 hover:bg-[#c8a97e]/25 border border-[#c8a97e]/35 text-[11px] text-[#f5ede0] cursor-pointer transition-colors"
+                  title="모든 슬라이드의 마크다운 대본 구조와 텍스트 양을 분석하여 최적의 레이아웃을 일괄 추천 및 적용합니다"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-[#c8a97e]" />
+                  <span>전체 자동 최적화</span>
+                </button>
+              </div>
             </div>
 
             {/* Plate Item Cards List */}
@@ -574,65 +570,6 @@ export function LeftSidebar({
                 const isDragging = draggedIdx === idx;
                 const isOver = dragOverIdx === idx;
 
-                // Mode A: Thumbnail View (썸네일 뷰)
-                if (timelineViewMode === 'thumbnail') {
-                  return (
-                    <div
-                      key={s.id || idx}
-                      ref={isSelected ? activeCardRef : null}
-                      draggable
-                      onDragStart={(e) => handleDragStart(e, idx)}
-                      onDragOver={(e) => handleDragOver(e, idx)}
-                      onDragEnd={handleDragEnd}
-                      onDrop={(e) => handleDrop(e, idx)}
-                      onClick={() => setCurrentSlideIdx(idx)}
-                      className={`p-2.5 rounded-lg border-l-2 cursor-pointer relative group ${
-                        isSelected
-                          ? 'bg-stone-800 text-stone-100 border-amber-600'
-                          : 'bg-transparent text-stone-400 hover:bg-stone-850 hover:text-stone-200 border-transparent'
-                      } ${isDragging ? 'opacity-30' : ''} ${isOver ? 'border-amber-600 bg-stone-800' : ''}`}
-                    >
-                      {/* Plate Metadata Header */}
-                      <div className="flex items-center justify-between text-[11px] mb-2 px-0.5">
-                        <div className="flex items-center gap-2 font-mono">
-                          <span className={`text-xs tabular-nums font-semibold tracking-wide ${isSelected ? 'text-[#c8a97e]' : 'text-stone-400'}`}>
-                            PLATE {String(idx + 1).padStart(2, '0')}
-                          </span>
-                          <span className="text-white/20 select-none">·</span>
-                          <span className="text-[10px] text-stone-400 font-mono uppercase tracking-[0.16em] truncate max-w-[120px]">
-                            {s.type}
-                          </span>
-                        </div>
-                        <SlideActionControls
-                          size="sidebar"
-                          onAdd={(e) => handleInsertSlideAfter(idx, e)}
-                          onDuplicate={(e) => handleDuplicateSlide(idx, e)}
-                          onMoveUp={(e) => handleMoveSlideUp(idx, e)}
-                          onMoveDown={(e) => handleMoveSlideDown(idx, e)}
-                          onDelete={(e) => handleDeleteSlide(idx, e)}
-                          canMoveUp={idx > 0}
-                          canMoveDown={idx < slides.length - 1}
-                          canDelete={slides.length > 1}
-                        />
-                      </div>
-
-                      <SlideThumbnail slide={s} themeId={currentThemeId} isActive={isSelected} />
-
-                      <div className="mt-2 px-0.5">
-                        <div className={`text-xs font-medium truncate tracking-tight ${isSelected ? 'text-stone-100' : 'text-stone-300 group-hover:text-stone-200'}`}>
-                          {s.title || '무제 슬라이드'}
-                        </div>
-                        {s.subtitle && (
-                          <div className="text-[11px] text-stone-500 truncate mt-0.5 font-normal">
-                            {s.subtitle}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                }
-
-                // Mode B: Curated Exhibition Catalogue Outline (목차 도록)
                 return (
                   <div
                     key={s.id || idx}
@@ -643,25 +580,23 @@ export function LeftSidebar({
                     onDragEnd={handleDragEnd}
                     onDrop={(e) => handleDrop(e, idx)}
                     onClick={() => setCurrentSlideIdx(idx)}
-                    className={`p-2.5 rounded-lg cursor-pointer relative group border-l-2 ${
+                    className={`p-2.5 rounded-lg border-l-2 cursor-pointer relative group ${
                       isSelected
                         ? 'bg-stone-800 text-stone-100 border-amber-600'
                         : 'bg-transparent text-stone-400 hover:bg-stone-850 hover:text-stone-200 border-transparent'
                     } ${isDragging ? 'opacity-30' : ''} ${isOver ? 'border-amber-600 bg-stone-800' : ''}`}
                   >
-                    <div className="flex items-center justify-between text-xs mb-1">
-                      <div className="flex items-center gap-2">
-                        <span className={`font-mono text-xs tabular-nums font-semibold tracking-wider ${
-                          isSelected ? 'text-[#c8a97e]' : 'text-stone-500 group-hover:text-stone-400'
-                        }`}>
-                          {String(idx + 1).padStart(2, '0')}
+                    {/* Plate Metadata Header */}
+                    <div className="flex items-center justify-between text-[11px] mb-2 px-0.5">
+                      <div className="flex items-center gap-2 font-mono">
+                        <span className={`text-xs tabular-nums font-semibold tracking-wide ${isSelected ? 'text-[#c8a97e]' : 'text-stone-400'}`}>
+                          PLATE {String(idx + 1).padStart(2, '0')}
                         </span>
                         <span className="text-white/20 select-none">·</span>
-                        <span className="text-[10px] text-stone-400 font-mono uppercase tracking-[0.16em]">
+                        <span className="text-[10px] text-stone-400 font-mono uppercase tracking-[0.16em] truncate max-w-[120px]">
                           {s.type}
                         </span>
                       </div>
-
                       <SlideActionControls
                         size="sidebar"
                         onAdd={(e) => handleInsertSlideAfter(idx, e)}
@@ -675,14 +610,18 @@ export function LeftSidebar({
                       />
                     </div>
 
-                    <div className={`text-xs font-medium tracking-tight truncate pl-5.5 ${isSelected ? 'text-stone-100' : 'text-stone-300 group-hover:text-stone-200'}`}>
-                      {s.title || '무제 슬라이드'}
-                    </div>
-                    {s.subtitle && (
-                      <div className="text-[11px] text-stone-500 font-normal truncate mt-0.5 pl-5.5 leading-normal">
-                        {s.subtitle}
+                    <SlideThumbnail slide={s} themeId={currentThemeId} isActive={isSelected} />
+
+                    <div className="mt-2 px-0.5">
+                      <div className={`text-xs font-medium truncate tracking-tight ${isSelected ? 'text-stone-100' : 'text-stone-300 group-hover:text-stone-200'}`}>
+                        {s.title || '무제 슬라이드'}
                       </div>
-                    )}
+                      {s.subtitle && (
+                        <div className="text-[11px] text-stone-500 truncate mt-0.5 font-normal">
+                          {s.subtitle}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 );
               })}
