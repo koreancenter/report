@@ -14,7 +14,6 @@ import {
   Quote, 
   Undo, 
   Redo, 
-  PenLine,
   Sparkles,
   Wand2,
   Check,
@@ -281,15 +280,7 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
   return (
     <div className="flex flex-col h-full bg-[#121316] border border-white/[0.07] rounded-lg overflow-hidden font-sans">
       {/* Editor Header / Status Bar */}
-      <div className="h-8 px-3 bg-[#16171b] border-b border-white/[0.07] flex items-center justify-between text-[11px] text-stone-300 select-none">
-        <div className="flex items-center gap-2">
-          <PenLine className="w-3.5 h-3.5 text-stone-400" />
-          <span className="font-medium text-stone-200">비주얼 서식 편집</span>
-          <span className="text-[10px] px-1.5 py-0.2 bg-white/[0.06] border border-white/[0.08] rounded text-stone-300 font-mono">
-            슬라이드 #{activeSlide?.id || 1}
-          </span>
-        </div>
-
+      <div className="h-8 px-3 bg-[#16171b] border-b border-white/[0.07] flex items-center justify-end text-[11px] text-stone-300 select-none">
         <div className="flex items-center gap-2">
           {/* Smart Layout Recommendation Trigger Button */}
           <button
