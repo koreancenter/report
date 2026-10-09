@@ -55,10 +55,10 @@ export const SlideThumbnail: React.FC<SlideThumbnailProps> = React.memo(({
   return (
     <div
       ref={containerRef}
-      className={`relative w-full aspect-video rounded-md overflow-hidden ${currentTheme.bg} select-none pointer-events-none ${
+      className={`relative w-full aspect-video rounded-md overflow-hidden ${currentTheme.bg} select-none pointer-events-none transition-all ${
         isActive 
-          ? 'border-2 border-[#B88646] shadow-lg ring-1 ring-[#B88646]/30' 
-          : 'border border-amber-900/15 shadow-xs'
+          ? 'border border-[#FAF7EE]/40 shadow-sm' 
+          : 'border border-white/[0.07] shadow-xs'
       } ${className}`}
     >
       <div
@@ -71,11 +71,6 @@ export const SlideThumbnail: React.FC<SlideThumbnailProps> = React.memo(({
       >
         <SlideRenderer slide={slide} currentTheme={currentTheme} />
       </div>
-
-      {/* 미묘한 선택 하이라이트 글래스 오버레이 */}
-      {isActive && (
-        <div className="absolute inset-0 border border-[#c8a97e]/40 rounded-md pointer-events-none bg-[#c8a97e]/5" />
-      )}
     </div>
   );
 });

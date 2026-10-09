@@ -500,12 +500,12 @@ export function LeftSidebar({
             {/* Header: Slide Count */}
             <div className="flex items-center justify-between pb-2 border-b border-neutral-800 shrink-0">
               <div className="flex items-center gap-1.5 text-xs text-stone-400 font-mono">
-                <span className="text-stone-300 font-medium tracking-wider">PLATES</span>
+                <span className="text-stone-300 font-medium tracking-wider">SLIDES</span>
                 <span className="text-[#c8a97e] font-semibold">({slides.length})</span>
               </div>
             </div>
 
-            {/* Plate Item Cards List */}
+            {/* Slide Item Cards List */}
             <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 custom-scrollbar">
               {slides.map((s, idx) => {
                 const isSelected = idx === currentSlideIdx;
@@ -522,25 +522,22 @@ export function LeftSidebar({
                     onDragEnd={handleDragEnd}
                     onDrop={(e) => handleDrop(e, idx)}
                     onClick={() => setCurrentSlideIdx(idx)}
-                    className={`p-2.5 rounded-lg border-l-2 cursor-pointer relative group ${
-                      isSelected
-                        ? 'bg-stone-800 text-stone-100 border-amber-600'
-                        : 'bg-transparent text-stone-400 hover:bg-stone-850 hover:text-stone-200 border-transparent'
-                    } ${isDragging ? 'opacity-30' : ''} ${isOver ? 'border-amber-600 bg-stone-800' : ''}`}
+                    className={`p-1.5 rounded-lg cursor-pointer relative group transition-colors ${
+                      isDragging ? 'opacity-30' : ''
+                    }`}
                   >
-                    {/* Plate Metadata Header */}
-                    <div className="flex items-center justify-between text-[11px] mb-2 px-0.5">
-                      <div className="flex items-center gap-2 font-mono">
-                        <span className={`text-xs tabular-nums font-semibold tracking-wide ${isSelected ? 'text-[#c8a97e]' : 'text-stone-400'}`}>
-                          PLATE {String(idx + 1).padStart(2, '0')}
-                        </span>
-                        <span className="text-white/20 select-none">·</span>
-                        <span className="text-[10px] text-stone-400 font-mono uppercase tracking-[0.16em] truncate max-w-[120px]">
-                          {s.type}
-                        </span>
-                      </div>
+                    {/* Slide Header: Index + Action Controls */}
+                    <div className="flex items-center justify-between text-[11px] mb-1.5 px-0.5">
+                      <span className={`text-xs tabular-nums font-mono font-semibold tracking-wide transition-colors ${
+                        isSelected 
+                          ? 'text-[#FAF7EE] font-bold drop-shadow-[0_0_8px_rgba(250,247,238,0.25)]' 
+                          : 'text-stone-500'
+                      }`}>
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
                       <SlideActionControls
                         size="sidebar"
+                        isSelected={isSelected}
                         onAdd={(e) => handleInsertSlideAfter(idx, e)}
                         onDuplicate={(e) => handleDuplicateSlide(idx, e)}
                         onMoveUp={(e) => handleMoveSlideUp(idx, e)}
@@ -553,12 +550,6 @@ export function LeftSidebar({
                     </div>
 
                     <SlideThumbnail slide={s} themeId={currentThemeId} isActive={isSelected} />
-
-                    <div className="mt-2 px-0.5">
-                      <div className={`text-xs font-medium truncate tracking-tight ${isSelected ? 'text-stone-100' : 'text-stone-300 group-hover:text-stone-200'}`}>
-                        {s.title || '무제 슬라이드'}
-                      </div>
-                    </div>
                   </div>
                 );
               })}
