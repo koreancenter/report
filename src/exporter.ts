@@ -1,93 +1,89 @@
-import { SlideData, ThemeId, SlideTheme, ExporterConfig } from './types';
+import { SlideData, ThemeId, SlideTheme, ExporterConfig, CuratedFontSetId } from './types';
 import { getSlideCategory } from './utils/slideUtils';
 import { replaceIconTokensWithSvg, getSlideIconSvgString } from './utils/slideIcons';
+import { getCuratedFontSet, CuratedFontSet, DEFAULT_FONT_SET_ID } from './utils/typography';
 
-// 럭셔리 미니멀리즘 테마 정의 맵
-export const SLIDE_THEMES: Record<ThemeId, SlideTheme> = {
-  'sacred-ivory': {
-    id: 'sacred-ivory',
-    name: '아틀리에 아이보리 (Sacred Ivory)',
-    bg: 'bg-[#faf7f0]',
-    text: 'text-[#2a2723]',
-    accent: 'text-[#b45309]',
-    muted: 'text-[#78716c]',
-    fontFamily: '"Plus Jakarta Sans", serif',
-    fontClass: 'font-serif',
-    cardBg: 'bg-[#ffffff]',
-    accentBg: 'bg-[#b45309]/10',
-    accentBorder: 'border-[#b45309]/30',
-    categoryBadge: 'EDITORIAL'
-  },
-  'deep-mission': {
-    id: 'deep-mission',
-    name: '아카이브 버건디 (Deep Mission)',
-    bg: 'bg-[#1b0d14]',
-    text: 'text-[#F4EFEB]',
-    accent: 'text-[#D4AF37]',
-    muted: 'text-[#a2959d]',
-    fontFamily: '"Playfair Display", Georgia, serif',
-    fontClass: 'font-serif',
-    cardBg: 'bg-[#28151f]',
-    accentBg: 'bg-[#D4AF37]/10',
-    accentBorder: 'border-[#D4AF37]/50',
-    categoryBadge: 'CURATED'
-  },
-  'dark-obsidian': {
-    id: 'dark-obsidian',
-    name: '다크 옵시디언 (Dark Obsidian)',
-    bg: 'bg-[#090b0d]',
-    text: 'text-[#f8fafc]',
-    accent: 'text-[#f5c75d]',
-    muted: 'text-[#64748b]',
-    fontFamily: '"Plus Jakarta Sans", sans-serif',
-    fontClass: 'font-sans',
-    cardBg: 'bg-[#14181f]',
-    accentBg: 'bg-[#f5c75d]/15',
-    accentBorder: 'border-[#f5c75d]/40',
-    categoryBadge: 'MINIMAL'
-  },
-  'swiss-light': {
-    id: 'swiss-light',
-    name: '스위스 미니멀 (Swiss Light)',
-    bg: 'bg-[#ffffff]',
-    text: 'text-[#111111]',
-    accent: 'text-[#e11d48]',
-    muted: 'text-[#666666]',
-    fontFamily: '"Plus Jakarta Sans", sans-serif',
-    fontClass: 'font-sans',
-    cardBg: 'bg-[#f4f4f5]',
-    accentBg: 'bg-[#e11d48]/10',
-    accentBorder: 'border-[#e11d48]/40',
-    categoryBadge: 'PRECISION'
-  },
-  'modern-business': {
-    id: 'modern-business',
-    name: '모던 비즈니스 (Modern Business)',
-    bg: 'bg-[#ffffff]',
-    text: 'text-[#111827]',
-    accent: 'text-[#1e3a8a]',
-    muted: 'text-[#64748b]',
-    fontFamily: '"Plus Jakarta Sans", sans-serif',
-    fontClass: 'font-sans',
-    cardBg: 'bg-[#f8fafc]',
-    accentBg: 'bg-[#dbeafe]/50',
-    accentBorder: 'border-[#bfdbfe]',
-    categoryBadge: 'ENTERPRISE'
-  },
-  'cosmic-slate': {
-    id: 'cosmic-slate',
-    name: '우주적 슬레이트 (Cosmic Slate)',
-    bg: 'bg-[#15191e]',
-    text: 'text-[#f1f5f9]',
-    accent: 'text-[#38bdf8]',
-    muted: 'text-[#707e94]',
-    fontFamily: '"Plus Jakarta Sans", sans-serif',
-    fontClass: 'font-sans',
-    cardBg: 'bg-[#202730]',
-    accentBg: 'bg-[#38bdf8]/15',
-    accentBorder: 'border-[#38bdf8]/50',
-    categoryBadge: 'COSMIC'
+// 3대 럭셔리 미니멀리즘 테마 정의
+export const CLASSIC_SERIF_THEME: SlideTheme = {
+  id: 'sacred-ivory',
+  name: '클래식 세리프 (Classic Serif)',
+  subtitle: '단아한 한지 미색과 고전적 서재 톤',
+  description: '따뜻한 아이보리와 깊은 먹빛 활자, 앤티크 브라스 악센트의 정통 럭셔리',
+  bg: 'bg-[#F8F5EE]',
+  text: 'text-[#1A1C1E]',
+  accent: 'text-[#B88646]',
+  muted: 'text-[#6E6A63]',
+  fontFamily: '"Cormorant Garamond", "Noto Serif KR", Georgia, serif',
+  fontClass: 'font-serif',
+  cardBg: 'bg-[#FAF8F3]',
+  accentBg: 'bg-[#B88646]/10',
+  accentBorder: 'border-[#B88646]/30',
+  categoryBadge: 'CLASSIC ATELIER',
+  previewColors: {
+    bg: '#F8F5EE',
+    card: '#FAF8F3',
+    text: '#1A1C1E',
+    accent: '#B88646'
   }
+};
+
+export const CALM_MONOCHROME_THEME: SlideTheme = {
+  id: 'calm-monochrome',
+  name: '차분한 모노크롬 (Calm Monochrome)',
+  subtitle: '절제된 딥 차콜과 티타늄 실버의 순수 미학',
+  description: '바우하우스와 라이카 흑백 사진의 깊이감을 담은 하이엔드 미니멀리즘',
+  bg: 'bg-[#0C0D10]',
+  text: 'text-[#F3F4F6]',
+  accent: 'text-[#E4E4E7]',
+  muted: 'text-[#71717A]',
+  fontFamily: '"Pretendard", "Inter", sans-serif',
+  fontClass: 'font-sans',
+  cardBg: 'bg-[#141519]',
+  accentBg: 'bg-white/[0.06]',
+  accentBorder: 'border-white/[0.12]',
+  categoryBadge: 'MONOCHROME',
+  previewColors: {
+    bg: '#0C0D10',
+    card: '#141519',
+    text: '#F3F4F6',
+    accent: '#E4E4E7'
+  }
+};
+
+export const MODERN_CONTEMPORARY_THEME: SlideTheme = {
+  id: 'modern-contemporary',
+  name: '현대적 컨템포러리 (Modern Contemporary)',
+  subtitle: '웜 그래파이트와 샴페인 골드의 건축적 조화',
+  description: '현대 미술관 갤러리와 오트쿠튀르의 세련미를 구현한 웜 옵시디언 톤',
+  bg: 'bg-[#15161A]',
+  text: 'text-[#EFECE6]',
+  accent: 'text-[#C8A97E]',
+  muted: 'text-[#8C8880]',
+  fontFamily: '"Didot", "Song Myung", "Playfair Display", serif',
+  fontClass: 'font-serif',
+  cardBg: 'bg-[#1E1F25]',
+  accentBg: 'bg-[#C8A97E]/10',
+  accentBorder: 'border-[#C8A97E]/30',
+  categoryBadge: 'CONTEMPORARY',
+  previewColors: {
+    bg: '#15161A',
+    card: '#1E1F25',
+    text: '#EFECE6',
+    accent: '#C8A97E'
+  }
+};
+
+export const HANJI_THEME: SlideTheme = CLASSIC_SERIF_THEME;
+
+export const SLIDE_THEMES: Record<ThemeId, SlideTheme> = {
+  'sacred-ivory': CLASSIC_SERIF_THEME,
+  'calm-monochrome': CALM_MONOCHROME_THEME,
+  'modern-contemporary': MODERN_CONTEMPORARY_THEME,
+  'deep-mission': { ...CLASSIC_SERIF_THEME, id: 'deep-mission' },
+  'dark-obsidian': { ...CALM_MONOCHROME_THEME, id: 'dark-obsidian' },
+  'swiss-light': { ...CLASSIC_SERIF_THEME, id: 'swiss-light' },
+  'modern-business': { ...MODERN_CONTEMPORARY_THEME, id: 'modern-business' },
+  'cosmic-slate': { ...CALM_MONOCHROME_THEME, id: 'cosmic-slate' }
 };
 
 export { getSlideCategory } from './utils/slideUtils';
@@ -99,10 +95,12 @@ export { getSlideCategory } from './utils/slideUtils';
 export function generateSingleHtmlCode(
   slides: SlideData[],
   config: ExporterConfig,
-  customTitle: string = "16:9 프레젠테이션"
+  customTitle: string = "16:9 프레젠테이션",
+  fontSetId?: CuratedFontSetId
 ): string {
   const currentTheme = SLIDE_THEMES[config.themeId] || SLIDE_THEMES['sacred-ivory'];
-  const slideStyles = getEmbeddedStyles();
+  const currentFontSet = getCuratedFontSet(fontSetId || config.fontSetId);
+  const slideStyles = getEmbeddedStyles(currentFontSet, currentTheme);
   const slidesHtml = slides.map((slide, idx) => {
     const isActive = idx === 0 ? 'active' : '';
     let layoutClass = 'layout-text';
@@ -545,16 +543,17 @@ export function generateSingleHtmlCode(
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${customTitle}</title>
-  <!-- 우아한 웹폰트 탑재 -->
+  <!-- 큐레이션 서체 세트 웹폰트 탑재 -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Gowun+Batang:wght@400;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+KR:wght@400;600;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Song+Myung&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
   
   <style>
     ${slideStyles}
   </style>
 </head>
-<body class="theme-${config.themeId} transition-${config.transition || 'none'}">
+<body class="theme-sacred-ivory transition-${config.transition || 'none'}">
 
   <!-- 마스터 스테이지 (16:9 비율 고정 가상 뷰포트) -->
   <div class="presentation-stage" id="presentation-stage">
@@ -568,7 +567,7 @@ export function generateSingleHtmlCode(
   <div class="control-panel" id="control-panel">
     <div class="control-left">
       <span class="slide-indicator" id="slide-indicator">1 / ${slides.length}</span>
-      <span class="theme-badge">${currentTheme.name}</span>
+      <span class="theme-badge" style="border-color: rgba(184,134,70,0.35); color: #c8a97e; background: rgba(184,134,70,0.08);">서체: ${currentFontSet.shortName}</span>
     </div>
     <div class="control-center">
       <button class="nav-btn" id="prev-btn" title="이전 (◀ / PageUp)">이전</button>
@@ -576,15 +575,7 @@ export function generateSingleHtmlCode(
       <button class="nav-btn" id="next-btn" title="다음 (▶ / PageDown / Space)">다음</button>
     </div>
     <div class="control-right">
-      <select class="theme-select" id="theme-select-box">
-        <option value="deep-mission" ${config.themeId === 'deep-mission' ? 'selected' : ''}>경건한 사역 테마</option>
-        <option value="sacred-ivory" ${config.themeId === 'sacred-ivory' ? 'selected' : ''}>클래식 크림 테마</option>
-        <option value="cosmic-slate" ${config.themeId === 'cosmic-slate' ? 'selected' : ''}>우주적 슬레이트</option>
-        <option value="swiss-light" ${config.themeId === 'swiss-light' ? 'selected' : ''}>스위스 미니멀</option>
-        <option value="dark-obsidian" ${config.themeId === 'dark-obsidian' ? 'selected' : ''}>다크 옵시디언 테마</option>
-        <option value="modern-business" ${config.themeId === 'modern-business' ? 'selected' : ''}>모던 비즈니스</option>
-      </select>
-      <button class="nav-btn" id="notes-btn" title="발표자 메모 토글 (N)" style="border-color: rgba(251,191,36,0.35); color: #fbbf24;">N 발표자 메모</button>
+      <button class="nav-btn" id="notes-btn" title="발표자 메모 토글 (N)" style="border-color: rgba(184,134,70,0.35); color: #c8a97e;">N 발표자 메모</button>
       <button class="nav-btn" id="fullscreen-btn" title="전체화면 (F)">F 전체화면</button>
     </div>
   </div>
@@ -622,7 +613,6 @@ export function generateSingleHtmlCode(
     const nextBtn = document.getElementById('next-btn');
     const playBtn = document.getElementById('play-btn');
     const fullscreenBtn = document.getElementById('fullscreen-btn');
-    const themeSelectBox = document.getElementById('theme-select-box');
     const helpOverlay = document.getElementById('help-overlay');
     const helpCloseBtn = document.getElementById('help-close-btn');
     const helpTriggerBtn = document.getElementById('help-trigger-btn');
@@ -777,10 +767,6 @@ export function generateSingleHtmlCode(
       }
     }, { passive: false });
 
-    themeSelectBox.addEventListener('change', function(e) {
-      document.body.className = "theme-" + e.target.value;
-    });
-
     helpTriggerBtn.addEventListener('click', function() {
       helpOverlay.classList.add('active');
     });
@@ -845,8 +831,37 @@ export function generateSingleHtmlCode(
 }
 
 // 빌트인 임베디드 완성형 글로벌 CSS 템플릿
-function getEmbeddedStyles(): string {
+function getEmbeddedStyles(currentFontSet: CuratedFontSet, currentTheme: SlideTheme = CLASSIC_SERIF_THEME): string {
+  const p = currentTheme.previewColors || {
+    bg: '#F8F5EE',
+    text: '#1A1C1E',
+    accent: '#B88646',
+    card: '#FAF8F3'
+  };
+  const borderColor = currentTheme.id === 'calm-monochrome' 
+    ? 'rgba(255, 255, 255, 0.14)' 
+    : currentTheme.id === 'modern-contemporary' 
+    ? 'rgba(200, 169, 126, 0.28)' 
+    : 'rgba(184, 134, 70, 0.25)';
+  const mutedColor = currentTheme.id === 'calm-monochrome'
+    ? '#71717A'
+    : currentTheme.id === 'modern-contemporary'
+    ? '#8C8880'
+    : '#6E6A63';
+
   return `
+    :root {
+      --slide-font-family: ${currentFontSet.fontFamily};
+      --slide-heading-font: ${currentFontSet.headingFont};
+      --slide-body-font: ${currentFontSet.bodyFont};
+      --theme-bg: ${p.bg};
+      --theme-text: ${p.text};
+      --theme-accent: ${p.accent};
+      --theme-card-bg: ${p.card};
+      --theme-border: ${borderColor};
+      --theme-muted: ${mutedColor};
+    }
+
     /* 제로 베이스 여백 */
     * {
       box-sizing: border-box;
@@ -858,254 +873,65 @@ function getEmbeddedStyles(): string {
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background-color: #0f1115;
+      background-color: #0c0d0f;
       font-size: 16px;
+      font-family: var(--slide-font-family);
+      color: var(--theme-text);
       transition: background-color 0.5s ease;
     }
 
-    /* 테마별 색상셋 설정 */
-    /* 1. 경건한 사역 테마 */
-    body.theme-deep-mission {
-      background-color: #170911;
-      font-family: 'Nanum Myeongjo', Georgia, serif;
-      color: #F4EFEB;
+    /* 미니멀리즘 럭셔리 슬라이드 테마 */
+    .slide-interior {
+      background-color: var(--theme-bg);
+      color: var(--theme-text);
+      font-family: var(--slide-font-family);
+      border: 1px solid var(--theme-border);
+      box-shadow: 0 40px 100px -20px rgba(0,0,0,0.7), 0 20px 50px -15px rgba(0,0,0,0.5);
     }
-    body.theme-deep-mission .presentation-stage {
-      background-gradient: linear-gradient(135deg, #170911 0%, #200f19 100%);
+    .church-accent-line {
+      background: var(--theme-accent);
     }
-    body.theme-deep-mission .slide-interior {
-      background-color: #1f0d17;
-      border: 1px solid rgba(212, 175, 55, 0.15);
-      box-shadow: 0 40px 100px rgba(0,0,0,0.6);
+    .cover-title, .section-title, .bible-title, h1, h2 {
+      font-family: var(--slide-heading-font);
+      color: var(--theme-text);
+      font-weight: 700;
     }
-    body.theme-deep-mission .church-accent-line {
-      background: linear-gradient(90deg, transparent, #D4AF37, transparent);
+    .cover-subtitle, .section-subtitle, .bible-subtitle {
+      font-family: var(--slide-body-font);
+      color: var(--theme-text);
+      opacity: 0.75;
     }
-    body.theme-deep-mission .cover-title {
-      color: #D4AF37;
+    .verse-num {
+      color: var(--theme-accent);
+      font-family: var(--slide-heading-font);
     }
-    body.theme-deep-mission .verse-num {
-      color: #D4AF37;
+    .bible-badge {
+      background-color: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--theme-border);
+      color: var(--theme-accent);
+      font-family: var(--slide-body-font);
     }
-    body.theme-deep-mission .bible-badge {
-      background-color: rgba(212, 175, 55, 0.15);
-      border: 1px solid #D4AF37;
-      color: #D4AF37;
+    .stat-card {
+      background-color: var(--theme-card-bg);
+      border: 1px solid var(--theme-border);
+      border-left: 4px solid var(--theme-accent);
     }
-    body.theme-deep-mission .stat-card {
-      background-color: #2b1421;
-      border-left: 5px solid #D4AF37;
+    .stat-number {
+      color: var(--theme-accent);
+      font-family: var(--slide-heading-font);
+      font-weight: 700;
     }
-    body.theme-deep-mission .stat-number {
-      color: #D4AF37;
+    .stat-label {
+      color: var(--theme-text);
+      font-family: var(--slide-body-font);
     }
-    body.theme-deep-mission .list-bullet {
-      color: #D4AF37;
+    .list-bullet {
+      color: var(--theme-accent);
     }
-
-    /* 2. 클래식 아이보리 테마 */
-    body.theme-sacred-ivory {
-      background-color: #ece7db;
-      font-family: 'Nanum Myeongjo', Georgia, serif;
-      color: #2e3532;
+    .list-text, .text-p, .bible-paragraph, .verse-text {
+      color: var(--theme-text);
+      font-family: var(--slide-body-font);
     }
-    body.theme-sacred-ivory .presentation-stage {
-      background: #ece7db;
-    }
-    body.theme-sacred-ivory .slide-interior {
-      background-color: #FAF7F0;
-      border: 1px solid rgba(14, 92, 50, 0.1);
-      box-shadow: 0 30px 80px rgba(46, 53, 50, 0.12);
-    }
-    body.theme-sacred-ivory .church-accent-line {
-      background: linear-gradient(90deg, transparent, #0e5c32, transparent);
-    }
-    body.theme-sacred-ivory .cover-title {
-      color: #0e5c32;
-    }
-    body.theme-sacred-ivory .verse-num {
-      color: #0e5c32;
-    }
-    body.theme-sacred-ivory .bible-badge {
-      background-color: rgba(14, 92, 50, 0.1);
-      border: 1px solid #0e5c32;
-      color: #0e5c32;
-    }
-    body.theme-sacred-ivory .stat-card {
-      background-color: #ffffff;
-      border-left: 5px solid #0e5c32;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.03);
-    }
-    body.theme-sacred-ivory .stat-number {
-      color: #0e5c32;
-    }
-    body.theme-sacred-ivory .list-bullet {
-      color: #0e5c32;
-    }
-
-    /* 3. 우주적 슬레이트 */
-    body.theme-cosmic-slate {
-      background-color: #090c0f;
-      font-family: 'Nanum Gothic', sans-serif;
-      color: #f1f5f9;
-    }
-    body.theme-cosmic-slate .presentation-stage {
-      background: #090c0f;
-    }
-    body.theme-cosmic-slate .slide-interior {
-      background-color: #13171d;
-      border: 1px solid rgba(56, 189, 248, 0.12);
-      box-shadow: 0 40px 100px rgba(0,0,0,0.7);
-    }
-    body.theme-cosmic-slate .church-accent-line {
-      background: linear-gradient(90deg, transparent, #38bdf8, transparent);
-    }
-    body.theme-cosmic-slate .cover-title {
-      color: #ffffff;
-      text-shadow: 0 4px 20px rgba(56, 189, 248, 0.2);
-    }
-    body.theme-cosmic-slate .verse-num {
-      color: #38bdf8;
-    }
-    body.theme-cosmic-slate .bible-badge {
-      background-color: rgba(56, 189, 248, 0.15);
-      border: 1px solid #38bdf8;
-      color: #38bdf8;
-    }
-    body.theme-cosmic-slate .stat-card {
-      background-color: #1b2028;
-      border-left: 5px solid #38bdf8;
-    }
-    body.theme-cosmic-slate .stat-number {
-      color: #38bdf8;
-    }
-    body.theme-cosmic-slate .list-bullet {
-      color: #38bdf8;
-    }
-
-    /* 4. 스위스 미니멀 */
-    body.theme-swiss-light {
-      background-color: #f4f4f5;
-      font-family: 'Nanum Gothic', sans-serif;
-      color: #111111;
-    }
-    body.theme-swiss-light .presentation-stage {
-      background: #f4f4f5;
-    }
-    body.theme-swiss-light .slide-interior {
-      background-color: #ffffff;
-      border: 1px solid rgba(0, 0, 0, 0.08);
-      box-shadow: 0 20px 60px rgba(0,0,0,0.06);
-    }
-    body.theme-swiss-light .church-accent-line {
-      background: #e11d48;
-    }
-    body.theme-swiss-light .cover-title {
-      color: #111111;
-      font-weight: 800;
-    }
-    body.theme-swiss-light .verse-num {
-      color: #e11d48;
-    }
-    body.theme-swiss-light .bible-badge {
-      background-color: #e11d48;
-      color: #ffffff;
-    }
-    body.theme-swiss-light .stat-card {
-      background-color: #f4f4f5;
-      border-left: 5px solid #111111;
-    }
-    body.theme-swiss-light .stat-number {
-      color: #e11d48;
-      font-weight: 800;
-    }
-    body.theme-swiss-light .list-bullet {
-      color: #e11d48;
-    }
-
-    /* 5. 다크 옵시디언 */
-    body.theme-dark-obsidian {
-      background-color: #07090c;
-      font-family: 'Nanum Gothic', sans-serif;
-      color: #f8fafc;
-    }
-    body.theme-dark-obsidian .presentation-stage {
-      background: #07090c;
-    }
-    body.theme-dark-obsidian .slide-interior {
-      background-color: #14181f;
-      border: 1px solid rgba(245, 199, 93, 0.25);
-      box-shadow: 0 25px 70px rgba(0,0,0,0.5);
-    }
-    body.theme-dark-obsidian .church-accent-line {
-      background: #f5c75d;
-    }
-    body.theme-dark-obsidian .cover-title {
-      color: #f8fafc;
-      font-weight: 800;
-    }
-    body.theme-dark-obsidian .verse-num {
-      color: #f5c75d;
-    }
-    body.theme-dark-obsidian .bible-badge {
-      background-color: rgba(245, 199, 93, 0.15);
-      border: 1px solid #f5c75d;
-      color: #f5c75d;
-    }
-    body.theme-dark-obsidian .stat-card {
-      background-color: #0b0d10;
-      border-left: 5px solid #f5c75d;
-    }
-    body.theme-dark-obsidian .stat-number {
-      color: #f5c75d;
-      font-weight: 800;
-    }
-    body.theme-dark-obsidian .list-bullet {
-      color: #f5c75d;
-    }
-
-    /* 6. 모던 비즈니스 */
-    body.theme-modern-business {
-      background-color: #ffffff;
-      font-family: 'Nanum Gothic', sans-serif;
-      color: #111827;
-    }
-    body.theme-modern-business .presentation-stage {
-      background: #ffffff;
-    }
-    body.theme-modern-business .slide-interior {
-      background-color: #f8fafc;
-      border: 1px solid #bfdbfe;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.05);
-    }
-    body.theme-modern-business .church-accent-line {
-      background: linear-gradient(90deg, transparent, #1e3a8a, transparent);
-    }
-    body.theme-modern-business .cover-title {
-      color: #111827;
-      font-weight: 800;
-    }
-    body.theme-modern-business .verse-num {
-      color: #1e3a8a;
-    }
-    body.theme-modern-business .bible-badge {
-      background-color: rgba(219, 234, 254, 0.5);
-      border: 1px solid #1e3a8a;
-      color: #1e3a8a;
-    }
-    body.theme-modern-business .stat-card {
-      background-color: #ffffff;
-      border-left: 5px solid #1e3a8a;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-    }
-    body.theme-modern-business .stat-number {
-      color: #1e3a8a;
-      font-weight: 800;
-    }
-    body.theme-modern-business .list-bullet {
-      color: #1e3a8a;
-    }
-
 
     /* 기저 마스터 레이아웃 (16:9 슬라이드 홀더) */
     .presentation-stage {

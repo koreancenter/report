@@ -1,16 +1,26 @@
 export type ThemeId = 
   | 'sacred-ivory'
+  | 'calm-monochrome'
+  | 'modern-contemporary'
   | 'deep-mission'
   | 'dark-obsidian'
   | 'swiss-light'
   | 'modern-business'
   | 'cosmic-slate';
 
+export type CuratedFontSetId = 
+  | 'classic-serif' 
+  | 'delicate-batang' 
+  | 'precision-sans' 
+  | 'bold-editorial';
+
 export type AnimationSpeed = 'none' | 'slow' | 'normal' | 'fast';
 
 export interface SlideTheme {
   id: ThemeId;
   name: string;
+  subtitle?: string;
+  description?: string;
   bg: string;
   text: string;
   accent: string;
@@ -21,6 +31,12 @@ export interface SlideTheme {
   accentBg: string;
   accentBorder: string;
   categoryBadge?: string;
+  previewColors?: {
+    bg: string;
+    card: string;
+    text: string;
+    accent: string;
+  };
 }
 
 export type SlideType = 
@@ -83,6 +99,7 @@ export interface SlideData {
 
 export interface ExporterConfig {
   themeId: ThemeId;
+  fontSetId?: CuratedFontSetId;
   transition: 'none' | 'fade' | 'slide' | 'zoom';
   animationSpeed?: AnimationSpeed;
   includeNavigation: boolean;

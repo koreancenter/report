@@ -13,13 +13,13 @@ interface SlideThumbnailProps {
 // 1920x1080 슬라이드를 작은 썸네일 박스 안에 완벽한 16:9 비율로 스케일링하여 렌더링
 export const SlideThumbnail: React.FC<SlideThumbnailProps> = React.memo(({
   slide,
-  themeId = 'deep-mission',
+  themeId = 'sacred-ivory',
   className = '',
   isActive = false
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState<number>(0.15);
-  const currentTheme = SLIDE_THEMES[themeId] || SLIDE_THEMES['deep-mission'];
+  const currentTheme = SLIDE_THEMES[themeId] || SLIDE_THEMES['sacred-ivory'];
 
   useEffect(() => {
     const el = containerRef.current;
@@ -55,10 +55,10 @@ export const SlideThumbnail: React.FC<SlideThumbnailProps> = React.memo(({
   return (
     <div
       ref={containerRef}
-      className={`relative w-full aspect-video rounded-md overflow-hidden bg-[#0c0d0f] select-none pointer-events-none ${
+      className={`relative w-full aspect-video rounded-md overflow-hidden ${currentTheme.bg} select-none pointer-events-none ${
         isActive 
-          ? 'border-2 border-[#c8a97e] shadow-lg ring-1 ring-[#c8a97e]/30' 
-          : 'border border-white/[0.08] shadow-xs'
+          ? 'border-2 border-[#B88646] shadow-lg ring-1 ring-[#B88646]/30' 
+          : 'border border-amber-900/15 shadow-xs'
       } ${className}`}
     >
       <div

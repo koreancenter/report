@@ -10,7 +10,9 @@ import {
   X,
   ExternalLink,
   Clock,
-  Save
+  Save,
+  Sparkles,
+  ArrowRightLeft
 } from 'lucide-react';
 import { Header } from './components/Header';
 import { LeftSidebar } from './components/LeftSidebar';
@@ -26,7 +28,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { DEFAULT_MARKDOWN } from './defaultMarkdown';
 import { parseMarkdownToSlides } from './parser';
 import { SLIDE_THEMES, generateSingleHtmlCode } from './exporter';
-import { SlideData, ExporterConfig, ThemeId } from './types';
+import { SlideData, ExporterConfig, ThemeId, CuratedFontSetId } from './types';
+import { CURATED_FONT_SETS, applyCuratedTypography } from './utils/typography';
 import { getSlideCategory } from './utils/slideUtils';
 
 const NEW_PROJECT_MARKDOWN = `<!-- layout: cover -->
@@ -100,12 +103,22 @@ export default function App() {
   // Export & Theme config
   const [exportConfig, setExportConfig] = useState<ExporterConfig>({
     themeId: 'sacred-ivory',
+    fontSetId: 'classic-serif',
     transition: 'none',
     animationSpeed: 'normal',
     includeNavigation: true,
     slideIndicator: true,
     presenterNotes: false
   });
+
+  // Active Typography Font Set (Curated Pairs)
+  const [activeFontSetId, setActiveFontSetId] = useState<CuratedFontSetId>(() => {
+    return (localStorage.getItem('atelier_slide_font_set') as CuratedFontSetId) || 'classic-serif';
+  });
+
+  useEffect(() => {
+    applyCuratedTypography(activeFontSetId);
+  }, [activeFontSetId]);
 
   const [copied, setCopied] = useState<boolean>(false);
   const [showHtmlPreview, setShowHtmlPreview] = useState<boolean>(false);
@@ -282,6 +295,28 @@ export default function App() {
   const [showFullscreenHud, setShowFullscreenHud] = useState<boolean>(false);
   const hudTimerRef = useRef<NodeJS.Timeout | null>(null);
 
+  // Ephemeral transition indicator state
+  const [showTransitionIndicator, setShowTransitionIndicator] = useState<boolean>(false);
+  const transitionIndicatorTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const isInitialMountRef = useRef<boolean>(true);
+
+  useEffect(() => {
+    if (isInitialMountRef.current) {
+      isInitialMountRef.current = false;
+      return;
+    }
+    if (exportConfig.transition === 'slide' || exportConfig.transition === 'fade') {
+      setShowTransitionIndicator(true);
+      if (transitionIndicatorTimerRef.current) clearTimeout(transitionIndicatorTimerRef.current);
+      transitionIndicatorTimerRef.current = setTimeout(() => {
+        setShowTransitionIndicator(false);
+      }, 1300);
+    }
+    return () => {
+      if (transitionIndicatorTimerRef.current) clearTimeout(transitionIndicatorTimerRef.current);
+    };
+  }, [currentSlideIdx, exportConfig.transition]);
+
   // Stopwatch timer
   const [timerSeconds, setTimerSeconds] = useState<number>(0);
   const [isTimerRunning, setIsTimerRunning] = useState<boolean>(false);
@@ -313,10 +348,24 @@ export default function App() {
   const [showPrompterModal, setShowPrompterModal] = useState<boolean>(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState<boolean>(false);
 
+  const handleChangeFontSet = (fontSetId: CuratedFontSetId) => {
+    setActiveFontSetId(fontSetId);
+    setExportConfig(prev => ({ ...prev, fontSetId }));
+    applyCuratedTypography(fontSetId);
+    localStorage.setItem('atelier_slide_font_set', fontSetId);
+    const fontSet = CURATED_FONT_SETS[fontSetId];
+    addToast('success', `'${fontSet.name.split('(')[0].trim()}' 서체 세트가 적용되었습니다.`, '서체 변경');
+  };
+
   const handleChangeTheme = (themeId: ThemeId) => {
     setExportConfig(prev => ({ ...prev, themeId }));
-    const themeName = SLIDE_THEMES[themeId]?.name.split('(')[0].trim() || themeId;
-    addToast('success', `'${themeName}' 테마가 적용되었습니다.`, '테마 변경');
+    try {
+      localStorage.setItem('atelier_slide_theme_id', themeId);
+    } catch (_) {}
+    const theme = SLIDE_THEMES[themeId];
+    if (theme) {
+      addToast('success', `'${theme.name.split('(')[0].trim()}' 테마가 적용되었습니다.`, '테마 변경');
+    }
   };
 
   // 16:9 responsive scaler with strict aspect-ratio locking
@@ -586,7 +635,7 @@ export default function App() {
   const activeSlide = slides[currentSlideIdx];
 
   // Standalone HTML compilation
-  const generatedHtml = generateSingleHtmlCode(slides, exportConfig, docTitle || "Editorial Slide Deck");
+  const generatedHtml = generateSingleHtmlCode(slides, exportConfig, docTitle || "Editorial Slide Deck", activeFontSetId);
 
   const handleCopyCode = async () => {
     try {
@@ -864,14 +913,15 @@ export default function App() {
             {/* Slide Viewport: Proportional 16:9 Floating Canvas */}
             {activeSlide ? (
               <div 
-                className="absolute aspect-[16/9] shadow-[0_40px_100px_-20px_rgba(0,0,0,0.85),0_20px_50px_-15px_rgba(0,0,0,0.7)] rounded-xl pointer-events-auto select-text overflow-hidden ring-1 ring-white/[0.08] border border-stone-800/40 bg-[#0c0d0f]"
+                className={`absolute aspect-[16/9] shadow-[0_40px_100px_-20px_rgba(0,0,0,0.85),0_20px_50px_-15px_rgba(0,0,0,0.7)] rounded-xl pointer-events-auto select-text overflow-hidden ring-1 ring-black/[0.08] border ${currentTheme.accentBorder || 'border-amber-900/20'} ${currentTheme.bg} ${currentTheme.text}`}
                 style={{
                   width: '1920px',
                   height: '1080px',
                   transform: `translate(-50%, -50%) scale(${scaleFactor})`,
                   left: '50%',
                   top: '50%',
-                  transformOrigin: 'center center'
+                  transformOrigin: 'center center',
+                  fontFamily: 'var(--slide-font-family)'
                 }}
               >
                 {/* 각 슬라이드 우측 상단 럭셔리 퀵 액션 컨트롤러 (슬라이드 전체보기 상태일 때는 숨김) */}
@@ -954,6 +1004,40 @@ export default function App() {
                     </motion.div>
                   </AnimatePresence>
                 )}
+
+                {/* Ephemeral Luxury Transition Motion Indicator */}
+                <AnimatePresence>
+                  {showTransitionIndicator && (exportConfig.transition === 'slide' || exportConfig.transition === 'fade') && (
+                    <motion.div
+                      key={`trans-indicator-${currentSlideIdx}-${exportConfig.transition}`}
+                      initial={{ opacity: 0, y: 14, scale: 0.95 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -6, scale: 0.95 }}
+                      transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                      className="absolute bottom-[54px] left-1/2 -translate-x-1/2 z-40 pointer-events-none select-none"
+                    >
+                      <div className="flex items-center gap-3 px-5 py-2 rounded-full bg-[#0c0d10]/90 backdrop-blur-2xl border border-white/[0.14] shadow-[0_12px_36px_rgba(0,0,0,0.7),0_1px_2px_rgba(255,255,255,0.06)] font-mono text-[16px] text-stone-200">
+                        {exportConfig.transition === 'fade' ? (
+                          <>
+                            <Sparkles className="w-4.5 h-4.5 text-[#c8a97e] shrink-0" />
+                            <span className="font-semibold tracking-[0.2em] text-[#f5ede0]">FADE</span>
+                            <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
+                            <span className="text-stone-400 text-[14px] tracking-wider">0.20s DISSOLVE</span>
+                          </>
+                        ) : (
+                          <>
+                            <ArrowRightLeft className="w-4.5 h-4.5 text-[#c8a97e] shrink-0" />
+                            <span className="font-semibold tracking-[0.2em] text-[#f5ede0]">SLIDE</span>
+                            <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
+                            <span className="text-stone-400 text-[14px] tracking-wider">
+                              {slideDirection > 0 ? 'NEXT →' : '← PREV'} 0.22s FLOW
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             ) : (
               <div className="text-center text-stone-500 text-sm font-sans">
@@ -974,6 +1058,8 @@ export default function App() {
           {/* Persistent Bottom Control Dock & Expandable Drawer */}
           {!isFullscreen && (
             <BottomDock
+              currentFontSetId={activeFontSetId}
+              onChangeFontSet={handleChangeFontSet}
               currentThemeId={exportConfig.themeId}
               onChangeTheme={handleChangeTheme}
               activeSlide={activeSlide}

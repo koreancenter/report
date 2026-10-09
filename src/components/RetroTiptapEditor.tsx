@@ -415,8 +415,11 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
       </div>
 
       {/* Editor Content Area */}
-      <div className="flex-1 overflow-y-auto bg-[#0c0d0f] p-2 custom-scrollbar">
-        <EditorContent editor={editor} />
+      <div 
+        className="flex-1 overflow-y-auto bg-[#0c0d0f] p-2 custom-scrollbar"
+        style={{ fontFamily: 'var(--slide-font-family)' }}
+      >
+        <EditorContent editor={editor} style={{ fontFamily: 'var(--slide-font-family)' }} />
       </div>
 
       {/* Speaker Notes Drawer if any */}

@@ -132,7 +132,9 @@ export const SlideRenderer = React.memo(function SlideRenderer({
     );
   };
 
-  const currentFontFamily = getFontFamilyValue(slide.fontFamily || currentTheme.fontFamily);
+  const currentFontFamily = slide.fontFamily 
+    ? getFontFamilyValue(slide.fontFamily) 
+    : 'var(--slide-font-family, "Cormorant Garamond", "Noto Serif KR", serif)';
 
   const renderSlideBody = () => {
     // 0-A. 에디토리얼 매니페스토 / 대형 인용문 레이아웃 (quote / statement)
