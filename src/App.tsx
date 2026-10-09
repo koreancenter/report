@@ -25,6 +25,10 @@ import { PresenterPrompterModal } from './components/PresenterPrompterModal';
 import { ExportModal } from './components/ExportModal';
 import { BottomDock } from './components/BottomDock';
 import { ShortcutsModal } from './components/ShortcutsModal';
+import { LegalNoticeModal } from './components/LegalNoticeModal';
+import { LocalVaultLock } from './components/LocalVaultLock';
+import { VaultPinSetupModal } from './components/VaultPinSetupModal';
+import { isVaultPinSet, isVaultLocked, lockVaultSession, unlockVaultSession } from './utils/vaultCrypto';
 import { motion, AnimatePresence } from 'motion/react';
 import { DEFAULT_MARKDOWN } from './defaultMarkdown';
 import { parseMarkdownToSlides } from './parser';
@@ -361,6 +365,31 @@ export default function App() {
   const [showPrompterModal, setShowPrompterModal] = useState<boolean>(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState<boolean>(false);
 
+  // Legal Notice & Local Session Vault Lock state
+  const [isLegalModalOpen, setIsLegalModalOpen] = useState<boolean>(false);
+  const [isVaultSetupModalOpen, setIsVaultSetupModalOpen] = useState<boolean>(false);
+  const [isVaultLockedState, setIsVaultLockedState] = useState<boolean>(() => isVaultLocked());
+  const [isPinSetState, setIsPinSetState] = useState<boolean>(() => isVaultPinSet());
+
+  const handleUnlockVault = useCallback(() => {
+    unlockVaultSession();
+    setIsVaultLockedState(false);
+    addToast('success', '스튜디오 세션 잠금이 해제되었습니다.', '보안 해제');
+  }, []);
+
+  const handleLockSession = useCallback(() => {
+    if (!isVaultPinSet()) {
+      setIsVaultSetupModalOpen(true);
+      return;
+    }
+    lockVaultSession();
+    setIsVaultLockedState(true);
+  }, []);
+
+  const handlePinConfigured = useCallback(() => {
+    setIsPinSetState(isVaultPinSet());
+  }, []);
+
   const handleChangeFontSet = (fontSetId: CuratedFontSetId) => {
     setActiveFontSetId(fontSetId);
     setExportConfig(prev => ({ ...prev, fontSetId }));
@@ -520,6 +549,13 @@ export default function App() {
       if ((e.ctrlKey || e.metaKey) && (e.key === 'p' || e.key === 'P')) {
         e.preventDefault();
         window.print();
+        return;
+      }
+
+      // Ctrl + L: Studio Session Lock
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'l' || e.key === 'L')) {
+        e.preventDefault();
+        handleLockSession();
         return;
       }
 
@@ -814,6 +850,10 @@ export default function App() {
           onOpenShortcuts={() => setIsShortcutsOpen(true)}
           isEdgeToEdge={isEdgeToEdge}
           onToggleEdgeToEdge={toggleEdgeToEdge}
+          onOpenLegalNotice={() => setIsLegalModalOpen(true)}
+          onOpenVaultSetup={() => setIsVaultSetupModalOpen(true)}
+          onLockSession={handleLockSession}
+          isPinSet={isPinSetState}
         />
 
       {/* 2. Workspace: Left Sidebar + Center Stage */}
@@ -1328,6 +1368,27 @@ export default function App() {
       <ShortcutsModal
         isOpen={isShortcutsOpen}
         onClose={() => setIsShortcutsOpen(false)}
+      />
+
+      {/* Studio Info & Legal Notice Modal */}
+      <LegalNoticeModal
+        isOpen={isLegalModalOpen}
+        onClose={() => setIsLegalModalOpen(false)}
+      />
+
+      {/* Vault PIN Setup & Manage Modal */}
+      <VaultPinSetupModal
+        isOpen={isVaultSetupModalOpen}
+        onClose={() => setIsVaultSetupModalOpen(false)}
+        onPinConfigured={handlePinConfigured}
+        onSessionLocked={handleLockSession}
+        onToast={addToast}
+      />
+
+      {/* Local Session Passcode Lock Screen (Full Shield) */}
+      <LocalVaultLock
+        isLocked={isVaultLockedState}
+        onUnlock={handleUnlockVault}
       />
 
       {/* Toast Notification Container */}

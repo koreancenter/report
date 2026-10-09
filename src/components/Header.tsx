@@ -16,7 +16,10 @@ import {
   X,
   FileText,
   SlidersHorizontal,
-  Scan
+  Scan,
+  ShieldCheck,
+  Lock,
+  KeyRound
 } from 'lucide-react';
 import { DEFAULT_MARKDOWN } from '../defaultMarkdown';
 
@@ -45,6 +48,10 @@ export interface HeaderProps {
   onOpenShortcuts?: () => void;
   isEdgeToEdge?: boolean;
   onToggleEdgeToEdge?: () => void;
+  onOpenLegalNotice?: () => void;
+  onOpenVaultSetup?: () => void;
+  onLockSession?: () => void;
+  isPinSet?: boolean;
 }
 
 export const Header = React.memo(function Header({
@@ -71,7 +78,11 @@ export const Header = React.memo(function Header({
   onManualSave,
   onOpenShortcuts,
   isEdgeToEdge,
-  onToggleEdgeToEdge
+  onToggleEdgeToEdge,
+  onOpenLegalNotice,
+  onOpenVaultSetup,
+  onLockSession,
+  isPinSet
 }: HeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
@@ -302,6 +313,68 @@ export const Header = React.memo(function Header({
                   </span>
                 </button>
               )}
+
+              {/* Local Session Vault Lock */}
+              {isPinSet && onLockSession && (
+                <button
+                  onClick={() => {
+                    onLockSession();
+                    setIsMenuOpen(false);
+                  }}
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-amber-300 hover:text-amber-200 hover:bg-amber-500/10 flex items-center justify-between cursor-pointer border border-amber-500/20"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <span className="font-semibold">스튜디오 지금 잠금</span>
+                  </div>
+                  <span className="text-[10px] font-mono text-amber-400 bg-amber-500/20 px-1.5 py-0.5 rounded">
+                    LOCK
+                  </span>
+                </button>
+              )}
+
+              {onOpenVaultSetup && (
+                <button
+                  onClick={() => {
+                    onOpenVaultSetup();
+                    setIsMenuOpen(false);
+                  }}
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center justify-between cursor-pointer"
+                >
+                  <div className="flex items-center gap-2.5">
+                    {isPinSet ? (
+                      <KeyRound className="w-3.5 h-3.5 text-[#c8a97e] shrink-0" />
+                    ) : (
+                      <Lock className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                    )}
+                    <span>{isPinSet ? '로컬 PIN 보안 관리' : '공용 PC PIN 잠금 설정'}</span>
+                  </div>
+                  <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${isPinSet ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-neutral-800 text-stone-400'}`}>
+                    {isPinSet ? '설정됨' : '미설정'}
+                  </span>
+                </button>
+              )}
+
+              {/* Studio Info & Legal Notice Modal Trigger */}
+              {onOpenLegalNotice && (
+                <button
+                  onClick={() => {
+                    onOpenLegalNotice();
+                    setIsMenuOpen(false);
+                  }}
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center justify-between cursor-pointer"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#c8a97e] shrink-0" />
+                    <span>스튜디오 정보 및 법적 고지</span>
+                  </div>
+                  <span className="text-[10px] font-mono text-[#c8a97e] bg-[#c8a97e]/10 px-1.5 py-0.5 rounded border border-[#c8a97e]/20">
+                    ABOUT
+                  </span>
+                </button>
+              )}
+
+              <div className="h-px bg-neutral-800/80 my-1" />
 
               <button
                 onClick={() => {

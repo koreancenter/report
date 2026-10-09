@@ -1,0 +1,124 @@
+/**
+ * Local-First Studio Vault Cryptography Utilities
+ * Provides browser-native SHA-256 hashing for local PIN protection.
+ * Absolutely zero cloud or server dependencies.
+ */
+
+const STORAGE_KEYS = {
+  PIN_HASH: 'atelier_vault_pin_hash',
+  PIN_SALT: 'atelier_vault_pin_salt',
+  IS_LOCKED: 'atelier_vault_is_locked',
+  AUTO_LOCK: 'atelier_vault_auto_lock'
+};
+
+/**
+ * Generate a cryptographically secure random salt
+ */
+function generateSalt(): string {
+  const array = new Uint8Array(16);
+  if (typeof window !== 'undefined' && window.crypto && window.crypto.getRandomValues) {
+    window.crypto.getRandomValues(array);
+  } else {
+    for (let i = 0; i < 16; i++) {
+      array[i] = Math.floor(Math.random() * 256);
+    }
+  }
+  return Array.from(array, b => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Compute SHA-256 hash using Web Crypto API
+ */
+export async function computePinHash(pin: string, salt: string): Promise<string> {
+  const message = `atelier_vault:${salt}:${pin}`;
+  if (typeof window !== 'undefined' && window.crypto && window.crypto.subtle) {
+    const enc = new TextEncoder();
+    const data = enc.encode(message);
+    const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  
+  // Deterministic fallback for environments without crypto.subtle
+  let hash = 0;
+  for (let i = 0; i < message.length; i++) {
+    const char = message.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash |= 0;
+  }
+  return 'fallback_' + Math.abs(hash).toString(16);
+}
+
+/**
+ * Check if a vault PIN has been configured in local storage
+ */
+export function isVaultPinSet(): boolean {
+  if (typeof window === 'undefined') return false;
+  return Boolean(localStorage.getItem(STORAGE_KEYS.PIN_HASH) && localStorage.getItem(STORAGE_KEYS.PIN_SALT));
+}
+
+/**
+ * Check if the vault session is currently locked
+ */
+export function isVaultLocked(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (!isVaultPinSet()) return false;
+  return localStorage.getItem(STORAGE_KEYS.IS_LOCKED) === 'true';
+}
+
+/**
+ * Configure or update the vault PIN
+ */
+export async function setupVaultPin(pin: string): Promise<boolean> {
+  if (pin.length !== 4 || !/^\d{4}$/.test(pin)) {
+    throw new Error('PIN은 반드시 4자리 숫자여야 합니다.');
+  }
+  const salt = generateSalt();
+  const hash = await computePinHash(pin, salt);
+  localStorage.setItem(STORAGE_KEYS.PIN_HASH, hash);
+  localStorage.setItem(STORAGE_KEYS.PIN_SALT, salt);
+  localStorage.setItem(STORAGE_KEYS.AUTO_LOCK, 'true');
+  return true;
+}
+
+/**
+ * Verify input PIN against stored hash
+ */
+export async function verifyVaultPin(pin: string): Promise<boolean> {
+  const storedHash = localStorage.getItem(STORAGE_KEYS.PIN_HASH);
+  const storedSalt = localStorage.getItem(STORAGE_KEYS.PIN_SALT);
+  if (!storedHash || !storedSalt) return false;
+
+  const inputHash = await computePinHash(pin, storedSalt);
+  return inputHash === storedHash;
+}
+
+/**
+ * Remove vault PIN and unlock session
+ */
+export async function removeVaultPin(currentPin: string): Promise<boolean> {
+  const isValid = await verifyVaultPin(currentPin);
+  if (!isValid) return false;
+
+  localStorage.removeItem(STORAGE_KEYS.PIN_HASH);
+  localStorage.removeItem(STORAGE_KEYS.PIN_SALT);
+  localStorage.removeItem(STORAGE_KEYS.IS_LOCKED);
+  localStorage.removeItem(STORAGE_KEYS.AUTO_LOCK);
+  return true;
+}
+
+/**
+ * Lock the current session
+ */
+export function lockVaultSession(): void {
+  if (isVaultPinSet()) {
+    localStorage.setItem(STORAGE_KEYS.IS_LOCKED, 'true');
+  }
+}
+
+/**
+ * Unlock the current session
+ */
+export function unlockVaultSession(): void {
+  localStorage.setItem(STORAGE_KEYS.IS_LOCKED, 'false');
+}
