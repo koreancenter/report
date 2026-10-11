@@ -28,7 +28,8 @@ import { ShortcutsModal } from './components/ShortcutsModal';
 import { LegalNoticeModal } from './components/LegalNoticeModal';
 import { LocalVaultLock } from './components/LocalVaultLock';
 import { VaultPinSetupModal } from './components/VaultPinSetupModal';
-import { isVaultPinSet, isVaultLocked, lockVaultSession, unlockVaultSession } from './utils/vaultCrypto';
+import { WelcomeOnboardingModal } from './components/WelcomeOnboardingModal';
+import { isVaultPinSet, lockVaultSession, unlockVaultSession } from './utils/vaultCrypto';
 import { motion, AnimatePresence } from 'motion/react';
 import { DEFAULT_MARKDOWN } from './defaultMarkdown';
 import { parseMarkdownToSlides } from './parser';
@@ -337,16 +338,36 @@ export default function App() {
   const [showPrompterModal, setShowPrompterModal] = useState<boolean>(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState<boolean>(false);
 
-  // Legal Notice & Local Session Vault Lock state
+  // Legal Notice & Local Session Vault Lock & Onboarding state
   const [isLegalModalOpen, setIsLegalModalOpen] = useState<boolean>(false);
   const [isVaultSetupModalOpen, setIsVaultSetupModalOpen] = useState<boolean>(false);
-  const [isVaultLockedState, setIsVaultLockedState] = useState<boolean>(() => isVaultLocked());
+  
+  // 1. Startup Priority: If local PIN is configured, lock immediately on page load to shield all slide content
+  const [isVaultLockedState, setIsVaultLockedState] = useState<boolean>(() => isVaultPinSet());
   const [isPinSetState, setIsPinSetState] = useState<boolean>(() => isVaultPinSet());
+
+  // 2. Onboarding Modal: If no PIN is locking the screen and first visit, display onboarding
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState<boolean>(() => {
+    try {
+      const hasSeen = localStorage.getItem('atelier_has_seen_onboarding');
+      return !hasSeen && !isVaultPinSet();
+    } catch {
+      return false;
+    }
+  });
 
   const handleUnlockVault = useCallback(() => {
     unlockVaultSession();
     setIsVaultLockedState(false);
     addToast('success', '스튜디오 세션 잠금이 해제되었습니다.', '보안 해제');
+    
+    // If first-time user hasn't seen onboarding yet, reveal it after unlocking
+    try {
+      const hasSeen = localStorage.getItem('atelier_has_seen_onboarding');
+      if (!hasSeen) {
+        setIsOnboardingOpen(true);
+      }
+    } catch (_) {}
   }, []);
 
   const handleLockSession = useCallback(() => {
@@ -813,6 +834,7 @@ export default function App() {
           onToggleEdgeToEdge={toggleEdgeToEdge}
           onOpenLegalNotice={() => setIsLegalModalOpen(true)}
           onOpenVaultSetup={() => setIsVaultSetupModalOpen(true)}
+          onOpenOnboarding={() => setIsOnboardingOpen(true)}
           onLockSession={handleLockSession}
           isPinSet={isPinSetState}
         />
@@ -1344,6 +1366,14 @@ export default function App() {
         onPinConfigured={handlePinConfigured}
         onSessionLocked={handleLockSession}
         onToast={addToast}
+      />
+
+      {/* Welcome Onboarding Modal (Hanji Obsidian 1st-time Gate) */}
+      <WelcomeOnboardingModal
+        isOpen={isOnboardingOpen}
+        onClose={() => setIsOnboardingOpen(false)}
+        onOpenVaultSetup={() => setIsVaultSetupModalOpen(true)}
+        onOpenLegalNotice={() => setIsLegalModalOpen(true)}
       />
 
       {/* Local Session Passcode Lock Screen (Full Shield) */}

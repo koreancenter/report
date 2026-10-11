@@ -19,7 +19,8 @@ import {
   Scan,
   ShieldCheck,
   Lock,
-  KeyRound
+  KeyRound,
+  Sparkles
 } from 'lucide-react';
 import { DEFAULT_MARKDOWN } from '../defaultMarkdown';
 
@@ -50,6 +51,7 @@ export interface HeaderProps {
   onToggleEdgeToEdge?: () => void;
   onOpenLegalNotice?: () => void;
   onOpenVaultSetup?: () => void;
+  onOpenOnboarding?: () => void;
   onLockSession?: () => void;
   isPinSet?: boolean;
 }
@@ -81,6 +83,7 @@ export const Header = React.memo(function Header({
   onToggleEdgeToEdge,
   onOpenLegalNotice,
   onOpenVaultSetup,
+  onOpenOnboarding,
   onLockSession,
   isPinSet
 }: HeaderProps) {
@@ -370,6 +373,25 @@ export const Header = React.memo(function Header({
                   </div>
                   <span className="text-[10px] font-mono text-[#c8a97e] bg-[#c8a97e]/10 px-1.5 py-0.5 rounded border border-[#c8a97e]/20">
                     ABOUT
+                  </span>
+                </button>
+              )}
+
+              {/* Studio Onboarding & Quick Guide Trigger */}
+              {onOpenOnboarding && (
+                <button
+                  onClick={() => {
+                    onOpenOnboarding();
+                    setIsMenuOpen(false);
+                  }}
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center justify-between cursor-pointer"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Sparkles className="w-3.5 h-3.5 text-[#c8a97e] shrink-0" />
+                    <span>시작 안내 & 퀵 가이드</span>
+                  </div>
+                  <span className="text-[10px] font-mono text-stone-400 bg-white/[0.06] px-1.5 py-0.5 rounded">
+                    GUIDE
                   </span>
                 </button>
               )}
