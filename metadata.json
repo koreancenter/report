@@ -2,5 +2,5 @@
   "name": "SlideOS",
   "description": "0ms 지연 시간의 텍스트 중심 럭셔리 미니멀리즘 슬라이드 저작 및 단일 HTML 배포 스튜디오",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }

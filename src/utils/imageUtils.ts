@@ -1,4 +1,8 @@
-export const resizeImageFile = (file: File, maxWidth: number = 1200): Promise<string> => {
+export const resizeImageFile = (
+  file: File, 
+  maxWidth: number = 1600, 
+  quality: number = 0.78
+): Promise<string> => {
   return new Promise((resolve, reject) => {
     if (!file.type.startsWith('image/')) {
       reject(new Error('Not an image file'));
@@ -27,13 +31,23 @@ export const resizeImageFile = (file: File, maxWidth: number = 1200): Promise<st
           return;
         }
 
+        // Draw image with high-quality smoothing
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(img, 0, 0, width, height);
 
-        // Compress slightly for presentation performance (WebP or JPEG)
-        const format = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
-        const quality = format === 'image/jpeg' ? 0.8 : undefined;
-        
-        const dataUrl = canvas.toDataURL(format, quality);
+        // Auto-compression to WebP (fallback to JPEG) with quality 0.78
+        let targetFormat = 'image/webp';
+        try {
+          const testCanvas = document.createElement('canvas');
+          if (!testCanvas.toDataURL('image/webp').startsWith('data:image/webp')) {
+            targetFormat = 'image/jpeg';
+          }
+        } catch {
+          targetFormat = 'image/jpeg';
+        }
+
+        const dataUrl = canvas.toDataURL(targetFormat, quality);
         resolve(dataUrl);
       };
       img.onerror = () => reject(new Error('Failed to load image'));

@@ -1,3 +1,5 @@
+import { loadCuratedFontSet } from './fontUtils';
+
 export type CuratedFontSetId = 
   | 'classic-serif' 
   | 'delicate-batang' 
@@ -83,7 +85,7 @@ export function getCuratedFontSet(id?: string): CuratedFontSet {
 }
 
 /**
- * 활성 서체 세트의 CSS 변수들을 HTML 문서 루트에 즉각 동기화합니다.
+ * 활성 서체 세트의 CSS 변수들을 HTML 문서 루트에 즉각 동기화하고 필요 시 웹폰트를 지연 로드합니다.
  */
 export function applyCuratedTypography(fontSetId: CuratedFontSetId) {
   const set = getCuratedFontSet(fontSetId);
@@ -91,5 +93,6 @@ export function applyCuratedTypography(fontSetId: CuratedFontSetId) {
     document.documentElement.style.setProperty('--slide-font-family', set.fontFamily);
     document.documentElement.style.setProperty('--slide-heading-font', set.headingFont);
     document.documentElement.style.setProperty('--slide-body-font', set.bodyFont);
+    loadCuratedFontSet(fontSetId);
   }
 }

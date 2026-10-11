@@ -281,431 +281,292 @@ export function BottomDock({
   return (
     <div ref={containerRef} className="relative w-full shrink-0 select-none">
       
-      {/* ================= Ultra-Luxury Minimalist Popover Atelier ================= */}
+      {/* ================= Full-Width Bottom Shelf Atelier ================= */}
       <AnimatePresence>
         {activeDrawer && (
           <motion.div
-            initial={{ opacity: 0, y: 10, scale: 0.985 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.985 }}
-            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="absolute bottom-14 left-2 right-2 sm:left-4 sm:right-4 md:left-1/2 md:-translate-x-1/2 md:w-[740px] lg:w-[800px] max-w-[96vw] z-40 bg-[#0e0f13]/95 backdrop-blur-2xl border border-white/[0.08] rounded-2xl shadow-[0_30px_90px_rgba(0,0,0,0.85)] p-4 flex flex-col max-h-[340px] overflow-hidden"
+            initial={{ y: 20, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 20, opacity: 0 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            className="absolute bottom-12 left-0 right-0 w-full z-40 bg-[#0e0f13]/95 backdrop-blur-2xl border-t border-neutral-800 px-6 py-3 flex flex-col h-[200px] overflow-hidden"
           >
-            {/* Popover Header: Quiet, Typographic, Editorial */}
-            <div className="flex items-center justify-between pb-3 border-b border-white/[0.06] shrink-0">
-              <div className="flex items-center gap-2.5">
-                <div className="w-6 h-6 rounded-md bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-[#c8a97e]">
-                  {activeDrawer === 'typography' && <Type className="w-3.5 h-3.5" />}
-                  {activeDrawer === 'theme' && <Palette className="w-3.5 h-3.5" />}
-                  {activeDrawer === 'layout' && <Columns className="w-3.5 h-3.5" />}
-                  {activeDrawer === 'transition' && <Sparkles className="w-3.5 h-3.5" />}
-                  {activeDrawer === 'icon' && <Shapes className="w-3.5 h-3.5" />}
+            {/* Shelf Header: Single quiet Korean label + minimal close button */}
+            <div className="flex items-center justify-between pb-2 border-b border-neutral-800 shrink-0">
+              <div className="flex items-center gap-2">
+                <div className="w-5 h-5 rounded bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-[#c8a97e]">
+                  {activeDrawer === 'typography' && <Type className="w-3 h-3" />}
+                  {activeDrawer === 'theme' && <Palette className="w-3 h-3" />}
+                  {activeDrawer === 'layout' && <Columns className="w-3 h-3" />}
+                  {activeDrawer === 'transition' && <Sparkles className="w-3 h-3" />}
+                  {activeDrawer === 'icon' && <Shapes className="w-3 h-3" />}
                 </div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-xs font-medium tracking-tight text-stone-200">
-                    {activeDrawer === 'typography' && 'Typography Atelier'}
-                    {activeDrawer === 'theme' && 'Theme Atelier'}
-                    {activeDrawer === 'layout' && 'Slide Architecture'}
-                    {activeDrawer === 'transition' && 'Transition Motion'}
-                    {activeDrawer === 'icon' && 'Symbol Library'}
-                  </h3>
-                  <span className="text-[11px] text-stone-500 font-normal">
-                    {activeDrawer === 'typography' && '· 4대 큐레이션 서체 컬렉션'}
-                    {activeDrawer === 'theme' && '· 3대 럭셔리 미니멀리즘 슬라이드 테마'}
-                    {activeDrawer === 'layout' && '· 슬라이드 구조 프리셋'}
-                    {activeDrawer === 'transition' && '· 전환 애니메이션 모션'}
-                    {activeDrawer === 'icon' && '· 벡터 SVG 심볼 라이브러리'}
-                  </span>
-                </div>
+                <span className="text-xs font-medium text-stone-200">
+                  {activeDrawer === 'typography' && '서체'}
+                  {activeDrawer === 'theme' && '테마'}
+                  {activeDrawer === 'layout' && '레이아웃'}
+                  {activeDrawer === 'transition' && '전환'}
+                  {activeDrawer === 'icon' && '아이콘'}
+                </span>
               </div>
 
               <button
                 type="button"
                 onClick={() => setActiveDrawer(null)}
-                className="w-6 h-6 rounded-md flex items-center justify-center text-stone-400 hover:text-stone-200 hover:bg-white/[0.06] transition-colors cursor-pointer"
+                className="w-5 h-5 rounded flex items-center justify-center text-stone-400 hover:text-stone-200 hover:bg-white/[0.06] transition-colors cursor-pointer"
                 title="닫기 (ESC)"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            {/* Popover Body: 1. Typography Atelier */}
+            {/* Shelf Body: 1. 서체 */}
             {activeDrawer === 'typography' && (
-              <div className="flex-1 overflow-y-auto pt-3 custom-scrollbar">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {Object.values(CURATED_FONT_SETS).map((fontSet, idx) => {
-                    const isSelected = currentFontSetId === fontSet.id;
-                    const romanNum = String(idx + 1).padStart(2, '0');
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2.5 flex-1 min-h-0">
+                {Object.values(CURATED_FONT_SETS).map((fontSet) => {
+                  const isSelected = currentFontSetId === fontSet.id;
+                  const cleanName = fontSet.name.split('(')[0].trim();
 
-                    return (
-                      <button
-                        key={fontSet.id}
-                        type="button"
-                        onClick={() => {
-                          if (onChangeFontSet) {
-                            onChangeFontSet(fontSet.id);
-                          }
-                        }}
-                        className={`p-3.5 rounded-xl border text-left transition-all duration-200 cursor-pointer relative group flex flex-col justify-between ${
-                          isSelected
-                            ? 'border-[#c8a97e] bg-[#c8a97e]/[0.08] shadow-[0_0_24px_rgba(200,169,126,0.12)]'
-                            : 'border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.05] hover:border-white/[0.12]'
-                        }`}
-                      >
-                        {/* Header: Roman Index + Name */}
-                        <div className="flex items-center justify-between w-full mb-2">
-                          <div className="flex items-center gap-2 text-[11px]">
-                            <span className="font-mono text-stone-500 tracking-wider">
-                              {romanNum}
-                            </span>
-                            <span className="font-medium text-stone-200 group-hover:text-stone-100 transition-colors">
-                              {fontSet.name.split('(')[0].trim()}
-                            </span>
-                          </div>
-                          {isSelected && (
-                            <div className="flex items-center gap-1 text-[10px] font-mono text-[#c8a97e]">
-                              <Check className="w-3 h-3" />
-                              <span>ACTIVE</span>
-                            </div>
-                          )}
-                        </div>
+                  return (
+                    <button
+                      key={fontSet.id}
+                      type="button"
+                      onClick={() => onChangeFontSet?.(fontSet.id)}
+                      className={`p-2.5 rounded-lg border text-left transition-all duration-150 cursor-pointer flex flex-col justify-between group ${
+                        isSelected
+                          ? 'border-[#c8a97e] bg-[#c8a97e]/[0.08] shadow-[0_0_16px_rgba(200,169,126,0.1)]'
+                          : 'border-neutral-800 bg-white/[0.02] hover:bg-white/[0.05] hover:border-neutral-700'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between w-full mb-1">
+                        <span className={`text-xs font-medium truncate ${isSelected ? 'text-[#c8a97e]' : 'text-stone-200 group-hover:text-stone-100'}`}>
+                          {cleanName}
+                        </span>
+                        {isSelected && <Check className="w-3.5 h-3.5 text-[#c8a97e] shrink-0" />}
+                      </div>
 
-                        {/* Font Specimen Preview: High-contrast, elegant typography */}
-                        <div className="py-2.5 px-3 rounded-lg bg-black/40 border border-white/[0.04] mb-2 select-none">
-                          <div 
-                            className="text-base text-stone-100 tracking-tight leading-snug truncate"
-                            style={{ fontFamily: fontSet.fontFamily }}
-                          >
-                            {fontSet.previewSpecimen}
-                          </div>
-                          <div 
-                            className="text-xs text-stone-400/80 italic tracking-normal truncate mt-0.5"
-                            style={{ fontFamily: fontSet.headingFont }}
-                          >
-                            {fontSet.englishSpecimen}
-                          </div>
+                      <div className="py-2 px-2.5 rounded bg-black/40 border border-white/[0.04] select-none my-auto">
+                        <div 
+                          className="text-sm text-stone-100 tracking-tight leading-snug truncate"
+                          style={{ fontFamily: fontSet.fontFamily }}
+                        >
+                          {fontSet.previewSpecimen}
                         </div>
-
-                        {/* Quiet Unboxed Metadata */}
-                        <div className="flex items-center justify-between text-[10px] text-stone-400 font-mono tracking-tight">
-                          <span className="truncate">{fontSet.englishPair}</span>
-                          <span className="text-stone-400 uppercase text-[9px] shrink-0 ml-2">
-                            {fontSet.badge}
-                          </span>
+                        <div 
+                          className="text-[11px] text-stone-400/80 italic tracking-normal truncate mt-0.5"
+                          style={{ fontFamily: fontSet.headingFont }}
+                        >
+                          {fontSet.englishSpecimen}
                         </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             )}
 
-            {/* Popover Body: 2. Theme Atelier */}
+            {/* Shelf Body: 2. 테마 */}
             {activeDrawer === 'theme' && (
-              <div className="flex-1 overflow-y-auto pt-3 custom-scrollbar">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  {[
-                    SLIDE_THEMES['sacred-ivory'],
-                    SLIDE_THEMES['calm-monochrome'],
-                    SLIDE_THEMES['modern-contemporary']
-                  ].map((theme, idx) => {
-                    const isSelected = currentThemeId === theme.id;
-                    const romanNum = String(idx + 1).padStart(2, '0');
-                    const p = theme.previewColors || {
-                      bg: '#F8F5EE',
-                      card: '#FAF8F3',
-                      text: '#1A1C1E',
-                      accent: '#B88646'
-                    };
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 pt-2.5 flex-1 min-h-0">
+                {[
+                  SLIDE_THEMES['sacred-ivory'],
+                  SLIDE_THEMES['dawn-indigo'],
+                  SLIDE_THEMES['calm-monochrome'],
+                  SLIDE_THEMES['modern-contemporary'],
+                  SLIDE_THEMES['sacred-burgundy']
+                ].map((theme) => {
+                  const isSelected = currentThemeId === theme.id;
+                  const cleanName = theme.name.split('(')[0].trim();
+                  const p = theme.previewColors || {
+                    bg: '#F8F5EE',
+                    card: '#FAF8F3',
+                    text: '#1A1C1E',
+                    accent: '#B88646'
+                  };
 
-                    return (
-                      <button
-                        key={theme.id}
-                        type="button"
-                        onClick={() => {
-                          if (onChangeTheme) {
-                            onChangeTheme(theme.id);
-                          }
-                        }}
-                        className={`p-3.5 rounded-xl border text-left transition-all duration-200 cursor-pointer flex flex-col justify-between group ${
-                          isSelected
-                            ? 'border-[#c8a97e] bg-[#c8a97e]/[0.08] shadow-[0_0_24px_rgba(200,169,126,0.12)]'
-                            : 'border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.05] hover:border-white/[0.12]'
-                        }`}
+                  return (
+                    <button
+                      key={theme.id}
+                      type="button"
+                      onClick={() => onChangeTheme?.(theme.id)}
+                      className={`p-2.5 rounded-lg border text-left transition-all duration-150 cursor-pointer flex flex-col justify-between group ${
+                        isSelected
+                          ? 'border-[#c8a97e] bg-[#c8a97e]/[0.08] shadow-[0_0_16px_rgba(200,169,126,0.1)]'
+                          : 'border-neutral-800 bg-white/[0.02] hover:bg-white/[0.05] hover:border-neutral-700'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between w-full mb-1.5">
+                        <span className={`text-xs font-medium truncate ${isSelected ? 'text-[#c8a97e]' : 'text-stone-200 group-hover:text-stone-100'}`}>
+                          {cleanName}
+                        </span>
+                        {isSelected && <Check className="w-3.5 h-3.5 text-[#c8a97e] shrink-0" />}
+                      </div>
+
+                      <div 
+                        className="w-full h-16 rounded p-2 flex flex-col justify-between overflow-hidden relative shadow-sm border border-black/10 select-none my-auto"
+                        style={{ backgroundColor: p.bg, color: p.text }}
                       >
-                        <div>
-                          {/* Header: Roman Index + Name */}
-                          <div className="flex items-center justify-between w-full mb-2">
-                            <div className="flex items-center gap-1.5 text-[11px]">
-                              <span className="font-mono text-stone-500 tracking-wider">
-                                {romanNum}
-                              </span>
-                              <span className="font-medium text-stone-200 group-hover:text-stone-100 transition-colors truncate max-w-[140px]">
-                                {theme.name.split('(')[0].trim()}
-                              </span>
-                            </div>
-                            {isSelected && (
-                              <div className="flex items-center gap-1 text-[10px] font-mono text-[#c8a97e]">
-                                <Check className="w-3 h-3" />
-                                <span>ACTIVE</span>
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Miniature 16:9 Live Preview Card */}
+                        <div className="flex items-center justify-between">
                           <div 
-                            className="w-full h-16 rounded-lg p-2.5 flex flex-col justify-between overflow-hidden relative mb-2.5 shadow-sm border border-black/10 select-none"
-                            style={{ backgroundColor: p.bg, color: p.text }}
-                          >
-                            <div className="flex items-center justify-between">
-                              <div 
-                                className="w-3 h-3 rounded-full"
-                                style={{ backgroundColor: p.accent }}
-                              />
-                              <span 
-                                className="text-[9px] font-mono uppercase tracking-wider opacity-60"
-                              >
-                                {theme.categoryBadge || 'ATELIER'}
-                              </span>
-                            </div>
-                            <div>
-                              <div 
-                                className="h-1.5 w-16 rounded-full mb-1"
-                                style={{ backgroundColor: p.text, opacity: 0.85 }}
-                              />
-                              <div 
-                                className="h-1 w-24 rounded-full"
-                                style={{ backgroundColor: p.text, opacity: 0.4 }}
-                              />
-                            </div>
-                          </div>
-
-                          {/* Subtitle & Description */}
-                          <p className="text-[11px] text-stone-400 font-normal leading-relaxed line-clamp-2">
-                            {theme.description || theme.subtitle}
-                          </p>
+                            className="w-2.5 h-2.5 rounded-full"
+                            style={{ backgroundColor: p.accent }}
+                          />
+                          <div 
+                            className="w-12 h-1 rounded-full opacity-30"
+                            style={{ backgroundColor: p.text }}
+                          />
                         </div>
-
-                        <div className="mt-2.5 flex items-center justify-between text-[10px] font-mono text-stone-500">
-                          <span className="truncate">{theme.subtitle?.split('·')[0].trim()}</span>
-                          <div className="flex items-center gap-1 shrink-0 ml-1">
-                            <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: p.bg, border: '1px solid rgba(255,255,255,0.2)' }} />
-                            <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: p.accent }} />
-                          </div>
+                        <div className="space-y-1">
+                          <div 
+                            className="h-1.5 w-20 rounded-full"
+                            style={{ backgroundColor: p.text, opacity: 0.85 }}
+                          />
+                          <div 
+                            className="h-1 w-28 rounded-full"
+                            style={{ backgroundColor: p.text, opacity: 0.4 }}
+                          />
                         </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             )}
 
-            {/* Popover Body: 3. Slide Architecture (Layouts) */}
+            {/* Shelf Body: 3. 레이아웃 */}
             {activeDrawer === 'layout' && (
-              <div className="flex-1 overflow-y-auto pt-3 custom-scrollbar">
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
-                  {EDITORIAL_LAYOUTS.map((layout) => {
-                    const isSelected = activeSlide?.type === layout.id;
+              <div className="flex items-center gap-2.5 overflow-x-auto pt-2.5 pb-1 flex-1 min-h-0 custom-scrollbar">
+                {EDITORIAL_LAYOUTS.map((layout) => {
+                  const isSelected = activeSlide?.type === layout.id;
+                  const cleanName = layout.name.split('(')[0].trim();
 
-                    return (
-                      <button
-                        key={layout.id}
-                        type="button"
-                        onClick={() => {
-                          onApplyLayoutToCurrent(layout.id, layout.sample);
-                        }}
-                        className={`p-2.5 rounded-xl border text-left transition-all duration-200 cursor-pointer flex flex-col items-center text-center gap-2 group ${
-                          isSelected
-                            ? 'border-[#c8a97e] bg-[#c8a97e]/[0.08] shadow-[0_0_20px_rgba(200,169,126,0.12)]'
-                            : 'border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.05] hover:border-white/[0.12]'
-                        }`}
-                      >
-                        {/* Architectural Wireframe Miniature */}
-                        <div className="w-full flex items-center justify-center py-1">
-                          <LayoutWireframe id={layout.id} active={isSelected} />
-                        </div>
-
-                        {/* Clean Layout Label (No code tags) */}
-                        <div className="w-full">
-                          <div className={`text-[11px] font-medium truncate ${
-                            isSelected ? 'text-[#e6cb9f]' : 'text-stone-300 group-hover:text-stone-100'
-                          }`}>
-                            {layout.name.split('(')[0].trim()}
-                          </div>
-                          <div className="text-[9px] font-mono text-stone-400 uppercase tracking-wider mt-0.5 truncate">
-                            {layout.id}
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                  return (
+                    <button
+                      key={layout.id}
+                      type="button"
+                      onClick={() => onApplyLayoutToCurrent(layout.id, layout.sample)}
+                      className={`w-[110px] shrink-0 p-2 rounded-lg border text-center transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-2 h-full group ${
+                        isSelected
+                          ? 'border-[#c8a97e] bg-[#c8a97e]/[0.08] shadow-[0_0_16px_rgba(200,169,126,0.1)]'
+                          : 'border-neutral-800 bg-white/[0.02] hover:bg-white/[0.05] hover:border-neutral-700'
+                      }`}
+                    >
+                      <LayoutWireframe id={layout.id} active={isSelected} />
+                      <span className={`text-xs font-medium truncate w-full ${
+                        isSelected ? 'text-[#c8a97e]' : 'text-stone-300 group-hover:text-stone-100'
+                      }`}>
+                        {cleanName}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             )}
 
-            {/* Popover Body: 3. Transition Motion */}
+            {/* Shelf Body: 4. 전환 */}
             {activeDrawer === 'transition' && (
-              <div className="flex-1 overflow-y-auto pt-3 custom-scrollbar">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  {/* Option 1: Fade */}
-                  <button
-                    type="button"
-                    onClick={() => onChangeTransitionEffect('fade')}
-                    className={`p-3.5 rounded-xl border text-left transition-all duration-200 cursor-pointer flex flex-col justify-between group ${
-                      transitionEffect === 'fade'
-                        ? 'border-[#c8a97e] bg-[#c8a97e]/[0.08] shadow-[0_0_20px_rgba(200,169,126,0.12)]'
-                        : 'border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.05] hover:border-white/[0.12]'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-2">
-                          <Sparkles className="w-3.5 h-3.5 text-[#c8a97e]" />
-                          <span className="text-xs font-semibold text-stone-200">페이드 (Fade)</span>
-                        </div>
-                        {transitionEffect === 'fade' && (
-                          <span className="text-[9px] font-mono text-[#c8a97e] flex items-center gap-0.5">
-                            <Check className="w-3 h-3" /> ACTIVE
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Live Motion Visual Preview Box */}
-                      <div className="w-full h-12 rounded-lg bg-black/40 border border-white/[0.04] mb-2.5 flex items-center justify-center overflow-hidden">
-                        <motion.div 
-                          animate={{ opacity: [0.2, 1, 0.2] }}
-                          transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-                          className="flex items-center gap-2"
-                        >
-                          <div className="w-9 h-6 rounded bg-[#c8a97e]/25 border border-[#c8a97e]/40" />
-                          <div className="w-9 h-6 rounded bg-[#c8a97e]/70 border border-[#c8a97e]/90" />
-                        </motion.div>
-                      </div>
-
-                      <p className="text-[11px] text-stone-400 font-normal leading-relaxed">
-                        화면이 부드럽게 스며드는 에디토리얼 기본 전환입니다.
-                      </p>
+              <div className="grid grid-cols-3 gap-3 pt-2.5 flex-1 min-h-0">
+                {/* Option 1: Fade */}
+                <button
+                  type="button"
+                  onClick={() => onChangeTransitionEffect('fade')}
+                  className={`p-2.5 rounded-lg border text-left transition-all duration-150 cursor-pointer flex flex-col justify-between group ${
+                    transitionEffect === 'fade'
+                      ? 'border-[#c8a97e] bg-[#c8a97e]/[0.08] shadow-[0_0_16px_rgba(200,169,126,0.1)]'
+                      : 'border-neutral-800 bg-white/[0.02] hover:bg-white/[0.05] hover:border-neutral-700'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-1.5">
+                    <div className="flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-[#c8a97e]" />
+                      <span className="text-xs font-medium text-stone-200">페이드</span>
                     </div>
-
-                    <div className="mt-3 text-[10px] font-mono text-stone-400">
-                      SOFT DISSOLVE · 0.2s
-                    </div>
-                  </button>
-
-                  {/* Option 2: Slide */}
-                  <button
-                    type="button"
-                    onClick={() => onChangeTransitionEffect('slide')}
-                    className={`p-3.5 rounded-xl border text-left transition-all duration-200 cursor-pointer flex flex-col justify-between group ${
-                      transitionEffect === 'slide'
-                        ? 'border-sky-400/80 bg-sky-500/[0.08] shadow-[0_0_20px_rgba(56,189,248,0.12)]'
-                        : 'border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.05] hover:border-white/[0.12]'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-2">
-                          <ArrowRightLeft className="w-3.5 h-3.5 text-sky-400" />
-                          <span className="text-xs font-semibold text-stone-200">슬라이드 (Slide)</span>
-                        </div>
-                        {transitionEffect === 'slide' && (
-                          <span className="text-[9px] font-mono text-sky-400 flex items-center gap-0.5">
-                            <Check className="w-3 h-3" /> ACTIVE
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Live Motion Visual Preview Box */}
-                      <div className="w-full h-12 rounded-lg bg-black/40 border border-white/[0.04] mb-2.5 flex items-center justify-center overflow-hidden">
-                        <motion.div 
-                          animate={{ x: [-8, 8, -8] }}
-                          transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-                          className="flex items-center gap-1.5"
-                        >
-                          <div className="w-8 h-6 rounded bg-sky-500/25 border border-sky-500/40" />
-                          <div className="w-8 h-6 rounded bg-sky-500/70 border border-sky-500/90" />
-                        </motion.div>
-                      </div>
-
-                      <p className="text-[11px] text-stone-400 font-normal leading-relaxed">
-                        페이지 넘김 방향에 맞춰 수평으로 미끄러집니다.
-                      </p>
-                    </div>
-
-                    <div className="mt-3 text-[10px] font-mono text-stone-400">
-                      HORIZONTAL FLOW · 0.22s
-                    </div>
-                  </button>
-
-                  {/* Option 3: None (Cut) */}
-                  <button
-                    type="button"
-                    onClick={() => onChangeTransitionEffect('none')}
-                    className={`p-3.5 rounded-xl border text-left transition-all duration-200 cursor-pointer flex flex-col justify-between group ${
-                      transitionEffect === 'none'
-                        ? 'border-stone-400 bg-white/[0.08] shadow-[0_0_20px_rgba(255,255,255,0.08)]'
-                        : 'border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.05] hover:border-white/[0.12]'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-2">
-                          <Zap className="w-3.5 h-3.5 text-stone-300" />
-                          <span className="text-xs font-semibold text-stone-200">즉각 전환 (Cut)</span>
-                        </div>
-                        {transitionEffect === 'none' && (
-                          <span className="text-[9px] font-mono text-stone-300 flex items-center gap-0.5">
-                            <Check className="w-3 h-3" /> ACTIVE
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Live Motion Visual Preview Box */}
-                      <div className="w-full h-12 rounded-lg bg-black/40 border border-white/[0.04] mb-2.5 flex items-center justify-center overflow-hidden">
-                        <div className="w-14 h-6 rounded bg-stone-700/40 border border-stone-500/40 flex items-center justify-center font-mono text-[10px] text-stone-300">
-                          0ms CUT
-                        </div>
-                      </div>
-
-                      <p className="text-[11px] text-stone-400 font-normal leading-relaxed">
-                        딜레이 없이 화면을 교체하여 신속한 검토에 적합합니다.
-                      </p>
-                    </div>
-
-                    <div className="mt-3 text-[10px] font-mono text-stone-400">
-                      ZERO LATENCY · 0ms
-                    </div>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Popover Body: 4. Symbol Library (Icons) */}
-            {activeDrawer === 'icon' && (
-              <div className="flex-1 flex flex-col min-h-0 pt-3 gap-2.5">
-                {/* Search Bar & Categories */}
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
-                  <div className="relative flex-1">
-                    <Search className="w-3.5 h-3.5 text-stone-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      value={iconSearchTerm}
-                      onChange={(e) => setIconSearchTerm(e.target.value)}
-                      placeholder="심볼 검색 (십자가, 비둘기, 차트, 하트...)"
-                      className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-white/[0.03] border border-white/[0.08] text-xs text-stone-200 focus:outline-none focus:border-[#c8a97e]/60 font-sans placeholder:text-stone-500"
-                    />
+                    {transitionEffect === 'fade' && <Check className="w-3.5 h-3.5 text-[#c8a97e] shrink-0" />}
                   </div>
 
-                  {/* Clean Category Tabs */}
-                  <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0 custom-scrollbar text-[11px]">
+                  <div className="w-full h-14 rounded bg-black/40 border border-white/[0.04] flex items-center justify-center overflow-hidden my-auto">
+                    <motion.div 
+                      animate={{ opacity: [0.2, 1, 0.2] }}
+                      transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+                      className="flex items-center gap-2"
+                    >
+                      <div className="w-10 h-7 rounded bg-[#c8a97e]/25 border border-[#c8a97e]/40" />
+                      <div className="w-10 h-7 rounded bg-[#c8a97e]/70 border border-[#c8a97e]/90" />
+                    </motion.div>
+                  </div>
+                </button>
+
+                {/* Option 2: Slide */}
+                <button
+                  type="button"
+                  onClick={() => onChangeTransitionEffect('slide')}
+                  className={`p-2.5 rounded-lg border text-left transition-all duration-150 cursor-pointer flex flex-col justify-between group ${
+                    transitionEffect === 'slide'
+                      ? 'border-sky-400/80 bg-sky-500/[0.08] shadow-[0_0_16px_rgba(56,189,248,0.12)]'
+                      : 'border-neutral-800 bg-white/[0.02] hover:bg-white/[0.05] hover:border-neutral-700'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-1.5">
+                    <div className="flex items-center gap-1.5">
+                      <ArrowRightLeft className="w-3.5 h-3.5 text-sky-400" />
+                      <span className="text-xs font-medium text-stone-200">슬라이드</span>
+                    </div>
+                    {transitionEffect === 'slide' && <Check className="w-3.5 h-3.5 text-sky-400 shrink-0" />}
+                  </div>
+
+                  <div className="w-full h-14 rounded bg-black/40 border border-white/[0.04] flex items-center justify-center overflow-hidden my-auto">
+                    <motion.div 
+                      animate={{ x: [-8, 8, -8] }}
+                      transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+                      className="flex items-center gap-1.5"
+                    >
+                      <div className="w-9 h-7 rounded bg-sky-500/25 border border-sky-500/40" />
+                      <div className="w-9 h-7 rounded bg-sky-500/70 border border-sky-500/90" />
+                    </motion.div>
+                  </div>
+                </button>
+
+                {/* Option 3: None */}
+                <button
+                  type="button"
+                  onClick={() => onChangeTransitionEffect('none')}
+                  className={`p-2.5 rounded-lg border text-left transition-all duration-150 cursor-pointer flex flex-col justify-between group ${
+                    transitionEffect === 'none'
+                      ? 'border-stone-400 bg-white/[0.08] shadow-[0_0_16px_rgba(255,255,255,0.08)]'
+                      : 'border-neutral-800 bg-white/[0.02] hover:bg-white/[0.05] hover:border-neutral-700'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-1.5">
+                    <div className="flex items-center gap-1.5">
+                      <Zap className="w-3.5 h-3.5 text-stone-300" />
+                      <span className="text-xs font-medium text-stone-200">즉각 전환</span>
+                    </div>
+                    {transitionEffect === 'none' && <Check className="w-3.5 h-3.5 text-stone-300 shrink-0" />}
+                  </div>
+
+                  <div className="w-full h-14 rounded bg-black/40 border border-white/[0.04] flex items-center justify-center overflow-hidden my-auto">
+                    <div className="px-3 py-1 rounded bg-stone-700/40 border border-stone-500/40 font-mono text-[11px] text-stone-300">
+                      즉시 전환
+                    </div>
+                  </div>
+                </button>
+              </div>
+            )}
+
+            {/* Shelf Body: 5. 아이콘 */}
+            {activeDrawer === 'icon' && (
+              <div className="flex flex-col flex-1 min-h-0 pt-2 gap-2">
+                {/* Category Filter + Search bar */}
+                <div className="flex items-center gap-3 shrink-0">
+                  <div className="flex items-center gap-1 overflow-x-auto custom-scrollbar text-[11px]">
                     {ICON_CATEGORIES.map(cat => (
                       <button
                         key={cat.id}
                         type="button"
                         onClick={() => setSelectedIconCategory(cat.id)}
-                        className={`px-2.5 py-1 rounded-md transition-colors shrink-0 cursor-pointer ${
+                        className={`px-2 py-0.5 rounded transition-colors shrink-0 cursor-pointer ${
                           selectedIconCategory === cat.id
-                            ? 'text-stone-100 font-medium bg-white/[0.08]'
+                            ? 'text-stone-100 font-medium bg-white/[0.1]'
                             : 'text-stone-400 hover:text-stone-200'
                         }`}
                       >
@@ -713,23 +574,32 @@ export function BottomDock({
                       </button>
                     ))}
                   </div>
+
+                  <div className="relative w-48 sm:w-64 ml-auto shrink-0">
+                    <Search className="w-3.5 h-3.5 text-stone-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={iconSearchTerm}
+                      onChange={(e) => setIconSearchTerm(e.target.value)}
+                      placeholder="검색..."
+                      className="w-full pl-8 pr-2.5 py-1 rounded bg-white/[0.03] border border-neutral-800 text-xs text-stone-200 focus:outline-none focus:border-[#c8a97e]/60 placeholder:text-stone-500"
+                    />
+                  </div>
                 </div>
 
-                {/* Icons Grid with Generous Padding */}
-                <div className="flex-1 overflow-y-auto custom-scrollbar p-2 bg-black/30 rounded-xl border border-white/[0.05]">
+                {/* Icons Grid with compact scrolling */}
+                <div className="flex-1 overflow-y-auto custom-scrollbar bg-black/20 rounded-lg border border-neutral-800/80 p-2">
                   {filteredIcons.length > 0 ? (
-                    <div className="grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 gap-1.5">
+                    <div className="grid grid-cols-6 sm:grid-cols-10 md:grid-cols-12 gap-1.5">
                       {filteredIcons.map((icon: SlideIconDefinition) => (
                         <button
                           key={icon.id}
                           type="button"
-                          onClick={() => {
-                            onInsertIcon(icon.id);
-                          }}
-                          className="p-2 rounded-lg bg-white/[0.02] hover:bg-white/[0.08] border border-transparent hover:border-[#c8a97e]/40 flex flex-col items-center justify-center gap-1 text-stone-300 hover:text-[#c8a97e] transition-all duration-150 cursor-pointer group"
-                          title={`:${icon.id}: (${icon.name})`}
+                          onClick={() => onInsertIcon(icon.id)}
+                          className="p-1.5 rounded bg-white/[0.02] hover:bg-white/[0.08] border border-transparent hover:border-[#c8a97e]/40 flex flex-col items-center justify-center gap-1 text-stone-300 hover:text-[#c8a97e] transition-all cursor-pointer group"
+                          title={icon.name}
                         >
-                          <SlideIconSvg id={icon.id} size={20} strokeWidth={1.8} />
+                          <SlideIconSvg id={icon.id} size={18} strokeWidth={1.8} />
                           <span className="text-[9px] text-stone-400 group-hover:text-stone-200 truncate w-full text-center">
                             {icon.name}
                           </span>
@@ -737,8 +607,8 @@ export function BottomDock({
                       ))}
                     </div>
                   ) : (
-                    <div className="py-8 text-center text-xs text-stone-500 font-normal">
-                      검색 조건에 맞는 심볼이 없습니다.
+                    <div className="py-4 text-center text-xs text-stone-500">
+                      검색 결과가 없습니다.
                     </div>
                   )}
                 </div>

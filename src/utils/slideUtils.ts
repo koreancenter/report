@@ -107,3 +107,19 @@ export function applyLayoutDirectiveToMarkdown(
   return blocks.join('\n\n---\n\n');
 }
 
+/**
+ * 16:9 캔버스 종횡비에 맞추어 주어진 컨테이너 너비/높이에 최적화된 스케일 배율을 계산합니다.
+ * App.tsx, Viewer.tsx 및 미리보기 전반에서 일관된 뷰포트 맞춤을 보장합니다.
+ */
+export function calculateSlide16x9Scale(
+  containerWidth: number,
+  containerHeight: number,
+  designWidth: number = 1920,
+  minScale: number = 0.1
+): number {
+  if (containerWidth <= 0 || containerHeight <= 0) return 0.5;
+  const fitWidth = Math.min(containerWidth, containerHeight * (16 / 9));
+  const scale = fitWidth / designWidth;
+  return scale > minScale ? scale : minScale;
+}
+

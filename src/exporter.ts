@@ -73,12 +73,60 @@ export const MODERN_CONTEMPORARY_THEME: SlideTheme = {
   }
 };
 
+export const DAWN_INDIGO_THEME: SlideTheme = {
+  id: 'dawn-indigo',
+  name: '새벽 지성',
+  subtitle: '청아한 새벽 미스트와 딥 네이비 잉크',
+  description: '지적인 사유와 신뢰감을 전달하는 쿨 미스트 그레이와 슬레이트 블루',
+  bg: 'bg-[#F1F3F5]',
+  text: 'text-[#1B2430]',
+  accent: 'text-[#3B5B75]',
+  muted: 'text-[#687684]',
+  fontFamily: '"Pretendard", "Inter", sans-serif',
+  fontClass: 'font-sans',
+  cardBg: 'bg-[#F8FAFC]',
+  accentBg: 'bg-[#3B5B75]/10',
+  accentBorder: 'border-[#3B5B75]/30',
+  categoryBadge: 'DAWN INDIGO',
+  previewColors: {
+    bg: '#F1F3F5',
+    card: '#F8FAFC',
+    text: '#1B2430',
+    accent: '#3B5B75'
+  }
+};
+
+export const SACRED_BURGUNDY_THEME: SlideTheme = {
+  id: 'sacred-burgundy',
+  name: '언약과 인장',
+  subtitle: '깊은 와인 차콜과 양피지, 인장 붉은빛',
+  description: '영원한 언약과 진중한 결단을 상징하는 딥 와인 차콜과 버건디',
+  bg: 'bg-[#161214]',
+  text: 'text-[#F2ECE4]',
+  accent: 'text-[#9E3D3D]',
+  muted: 'text-[#7D6B70]',
+  fontFamily: '"Cormorant Garamond", "Noto Serif KR", Georgia, serif',
+  fontClass: 'font-serif',
+  cardBg: 'bg-[#1F1A1D]',
+  accentBg: 'bg-[#9E3D3D]/15',
+  accentBorder: 'border-[#9E3D3D]/30',
+  categoryBadge: 'SACRED BURGUNDY',
+  previewColors: {
+    bg: '#161214',
+    card: '#1F1A1D',
+    text: '#F2ECE4',
+    accent: '#9E3D3D'
+  }
+};
+
 export const HANJI_THEME: SlideTheme = CLASSIC_SERIF_THEME;
 
 export const SLIDE_THEMES: Record<ThemeId, SlideTheme> = {
   'sacred-ivory': CLASSIC_SERIF_THEME,
+  'dawn-indigo': DAWN_INDIGO_THEME,
   'calm-monochrome': CALM_MONOCHROME_THEME,
   'modern-contemporary': MODERN_CONTEMPORARY_THEME,
+  'sacred-burgundy': SACRED_BURGUNDY_THEME,
   'deep-mission': { ...CLASSIC_SERIF_THEME, id: 'deep-mission' },
   'dark-obsidian': { ...CALM_MONOCHROME_THEME, id: 'dark-obsidian' },
   'swiss-light': { ...CLASSIC_SERIF_THEME, id: 'swiss-light' },
@@ -87,6 +135,28 @@ export const SLIDE_THEMES: Record<ThemeId, SlideTheme> = {
 };
 
 export { getSlideCategory } from './utils/slideUtils';
+
+/**
+ * 배포 HTML 내 필요한 웹폰트 태그만 경량 생성합니다 (Lighthouse 최적화).
+ */
+function getExportFontTags(fontSetId?: CuratedFontSetId): string {
+  const families: string[] = ['Noto+Serif+KR:wght@400;600;700;900'];
+  if (fontSetId === 'classic-serif') {
+    families.push('Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600');
+  } else if (fontSetId === 'delicate-batang') {
+    families.push('Gowun+Batang:wght@400;700');
+  } else if (fontSetId === 'bold-editorial') {
+    families.push('Song+Myung');
+    families.push('Playfair+Display:wght@400;600;700;900');
+  } else if (fontSetId === 'precision-sans') {
+    families.push('Inter:wght@400;500;600;700');
+  }
+
+  return `  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=${families.join('&family=')}&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">`;
+}
 
 /**
  * 전 세계 어디서든 링크만 있으면 16:9 슬라이드 쇼로 프레젠테이션이 가능한
@@ -543,11 +613,8 @@ export function generateSingleHtmlCode(
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${customTitle}</title>
-  <!-- 큐레이션 서체 세트 웹폰트 탑재 -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Gowun+Batang:wght@400;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+KR:wght@400;600;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Song+Myung&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <!-- 큐레이션 서체 세트 최적화 웹폰트 탑재 -->
+${getExportFontTags(fontSetId || config.fontSetId)}
   
   <style>
     ${slideStyles}
@@ -849,11 +916,19 @@ function getEmbeddedStyles(currentFontSet: CuratedFontSet, currentTheme: SlideTh
     ? 'rgba(255, 255, 255, 0.14)' 
     : currentTheme.id === 'modern-contemporary' 
     ? 'rgba(200, 169, 126, 0.28)' 
+    : currentTheme.id === 'dawn-indigo'
+    ? 'rgba(59, 91, 117, 0.25)'
+    : currentTheme.id === 'sacred-burgundy'
+    ? 'rgba(158, 61, 61, 0.3)'
     : 'rgba(184, 134, 70, 0.25)';
   const mutedColor = currentTheme.id === 'calm-monochrome'
     ? '#71717A'
     : currentTheme.id === 'modern-contemporary'
     ? '#8C8880'
+    : currentTheme.id === 'dawn-indigo'
+    ? '#687684'
+    : currentTheme.id === 'sacred-burgundy'
+    ? '#7D6B70'
     : '#6E6A63';
 
   return `

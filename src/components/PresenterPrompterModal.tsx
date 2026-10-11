@@ -7,7 +7,6 @@ import {
   Square, 
   Clock, 
   RotateCcw, 
-  Sparkles, 
   Type, 
   ArrowDown, 
   Layers, 
@@ -38,8 +37,8 @@ export const PresenterPrompterModal: React.FC<PresenterPrompterModalProps> = ({
   slides,
   currentSlideIdx,
   onSelectSlide,
-  markdown,
-  onUpdateMarkdown,
+  markdown: _markdown,
+  onUpdateMarkdown: _onUpdateMarkdown,
   timerSeconds,
   isTimerRunning,
   onToggleTimer,
@@ -49,7 +48,6 @@ export const PresenterPrompterModal: React.FC<PresenterPrompterModalProps> = ({
   const [fontSize, setFontSize] = useState<number>(20); // 16 to 32px
   const [autoScroll, setAutoScroll] = useState<boolean>(false);
   const [scrollSpeed, setScrollSpeed] = useState<number>(1);
-  const [loadingAiNote, setLoadingAiNote] = useState<boolean>(false);
   const [copiedNote, setCopiedNote] = useState<boolean>(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -105,57 +103,28 @@ export const PresenterPrompterModal: React.FC<PresenterPrompterModalProps> = ({
 
   if (!isOpen) return null;
 
-  // AI 슬라이드 강연 대본 실시간 생성
-  const handleGenerateAiSpeakerNotes = async () => {
-    if (!activeSlide) return;
-    setLoadingAiNote(true);
-
-    try {
-      const slideContent = `제목: ${activeSlide.title}\n부제목: ${activeSlide.subtitle || ''}\n항목: ${activeSlide.items.join(', ')}\n본문: ${activeSlide.content.join(' ')}`;
-      const prompt = `당신은 청중의 마음을 움직이는 명강사이자 설교자입니다.
-아래 슬라이드를 발표할 때 발표자가 자연스럽고 설득력 있게 구두로 말할 수 있는 '발표 대본(Speaker Notes)'을 작성하십시오.
-호흡 조절 팁, 강조할 핵심 어조, 청중과의 공감 멘트를 포함하여 약 30~50초 분량으로 정갈하게 작성하십시오.`;
-
-      const res = await fetch('/api/gemini', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, context: slideContent })
-      });
-
-      const data = await res.json();
-      const generatedNote = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-
-      if (generatedNote) {
-        // 현재 슬라이드의 마크다운 블록에 <!-- note: ... --> 주석 주입
-        const blocks = markdown.split(/(?:\r?\n|^)\\?---(?:\r?\n|$)/);
-        if (blocks[currentSlideIdx] !== undefined) {
-          let blk = blocks[currentSlideIdx].trim();
-          // 기존 note 주석이 있으면 교체, 없으면 맨 앞에 추가
-          if (blk.includes('<!-- note:') || blk.includes('<!-- notes:')) {
-            blk = blk.replace(/<!--\s*notes?\s*:[\s\S]*?-->/, `<!-- note: ${generatedNote} -->`);
-          } else {
-            blk = `<!-- note: ${generatedNote} -->\n\n` + blk;
-          }
-          blocks[currentSlideIdx] = blk;
-          onUpdateMarkdown(blocks.join('\n\n---\n\n'));
-        }
-      }
-    } catch (err) {
-      console.error('Failed to generate AI speaker note:', err);
-    } finally {
-      setLoadingAiNote(false);
-    }
-  };
-
   const handleCopyNote = (text: string) => {
     navigator.clipboard.writeText(text);
     setCopiedNote(true);
     setTimeout(() => setCopiedNote(false), 2000);
   };
 
-  // 대본 텍스트 (명시적 speakerNotes 또는 슬라이드 본문 요약)
-  const currentNoteText = activeSlide?.speakerNotes || 
-    (activeSlide ? `${activeSlide.title}${activeSlide.subtitle ? ' - ' + activeSlide.subtitle : ''}\n\n${activeSlide.items.map(item => `• ${item}`).join('\n')}\n\n${activeSlide.content.join('\n')}` : '작성된 대본이 없습니다.');
+  // 슬라이드 내용을 기반으로 로컬에서 정갈한 구조화 개요 대본 생성 (오프라인 0ms)
+  const currentNoteText = React.useMemo(() => {
+    if (!activeSlide) return '작성된 대본이 없습니다.';
+    if (activeSlide.speakerNotes && activeSlide.speakerNotes.trim()) {
+      return activeSlide.speakerNotes.trim();
+    }
+    const sections: string[] = [];
+    sections.push(`[슬라이드 개요] ${activeSlide.title}${activeSlide.subtitle ? ' — ' + activeSlide.subtitle : ''}`);
+    if (activeSlide.items && activeSlide.items.length > 0) {
+      sections.push(`[핵심 요점]\n` + activeSlide.items.map((it, idx) => `  ${idx + 1}. ${it}`).join('\n'));
+    }
+    if (activeSlide.content && activeSlide.content.length > 0) {
+      sections.push(`[상세 본문]\n` + activeSlide.content.map(c => `  • ${c}`).join('\n'));
+    }
+    return sections.join('\n\n') || '슬라이드 본문 내용이 없습니다.';
+  }, [activeSlide]);
 
   return (
     <div className="fixed inset-0 z-50 bg-[#0c0d0f]/95 backdrop-blur-2xl flex flex-col text-stone-100 select-none animate-in fade-in duration-200">
@@ -378,27 +347,15 @@ export const PresenterPrompterModal: React.FC<PresenterPrompterModalProps> = ({
               )}
             </div>
 
-            <div className="flex items-center gap-2">
               <button
                 onClick={() => handleCopyNote(currentNoteText)}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.09] text-stone-300 hover:text-white text-xs border border-white/[0.08] transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.09] text-stone-300 hover:text-white text-xs border border-white/[0.08] transition-colors cursor-pointer"
                 title="대본 클립보드 복사"
               >
                 {copiedNote ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-stone-400" />}
                 <span>{copiedNote ? '복사됨' : '대본 복사'}</span>
               </button>
-
-              <button
-                onClick={handleGenerateAiSpeakerNotes}
-                disabled={loadingAiNote}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#ece5d8] hover:bg-[#f5efe6] text-[#121316] font-semibold text-xs shadow-sm transition-all disabled:opacity-50"
-                title="슬라이드 내용을 분석하여 자연스러운 30~50초 강연 구어체 대본을 생성합니다."
-              >
-                <Sparkles className={`w-3.5 h-3.5 ${loadingAiNote ? 'animate-spin' : ''}`} />
-                <span>{loadingAiNote ? 'AI 대본 작성 중...' : 'AI 대본 생성'}</span>
-              </button>
             </div>
-          </div>
 
           {/* 대형 스크롤 가능한 대본 본문 */}
           <div 

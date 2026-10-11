@@ -35,45 +35,19 @@ import { parseMarkdownToSlides } from './parser';
 import { SLIDE_THEMES, generateSingleHtmlCode } from './exporter';
 import { SlideData, ExporterConfig, ThemeId, CuratedFontSetId } from './types';
 import { CURATED_FONT_SETS, applyCuratedTypography } from './utils/typography';
-import { getSlideCategory } from './utils/slideUtils';
+import { getSlideCategory, calculateSlide16x9Scale } from './utils/slideUtils';
 
-const NEW_PROJECT_MARKDOWN = `<!-- layout: cover -->
-# 새 프레젠테이션
-## 부제목이나 프로젝트 주제를 입력하세요
-- 작성자: 발표자
-- 날짜: 2026
-
----
-
-<!-- layout: split -->
-# 첫 번째 슬라이드
-## 핵심 아젠다 및 주요 메시지
-
-좌측에는 핵심 대형 타이포그래피를 배치하고, 우측 영역에는 구체적인 설명과 핵심 목록을 기술합니다.
-
-### 핵심 추진 과제
-- 첫 번째 목표: 텍스트 중심의 고품격 미니멀리즘
-- 두 번째 목표: 0ms 즉각 반응하는 에디터 환경
-- 세 번째 목표: 영구 보존 가능한 단일 독립 HTML 배포
-
----
-
-<!-- layout: quote -->
-# 핵심 메시지
-## 인상적인 문장으로 마무리하세요
-
-> "디자인은 단순함 속에서 가장 강력한 힘을 발휘합니다."
-— 에디토리얼 슬라이드 스튜디오`;
+const NEW_PROJECT_MARKDOWN = DEFAULT_MARKDOWN;
 
 export default function App() {
-  // Toast notifications
+  // Toast notifications (capped to prevent annoying stacked popups)
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const addToast = (type: 'success' | 'error' | 'info', message: string, title?: string) => {
     const id = Math.random().toString(36).substring(2, 9);
-    setToasts(prev => [...prev, { id, type, message, title }]);
+    setToasts(prev => [...prev.slice(-1), { id, type, message, title }]);
     setTimeout(() => {
       setToasts(prev => prev.filter(t => t.id !== id));
-    }, 3200);
+    }, 2600);
   };
   const dismissToast = (id: string) => {
     setToasts(prev => prev.filter(t => t.id !== id));
@@ -129,7 +103,7 @@ export default function App() {
   const [showHtmlPreview, setShowHtmlPreview] = useState<boolean>(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState<boolean>(false);
 
-  // Icon inserter into active slide markdown
+  // Icon inserter into active slide markdown (silent insert without stacked toasts)
   const handleInsertIconToCurrentSlide = (iconId: string) => {
     const token = `:${iconId}: `;
     const blocks = markdown.split(/(?:\r?\n|^)\\?---(?:\r?\n|$)/);
@@ -137,11 +111,10 @@ export default function App() {
       const currentBlock = blocks[currentSlideIdx];
       blocks[currentSlideIdx] = currentBlock.trimEnd() + `\n- ${token}새 아이콘 항목`;
       setMarkdown(blocks.join('\n\n---\n\n'));
-      addToast('success', `:${iconId}: 아이콘이 현재 슬라이드에 추가되었습니다.`, '아이콘 삽입');
     }
   };
 
-  // Layout applicator
+  // Layout applicator (silent application without stacked toasts)
   const handleApplyLayoutToCurrent = (layoutId: string, sampleMarkdown?: string) => {
     const blocks = markdown.split(/(?:\r?\n|^)\\?---(?:\r?\n|$)/).map(b => b.trim());
     if (currentSlideIdx >= 0 && currentSlideIdx < blocks.length) {
@@ -162,7 +135,6 @@ export default function App() {
         blocks[currentSlideIdx] = currentBlock;
       }
       setMarkdown(blocks.join('\n\n---\n\n'));
-      addToast('success', `'${layoutId}' 레이아웃이 적용되었습니다.`, '레이아웃 변경');
     }
   };
 
@@ -198,7 +170,7 @@ export default function App() {
 
   // Document Title
   const [docTitle, setDocTitle] = useState<string>(() => {
-    return localStorage.getItem('atelier_slide_title') || '에디토리얼 슬라이드';
+    return localStorage.getItem('atelier_slide_title') || '2026 동남아시아 선교 사역 보고';
   });
 
   const handleUpdateDocTitle = (newTitle: string) => {
@@ -207,11 +179,11 @@ export default function App() {
   };
 
   const handleNewProject = () => {
-    setMarkdown(NEW_PROJECT_MARKDOWN);
+    setMarkdown(DEFAULT_MARKDOWN);
     changeSlideIdx(0);
-    handleUpdateDocTitle('새 프레젠테이션');
-    localStorage.setItem('atelier_slide_markdown', NEW_PROJECT_MARKDOWN);
-    addToast('success', '새로운 프레젠테이션 프로젝트가 생성되었습니다.', '새 프로젝트');
+    handleUpdateDocTitle('2026 동남아시아 선교 사역 보고');
+    localStorage.setItem('atelier_slide_markdown', DEFAULT_MARKDOWN);
+    addToast('success', '새로운 선교 보고서 프로젝트가 생성되었습니다.', '새 프로젝트');
   };
   const autoPlayIntervalSec = 4;
   const playTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -395,8 +367,6 @@ export default function App() {
     setExportConfig(prev => ({ ...prev, fontSetId }));
     applyCuratedTypography(fontSetId);
     localStorage.setItem('atelier_slide_font_set', fontSetId);
-    const fontSet = CURATED_FONT_SETS[fontSetId];
-    addToast('success', `'${fontSet.name.split('(')[0].trim()}' 서체 세트가 적용되었습니다.`, '서체 변경');
   };
 
   const handleChangeTheme = (themeId: ThemeId) => {
@@ -404,10 +374,6 @@ export default function App() {
     try {
       localStorage.setItem('atelier_slide_theme_id', themeId);
     } catch (_) {}
-    const theme = SLIDE_THEMES[themeId];
-    if (theme) {
-      addToast('success', `'${theme.name.split('(')[0].trim()}' 테마가 적용되었습니다.`, '테마 변경');
-    }
   };
 
   // 16:9 dynamic responsive scaler with strict viewport fit
@@ -428,14 +394,8 @@ export default function App() {
       containerHeight = Math.max(150, previewContainerRef.current.clientHeight - padY);
     }
     
-    const designWidth = 1920;
-    const designHeight = 1080;
-    // Dynamic 16:9 dimension calculation:
-    // width: min(100vw, calc(100vh * (16 / 9)))
-    // height: min(100vh, calc(100vw * (9 / 16)))
-    const fitWidth = Math.min(containerWidth, containerHeight * (16 / 9));
-    const bestScale = fitWidth / designWidth;
-    setScaleFactor(bestScale > 0 ? bestScale : 0.5);
+    const bestScale = calculateSlide16x9Scale(containerWidth, containerHeight);
+    setScaleFactor(bestScale);
   }, [isFullscreen]);
 
   // Sync canvas scale during sidebar width transition (Zen Focus Mode)
@@ -828,8 +788,9 @@ export default function App() {
           onResetMarkdown={(val) => {
             setMarkdown(val);
             changeSlideIdx(0);
-            handleUpdateDocTitle('에디토리얼 슬라이드');
-            addToast('success', '에디토리얼 예제 대본으로 복원되었습니다.');
+            handleUpdateDocTitle('2026 동남아시아 선교 사역 보고');
+            localStorage.setItem('atelier_slide_markdown', val);
+            addToast('success', '선교 사역 보고서 템플릿으로 복원되었습니다.');
           }}
           docTitle={docTitle}
           setDocTitle={handleUpdateDocTitle}
@@ -1199,8 +1160,6 @@ export default function App() {
               transitionEffect={(exportConfig.transition === 'slide' || exportConfig.transition === 'fade') ? exportConfig.transition : 'none'}
               onChangeTransitionEffect={(effect) => {
                 setExportConfig(prev => ({ ...prev, transition: effect }));
-                const label = effect === 'fade' ? '페이드' : effect === 'slide' ? '슬라이드' : '없음';
-                addToast('success', `전환 애니메이션이 '${label}'(으)로 설정되었습니다.`, '전환 효과');
               }}
               saveStatus={saveStatus}
               onOpenShortcuts={() => setIsShortcutsOpen(true)}
@@ -1362,6 +1321,8 @@ export default function App() {
         onPrintVectorPdf={handlePrintVectorPdf}
         onDownloadMarkdown={handleDownloadRawMarkdown}
         htmlSizeKb={new Blob([generatedHtml]).size / 1024}
+        htmlContent={generatedHtml}
+        docTitle={docTitle}
       />
 
       {/* Keyboard Shortcuts Cheatsheet Modal */}

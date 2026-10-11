@@ -138,7 +138,7 @@ export const Header = React.memo(function Header({
 
       {/* ================= Actions: Main Menu ================= */}
       <div className="flex items-center gap-2">
-        {/* Consolidated Main Dropdown Menu Trigger: [ ☰ 메인 메뉴 ] */}
+        {/* Consolidated Main Dropdown Menu Trigger: [ ☰ / ··· 메인 메뉴 ] */}
         <div className="relative" ref={menuRef}>
           <button
             onClick={() => setIsMenuOpen(prev => !prev)}
@@ -147,8 +147,8 @@ export const Header = React.memo(function Header({
                 ? 'bg-stone-800 text-white border-neutral-700 shadow-xs'
                 : 'bg-[#16171b] hover:bg-[#202228] border-neutral-800 text-stone-300 hover:text-white'
             }`}
-            title="메인 메뉴 (설정, 도구, 단축키)"
-            aria-label="메인 메뉴 열기"
+            title="메인 메뉴 (···)"
+            aria-label="메인 메뉴 (···) 열기"
           >
             <Menu className="w-4 h-4" />
           </button>
@@ -162,7 +162,7 @@ export const Header = React.memo(function Header({
                 슬라이드 편집 & 파일
               </div>
 
-              {/* 새 프로젝트 추가 */}
+              {/* 새 프로젝트 (New Mission Report) */}
               <button
                 onClick={() => {
                   onNewProject?.();
@@ -171,7 +171,7 @@ export const Header = React.memo(function Header({
                 className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center gap-2.5 cursor-pointer"
               >
                 <FilePlus className="w-3.5 h-3.5 text-[#c8a97e] shrink-0" />
-                <span>새 프로젝트 추가</span>
+                <span>새 프로젝트 (New Mission Report)</span>
               </button>
 
               <button
@@ -384,7 +384,7 @@ export const Header = React.memo(function Header({
                 className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-400 hover:text-stone-200 hover:bg-stone-800/60 flex items-center gap-2.5 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                <span>에디토리얼 예제 대본 복원</span>
+                <span>선교 보고 기본 템플릿 복원</span>
               </button>
 
             </div>

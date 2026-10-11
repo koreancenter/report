@@ -1,7 +1,9 @@
 export type ThemeId = 
-  | 'sacred-ivory'
-  | 'calm-monochrome'
-  | 'modern-contemporary'
+  | 'sacred-ivory' 
+  | 'dawn-indigo' 
+  | 'calm-monochrome' 
+  | 'modern-contemporary' 
+  | 'sacred-burgundy'
   | 'deep-mission'
   | 'dark-obsidian'
   | 'swiss-light'

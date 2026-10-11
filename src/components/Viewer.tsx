@@ -3,6 +3,7 @@ import { SlideData, ThemeId, ExporterConfig } from '../types';
 import { SLIDE_THEMES } from '../exporter';
 import { SlideRenderer } from './SlideRenderer';
 import { parseMarkdownToSlides } from '../parser';
+import { calculateSlide16x9Scale } from '../utils/slideUtils';
 import { ChevronLeft, ChevronRight, Maximize2, Scan } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -89,13 +90,8 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
     const containerWidth = isFs ? window.innerWidth : Math.max(260, container.clientWidth - 32); 
     const containerHeight = isFs ? window.innerHeight : Math.max(150, container.clientHeight - 32);
 
-    // Dynamic 16:9 canvas dimensions:
-    // width: min(100vw, calc(100vh * (16 / 9)))
-    // height: min(100vh, calc(100vw * (9 / 16)))
-    const fitWidth = Math.min(containerWidth, containerHeight * (16 / 9));
-    const bestScale = fitWidth / 1920;
-    
-    setScaleFactor(bestScale > 0 ? bestScale : 0.5);
+    const bestScale = calculateSlide16x9Scale(containerWidth, containerHeight);
+    setScaleFactor(bestScale);
   };
 
   useEffect(() => {

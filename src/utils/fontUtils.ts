@@ -223,3 +223,37 @@ export function getFontFamilyValue(fontNameOrId?: string): string {
   );
   return found ? found.fontFamily : fontNameOrId;
 }
+
+/**
+ * 큐레이션 서체 세트에 필요한 웹폰트를 필요 시점에 지연 로드합니다 (Lighthouse 최적화).
+ */
+export function loadCuratedFontSet(fontSetId: string) {
+  if (typeof document === 'undefined') return;
+
+  const fontFamilies: string[] = [];
+  if (fontSetId === 'classic-serif') {
+    fontFamilies.push('Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600');
+  } else if (fontSetId === 'delicate-batang') {
+    fontFamilies.push('Gowun+Batang:wght@400;700');
+  } else if (fontSetId === 'bold-editorial') {
+    fontFamilies.push('Song+Myung');
+    fontFamilies.push('Playfair+Display:wght@400;600;700;900');
+  } else if (fontSetId === 'precision-sans') {
+    fontFamilies.push('Inter:wght@400;500;600;700');
+  }
+
+  fontFamilies.forEach(family => {
+    const key = family.split(':')[0];
+    if (loadedFonts.has(key)) return;
+    loadedFonts.add(key);
+
+    const href = `https://fonts.googleapis.com/css2?family=${family}&display=swap`;
+    const existing = document.querySelector(`link[href*="${key}"]`);
+    if (!existing) {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href;
+      document.head.appendChild(link);
+    }
+  });
+}
