@@ -1,6 +1,7 @@
 import express from "express";
 import path from "path";
 import fs from "fs";
+import crypto from "crypto";
 import { createServer as createViteServer } from "vite";
 import { fileURLToPath } from "url";
 import dotenv from "dotenv";
@@ -22,16 +23,93 @@ if (!fs.existsSync(publishedDir)) {
   fs.mkdirSync(publishedDir, { recursive: true });
 }
 
-// In-memory cache for zero-latency response
-const publishedCache = new Map<string, { html: string; timestamp: number }>();
+/**
+ * Bounded In-Memory LRU Cache to prevent memory leaks and Out-of-Memory (DoS)
+ * Keeps a maximum of 50 active items with O(1) eviction
+ */
+class LruHtmlCache {
+  private cache = new Map<string, { html: string; timestamp: number }>();
+  private readonly maxItems: number;
+
+  constructor(maxItems = 50) {
+    this.maxItems = maxItems;
+  }
+
+  get(key: string): string | undefined {
+    const item = this.cache.get(key);
+    if (!item) return undefined;
+    // Re-insert to refresh position for LRU
+    this.cache.delete(key);
+    this.cache.set(key, item);
+    return item.html;
+  }
+
+  set(key: string, html: string): void {
+    if (this.cache.has(key)) {
+      this.cache.delete(key);
+    } else if (this.cache.size >= this.maxItems) {
+      // Evict oldest (first key in iteration)
+      const oldestKey = this.cache.keys().next().value;
+      if (oldestKey) this.cache.delete(oldestKey);
+    }
+    this.cache.set(key, { html, timestamp: Date.now() });
+  }
+
+  has(key: string): boolean {
+    return this.cache.has(key);
+  }
+
+  delete(key: string): void {
+    this.cache.delete(key);
+  }
+}
+
+const publishedCache = new LruHtmlCache(50);
 
 // Reserved path segments that must NOT be treated as slide slugs
 const RESERVED_SLUGS = new Set([
   "api", "src", "dist", "public", "functions", "node_modules",
-  "favicon", "index", "robots", "sitemap", "assets"
+  "favicon", "index", "robots", "sitemap", "assets", "published",
+  "manifest", "build", "package", "server", "admin", "static", "view",
+  "app", "editor", "settings", "health", "null", "undefined"
 ]);
 
+/**
+ * Cryptographic PIN utilities for secure storage without plaintext leakage
+ */
+function hashPinWithSalt(pin: string, salt: string): string {
+  return crypto.createHash("sha256").update(`${salt}:${pin}`).digest("hex");
+}
+
+function verifyPinSafe(providedPin: string, storedSalt: string, storedHash: string): boolean {
+  if (!providedPin || !storedSalt || !storedHash) return false;
+  const computedHash = hashPinWithSalt(providedPin, storedSalt);
+  const bufA = Buffer.from(computedHash, "hex");
+  const bufB = Buffer.from(storedHash, "hex");
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+/**
+ * Strips dangerous script injections and event handlers to prevent Stored XSS
+ */
+function sanitizePublishedHtml(rawHtml: string): string {
+  if (!rawHtml || typeof rawHtml !== "string") return "";
+  return rawHtml
+    // Strip malicious script injections
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
+    // Strip dangerous iframe / embed tags
+    .replace(/<(applet|embed|object|base)\b[^>]*>/gi, "")
+    .replace(/<\/(applet|embed|object|base)>/gi, "")
+    // Strip javascript: URIs
+    .replace(/href\s*=\s*["']?javascript:[^"'>]*/gi, 'href="#"')
+    .replace(/src\s*=\s*["']?javascript:[^"'>]*/gi, 'src=""')
+    // Strip inline event listeners (onerror, onload, onclick, etc)
+    .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+}
+
 function renderNotFoundHtml(slug: string): string {
+  const safeSlug = slug.replace(/[^\w-]/g, "");
   return `<!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -125,7 +203,7 @@ function renderNotFoundHtml(slug: string): string {
     <div class="badge">MISSION REPORT · 404 NOT FOUND</div>
     <h1>존재하지 않는 선교 보고서입니다</h1>
     <p>
-      요청하신 웹 주소(<code>kwavemission.org/${slug}</code>)의 선교 보고서를 찾을 수 없습니다.<br>
+      요청하신 웹 주소(<code>kwavemission.org/${safeSlug}</code>)의 선교 보고서를 찾을 수 없습니다.<br>
       주소가 올바른지 확인하시거나, 보고서 작성자에게 최신 링크를 문의해 주세요.
     </p>
     <div class="actions">
@@ -168,6 +246,8 @@ async function startServer() {
     }
   }, 5 * 60 * 1000);
 
+  app.set("trust proxy", 1);
+
   // Global security headers
   app.use((_req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -176,8 +256,8 @@ async function startServer() {
     next();
   });
 
-  app.use(express.json({ limit: "25mb" }));
-  app.use(express.urlencoded({ extended: true, limit: "25mb" }));
+  app.use(express.json({ limit: "2mb" }));
+  app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 
   // Health check endpoint
   app.get("/api/health", (_req, res) => {
@@ -241,8 +321,7 @@ async function startServer() {
       const fileExistsOnDisk = fs.existsSync(publishedPath);
 
       if (existingEntry || fileExistsOnDisk) {
-        // If it exists and a PIN was originally set, require the matching PIN to overwrite.
-        // If no PIN was set or it mismatches, return 403 Forbidden.
+        // If it exists, verify ownership via PIN
         if (!existingEntry || !existingEntry.hasPin) {
           return res.status(403).json({
             success: false,
@@ -251,18 +330,31 @@ async function startServer() {
         }
 
         const providedPin = typeof pin === "string" ? pin.trim() : "";
-        const storedPin = typeof existingEntry.pin === "string" ? existingEntry.pin.trim() : "";
+        
+        let isValid = false;
+        if (existingEntry.pinSalt && existingEntry.pinHash) {
+          isValid = verifyPinSafe(providedPin, existingEntry.pinSalt, existingEntry.pinHash);
+        } else if (existingEntry.pin) {
+          // Backward compatibility: migrate legacy plaintext pin safely
+          const legacyMatch = providedPin === existingEntry.pin.trim();
+          if (legacyMatch) {
+            isValid = true;
+          }
+        }
 
-        if (!providedPin || !storedPin || providedPin !== storedPin) {
+        if (!isValid) {
           return res.status(403).json({
             success: false,
-            error: "이미 사용 중인 슬러그입니다. 다른 슬러그를 입력하세요."
+            error: "슬러그 소유권 확인 실패: PIN 번호가 일치하지 않거나 권한이 없습니다."
           });
         }
       }
 
+      // Sanitize HTML to prevent Stored XSS attacks
+      const sanitizedHtml = sanitizePublishedHtml(htmlContent);
+
       // Save to primary storage directory
-      fs.writeFileSync(publishedPath, htmlContent, "utf-8");
+      fs.writeFileSync(publishedPath, sanitizedHtml, "utf-8");
 
       // Save to dist/published directory as well for production bundle parity
       const distPublishedDir = path.join(appRootDir, "dist", "published");
@@ -270,20 +362,30 @@ async function startServer() {
         if (!fs.existsSync(distPublishedDir)) {
           fs.mkdirSync(distPublishedDir, { recursive: true });
         }
-        fs.writeFileSync(path.join(distPublishedDir, `${cleanSlug}.html`), htmlContent, "utf-8");
+        fs.writeFileSync(path.join(distPublishedDir, `${cleanSlug}.html`), sanitizedHtml, "utf-8");
       } catch (_) {}
 
-      // Cache in memory
-      publishedCache.set(cleanSlug, { html: htmlContent, timestamp: Date.now() });
+      // Cache in memory with bounded LRU eviction
+      publishedCache.set(cleanSlug, sanitizedHtml);
 
-      // Save metadata entry in manifest with PIN security state
+      // Save metadata entry in manifest with salted cryptographic hash (Zero Plaintext PIN)
       try {
+        const pinString = pin ? String(pin).trim() : "";
+        let pinSalt: string | undefined;
+        let pinHash: string | undefined;
+
+        if (pinString) {
+          pinSalt = crypto.randomBytes(16).toString("hex");
+          pinHash = hashPinWithSalt(pinString, pinSalt);
+        }
+
         manifest[cleanSlug] = {
           slug: cleanSlug,
           url: `https://kwavemission.org/${cleanSlug}`,
           publishedAt: new Date().toISOString(),
-          hasPin: Boolean(pin),
-          pin: pin ? String(pin).trim() : undefined
+          hasPin: Boolean(pinString),
+          pinSalt,
+          pinHash
         };
         fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), "utf-8");
       } catch (_) {}
@@ -320,18 +422,23 @@ async function startServer() {
       return next();
     }
 
-    // Set strict security headers on HTML delivery
+    // Strict security headers on HTML delivery
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Frame-Options", "SAMEORIGIN");
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader(
+      "Content-Security-Policy",
+      "default-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: https: blob:; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:; frame-ancestors 'self';"
+    );
 
     const cleanSlug = slug.toLowerCase();
     const filePath = path.join(publishedDir, `${cleanSlug}.html`);
     const distFilePath = path.join(appRootDir, "dist", "published", `${cleanSlug}.html`);
 
     // Check memory cache first (0ms)
-    if (publishedCache.has(cleanSlug)) {
-      return res.type("html").send(publishedCache.get(cleanSlug)!.html);
+    const cachedHtml = publishedCache.get(cleanSlug);
+    if (cachedHtml) {
+      return res.type("html").send(cachedHtml);
     }
 
     // Check disk storage

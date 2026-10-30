@@ -170,6 +170,26 @@ export const GOOGLE_FONTS: GoogleFontOption[] = [
     fontFamily: '"Playfair Display", "Nanum Myeongjo", serif',
     googleFontFamily: 'Playfair+Display:wght@400;600;700;900',
     weights: ['400', '600', '700', '900']
+  },
+  {
+    id: 'oswald',
+    name: 'Oswald',
+    koreanName: '오스왈드 (Oswald)',
+    category: 'display',
+    previewText: '압도적인 세로형 임팩트 디스플레이 서체',
+    fontFamily: '"Oswald", "Black Han Sans", sans-serif',
+    googleFontFamily: 'Oswald:wght@400;600;700',
+    weights: ['400', '600', '700']
+  },
+  {
+    id: 'quicksand',
+    name: 'Quicksand',
+    koreanName: '퀵샌드 (Quicksand)',
+    category: 'sans-serif',
+    previewText: '친근하고 따뜻한 지오메트릭 라운드 서체',
+    fontFamily: '"Quicksand", "Jua", sans-serif',
+    googleFontFamily: 'Quicksand:wght@500;600;700',
+    weights: ['500', '600', '700']
   }
 ];
 
@@ -233,13 +253,44 @@ export function loadCuratedFontSet(fontSetId: string) {
   const fontFamilies: string[] = [];
   if (fontSetId === 'classic-serif') {
     fontFamilies.push('Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600');
+    fontFamilies.push('Noto+Serif+KR:wght@400;600;700;900');
   } else if (fontSetId === 'delicate-batang') {
     fontFamilies.push('Gowun+Batang:wght@400;700');
+    fontFamilies.push('Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600');
   } else if (fontSetId === 'bold-editorial') {
     fontFamilies.push('Song+Myung');
     fontFamilies.push('Playfair+Display:wght@400;600;700;900');
   } else if (fontSetId === 'precision-sans') {
     fontFamilies.push('Inter:wght@400;500;600;700');
+  } else if (fontSetId === 'solid-dodum') {
+    fontFamilies.push('Gowun+Dodum');
+    fontFamilies.push('Plus+Jakarta+Sans:wght@400;600;700;800');
+  } else if (fontSetId === 'graceful-myeongjo') {
+    fontFamilies.push('Nanum+Myeongjo:wght@400;700;800');
+    fontFamilies.push('Cinzel:wght@500;700;900');
+  } else if (fontSetId === 'modern-grotesque') {
+    fontFamilies.push('IBM+Plex+Sans+KR:wght@300;400;500;600;700');
+    fontFamilies.push('IBM+Plex+Sans:wght@400;600;700');
+  } else if (fontSetId === 'pure-gothic') {
+    fontFamilies.push('Nanum+Gothic:wght@400;700;800');
+    fontFamilies.push('Montserrat:wght@400;600;700;800');
+  } else if (fontSetId === 'headline-black') {
+    fontFamilies.push('Black+Han+Sans');
+    fontFamilies.push('Oswald:wght@400;600;700');
+  } else if (fontSetId === 'warm-humanist') {
+    fontFamilies.push('Jua');
+    fontFamilies.push('Quicksand:wght@500;600;700');
+    fontFamilies.push('Gowun+Dodum');
+  } else if (fontSetId === 'modernist') {
+    fontFamilies.push('Plus+Jakarta+Sans:wght@400;600;700;800');
+    fontFamilies.push('Inter:wght@400;500;600;700');
+  } else if (fontSetId === 'editorial-minimal') {
+    fontFamilies.push('Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600');
+    fontFamilies.push('Inter:wght@400;500;600;700');
+    fontFamilies.push('Noto+Serif+KR:wght@400;600;700');
+  } else if (fontSetId === 'classic-gothic') {
+    fontFamilies.push('Nanum+Gothic:wght@400;700;800');
+    fontFamilies.push('Oswald:wght@400;600;700');
   }
 
   fontFamilies.forEach(family => {

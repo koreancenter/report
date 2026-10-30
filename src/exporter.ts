@@ -2,6 +2,7 @@ import { SlideData, ThemeId, SlideTheme, ExporterConfig, CuratedFontSetId } from
 import { getSlideCategory } from './utils/slideUtils';
 import { replaceIconTokensWithSvg, getSlideIconSvgString } from './utils/slideIcons';
 import { getCuratedFontSet, CuratedFontSet, DEFAULT_FONT_SET_ID } from './utils/typography';
+import { escapeHtml, safeMarkdownInline, sanitizeDangerousHtml } from './utils/sanitize';
 
 // 3대 럭셔리 미니멀리즘 테마 정의
 export const CLASSIC_SERIF_THEME: SlideTheme = {
@@ -145,11 +146,41 @@ function getExportFontTags(fontSetId?: CuratedFontSetId): string {
     families.push('Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600');
   } else if (fontSetId === 'delicate-batang') {
     families.push('Gowun+Batang:wght@400;700');
+    families.push('Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600');
   } else if (fontSetId === 'bold-editorial') {
     families.push('Song+Myung');
     families.push('Playfair+Display:wght@400;600;700;900');
   } else if (fontSetId === 'precision-sans') {
     families.push('Inter:wght@400;500;600;700');
+  } else if (fontSetId === 'solid-dodum') {
+    families.push('Gowun+Dodum');
+    families.push('Plus+Jakarta+Sans:wght@400;600;700;800');
+  } else if (fontSetId === 'graceful-myeongjo') {
+    families.push('Nanum+Myeongjo:wght@400;700;800');
+    families.push('Cinzel:wght@500;700;900');
+  } else if (fontSetId === 'modern-grotesque') {
+    families.push('IBM+Plex+Sans+KR:wght@300;400;500;600;700');
+    families.push('IBM+Plex+Sans:wght@400;600;700');
+  } else if (fontSetId === 'pure-gothic') {
+    families.push('Nanum+Gothic:wght@400;700;800');
+    families.push('Montserrat:wght@400;600;700;800');
+  } else if (fontSetId === 'headline-black') {
+    families.push('Black+Han+Sans');
+    families.push('Oswald:wght@400;600;700');
+  } else if (fontSetId === 'warm-humanist') {
+    families.push('Jua');
+    families.push('Quicksand:wght@500;600;700');
+    families.push('Gowun+Dodum');
+  } else if (fontSetId === 'modernist') {
+    families.push('Plus+Jakarta+Sans:wght@400;600;700;800');
+    families.push('Inter:wght@400;500;600;700');
+  } else if (fontSetId === 'editorial-minimal') {
+    families.push('Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600');
+    families.push('Inter:wght@400;500;600;700');
+    families.push('Noto+Serif+KR:wght@400;600;700');
+  } else if (fontSetId === 'classic-gothic') {
+    families.push('Nanum+Gothic:wght@400;700;800');
+    families.push('Oswald:wght@400;600;700');
   }
 
   return `  <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -168,7 +199,17 @@ export function generateSingleHtmlCode(
   customTitle: string = "16:9 프레젠테이션",
   fontSetId?: CuratedFontSetId
 ): string {
-  const currentTheme = SLIDE_THEMES[config.themeId] || SLIDE_THEMES['sacred-ivory'];
+  const baseTheme = SLIDE_THEMES[config.themeId] || SLIDE_THEMES['sacred-ivory'];
+  const currentTheme = config.customAccentColor
+    ? {
+        ...baseTheme,
+        accentHex: config.customAccentColor,
+        previewColors: {
+          ...baseTheme.previewColors,
+          accent: config.customAccentColor
+        }
+      }
+    : baseTheme;
   const currentFontSet = getCuratedFontSet(fontSetId || config.fontSetId);
   const slideStyles = getEmbeddedStyles(currentFontSet, currentTheme);
   const slidesHtml = slides.map((slide, idx) => {
@@ -176,13 +217,14 @@ export function generateSingleHtmlCode(
     let layoutClass = 'layout-text';
     let contentHtml = '';
 
-    const title = replaceIconTokensWithSvg(slide.title);
-    const subtitle = slide.subtitle ? replaceIconTokensWithSvg(slide.subtitle) : '';
-    const content = slide.content.map(c => replaceIconTokensWithSvg(c));
-    const items = slide.items.map(it => replaceIconTokensWithSvg(it));
+    const title = replaceIconTokensWithSvg(safeMarkdownInline(slide.title));
+    const subtitle = slide.subtitle ? replaceIconTokensWithSvg(safeMarkdownInline(slide.subtitle)) : '';
+    const content = slide.content.map(c => replaceIconTokensWithSvg(safeMarkdownInline(c)));
+    const items = slide.items.map(it => replaceIconTokensWithSvg(safeMarkdownInline(it)));
 
-    const badgeText = getSlideCategory(slide);
-    const hasBadge = badgeText && badgeText !== '없음' && badgeText !== 'none';
+    const rawBadge = getSlideCategory(slide);
+    const hasBadge = Boolean(rawBadge && rawBadge !== '없음' && rawBadge !== 'none');
+    const badgeText = hasBadge ? escapeHtml(rawBadge!) : '';
     const hasIcon = Boolean(slide.icon);
     const iconSvg = hasIcon ? getSlideIconSvgString(slide.icon!, { size: 30, strokeWidth: 1.8 }) : '';
     const iconBadgeHtml = hasIcon ? `<div class="hero-icon-badge" style="display: inline-flex; align-items: center; justify-content: center; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.06); color: var(--accent-color, #fbbf24); margin-bottom: 20px;">${iconSvg}</div>` : '';
@@ -535,11 +577,14 @@ export function generateSingleHtmlCode(
           ${subtitle ? `<p class="section-subtitle" style="font-size: 24px; opacity: 0.6; margin-bottom: 24px;">${subtitle}</p>` : ''}
           <div style="display: grid; grid-template-columns: repeat(${gridCols}, 1fr); gap: 24px; flex: 1; align-items: stretch; margin-top: 16px;">
             ${slide.images.map(img => `
-              <div style="border: 1px solid rgba(255,255,255,0.15); border-radius: 16px; overflow: hidden; background: rgba(255,255,255,0.03); display: flex; flex-direction: column;">
-                <div style="flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center;">
-                  <img src="${img.url}" alt="${img.alt || 'Slide image'}" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy" />
+              <div style="border: 1px solid rgba(255,255,255,0.15); border-radius: 16px; overflow: hidden; background: rgba(255,255,255,0.03); display: flex; flex-direction: column; position: relative;">
+                <div style="flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center; position: relative;">
+                  <img src="${img.url}" alt="" aria-hidden="true" style="position: absolute; inset: -20px; width: calc(100% + 40px); height: calc(100% + 40px); object-fit: cover; filter: blur(28px) saturate(1.3); opacity: 0.35; transform: scale(1.3); pointer-events: none;" />
+                  <div style="position: absolute; inset: 0; background: rgba(0,0,0,0.25); pointer-events: none;"></div>
+                  <div style="position: absolute; inset: 0; box-shadow: inset 0 0 35px rgba(0,0,0,0.45); pointer-events: none;"></div>
+                  <img src="${img.url}" alt="${img.alt || 'Slide image'}" style="position: relative; z-index: 2; max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; filter: drop-shadow(0 10px 20px rgba(0,0,0,0.4));" loading="lazy" />
                 </div>
-                ${img.alt ? `<div style="padding: 10px 14px; font-size: 13px; font-family: monospace; opacity: 0.6; text-transform: uppercase; border-top: 1px solid rgba(255,255,255,0.08);">${img.alt}</div>` : ''}
+                ${img.alt ? `<div style="position: relative; z-index: 2; padding: 10px 14px; font-size: 13px; font-family: monospace; opacity: 0.6; text-transform: uppercase; border-top: 1px solid rgba(255,255,255,0.08); text-align: center;">${img.alt}</div>` : ''}
               </div>
             `).join('')}
           </div>
@@ -558,11 +603,14 @@ export function generateSingleHtmlCode(
             ${nonImgContent.map(p => `<p style="font-size: 22px; line-height: 1.6; opacity: 0.9;">${p}</p>`).join('')}
             ${items.map(it => `<div style="font-size: 22px; opacity: 0.85;">— ${it}</div>`).join('')}
           </div>
-          <div style="width: 48%; height: 100%; max-height: 540px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.15); overflow: hidden; background: rgba(255,255,255,0.03); display: flex; flex-direction: column;">
-            <div style="flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center;">
-              <img src="${singleImg.url}" alt="${singleImg.alt || 'Slide visual'}" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy" />
+          <div style="width: 48%; height: 100%; max-height: 540px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.15); overflow: hidden; background: rgba(255,255,255,0.03); display: flex; flex-direction: column; position: relative;">
+            <div style="flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center; position: relative;">
+              <img src="${singleImg.url}" alt="" aria-hidden="true" style="position: absolute; inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); object-fit: cover; filter: blur(34px) saturate(1.3); opacity: 0.42; transform: scale(1.35); pointer-events: none;" />
+              <div style="position: absolute; inset: 0; background: rgba(0,0,0,0.25); pointer-events: none;"></div>
+              <div style="position: absolute; inset: 0; box-shadow: inset 0 0 50px rgba(0,0,0,0.55); pointer-events: none;"></div>
+              <img src="${singleImg.url}" alt="${singleImg.alt || 'Slide visual'}" style="position: relative; z-index: 2; max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 10px; filter: drop-shadow(0 16px 32px rgba(0,0,0,0.45));" loading="lazy" />
             </div>
-            ${singleImg.alt ? `<div style="padding: 10px 14px; font-size: 13px; font-family: monospace; opacity: 0.6; text-transform: uppercase; border-top: 1px solid rgba(255,255,255,0.08);">${singleImg.alt}</div>` : ''}
+            ${singleImg.alt ? `<div style="position: relative; z-index: 2; padding: 10px 14px; font-size: 13px; font-family: monospace; opacity: 0.6; text-transform: uppercase; border-top: 1px solid rgba(255,255,255,0.08); text-align: center;">${singleImg.alt}</div>` : ''}
           </div>
         </div>
       `;
@@ -574,7 +622,14 @@ export function generateSingleHtmlCode(
         }
         const imgMatch = p.match(/^!\[(.*?)\]\((.*?)\)$/);
         if (imgMatch) {
-          return `<div class="text-img-box" style="margin: 20px 0; max-height: 400px; border-radius: 16px; overflow: hidden; display: flex; align-items: center; justify-content: center;"><img src="${imgMatch[2]}" alt="${imgMatch[1] || 'Slide Visual'}" style="max-height: 400px; width: auto; object-fit: contain; border-radius: 16px;" /></div>`;
+          return `
+            <div class="text-img-box" style="margin: 20px 0; max-height: 420px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.15); overflow: hidden; position: relative; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.02);">
+              <img src="${imgMatch[2]}" alt="" aria-hidden="true" style="position: absolute; inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); object-fit: cover; filter: blur(32px) saturate(1.3); opacity: 0.38; transform: scale(1.35); pointer-events: none;" />
+              <div style="position: absolute; inset: 0; background: rgba(0,0,0,0.25); pointer-events: none;"></div>
+              <div style="position: absolute; inset: 0; box-shadow: inset 0 0 45px rgba(0,0,0,0.45); pointer-events: none;"></div>
+              <img src="${imgMatch[2]}" alt="${imgMatch[1] || 'Slide Visual'}" style="position: relative; z-index: 2; max-height: 400px; max-width: 100%; object-fit: contain; border-radius: 10px; filter: drop-shadow(0 14px 28px rgba(0,0,0,0.4));" />
+            </div>
+          `;
         }
         return `<p class="text-p">${p}</p>`;
       }).join('');
@@ -600,7 +655,7 @@ export function generateSingleHtmlCode(
         </div>
         <!-- 숨겨진 메모 홀더 및 다음페이지 스펙 -->
         <div class="raw-next-title" style="display: none;">
-          ${slides[idx + 1] ? `${idx + 2}페이지: ${slides[idx + 1].title}${slides[idx + 1].subtitle ? ` (${slides[idx + 1].subtitle})` : ''}` : "마지막 슬라이드입니다."}
+          ${slides[idx + 1] ? `${idx + 2}페이지: ${escapeHtml(slides[idx + 1].title)}${slides[idx + 1].subtitle ? ` (${escapeHtml(slides[idx + 1].subtitle)})` : ''}` : "마지막 슬라이드입니다."}
         </div>
       </div>
     `;
@@ -612,7 +667,7 @@ export function generateSingleHtmlCode(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${customTitle}</title>
+  <title>${escapeHtml(customTitle)}</title>
   <!-- 큐레이션 서체 세트 최적화 웹폰트 탑재 -->
 ${getExportFontTags(fontSetId || config.fontSetId)}
   
@@ -634,7 +689,8 @@ ${getExportFontTags(fontSetId || config.fontSetId)}
   <div class="control-panel" id="control-panel">
     <div class="control-left">
       <span class="slide-indicator" id="slide-indicator">1 / ${slides.length}</span>
-      <span class="theme-badge" style="border-color: rgba(184,134,70,0.35); color: #c8a97e; background: rgba(184,134,70,0.08);">서체: ${currentFontSet.shortName}</span>
+      <span class="theme-badge" style="border-color: rgba(184,134,70,0.35); color: #c8a97e; background: rgba(184,134,70,0.08);">서체: ${escapeHtml(currentFontSet.shortName)}</span>
+      <span class="lecture-timer" id="lecture-timer" title="발표 경과 시간 (클릭 시 리셋)">00:00</span>
     </div>
     <div class="control-center">
       <button class="nav-btn" id="prev-btn" title="이전 (◀ / PageUp)">이전</button>
@@ -642,7 +698,6 @@ ${getExportFontTags(fontSetId || config.fontSetId)}
       <button class="nav-btn" id="next-btn" title="다음 (▶ / PageDown / Space)">다음</button>
     </div>
     <div class="control-right">
-      <button class="nav-btn" id="notes-btn" title="발표자 메모 토글 (N)" style="border-color: rgba(184,134,70,0.35); color: #c8a97e;">N 발표자 메모</button>
       <button class="nav-btn" id="fullscreen-btn" title="전체화면 (F)">F 전체화면</button>
     </div>
   </div>
@@ -652,11 +707,12 @@ ${getExportFontTags(fontSetId || config.fontSetId)}
     <div class="help-box">
       <h3>단축키 안내</h3>
       <ul>
-        <li><strong>다음 슬라이드:</strong> 오른쪽 방향키 (▶) / Spacebar / PageDown / 마우스 휠 아래 / 클릭</li>
-        <li><strong>이전 슬라이드:</strong> 왼쪽 방향키 (◀) / PageUp / 마우스 휠 위</li>
+        <li><strong>다음 슬라이드:</strong> 오른쪽 방향키 (▶) / Spacebar / PageDown / 휠 아래 / 터치 스와이프 좌</li>
+        <li><strong>이전 슬라이드:</strong> 왼쪽 방향키 (◀) / PageUp / 휠 위 / 터치 스와이프 우</li>
         <li><strong>전체화면 토글:</strong> F 키 (대소문자 무관)</li>
+        <li><strong>자동 재생:</strong> Space 키</li>
         <li><strong>처음으로 / 끝으로:</strong> Home / End 키</li>
-        <li><strong>도움말 끄기:</strong> Esc 또는 화면 클릭</li>
+        <li><strong>도움말 닫기:</strong> Esc 또는 화면 클릭</li>
       </ul>
       <button class="help-close-btn" id="help-close-btn">확인</button>
     </div>
@@ -683,30 +739,23 @@ ${getExportFontTags(fontSetId || config.fontSetId)}
     const helpOverlay = document.getElementById('help-overlay');
     const helpCloseBtn = document.getElementById('help-close-btn');
     const helpTriggerBtn = document.getElementById('help-trigger-btn');
-
-    // 발표자용 패널 DOM 참조
-    const notesBtn = document.getElementById('notes-btn');
-    const presenterSidebar = document.getElementById('presenter-sidebar');
-    const notesPageIdx = document.getElementById('notes-page-idx');
-    const notesContentBox = document.getElementById('notes-content-box');
-    const nextSlideTitle = document.getElementById('next-slide-title');
     const timerEl = document.getElementById('lecture-timer');
 
     // 16:9 렌더링 유지 기술 (Scale-to-Fit & Viewport Maximizer)
     function resizeSlides() {
       const isFs = !!document.fullscreenElement || document.body.classList.contains('is-fullscreen');
-      const stageWidth = isFs ? window.innerWidth : stage.clientWidth;
-      const stageHeight = isFs ? window.innerHeight : stage.clientHeight;
+      const stageWidth = isFs ? window.innerWidth : (stage ? stage.clientWidth : window.innerWidth);
+      const stageHeight = isFs ? window.innerHeight : (stage ? stage.clientHeight : window.innerHeight);
       
       const designWidth = 1920;
       const designHeight = 1080;
       
-      // width: min(100vw, calc(100vh * (16 / 9)))
-      // height: min(100vh, calc(100vw * (9 / 16)))
       const fitWidth = Math.min(stageWidth, stageHeight * (16 / 9));
       const scale = fitWidth / designWidth;
       
-      viewport.style.transform = "translate(-50%, -50%) scale(" + scale + ")";
+      if (viewport) {
+        viewport.style.transform = "translate(-50%, -50%) scale(" + scale + ")";
+      }
     }
 
     // 슬라이드 변경 메커니즘
@@ -714,16 +763,22 @@ ${getExportFontTags(fontSetId || config.fontSetId)}
       if (index < 0) index = 0;
       if (index >= totalSlides) index = totalSlides - 1;
 
-      slides[currentSlide].classList.remove('active');
+      if (slides[currentSlide]) {
+        slides[currentSlide].classList.remove('active');
+      }
       currentSlide = index;
-      slides[currentSlide].classList.add('active');
+      if (slides[currentSlide]) {
+        slides[currentSlide].classList.add('active');
+      }
 
       // 지표 갱신
-      indicator.textContent = (currentSlide + 1) + " / " + totalSlides;
+      if (indicator) {
+        indicator.textContent = (currentSlide + 1) + " / " + totalSlides;
+      }
 
       // 이전/다음 버튼 비활성화 제어
-      prevBtn.disabled = currentSlide === 0;
-      nextBtn.disabled = currentSlide === totalSlides - 1;
+      if (prevBtn) prevBtn.disabled = currentSlide === 0;
+      if (nextBtn) nextBtn.disabled = currentSlide === totalSlides - 1;
     }
 
     function nextSlide() {
@@ -734,55 +789,77 @@ ${getExportFontTags(fontSetId || config.fontSetId)}
       }
     }
 
-
-    // 타이머 가동 기믹 (스피치 흐름 관리)
-    let startTime = Date.now();
-    function updateTimer() {
-      if (!timerEl) return;
-      const elapsedMs = Date.now() - startTime;
-      const totalSecs = Math.floor(elapsedMs / 1000);
-      const hours = Math.floor(totalSecs / 3600);
-      const minutes = Math.floor((totalSecs % 3600) / 60);
-      const seconds = totalSecs % 60;
-      
-      const hStr = hours < 10 ? '0' + hours : hours;
-      const mStr = minutes < 10 ? '0' + minutes : minutes;
-      const sStr = seconds < 10 ? '0' + seconds : seconds;
-      
-      timerEl.textContent = hStr + ':' + mStr + ':' + sStr;
-    }
-    
-    setInterval(updateTimer, 1000);
-    
-    if (timerEl) {
-      timerEl.addEventListener('click', function() {
-        if (confirm('강연 진행 타이머를 처음 장단으로 리셋하시겠습니까?')) {
-          startTime = Date.now();
-          updateTimer();
-        }
-      });
-    }
-
     function prevSlide() {
       if (currentSlide > 0) {
         goToSlide(currentSlide - 1);
       }
     }
 
-    // 마우스 클릭 시 다음 슬라이드로 이동 (컨트롤 바 및 발표자 사이드바 영역 외 클릭 시)
+    // 발표 진행 타이머
+    let startTime = Date.now();
+    function updateTimer() {
+      if (!timerEl) return;
+      const elapsedMs = Date.now() - startTime;
+      const totalSecs = Math.floor(elapsedMs / 1000);
+      const minutes = Math.floor(totalSecs / 60);
+      const seconds = totalSecs % 60;
+      
+      const mStr = minutes < 10 ? '0' + minutes : String(minutes);
+      const sStr = seconds < 10 ? '0' + seconds : String(seconds);
+      
+      timerEl.textContent = mStr + ':' + sStr;
+    }
+    
+    setInterval(updateTimer, 1000);
+    
+    if (timerEl) {
+      timerEl.addEventListener('click', function(e) {
+        e.stopPropagation();
+        startTime = Date.now();
+        updateTimer();
+      });
+    }
+
+    // 마우스 클릭 시 다음 슬라이드로 이동 (컨트롤 바 및 모달 영역 제외)
     document.addEventListener('click', function(e) {
-      if (!document.getElementById('control-panel').contains(e.target) && 
-          !presenterSidebar.contains(e.target) && 
-          !helpOverlay.contains(e.target) && 
-          e.target !== helpTriggerBtn) {
-        nextSlide();
-      }
+      const controlPanel = document.getElementById('control-panel');
+      if (controlPanel && controlPanel.contains(e.target)) return;
+      if (helpOverlay && helpOverlay.contains(e.target)) return;
+      if (e.target === helpTriggerBtn) return;
+      
+      nextSlide();
     });
+
+    // 터치 스와이프 제스처 (모바일/태블릿 지원)
+    let touchStartX = 0;
+    let touchStartY = 0;
+    document.addEventListener('touchstart', function(e) {
+      if (e.touches.length === 1) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    document.addEventListener('touchend', function(e) {
+      if (e.changedTouches.length === 1) {
+        const deltaX = e.changedTouches[0].clientX - touchStartX;
+        const deltaY = e.changedTouches[0].clientY - touchStartY;
+        // 수평 스와이프 판별
+        if (Math.abs(deltaX) > 45 && Math.abs(deltaX) > Math.abs(deltaY) * 1.5) {
+          if (deltaX < 0) {
+            nextSlide();
+          } else {
+            prevSlide();
+          }
+        }
+      }
+    }, { passive: true });
 
     // 자동재생 토글
     function togglePlay() {
+      if (!playBtn) return;
       if (isPlaying) {
-        clearInterval(playInterval);
+        if (playInterval) clearInterval(playInterval);
         playBtn.textContent = "시작";
         playBtn.classList.remove('active-stop');
         playBtn.classList.add('active-run');
@@ -803,7 +880,9 @@ ${getExportFontTags(fontSetId || config.fontSetId)}
           console.log("전체화면 활성화 오류:", err);
         });
       } else {
-        document.exitFullscreen();
+        if (document.exitFullscreen) {
+          document.exitFullscreen();
+        }
       }
     }
 
@@ -815,15 +894,15 @@ ${getExportFontTags(fontSetId || config.fontSetId)}
       resizeSlides();
     });
     
-    prevBtn.addEventListener('click', prevSlide);
-    nextBtn.addEventListener('click', nextSlide);
-    playBtn.addEventListener('click', togglePlay);
-    fullscreenBtn.addEventListener('click', toggleFullscreen);
+    if (prevBtn) prevBtn.addEventListener('click', prevSlide);
+    if (nextBtn) nextBtn.addEventListener('click', nextSlide);
+    if (playBtn) playBtn.addEventListener('click', togglePlay);
+    if (fullscreenBtn) fullscreenBtn.addEventListener('click', toggleFullscreen);
 
     // 마우스 휠로 위/아래 슬라이드 이동
     let lastWheelTime = 0;
     window.addEventListener('wheel', function(e) {
-      if (e.target && e.target.closest && (e.target.closest('.help-overlay') || e.target.closest('.presenter-sidebar') || e.target.closest('input, textarea, select'))) {
+      if (e.target && e.target.closest && (e.target.closest('.help-overlay') || e.target.closest('input, textarea, select'))) {
         return;
       }
       if (Math.abs(e.deltaY) < 15) return;
@@ -841,19 +920,26 @@ ${getExportFontTags(fontSetId || config.fontSetId)}
       }
     }, { passive: false });
 
-    helpTriggerBtn.addEventListener('click', function() {
-      helpOverlay.classList.add('active');
-    });
+    if (helpTriggerBtn && helpOverlay) {
+      helpTriggerBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        helpOverlay.classList.add('active');
+      });
+    }
 
-    helpCloseBtn.addEventListener('click', function() {
-      helpOverlay.classList.remove('active');
-    });
-
-    helpOverlay.addEventListener('click', function(e) {
-      if (e.target === helpOverlay) {
+    if (helpCloseBtn && helpOverlay) {
+      helpCloseBtn.addEventListener('click', function() {
         helpOverlay.classList.remove('active');
-      }
-    });
+      });
+    }
+
+    if (helpOverlay) {
+      helpOverlay.addEventListener('click', function(e) {
+        if (e.target === helpOverlay) {
+          helpOverlay.classList.remove('active');
+        }
+      });
+    }
 
     // 키보드 네비게이션
     document.addEventListener('keydown', function(e) {
@@ -889,7 +975,7 @@ ${getExportFontTags(fontSetId || config.fontSetId)}
           e.preventDefault();
           break;
         case 'Escape':
-          helpOverlay.classList.remove('active');
+          if (helpOverlay) helpOverlay.classList.remove('active');
           break;
       }
     });
@@ -897,7 +983,6 @@ ${getExportFontTags(fontSetId || config.fontSetId)}
     // 시작 시 최적화 로드
     resizeSlides();
     goToSlide(0);
-    updatePresenterNotes();
   </script>
 </body>
 </html>
@@ -939,6 +1024,7 @@ function getEmbeddedStyles(currentFontSet: CuratedFontSet, currentTheme: SlideTh
       --theme-bg: ${p.bg};
       --theme-text: ${p.text};
       --theme-accent: ${p.accent};
+      --accent-color: ${p.accent};
       --theme-card-bg: ${p.card};
       --theme-border: ${borderColor};
       --theme-muted: ${mutedColor};
@@ -1101,14 +1187,30 @@ function getEmbeddedStyles(currentFontSet: CuratedFontSet, currentTheme: SlideTh
       transition: none !important;
     }
     body.transition-fade .slide {
-      transition: opacity 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+      transition: opacity 0.28s cubic-bezier(0.25, 1, 0.5, 1);
     }
     body.transition-slide .slide {
-      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+      transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
       transform: translateX(45px);
     }
     body.transition-slide .slide.active {
       transform: translateX(0);
+      opacity: 1;
+    }
+    body.transition-zoom .slide {
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease;
+      transform: scale(0.97);
+    }
+    body.transition-zoom .slide.active {
+      transform: scale(1);
+      opacity: 1;
+    }
+    body.transition-rise .slide {
+      transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease;
+      transform: translateY(16px);
+    }
+    body.transition-rise .slide.active {
+      transform: translateY(0);
       opacity: 1;
     }
 

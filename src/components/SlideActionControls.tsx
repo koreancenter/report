@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, Copy, Trash2, ChevronUp, ChevronDown } from 'lucide-react';
+import { Plus, Copy, Trash2, ChevronUp, ChevronDown, Image as ImageIcon } from 'lucide-react';
 
 export interface SlideActionControlsProps {
   onAdd: (e: React.MouseEvent) => void;
@@ -7,6 +7,7 @@ export interface SlideActionControlsProps {
   onDelete: (e: React.MouseEvent) => void;
   onMoveUp: (e: React.MouseEvent) => void;
   onMoveDown: (e: React.MouseEvent) => void;
+  onInsertImage?: (e: React.MouseEvent) => void;
   canMoveUp?: boolean;
   canMoveDown?: boolean;
   canDelete?: boolean;
@@ -27,6 +28,7 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
   onDelete,
   onMoveUp,
   onMoveDown,
+  onInsertImage,
   canMoveUp = true,
   canMoveDown = true,
   canDelete = true,
@@ -62,6 +64,19 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
         >
           <Copy className="w-3.5 h-3.5 transition-transform group-hover:scale-110" strokeWidth={2.2} />
         </button>
+
+        {/* 2-B. 이미지 삽입 */}
+        {onInsertImage && (
+          <button
+            type="button"
+            onClick={onInsertImage}
+            title="성경 & 선교 이미지 갤러리 삽입"
+            aria-label="성경 & 선교 이미지 갤러리"
+            className="w-7 h-7 rounded-lg flex items-center justify-center text-stone-200 hover:text-[#c8a97e] hover:bg-white/[0.08] active:scale-95 transition-all duration-150 cursor-pointer group"
+          >
+            <ImageIcon className="w-3.5 h-3.5 transition-transform group-hover:scale-110" strokeWidth={2.2} />
+          </button>
+        )}
 
         {/* 미묘한 샴페인 골드 구분선 */}
         <div className="w-px h-4 bg-white/[0.14] mx-0.5" />

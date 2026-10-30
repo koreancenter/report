@@ -20,7 +20,10 @@ import {
   ShieldCheck,
   Lock,
   KeyRound,
-  Sparkles
+  Sparkles,
+  Image as ImageIcon,
+  Check,
+  Loader2
 } from 'lucide-react';
 import { DEFAULT_MARKDOWN } from '../defaultMarkdown';
 
@@ -54,6 +57,7 @@ export interface HeaderProps {
   onOpenOnboarding?: () => void;
   onLockSession?: () => void;
   isPinSet?: boolean;
+  onOpenImageGallery?: () => void;
 }
 
 export const Header = React.memo(function Header({
@@ -64,7 +68,7 @@ export const Header = React.memo(function Header({
   onResetMarkdown,
   docTitle: _docTitle,
   setDocTitle: _setDocTitle,
-  saveStatus: _saveStatus,
+  saveStatus = 'saved',
   isSidebarOpen,
   onToggleSidebar,
   onAddSlide,
@@ -85,11 +89,28 @@ export const Header = React.memo(function Header({
   onOpenVaultSetup,
   onOpenOnboarding,
   onLockSession,
-  isPinSet
+  isPinSet,
+  onOpenImageGallery
 }: HeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  // AutoSave Visual Pulse State
+  const [isPulsing, setIsPulsing] = useState(false);
+  const prevSaveStatusRef = useRef(saveStatus);
+
+  useEffect(() => {
+    // When debounced AutoSave finishes ('saving' -> 'saved'), trigger visual pulse animation
+    if (prevSaveStatusRef.current === 'saving' && saveStatus === 'saved') {
+      setIsPulsing(true);
+      const timer = setTimeout(() => {
+        setIsPulsing(false);
+      }, 1600);
+      return () => clearTimeout(timer);
+    }
+    prevSaveStatusRef.current = saveStatus;
+  }, [saveStatus]);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -121,7 +142,7 @@ export const Header = React.memo(function Header({
   return (
     <header className="h-13 px-3 sm:px-4 bg-[#121316] border-b border-neutral-800 flex items-center justify-between shrink-0 z-40 select-none shadow-xs font-sans text-[#f3efe6]">
       
-      {/* ================= Zone 1: Brand Wordmark ================= */}
+      {/* ================= Zone 1: Brand Wordmark & Save Status Indicator ================= */}
       <div className="flex items-center gap-2.5 sm:gap-3">
         {/* Sidebar Collapse/Expand Toggle */}
         <button
@@ -137,6 +158,49 @@ export const Header = React.memo(function Header({
         <span className="text-xs font-semibold tracking-[0.2em] uppercase text-stone-100 font-mono">
           MISSION REPORT
         </span>
+
+        {/* Divider */}
+        <div className="h-4 w-px bg-neutral-800 hidden sm:block" />
+
+        {/* Debounced AutoSave Status Indicator with Visual Pulse Animation */}
+        <button
+          onClick={onManualSave}
+          title={
+            saveStatus === 'saving'
+              ? "변경사항 입력 중... (3초간 멈추면 자동 저장됩니다)"
+              : "모든 변경사항이 안전하게 자동 저장되었습니다 (클릭 시 즉시 저장 / Ctrl+S)"
+          }
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono border transition-all duration-300 cursor-pointer select-none ${
+            saveStatus === 'saving'
+              ? 'bg-amber-500/10 text-amber-300 border-amber-500/40 shadow-[0_0_10px_rgba(245,158,11,0.2)]'
+              : isPulsing
+              ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/60 ring-2 ring-emerald-400/50 shadow-[0_0_16px_rgba(52,211,153,0.45)] scale-[1.04]'
+              : 'bg-[#16171b] hover:bg-[#1f2026] text-stone-400 hover:text-stone-200 border-neutral-800 hover:border-neutral-700'
+          }`}
+        >
+          {/* Pulsing Status Dot / Spinner */}
+          <span className="relative flex h-2 w-2 items-center justify-center">
+            {saveStatus === 'saving' ? (
+              <Loader2 className="w-2.5 h-2.5 animate-spin text-amber-400" />
+            ) : isPulsing ? (
+              <>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400"></span>
+              </>
+            ) : (
+              <span className="inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500/80"></span>
+            )}
+          </span>
+
+          {/* Status Label */}
+          <span className="tracking-wider">
+            {saveStatus === 'saving' ? '저장 중...' : isPulsing ? '자동 저장 완료' : '저장됨'}
+          </span>
+
+          {isPulsing && (
+            <Check className="w-3 h-3 text-emerald-400 animate-in fade-in zoom-in-75 duration-200" />
+          )}
+        </button>
       </div>
 
       {/* ================= Actions: Main Menu ================= */}
@@ -187,6 +251,25 @@ export const Header = React.memo(function Header({
                 <Plus className="w-3.5 h-3.5 text-stone-400 shrink-0" />
                 <span>새 슬라이드 추가</span>
               </button>
+
+              {/* 성경 & 선교 이미지 갤러리 */}
+              {onOpenImageGallery && (
+                <button
+                  onClick={() => {
+                    onOpenImageGallery();
+                    setIsMenuOpen(false);
+                  }}
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center justify-between cursor-pointer"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <ImageIcon className="w-3.5 h-3.5 text-[#c8a97e] shrink-0" />
+                    <span>성경 & 선교 이미지 갤러리</span>
+                  </div>
+                  <span className="text-[10px] text-[#c8a97e] font-mono bg-[#c8a97e]/10 px-1.5 py-0.5 rounded">
+                    CC0/생성
+                  </span>
+                </button>
+              )}
 
               <button
                 onClick={() => {
@@ -368,16 +451,16 @@ export const Header = React.memo(function Header({
                   className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center justify-between cursor-pointer"
                 >
                   <div className="flex items-center gap-2.5">
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#c8a97e] shrink-0" />
-                    <span>스튜디오 정보 및 법적 고지</span>
+                    <ShieldCheck className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                    <span>법적 고지 및 라이선스 전문</span>
                   </div>
-                  <span className="text-[10px] font-mono text-[#c8a97e] bg-[#c8a97e]/10 px-1.5 py-0.5 rounded border border-[#c8a97e]/20">
-                    ABOUT
+                  <span className="text-[10px] font-mono text-stone-400 bg-white/[0.06] px-1.5 py-0.5 rounded">
+                    LEGAL
                   </span>
                 </button>
               )}
 
-              {/* Studio Onboarding & Quick Guide Trigger */}
+              {/* Studio Welcome & Legal Onboarding Trigger */}
               {onOpenOnboarding && (
                 <button
                   onClick={() => {
@@ -388,10 +471,10 @@ export const Header = React.memo(function Header({
                 >
                   <div className="flex items-center gap-2.5">
                     <Sparkles className="w-3.5 h-3.5 text-[#c8a97e] shrink-0" />
-                    <span>시작 안내 & 퀵 가이드</span>
+                    <span>스튜디오 소개 및 법적 고지</span>
                   </div>
-                  <span className="text-[10px] font-mono text-stone-400 bg-white/[0.06] px-1.5 py-0.5 rounded">
-                    GUIDE
+                  <span className="text-[10px] font-mono text-[#c8a97e] bg-[#c8a97e]/10 px-1.5 py-0.5 rounded border border-[#c8a97e]/20">
+                    ABOUT
                   </span>
                 </button>
               )}

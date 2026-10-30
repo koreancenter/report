@@ -6,6 +6,7 @@ import { parseMarkdownToSlides } from '../parser';
 import { calculateSlide16x9Scale } from '../utils/slideUtils';
 import { ChevronLeft, ChevronRight, Maximize2, Scan } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { applyCuratedTypography } from '../utils/typography';
 
 interface ViewerProps {
   markdown: string;
@@ -41,25 +42,31 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
 
   const variants = {
     initial: (dir: number) => {
-      if (transitionType === 'none') return { opacity: 1, x: 0, scale: 1 };
-      if (transitionType === 'fade') return { opacity: 0, x: 0, scale: 1 };
-      if (transitionType === 'zoom') return { opacity: 0, scale: 0.9 };
+      if (transitionType === 'none') return { opacity: 1, x: 0, y: 0, scale: 1 };
+      if (transitionType === 'fade') return { opacity: 0, x: 0, y: 0, scale: 1 };
+      if (transitionType === 'zoom') return { opacity: 0, scale: 0.97, x: 0, y: 0 };
+      if (transitionType === 'rise') return { opacity: 0, y: 16, x: 0, scale: 1 };
       // slide
-      return { opacity: 0, x: dir > 0 ? 50 : -50, scale: 1 };
+      return { opacity: 0, x: dir > 0 ? 50 : -50, y: 0, scale: 1 };
     },
-    animate: { opacity: 1, x: 0, scale: 1 },
+    animate: { opacity: 1, x: 0, y: 0, scale: 1 },
     exit: (dir: number) => {
-      if (transitionType === 'none') return { opacity: 1, x: 0, scale: 1 };
-      if (transitionType === 'fade') return { opacity: 0, x: 0, scale: 1 };
-      if (transitionType === 'zoom') return { opacity: 0, scale: 1.1 };
+      if (transitionType === 'none') return { opacity: 1, x: 0, y: 0, scale: 1 };
+      if (transitionType === 'fade') return { opacity: 0, x: 0, y: 0, scale: 1 };
+      if (transitionType === 'zoom') return { opacity: 0, scale: 1.03, x: 0, y: 0 };
+      if (transitionType === 'rise') return { opacity: 0, y: -16, x: 0, scale: 1 };
       // slide
-      return { opacity: 0, x: dir > 0 ? -50 : 50, scale: 1 };
+      return { opacity: 0, x: dir > 0 ? -50 : 50, y: 0, scale: 1 };
     }
   };
 
   useEffect(() => {
     setSlides(parseMarkdownToSlides(markdown));
   }, [markdown]);
+
+  useEffect(() => {
+    applyCuratedTypography(exportConfig?.fontSetId || 'classic-serif');
+  }, [exportConfig?.fontSetId]);
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement && !isFullscreen) {

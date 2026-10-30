@@ -1,0 +1,173 @@
+import { useEffect, useRef } from 'react';
+
+interface UseSlideHotkeysOptions {
+  slidesLength: number;
+  isFullscreen: boolean;
+  isSidebarOpen: boolean;
+  previewContainerRef: React.RefObject<HTMLDivElement | null>;
+  changeSlideIdx: (newIdx: number | ((prev: number) => number)) => void;
+  togglePlay: () => void;
+  toggleFullscreen: () => void;
+  toggleEdgeToEdge: () => void;
+  handleManualSave: () => void;
+  handleLockSession: () => void;
+  setIsSidebarOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  setIsImageGalleryOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  setShowPrompterModal: React.Dispatch<React.SetStateAction<boolean>>;
+  setIsExportModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  setIsShortcutsOpen: React.Dispatch<React.SetStateAction<boolean>>;
+}
+
+export function useSlideHotkeys({
+  slidesLength,
+  isFullscreen,
+  previewContainerRef,
+  changeSlideIdx,
+  togglePlay,
+  toggleFullscreen,
+  toggleEdgeToEdge,
+  handleManualSave,
+  handleLockSession,
+  setIsSidebarOpen,
+  setIsImageGalleryOpen,
+  setShowPrompterModal,
+  setIsExportModalOpen,
+  setIsShortcutsOpen
+}: UseSlideHotkeysOptions) {
+  // 1. Keyboard Shortcuts Listener
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const isInput = e.target instanceof HTMLTextAreaElement || 
+                      e.target instanceof HTMLInputElement || 
+                      (e.target as HTMLElement)?.isContentEditable;
+
+      if (e.key === 'Escape' && isFullscreen) {
+        e.preventDefault();
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
+        e.preventDefault();
+        handleManualSave();
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        toggleFullscreen();
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && (e.key === '\\' || e.key === 'b' || e.key === 'B')) {
+        e.preventDefault();
+        setIsSidebarOpen(prev => !prev);
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'p' || e.key === 'P')) {
+        e.preventDefault();
+        window.print();
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'l' || e.key === 'L')) {
+        e.preventDefault();
+        handleLockSession();
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'g' || e.key === 'G')) {
+        e.preventDefault();
+        setIsImageGalleryOpen(prev => !prev);
+        return;
+      }
+
+      if (isInput) return;
+
+      if (e.key === 't' || e.key === 'T') {
+        e.preventDefault();
+        toggleEdgeToEdge();
+        return;
+      }
+
+      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === 'j' || e.key === 'J') {
+        e.preventDefault();
+        changeSlideIdx(prev => Math.min(slidesLength - 1, prev + 1));
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'k' || e.key === 'K') {
+        e.preventDefault();
+        changeSlideIdx(prev => Math.max(0, prev - 1));
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        changeSlideIdx(0);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        changeSlideIdx(slidesLength - 1);
+      } else if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault();
+        toggleFullscreen();
+      } else if (e.key === 'p' || e.key === 'P') {
+        e.preventDefault();
+        setShowPrompterModal(prev => !prev);
+      } else if (e.key === 'e' || e.key === 'E') {
+        e.preventDefault();
+        setIsExportModalOpen(prev => !prev);
+      } else if (e.key === '?' || (e.shiftKey && e.key === '/')) {
+        e.preventDefault();
+        setIsShortcutsOpen(prev => !prev);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [
+    isFullscreen,
+    handleManualSave,
+    toggleFullscreen,
+    handleLockSession,
+    toggleEdgeToEdge,
+    changeSlideIdx,
+    slidesLength,
+    togglePlay,
+    setIsSidebarOpen,
+    setIsImageGalleryOpen,
+    setShowPrompterModal,
+    setIsExportModalOpen,
+    setIsShortcutsOpen
+  ]);
+
+  // 2. Mouse Wheel Navigation
+  const lastWheelTimeRef = useRef<number>(0);
+  useEffect(() => {
+    const container = previewContainerRef.current;
+    if (!container) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && target.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (Math.abs(e.deltaY) < 15) return;
+
+      const now = Date.now();
+      if (now - lastWheelTimeRef.current < 350) {
+        e.preventDefault();
+        return;
+      }
+      e.preventDefault();
+      lastWheelTimeRef.current = now;
+
+      if (e.deltaY > 0) {
+        changeSlideIdx(prev => Math.min(slidesLength - 1, prev + 1));
+      } else if (e.deltaY < 0) {
+        changeSlideIdx(prev => Math.max(0, prev - 1));
+      }
+    };
+
+    container.addEventListener('wheel', handleWheel, { passive: false });
+    return () => container.removeEventListener('wheel', handleWheel);
+  }, [previewContainerRef, slidesLength, changeSlideIdx]);
+}

@@ -6,3 +6,8 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Published reports and local manifests (isolated from VCS)
+published/*.html
+published/manifest.json
+dist/

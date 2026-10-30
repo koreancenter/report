@@ -1,10 +1,7 @@
 import { loadCuratedFontSet } from './fontUtils';
+import { CuratedFontSetId } from '../types';
 
-export type CuratedFontSetId = 
-  | 'classic-serif' 
-  | 'delicate-batang' 
-  | 'precision-sans' 
-  | 'bold-editorial';
+export type { CuratedFontSetId };
 
 export interface CuratedFontSet {
   id: CuratedFontSetId;
@@ -38,13 +35,13 @@ export const CURATED_FONT_SETS: Record<CuratedFontSetId, CuratedFontSet> = {
     id: 'delicate-batang',
     name: '문학적 묵상 (Delicate Batang)',
     shortName: '고운바탕 (Batang)',
-    englishPair: 'Gowun Batang + Baskerville',
+    englishPair: 'Gowun Batang + Cormorant',
     description: '서정적 묵상과 차분한 에세이 톤에 어울리는 유려한 바탕 서체',
     badge: 'BATANG',
     previewSpecimen: '태초에 말씀이 계시니라',
     englishSpecimen: 'Grace and Peace in Quiet Solitude',
-    fontFamily: '"Baskerville", "Gowun Batang", Georgia, serif',
-    headingFont: '"Baskerville", "Gowun Batang", serif',
+    fontFamily: '"Cormorant Garamond", "Gowun Batang", Georgia, serif',
+    headingFont: '"Cormorant Garamond", "Gowun Batang", serif',
     bodyFont: '"Gowun Batang", Georgia, serif'
   },
   'precision-sans': {
@@ -64,14 +61,131 @@ export const CURATED_FONT_SETS: Record<CuratedFontSetId, CuratedFontSet> = {
     id: 'bold-editorial',
     name: '현대적 컨템포러리 (Bold Editorial)',
     shortName: '컨템포러리 (Editorial)',
-    englishPair: 'Song Myung + Didot',
+    englishPair: 'Song Myung + Playfair Display',
     description: '단호한 선언과 건축적 긴장감을 전달하는 볼드 에디토리얼 서체',
     badge: 'EDITORIAL',
     previewSpecimen: '태초에 말씀이 계시니라',
     englishSpecimen: 'Contemporary Architectural Spirit',
-    fontFamily: '"Didot", "Song Myung", "Playfair Display", serif',
-    headingFont: '"Didot", "Song Myung", "Playfair Display", serif',
+    fontFamily: '"Playfair Display", "Song Myung", serif',
+    headingFont: '"Playfair Display", "Song Myung", serif',
     bodyFont: '"Song Myung", serif'
+  },
+  'solid-dodum': {
+    id: 'solid-dodum',
+    name: '단단한 고딕 (Solid Dodum)',
+    shortName: '고운돋움 (Dodum)',
+    englishPair: 'Gowun Dodum + Plus Jakarta Sans',
+    description: '정갈하고 반듯한 조형미로 신뢰감과 명료함을 전달하는 현대적 돋움 서체',
+    badge: 'DODUM',
+    previewSpecimen: '태초에 말씀이 계시니라',
+    englishSpecimen: 'Architectural Balance & Clarity',
+    fontFamily: '"Plus Jakarta Sans", "Gowun Dodum", -apple-system, sans-serif',
+    headingFont: '"Plus Jakarta Sans", "Gowun Dodum", sans-serif',
+    bodyFont: '"Gowun Dodum", "Plus Jakarta Sans", sans-serif'
+  },
+  'graceful-myeongjo': {
+    id: 'graceful-myeongjo',
+    name: '단아한 명조 (Graceful Myeongjo)',
+    shortName: '나눔명조 (Myeongjo)',
+    englishPair: 'Nanum Myeongjo + Cinzel',
+    description: '고전 비문과 거룩한 성전의 장중함을 담아낸 정통 클래식 명조 서체',
+    badge: 'MYEONGJO',
+    previewSpecimen: '태초에 말씀이 계시니라',
+    englishSpecimen: 'Sacred Heritage & Timeless Grace',
+    fontFamily: '"Cinzel", "Nanum Myeongjo", Georgia, serif',
+    headingFont: '"Cinzel", "Nanum Myeongjo", serif',
+    bodyFont: '"Nanum Myeongjo", "Cinzel", Georgia, serif'
+  },
+  'modern-grotesque': {
+    id: 'modern-grotesque',
+    name: '기술 지성 (Modern Grotesque)',
+    shortName: 'IBM 플렉스 (Tech)',
+    englishPair: 'IBM Plex Sans KR + IBM Plex Sans',
+    description: '글로벌 엔터프라이즈와 선교 전략 지표 보고에 최적화된 테크니컬 산스 서체',
+    badge: 'GROTESQUE',
+    previewSpecimen: '태초에 말씀이 계시니라',
+    englishSpecimen: 'Global Strategy & Quantitative Rigor',
+    fontFamily: '"IBM Plex Sans", "IBM Plex Sans KR", sans-serif',
+    headingFont: '"IBM Plex Sans", "IBM Plex Sans KR", sans-serif',
+    bodyFont: '"IBM Plex Sans KR", "IBM Plex Sans", sans-serif'
+  },
+  'pure-gothic': {
+    id: 'pure-gothic',
+    name: '신뢰의 고딕 (Pure Gothic)',
+    shortName: '나눔고딕 (Gothic)',
+    englishPair: 'Nanum Gothic + Montserrat',
+    description: '신뢰감을 주는 반듯하고 정직한 정통 나눔고딕과 볼드 모던 몬세라트 서체',
+    badge: 'GOTHIC',
+    previewSpecimen: '태초에 말씀이 계시니라',
+    englishSpecimen: 'Enduring Truth & Solid Conviction',
+    fontFamily: '"Montserrat", "Nanum Gothic", sans-serif',
+    headingFont: '"Montserrat", "Nanum Gothic", sans-serif',
+    bodyFont: '"Nanum Gothic", "Montserrat", sans-serif'
+  },
+  'headline-black': {
+    id: 'headline-black',
+    name: '임팩트 헤드라인 (Headline Impact)',
+    shortName: '검은고딕 (Impact)',
+    englishPair: 'Black Han Sans + Oswald',
+    description: '시선을 사로잡는 굵고 선명한 타이틀 표지와 강렬한 비전 선포용 볼드 서체',
+    badge: 'IMPACT',
+    previewSpecimen: '태초에 말씀이 계시니라',
+    englishSpecimen: 'Bold Vision & Decisive Action',
+    fontFamily: '"Oswald", "Black Han Sans", "Pretendard", sans-serif',
+    headingFont: '"Oswald", "Black Han Sans", sans-serif',
+    bodyFont: '"Pretendard", "Noto Sans KR", sans-serif'
+  },
+  'warm-humanist': {
+    id: 'warm-humanist',
+    name: '따뜻한 동행 (Warm Humanist)',
+    shortName: '주아체 (Warm)',
+    englishPair: 'Jua + Quicksand',
+    description: '다음세대 및 선교지 공동체의 온기와 친근한 환대를 전하는 둥근 서체',
+    badge: 'HUMANIST',
+    previewSpecimen: '태초에 말씀이 계시니라',
+    englishSpecimen: 'Warm Fellowship & Living Hope',
+    fontFamily: '"Quicksand", "Jua", "Gowun Dodum", sans-serif',
+    headingFont: '"Quicksand", "Jua", sans-serif',
+    bodyFont: '"Gowun Dodum", "Pretendard", sans-serif'
+  },
+  'modernist': {
+    id: 'modernist',
+    name: '모더니스트 (Modernist)',
+    shortName: '모더니스트 (Modernist)',
+    englishPair: 'Plus Jakarta Sans + Pretendard',
+    description: '모던하고 진취적인 조형미와 뛰어난 가독성을 겸비한 현대적 산세리프',
+    badge: 'MODERNIST',
+    previewSpecimen: '태초에 말씀이 계시니라',
+    englishSpecimen: 'Modern Geometry & Clean Balance',
+    fontFamily: '"Plus Jakarta Sans", "Pretendard", "Inter", sans-serif',
+    headingFont: '"Plus Jakarta Sans", "Pretendard", sans-serif',
+    bodyFont: '"Pretendard", "Inter", -apple-system, BlinkMacSystemFont, sans-serif'
+  },
+  'editorial-minimal': {
+    id: 'editorial-minimal',
+    name: '에디토리얼 미니멀 (Editorial Minimal)',
+    shortName: '에디토리얼 미니멀',
+    englishPair: 'Cormorant Garamond + Inter',
+    description: '세련된 감각의 하이엔드 세리프 헤드라인과 정제된 미니멀 본문의 조화',
+    badge: 'EDITORIAL',
+    previewSpecimen: '태초에 말씀이 계시니라',
+    englishSpecimen: 'Minimalist Editorial & Refined Form',
+    fontFamily: '"Cormorant Garamond", "Inter", "Pretendard", serif',
+    headingFont: '"Cormorant Garamond", "Noto Serif KR", Georgia, serif',
+    bodyFont: '"Inter", "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif'
+  },
+  'classic-gothic': {
+    id: 'classic-gothic',
+    name: '클래식 고딕 (Classic Gothic)',
+    shortName: '클래식 고딕',
+    englishPair: 'Nanum Gothic + Oswald',
+    description: '균형 잡힌 자형과 단정한 직선미로 신뢰와 깊이를 전하는 정통 클래식 고딕',
+    badge: 'GOTHIC',
+    previewSpecimen: '태초에 말씀이 계시니라',
+    englishSpecimen: 'Classic Structure & Enduring Reliability',
+    fontFamily: '"Nanum Gothic", "Oswald", "Noto Sans KR", sans-serif',
+    headingFont: '"Oswald", "Nanum Gothic", sans-serif',
+    bodyFont: '"Nanum Gothic", "Noto Sans KR", -apple-system, sans-serif'
   }
 };
 
@@ -81,18 +195,30 @@ export function getCuratedFontSet(id?: string): CuratedFontSet {
   if (id && id in CURATED_FONT_SETS) {
     return CURATED_FONT_SETS[id as CuratedFontSetId];
   }
+  // 대소문자나 공백/하이픈 차이도 유연하게 해석
+  if (id) {
+    const normalized = id.toLowerCase().replace(/\s+/g, '-');
+    if (normalized in CURATED_FONT_SETS) {
+      return CURATED_FONT_SETS[normalized as CuratedFontSetId];
+    }
+    const found = Object.values(CURATED_FONT_SETS).find(
+      s => s.name.toLowerCase().includes(id.toLowerCase()) || 
+           s.shortName.toLowerCase().includes(id.toLowerCase())
+    );
+    if (found) return found;
+  }
   return CURATED_FONT_SETS[DEFAULT_FONT_SET_ID];
 }
 
 /**
  * 활성 서체 세트의 CSS 변수들을 HTML 문서 루트에 즉각 동기화하고 필요 시 웹폰트를 지연 로드합니다.
  */
-export function applyCuratedTypography(fontSetId: CuratedFontSetId) {
+export function applyCuratedTypography(fontSetId: CuratedFontSetId | string) {
   const set = getCuratedFontSet(fontSetId);
   if (typeof document !== 'undefined') {
     document.documentElement.style.setProperty('--slide-font-family', set.fontFamily);
     document.documentElement.style.setProperty('--slide-heading-font', set.headingFont);
     document.documentElement.style.setProperty('--slide-body-font', set.bodyFont);
-    loadCuratedFontSet(fontSetId);
+    loadCuratedFontSet(set.id);
   }
 }

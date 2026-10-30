@@ -41,6 +41,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
     category: '도구, 테마 & 프롬프터',
     items: [
+      { desc: '성경 & 선교 영감 이미지 갤러리 삽입', keys: ['Ctrl + G'] },
       { desc: '발표자 프롬프터 & 대본 뷰어', keys: ['P'] },
       { desc: '배포 및 독립형 HTML 내보내기', keys: ['E'] },
       { desc: '키보드 단축키 안내 팝업', keys: ['?'] }

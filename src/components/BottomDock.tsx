@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { 
   Type, 
   Palette, 
@@ -11,35 +11,60 @@ import {
   Search, 
   Sparkles, 
   ArrowRightLeft, 
+  Maximize2, 
+  ArrowUp,
   Zap, 
   Play, 
   Square, 
   Download, 
-  Maximize2 
+  Image as ImageIcon,
+  Pin,
+  Pipette,
+  RotateCcw,
+  UploadCloud,
+  Trash2,
+  Loader2,
+  Plus
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ThemeId, SlideData, CuratedFontSetId } from '../types';
+import { ThemeId, SlideData, CuratedFontSetId, TransitionType, InsertImageOptions } from '../types';
 import { SLIDE_THEMES } from '../exporter';
 import { CURATED_FONT_SETS, getCuratedFontSet } from '../utils/typography';
-import { EDITORIAL_LAYOUTS } from './LeftSidebar';
+import { EDITORIAL_LAYOUTS } from '../constants/layouts';
 import { 
   SLIDE_ICON_LIST, 
   ICON_CATEGORIES, 
   SlideIconSvg, 
-  IconCategory,
+  IconCategory, 
   SlideIconDefinition 
 } from '../utils/slideIcons';
+import { BIBLICAL_IMAGES, BIBLICAL_CATEGORIES, BiblicalImageItem } from '../data/biblicalImages';
+import { getComplementaryAccentsForTheme, ComplementaryAccent } from '../utils/themePalettes';
+import { batchOptimizeImages, formatBytes } from '../utils/imageUtils';
+import { 
+  getUserGalleryImages, 
+  saveMultipleUserGalleryImages, 
+  deleteUserGalleryImage, 
+  UserGalleryImage 
+} from '../utils/userGalleryStorage';
+import { detectMinistryGenre } from '../utils/missionLayoutOptimizer';
 
-export type TransitionType = 'fade' | 'slide' | 'none';
+export type { TransitionType };
 
 export interface BottomDockProps {
   currentFontSetId?: CuratedFontSetId;
   onChangeFontSet?: (fontSetId: CuratedFontSetId) => void;
   currentThemeId?: ThemeId;
   onChangeTheme?: (themeId: ThemeId) => void;
+  customAccentColor?: string;
+  onChangeAccentColor?: (hex: string) => void;
   activeSlide?: SlideData;
   onApplyLayoutToCurrent: (layoutId: string, sampleMarkdown?: string) => void;
   onInsertIcon: (iconId: string) => void;
+  onInsertImage?: (options: InsertImageOptions) => void;
+  isImageDrawerOpen?: boolean;
+  onToggleImageDrawer?: (open: boolean) => void;
+  onOpenImageGallery?: () => void;
   currentSlideIdx: number;
   slidesCount: number;
   onPrevSlide: () => void;
@@ -59,7 +84,7 @@ export interface BottomDockProps {
   onToggleFullscreen?: () => void;
 }
 
-type DrawerType = 'typography' | 'theme' | 'layout' | 'transition' | 'icon' | null;
+type DrawerType = 'typography' | 'theme' | 'palette' | 'layout' | 'transition' | 'icon' | 'image' | null;
 
 /**
  * Architectural wireframe miniature SVG for each editorial layout
@@ -186,14 +211,96 @@ function LayoutWireframe({ id, active }: { id: string; active?: boolean }) {
   }
 }
 
+/**
+ * Luxury Horizontal Scroll Shelf with Smooth Mouse Wheel & Vignette Edge Masks
+ */
+interface HorizontalScrollShelfProps extends React.HTMLAttributes<HTMLDivElement> {
+  children: React.ReactNode;
+  className?: string;
+  enableVignette?: boolean;
+}
+
+const HorizontalScrollShelf: React.FC<HorizontalScrollShelfProps> = ({
+  children,
+  className = '',
+  enableVignette = true,
+  ...props
+}) => {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const checkScroll = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 6);
+    setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 6);
+  }, []);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+
+    checkScroll();
+
+    const onWheel = (e: WheelEvent) => {
+      // If predominantly vertical scroll, map deltaY to horizontal scroll
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        const maxScroll = el.scrollWidth - el.clientWidth;
+        if (maxScroll > 0) {
+          e.preventDefault();
+          el.scrollLeft += e.deltaY * 0.95;
+          checkScroll();
+        }
+      }
+    };
+
+    el.addEventListener('wheel', onWheel, { passive: false });
+    el.addEventListener('scroll', checkScroll, { passive: true });
+    window.addEventListener('resize', checkScroll);
+
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('scroll', checkScroll);
+      window.removeEventListener('resize', checkScroll);
+    };
+  }, [checkScroll]);
+
+  return (
+    <div className="relative flex-1 min-h-0 w-full overflow-hidden flex flex-col justify-center">
+      {/* Edge gradient vignette masks for effortless seamless infinity look */}
+      {enableVignette && canScrollLeft && (
+        <div className="absolute left-0 top-0 bottom-0 w-10 bg-gradient-to-r from-[#0e0f13] via-[#0e0f13]/80 to-transparent z-20 pointer-events-none transition-opacity duration-200" />
+      )}
+      {enableVignette && canScrollRight && (
+        <div className="absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-[#0e0f13] via-[#0e0f13]/80 to-transparent z-20 pointer-events-none transition-opacity duration-200" />
+      )}
+
+      <div
+        ref={scrollRef}
+        className={`flex items-center gap-3 overflow-x-auto flex-1 min-h-0 luxury-stealth-scroll ${className}`}
+        {...props}
+      >
+        {children}
+      </div>
+    </div>
+  );
+};
+
 export function BottomDock({
   currentFontSetId = 'classic-serif',
   onChangeFontSet,
   currentThemeId = 'sacred-ivory',
   onChangeTheme,
+  customAccentColor,
+  onChangeAccentColor,
   activeSlide,
   onApplyLayoutToCurrent,
   onInsertIcon,
+  onInsertImage,
+  isImageDrawerOpen,
+  onToggleImageDrawer,
+  onOpenImageGallery,
   currentSlideIdx,
   slidesCount,
   onPrevSlide,
@@ -213,11 +320,82 @@ export function BottomDock({
   onToggleFullscreen
 }: BottomDockProps) {
   const [activeDrawer, setActiveDrawer] = useState<DrawerType>(null);
+  const [isPinned, setIsPinned] = useState(false);
   const [iconSearchTerm, setIconSearchTerm] = useState('');
-  const [selectedIconCategory, setSelectedIconCategory] = useState<IconCategory | 'all'>('all');
+  const [selectedIconCategory, setSelectedIconCategory] = useState<IconCategory>('faith');
+  const [selectedImageCategory, setSelectedImageCategory] = useState<string>('all');
+  const [userImages, setUserImages] = useState<UserGalleryImage[]>([]);
+  const [isOptimizingImages, setIsOptimizingImages] = useState(false);
+  const [optimizationProgress, setOptimizationProgress] = useState<{ current: number; total: number } | null>(null);
+  const [isDraggingOverShelf, setIsDraggingOverShelf] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const userImageInputRef = useRef<HTMLInputElement>(null);
+
+  // Load user gallery from offline IndexedDB on mount
+  useEffect(() => {
+    let isMounted = true;
+    getUserGalleryImages()
+      .then((imgs) => {
+        if (isMounted) setUserImages(imgs);
+      })
+      .catch((err) => console.warn('Failed to load user gallery from IndexedDB:', err));
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const handleUserFilesUpload = async (files: FileList | File[]) => {
+    if (!files || files.length === 0) return;
+    setIsOptimizingImages(true);
+    setOptimizationProgress({ current: 0, total: files.length });
+
+    try {
+      // Auto-compress to 16:9 WebP and downscale high-res photos
+      const optimized = await batchOptimizeImages(files, (current, total) => {
+        setOptimizationProgress({ current, total });
+      });
+
+      if (optimized.length > 0) {
+        const saved = await saveMultipleUserGalleryImages(optimized);
+        setUserImages(prev => [...saved, ...prev]);
+        setSelectedImageCategory('user'); // Switch to user gallery tab to immediately preview
+      }
+    } catch (err) {
+      console.error('Error optimizing user images to WebP:', err);
+    } finally {
+      setIsOptimizingImages(false);
+      setOptimizationProgress(null);
+      if (userImageInputRef.current) {
+        userImageInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleDeleteUserImage = async (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    try {
+      await deleteUserGalleryImage(id);
+      setUserImages(prev => prev.filter(img => img.id !== id));
+    } catch (err) {
+      console.error('Failed to delete image:', err);
+    }
+  };
+
+  // Sync external image drawer trigger
+  useEffect(() => {
+    if (isImageDrawerOpen) {
+      setActiveDrawer('image');
+    } else {
+      setActiveDrawer(prev => (prev === 'image' ? null : prev));
+    }
+  }, [isImageDrawerOpen]);
 
   const currentTheme = SLIDE_THEMES[currentThemeId] || SLIDE_THEMES['sacred-ivory'];
+  const complementaryAccents = getComplementaryAccentsForTheme(currentThemeId);
+  const activeAccentHex = customAccentColor || currentTheme.previewColors?.accent || '#c8a97e';
+  const currentAccent = complementaryAccents.find(a => a.hex.toLowerCase() === activeAccentHex.toLowerCase());
+  const currentAccentName = currentAccent ? currentAccent.name : '커스텀 조색';
+
   const currentFontSet = getCuratedFontSet(currentFontSetId);
   const currentLayoutPreset = EDITORIAL_LAYOUTS.find(l => l.id === activeSlide?.type) || {
     id: activeSlide?.type || 'cover',
@@ -227,16 +405,26 @@ export function BottomDock({
   };
 
   const transitionLabelMap: Record<TransitionType, string> = {
-    fade: '페이드',
-    slide: '슬라이드',
-    none: '즉각'
+    fade: '부드러운 페이드',
+    slide: '가로 슬라이드',
+    zoom: '줌 디졸브',
+    rise: '수직 상승',
+    none: '즉각 전환'
   };
 
-  // Close drawer on click outside
+  const handleCloseDrawer = () => {
+    setActiveDrawer(null);
+    if (isImageDrawerOpen) {
+      onToggleImageDrawer?.(false);
+    }
+  };
+
+  // Close drawer on click outside (respect isPinned)
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
+      if (isPinned) return;
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setActiveDrawer(null);
+        handleCloseDrawer();
       }
     };
     if (activeDrawer) {
@@ -245,30 +433,39 @@ export function BottomDock({
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [activeDrawer]);
+  }, [activeDrawer, isImageDrawerOpen, isPinned]);
 
   // Close drawer on ESC key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && activeDrawer) {
         e.preventDefault();
-        setActiveDrawer(null);
+        handleCloseDrawer();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [activeDrawer]);
+  }, [activeDrawer, isImageDrawerOpen]);
 
-  const handleToggleDrawer = (type: 'typography' | 'theme' | 'layout' | 'transition' | 'icon') => {
-    setActiveDrawer(prev => prev === type ? null : type);
+  const handleToggleDrawer = (type: NonNullable<DrawerType>) => {
+    const next = activeDrawer === type ? null : type;
+    setActiveDrawer(next);
+    if (next === 'image') {
+      if (!isImageDrawerOpen) {
+        onToggleImageDrawer?.(true);
+      }
+    } else {
+      if (isImageDrawerOpen) {
+        onToggleImageDrawer?.(false);
+      }
+    }
   };
 
-  // Filtered icons
+  // Filtered icons: category directly defaults to 'faith', no 'all' category
   const filteredIcons = SLIDE_ICON_LIST.filter(icon => {
-    const matchesCategory = selectedIconCategory === 'all' || icon.category === selectedIconCategory;
-    if (!matchesCategory) return false;
+    if (icon.category !== selectedIconCategory) return false;
     if (!iconSearchTerm.trim()) return true;
     const term = iconSearchTerm.toLowerCase().trim();
     return (
@@ -278,51 +475,159 @@ export function BottomDock({
     );
   });
 
+  // Filtered gallery images: clean categories
+  const filteredGalleryImages = BIBLICAL_IMAGES.filter(img => {
+    if (selectedImageCategory === 'all') return true;
+    return img.category === selectedImageCategory;
+  });
+
+  // Intelligent Mission Context Analysis for the Active Slide
+  const ministryContext = activeSlide ? detectMinistryGenre(activeSlide) : null;
+
+  const handleSelectImage = (img: BiblicalImageItem, mode: 'smart-fit' | 'append' = 'smart-fit') => {
+    if (onInsertImage) {
+      onInsertImage({ url: img.url, alt: img.title, mode });
+    } else if (onOpenImageGallery) {
+      onOpenImageGallery();
+    }
+    if (!isPinned) {
+      handleCloseDrawer();
+    }
+  };
+
+  const handleSelectUserImage = (img: UserGalleryImage, mode: 'smart-fit' | 'append' = 'smart-fit') => {
+    if (onInsertImage) {
+      onInsertImage({ url: img.dataUrl, alt: img.name, mode });
+    }
+    if (!isPinned) {
+      handleCloseDrawer();
+    }
+  };
+
+  // Category list including dynamic user gallery count
+  const galleryCategories = [
+    { id: 'all', label: '전체' },
+    { 
+      id: 'user', 
+      label: userImages.length > 0 ? `내 사진 (${userImages.length})` : '내 사진' 
+    },
+    ...BIBLICAL_CATEGORIES.filter(c => c.id !== 'all')
+  ];
+
   return (
     <div ref={containerRef} className="relative w-full shrink-0 select-none">
       
-      {/* ================= Full-Width Bottom Shelf Atelier ================= */}
+      {/* ================= Full-Width Edge-to-Edge Bottom Shelf Atelier ================= */}
       <AnimatePresence>
         {activeDrawer && (
           <motion.div
-            initial={{ y: 20, opacity: 0 }}
+            initial={{ y: '100%', opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 20, opacity: 0 }}
-            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="absolute bottom-12 left-0 right-0 w-full z-40 bg-[#0e0f13]/95 backdrop-blur-2xl border-t border-neutral-800 px-6 py-3 flex flex-col h-[200px] overflow-hidden"
+            exit={{ y: '100%', opacity: 0 }}
+            transition={{ type: 'spring', damping: 28, stiffness: 280, mass: 0.7 }}
+            className="absolute bottom-12 left-0 right-0 w-full z-40 bg-[#0e0f13]/95 backdrop-blur-2xl border-t border-neutral-800 px-6 py-3 flex flex-col h-[210px] overflow-hidden"
           >
-            {/* Shelf Header: Single quiet Korean label + minimal close button */}
+            {/* Shelf Header: Single quiet Korean label + minimal side controls */}
             <div className="flex items-center justify-between pb-2 border-b border-neutral-800 shrink-0">
               <div className="flex items-center gap-2">
                 <div className="w-5 h-5 rounded bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-[#c8a97e]">
                   {activeDrawer === 'typography' && <Type className="w-3 h-3" />}
                   {activeDrawer === 'theme' && <Palette className="w-3 h-3" />}
+                  {activeDrawer === 'palette' && <Pipette className="w-3 h-3" />}
                   {activeDrawer === 'layout' && <Columns className="w-3 h-3" />}
                   {activeDrawer === 'transition' && <Sparkles className="w-3 h-3" />}
                   {activeDrawer === 'icon' && <Shapes className="w-3 h-3" />}
+                  {activeDrawer === 'image' && <ImageIcon className="w-3 h-3" />}
                 </div>
                 <span className="text-xs font-medium text-stone-200">
                   {activeDrawer === 'typography' && '서체'}
                   {activeDrawer === 'theme' && '테마'}
+                  {activeDrawer === 'palette' && `보완 악센트 컬러 (${currentTheme.name.split('(')[0].trim()})`}
                   {activeDrawer === 'layout' && '레이아웃'}
-                  {activeDrawer === 'transition' && '전환'}
+                  {activeDrawer === 'transition' && '전환 모션'}
                   {activeDrawer === 'icon' && '아이콘'}
+                  {activeDrawer === 'image' && '성경 · 선교 이미지'}
                 </span>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setActiveDrawer(null)}
-                className="w-5 h-5 rounded flex items-center justify-center text-stone-400 hover:text-stone-200 hover:bg-white/[0.06] transition-colors cursor-pointer"
-                title="닫기 (ESC)"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
+              {/* Side controls (Transition has clean None toggle pill on the side) */}
+              <div className="flex items-center gap-2">
+                {activeDrawer === 'transition' && (
+                  <button
+                    type="button"
+                    onClick={() => onChangeTransitionEffect?.(transitionEffect === 'none' ? 'fade' : 'none')}
+                    className={`px-2.5 py-1 rounded text-xs transition-colors cursor-pointer flex items-center gap-1.5 ${
+                      transitionEffect === 'none'
+                        ? 'bg-white/[0.14] text-stone-100 font-medium border border-white/[0.22] shadow-xs'
+                        : 'text-stone-400 hover:text-stone-200 border border-transparent hover:border-white/[0.08]'
+                    }`}
+                    title="전환 애니메이션 없이 즉각 화면을 전환합니다"
+                  >
+                    <Zap className={`w-3 h-3 ${transitionEffect === 'none' ? 'text-amber-400' : 'text-stone-400'}`} />
+                    <span>즉각 전환 (None)</span>
+                    {transitionEffect === 'none' && <Check className="w-3 h-3 text-[#c8a97e]" />}
+                  </button>
+                )}
+
+                {activeDrawer === 'image' && (
+                  <button
+                    type="button"
+                    onClick={() => userImageInputRef.current?.click()}
+                    className="px-2.5 py-1 rounded text-xs transition-colors cursor-pointer flex items-center gap-1.5 text-[#c8a97e] bg-[#c8a97e]/10 border border-[#c8a97e]/30 hover:bg-[#c8a97e]/20"
+                    title="고해상도 사진을 WebP 포맷으로 자동 변환하여 내 갤러리에 추가합니다"
+                  >
+                    <UploadCloud className="w-3.5 h-3.5" />
+                    <span className="font-medium">사진 등록</span>
+                  </button>
+                )}
+
+                {activeDrawer === 'palette' && customAccentColor && (
+                  <button
+                    type="button"
+                    onClick={() => onChangeAccentColor?.('')}
+                    className="px-2.5 py-1 rounded text-xs transition-colors cursor-pointer flex items-center gap-1.5 text-stone-400 hover:text-stone-200 border border-white/[0.08] hover:bg-white/[0.06]"
+                    title="선택된 테마의 고유 기본 악센트 컬러로 복원합니다"
+                  >
+                    <RotateCcw className="w-3 h-3 text-[#c8a97e]" />
+                    <span>테마 기본색 복원</span>
+                  </button>
+                )}
+
+                {(activeDrawer === 'transition' || activeDrawer === 'image' || (activeDrawer === 'palette' && customAccentColor)) && <div className="w-px h-3.5 bg-neutral-800" />}
+
+                {/* 1. 드로워 타이틀 닫기 버튼 왼쪽 고정 버튼 */}
+                <button
+                  type="button"
+                  onClick={() => setIsPinned(prev => !prev)}
+                  className={`px-2 py-1 rounded text-xs flex items-center gap-1.5 transition-all cursor-pointer ${
+                    isPinned
+                      ? 'text-[#c8a97e] bg-[#c8a97e]/15 border border-[#c8a97e]/40 shadow-xs font-medium'
+                      : 'text-stone-400 hover:text-stone-200 hover:bg-white/[0.06] border border-transparent'
+                  }`}
+                  title={isPinned ? "드로워 고정 해제 (열린 상태 유지 중)" : "드로워 고정 (자동 닫힘 방지)"}
+                  aria-label="드로워 고정"
+                >
+                  <Pin className={`w-3.5 h-3.5 transition-transform ${isPinned ? 'fill-current rotate-45 text-[#c8a97e]' : ''}`} />
+                  <span className="hidden sm:inline text-[11px] font-sans">{isPinned ? '고정됨' : '고정'}</span>
+                </button>
+
+                <div className="w-px h-3.5 bg-neutral-800" />
+
+                <button
+                  type="button"
+                  onClick={handleCloseDrawer}
+                  className="w-5 h-5 rounded flex items-center justify-center text-stone-400 hover:text-stone-200 hover:bg-white/[0.06] transition-colors cursor-pointer"
+                  title="닫기 (ESC)"
+                  aria-label="서랍 닫기"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
 
-            {/* Shelf Body: 1. 서체 */}
+            {/* Shelf Body: 1. 서체 (Minimalist 16:9 Aspect-Video Cards) */}
             {activeDrawer === 'typography' && (
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2.5 flex-1 min-h-0">
+              <HorizontalScrollShelf className="pt-1 pb-1">
                 {Object.values(CURATED_FONT_SETS).map((fontSet) => {
                   const isSelected = currentFontSetId === fontSet.id;
                   const cleanName = fontSet.name.split('(')[0].trim();
@@ -332,37 +637,45 @@ export function BottomDock({
                       key={fontSet.id}
                       type="button"
                       onClick={() => onChangeFontSet?.(fontSet.id)}
-                      className={`p-2.5 rounded-lg border text-left transition-all duration-150 cursor-pointer flex flex-col justify-between group ${
+                      className={`group relative h-full aspect-video shrink-0 rounded-lg overflow-hidden border p-3.5 text-left transition-all duration-150 cursor-pointer flex flex-col justify-between focus:outline-none focus:ring-1 focus:ring-[#c8a97e] ${
                         isSelected
-                          ? 'border-[#c8a97e] bg-[#c8a97e]/[0.08] shadow-[0_0_16px_rgba(200,169,126,0.1)]'
-                          : 'border-neutral-800 bg-white/[0.02] hover:bg-white/[0.05] hover:border-neutral-700'
+                          ? 'border-[#c8a97e] bg-[#c8a97e]/[0.09] shadow-[0_0_16px_rgba(200,169,126,0.12)] ring-1 ring-[#c8a97e]/40'
+                          : 'border-neutral-800 bg-stone-900/90 hover:bg-stone-850 hover:border-neutral-700'
                       }`}
+                      title={`${fontSet.name} — ${fontSet.description}`}
                     >
-                      <div className="flex items-center justify-between w-full mb-1">
-                        <span className={`text-xs font-medium truncate ${isSelected ? 'text-[#c8a97e]' : 'text-stone-200 group-hover:text-stone-100'}`}>
-                          {cleanName}
+                      {/* Top: Minimalist Header (English Pair + Check if selected) */}
+                      <div className="flex items-center justify-between w-full">
+                        <span className="text-[10px] text-stone-400 font-mono tracking-wider truncate">
+                          {fontSet.englishPair}
                         </span>
-                        {isSelected && <Check className="w-3.5 h-3.5 text-[#c8a97e] shrink-0" />}
+                        {isSelected && <Check className="w-3.5 h-3.5 text-[#c8a97e] shrink-0 ml-1.5" />}
                       </div>
 
-                      <div className="py-2 px-2.5 rounded bg-black/40 border border-white/[0.04] select-none my-auto">
+                      {/* Center: Font Title as primary specimen (No box-in-box) */}
+                      <div className="my-auto select-none py-1">
                         <div 
-                          className="text-sm text-stone-100 tracking-tight leading-snug truncate"
+                          className="text-base sm:text-lg font-medium text-stone-100 tracking-tight leading-snug truncate"
                           style={{ fontFamily: fontSet.fontFamily }}
                         >
-                          {fontSet.previewSpecimen}
+                          {cleanName}
                         </div>
                         <div 
-                          className="text-[11px] text-stone-400/80 italic tracking-normal truncate mt-0.5"
+                          className="text-[11px] text-[#c8a97e]/90 italic tracking-normal truncate mt-1"
                           style={{ fontFamily: fontSet.headingFont }}
                         >
                           {fontSet.englishSpecimen}
                         </div>
                       </div>
+
+                      {/* Bottom: Quiet description */}
+                      <div className="text-[10px] text-stone-400 truncate opacity-75">
+                        {fontSet.description}
+                      </div>
                     </button>
                   );
                 })}
-              </div>
+              </HorizontalScrollShelf>
             )}
 
             {/* Shelf Body: 2. 테마 */}
@@ -433,9 +746,118 @@ export function BottomDock({
               </div>
             )}
 
+            {/* Shelf Body: 2-B. 동적 보완 악센트 컬러 팔레트 (Dynamic Accent Palette) */}
+            {activeDrawer === 'palette' && (
+              <div className="flex flex-col gap-2 pt-2 flex-1 min-h-0">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 flex-1 min-h-0 items-stretch">
+                  {/* 테마별 5종 추천 보완 악센트 컬러 카드 */}
+                  {complementaryAccents.map((accent) => {
+                    const isSelected = activeAccentHex.toLowerCase() === accent.hex.toLowerCase();
+
+                    return (
+                      <button
+                        key={accent.id}
+                        type="button"
+                        onClick={() => onChangeAccentColor?.(accent.hex)}
+                        className={`p-2.5 rounded-xl border text-left transition-all duration-200 cursor-pointer flex flex-col justify-between group relative ${
+                          isSelected
+                            ? 'border-white/[0.4] bg-white/[0.08] shadow-[0_0_20px_rgba(255,255,255,0.08)] scale-[1.01]'
+                            : 'border-neutral-800/80 bg-white/[0.02] hover:bg-white/[0.05] hover:border-neutral-700'
+                        }`}
+                        title={`${accent.name} (${accent.hex}) — ${accent.description}`}
+                      >
+                        {/* Swatch & Harmony Type */}
+                        <div className="flex items-center justify-between w-full mb-1">
+                          <div className="flex items-center gap-2">
+                            <span 
+                              className="w-5 h-5 rounded-full border border-black/20 shadow-xs flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110"
+                              style={{ backgroundColor: accent.hex }}
+                            >
+                              {isSelected && <Check className="w-3 h-3 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]" />}
+                            </span>
+                            <span className="text-[10px] font-mono tracking-wider px-1.5 py-0.5 rounded bg-white/[0.06] text-stone-300">
+                              {accent.harmonyType}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Title & Description */}
+                        <div className="my-auto py-1">
+                          <div className={`text-xs font-semibold tracking-tight truncate ${isSelected ? 'text-white' : 'text-stone-200 group-hover:text-white'}`}>
+                            {accent.name}
+                          </div>
+                          <div className="text-[11px] text-stone-400 opacity-75 line-clamp-1 mt-0.5 font-sans leading-tight">
+                            {accent.description}
+                          </div>
+                        </div>
+
+                        {/* Hex Code Badge */}
+                        <div className="pt-1.5 border-t border-white/[0.06] flex items-center justify-between font-mono text-[10px] text-stone-400">
+                          <span className="uppercase">{accent.hex}</span>
+                          <span 
+                            className="w-2 h-2 rounded-full inline-block"
+                            style={{ backgroundColor: accent.hex }}
+                          />
+                        </div>
+                      </button>
+                    );
+                  })}
+
+                  {/* 6번째 카드: 정밀 커스텀 조색기 (Custom Tone Picker) */}
+                  <div className="p-2.5 rounded-xl border border-neutral-800/80 bg-white/[0.02] flex flex-col justify-between">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-[10px] font-mono tracking-wider px-1.5 py-0.5 rounded bg-[#c8a97e]/10 text-[#c8a97e]">
+                        CUSTOM TONE
+                      </span>
+                      <Pipette className="w-3.5 h-3.5 text-stone-400" />
+                    </div>
+
+                    <div className="flex items-center gap-2 my-auto">
+                      <div className="relative w-8 h-8 rounded-lg overflow-hidden border border-white/20 shrink-0 cursor-pointer shadow-xs">
+                        <input
+                          type="color"
+                          value={activeAccentHex}
+                          onChange={(e) => onChangeAccentColor?.(e.target.value)}
+                          className="absolute -top-3 -left-3 w-14 h-14 cursor-pointer opacity-0"
+                          title="자유 색상 선택기"
+                        />
+                        <div 
+                          className="w-full h-full pointer-events-none"
+                          style={{ backgroundColor: activeAccentHex }}
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <input
+                          type="text"
+                          value={activeAccentHex.toUpperCase()}
+                          onChange={(e) => {
+                            const val = e.target.value.trim();
+                            if (/^#[0-9A-Fa-f]{0,6}$/.test(val)) {
+                              if (val.length === 7) onChangeAccentColor?.(val);
+                            }
+                          }}
+                          className="w-full bg-black/40 border border-neutral-800 rounded px-1.5 py-1 text-[11px] font-mono text-stone-200 text-center tracking-wider focus:outline-none focus:border-[#c8a97e]/50"
+                          placeholder="#HEX"
+                          maxLength={7}
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => onChangeAccentColor?.('')}
+                      className="w-full py-1 rounded bg-white/[0.04] hover:bg-white/[0.08] text-[10px] text-stone-400 hover:text-stone-200 text-center transition-colors font-mono cursor-pointer"
+                    >
+                      기본값 복원
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Shelf Body: 3. 레이아웃 */}
             {activeDrawer === 'layout' && (
-              <div className="flex items-center gap-2.5 overflow-x-auto pt-2.5 pb-1 flex-1 min-h-0 custom-scrollbar">
+              <HorizontalScrollShelf className="gap-2.5 pt-1.5 pb-1">
                 {EDITORIAL_LAYOUTS.map((layout) => {
                   const isSelected = activeSlide?.type === layout.id;
                   const cleanName = layout.name.split('(')[0].trim();
@@ -460,13 +882,13 @@ export function BottomDock({
                     </button>
                   );
                 })}
-              </div>
+              </HorizontalScrollShelf>
             )}
 
-            {/* Shelf Body: 4. 전환 */}
+            {/* Shelf Body: 4. 전환 (4 Curated Motion Cards in Balanced 4-Column Grid) */}
             {activeDrawer === 'transition' && (
-              <div className="grid grid-cols-3 gap-3 pt-2.5 flex-1 min-h-0">
-                {/* Option 1: Fade */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2.5 flex-1 min-h-0">
+                {/* 1. 부드러운 페이드 (Fade) */}
                 <button
                   type="button"
                   onClick={() => onChangeTransitionEffect('fade')}
@@ -476,10 +898,10 @@ export function BottomDock({
                       : 'border-neutral-800 bg-white/[0.02] hover:bg-white/[0.05] hover:border-neutral-700'
                   }`}
                 >
-                  <div className="flex items-center justify-between mb-1.5">
-                    <div className="flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-[#c8a97e]" />
-                      <span className="text-xs font-medium text-stone-200">페이드</span>
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <Sparkles className="w-3.5 h-3.5 text-[#c8a97e] shrink-0" />
+                      <span className="text-xs font-medium text-stone-200 truncate">부드러운 페이드</span>
                     </div>
                     {transitionEffect === 'fade' && <Check className="w-3.5 h-3.5 text-[#c8a97e] shrink-0" />}
                   </div>
@@ -490,13 +912,17 @@ export function BottomDock({
                       transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
                       className="flex items-center gap-2"
                     >
-                      <div className="w-10 h-7 rounded bg-[#c8a97e]/25 border border-[#c8a97e]/40" />
-                      <div className="w-10 h-7 rounded bg-[#c8a97e]/70 border border-[#c8a97e]/90" />
+                      <div className="w-9 h-6 rounded bg-[#c8a97e]/25 border border-[#c8a97e]/40" />
+                      <div className="w-9 h-6 rounded bg-[#c8a97e]/70 border border-[#c8a97e]/90" />
                     </motion.div>
+                  </div>
+
+                  <div className="text-[10px] text-stone-400 font-mono truncate mt-1">
+                    0.22s 디졸브
                   </div>
                 </button>
 
-                {/* Option 2: Slide */}
+                {/* 2. 가로 슬라이드 (Slide) */}
                 <button
                   type="button"
                   onClick={() => onChangeTransitionEffect('slide')}
@@ -506,57 +932,105 @@ export function BottomDock({
                       : 'border-neutral-800 bg-white/[0.02] hover:bg-white/[0.05] hover:border-neutral-700'
                   }`}
                 >
-                  <div className="flex items-center justify-between mb-1.5">
-                    <div className="flex items-center gap-1.5">
-                      <ArrowRightLeft className="w-3.5 h-3.5 text-sky-400" />
-                      <span className="text-xs font-medium text-stone-200">슬라이드</span>
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <ArrowRightLeft className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                      <span className="text-xs font-medium text-stone-200 truncate">가로 슬라이드</span>
                     </div>
                     {transitionEffect === 'slide' && <Check className="w-3.5 h-3.5 text-sky-400 shrink-0" />}
                   </div>
 
                   <div className="w-full h-14 rounded bg-black/40 border border-white/[0.04] flex items-center justify-center overflow-hidden my-auto">
                     <motion.div 
-                      animate={{ x: [-8, 8, -8] }}
+                      animate={{ x: [-10, 10, -10] }}
                       transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
                       className="flex items-center gap-1.5"
                     >
-                      <div className="w-9 h-7 rounded bg-sky-500/25 border border-sky-500/40" />
-                      <div className="w-9 h-7 rounded bg-sky-500/70 border border-sky-500/90" />
+                      <div className="w-8 h-6 rounded bg-sky-500/25 border border-sky-500/40" />
+                      <div className="w-8 h-6 rounded bg-sky-500/70 border border-sky-500/90" />
                     </motion.div>
+                  </div>
+
+                  <div className="text-[10px] text-stone-400 font-mono truncate mt-1">
+                    0.25s 수평 흐름
                   </div>
                 </button>
 
-                {/* Option 3: None */}
+                {/* 3. 줌 디졸브 (Zoom) */}
                 <button
                   type="button"
-                  onClick={() => onChangeTransitionEffect('none')}
+                  onClick={() => onChangeTransitionEffect('zoom')}
                   className={`p-2.5 rounded-lg border text-left transition-all duration-150 cursor-pointer flex flex-col justify-between group ${
-                    transitionEffect === 'none'
-                      ? 'border-stone-400 bg-white/[0.08] shadow-[0_0_16px_rgba(255,255,255,0.08)]'
+                    transitionEffect === 'zoom'
+                      ? 'border-amber-400/80 bg-amber-500/[0.08] shadow-[0_0_16px_rgba(245,158,11,0.12)]'
                       : 'border-neutral-800 bg-white/[0.02] hover:bg-white/[0.05] hover:border-neutral-700'
                   }`}
                 >
-                  <div className="flex items-center justify-between mb-1.5">
-                    <div className="flex items-center gap-1.5">
-                      <Zap className="w-3.5 h-3.5 text-stone-300" />
-                      <span className="text-xs font-medium text-stone-200">즉각 전환</span>
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <Maximize2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                      <span className="text-xs font-medium text-stone-200 truncate">줌 디졸브</span>
                     </div>
-                    {transitionEffect === 'none' && <Check className="w-3.5 h-3.5 text-stone-300 shrink-0" />}
+                    {transitionEffect === 'zoom' && <Check className="w-3.5 h-3.5 text-amber-400 shrink-0" />}
                   </div>
 
                   <div className="w-full h-14 rounded bg-black/40 border border-white/[0.04] flex items-center justify-center overflow-hidden my-auto">
-                    <div className="px-3 py-1 rounded bg-stone-700/40 border border-stone-500/40 font-mono text-[11px] text-stone-300">
-                      즉시 전환
+                    <motion.div 
+                      animate={{ scale: [0.88, 1.05, 0.88], opacity: [0.35, 1, 0.35] }}
+                      transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+                      className="flex items-center justify-center"
+                    >
+                      <div className="w-12 h-7 rounded bg-amber-500/30 border border-amber-500/50 flex items-center justify-center">
+                        <div className="w-6 h-3 rounded bg-amber-400/60" />
+                      </div>
+                    </motion.div>
+                  </div>
+
+                  <div className="text-[10px] text-stone-400 font-mono truncate mt-1">
+                    0.97 → 1.0 스케일
+                  </div>
+                </button>
+
+                {/* 4. 수직 상승 (Rise) */}
+                <button
+                  type="button"
+                  onClick={() => onChangeTransitionEffect('rise')}
+                  className={`p-2.5 rounded-lg border text-left transition-all duration-150 cursor-pointer flex flex-col justify-between group ${
+                    transitionEffect === 'rise'
+                      ? 'border-emerald-400/80 bg-emerald-500/[0.08] shadow-[0_0_16px_rgba(52,211,153,0.12)]'
+                      : 'border-neutral-800 bg-white/[0.02] hover:bg-white/[0.05] hover:border-neutral-700'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <ArrowUp className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span className="text-xs font-medium text-stone-200 truncate">수직 상승</span>
                     </div>
+                    {transitionEffect === 'rise' && <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />}
+                  </div>
+
+                  <div className="w-full h-14 rounded bg-black/40 border border-white/[0.04] flex items-center justify-center overflow-hidden my-auto">
+                    <motion.div 
+                      animate={{ y: [6, -6, 6], opacity: [0.35, 1, 0.35] }}
+                      transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+                      className="flex flex-col items-center gap-1"
+                    >
+                      <div className="w-10 h-5 rounded bg-emerald-500/30 border border-emerald-500/50" />
+                      <div className="w-8 h-1 rounded-full bg-emerald-400/70" />
+                    </motion.div>
+                  </div>
+
+                  <div className="text-[10px] text-stone-400 font-mono truncate mt-1">
+                    +16px → 0px 상승
                   </div>
                 </button>
               </div>
             )}
 
-            {/* Shelf Body: 5. 아이콘 */}
+            {/* Shelf Body: 5. 아이콘 (전체 탭 제거, 기본: 사역 · 영성) */}
             {activeDrawer === 'icon' && (
               <div className="flex flex-col flex-1 min-h-0 pt-2 gap-2">
-                {/* Category Filter + Search bar */}
+                {/* Compact Horizontal Category Pill Tab + Search Bar */}
                 <div className="flex items-center gap-3 shrink-0">
                   <div className="flex items-center gap-1 overflow-x-auto custom-scrollbar text-[11px]">
                     {ICON_CATEGORIES.map(cat => (
@@ -564,30 +1038,30 @@ export function BottomDock({
                         key={cat.id}
                         type="button"
                         onClick={() => setSelectedIconCategory(cat.id)}
-                        className={`px-2 py-0.5 rounded transition-colors shrink-0 cursor-pointer ${
+                        className={`px-2.5 py-1 rounded-md transition-colors shrink-0 cursor-pointer ${
                           selectedIconCategory === cat.id
-                            ? 'text-stone-100 font-medium bg-white/[0.1]'
-                            : 'text-stone-400 hover:text-stone-200'
+                            ? 'text-[#f5ede0] font-medium bg-[#c8a97e]/15 border border-[#c8a97e]/40 shadow-xs'
+                            : 'text-stone-400 hover:text-stone-200 hover:bg-white/[0.04]'
                         }`}
                       >
-                        {cat.name.replace('&', '·')}
+                        {cat.name}
                       </button>
                     ))}
                   </div>
 
-                  <div className="relative w-48 sm:w-64 ml-auto shrink-0">
+                  <div className="relative w-44 sm:w-60 ml-auto shrink-0">
                     <Search className="w-3.5 h-3.5 text-stone-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={iconSearchTerm}
                       onChange={(e) => setIconSearchTerm(e.target.value)}
-                      placeholder="검색..."
+                      placeholder="아이콘 검색..."
                       className="w-full pl-8 pr-2.5 py-1 rounded bg-white/[0.03] border border-neutral-800 text-xs text-stone-200 focus:outline-none focus:border-[#c8a97e]/60 placeholder:text-stone-500"
                     />
                   </div>
                 </div>
 
-                {/* Icons Grid with compact scrolling */}
+                {/* Clean SVG Icon Grid */}
                 <div className="flex-1 overflow-y-auto custom-scrollbar bg-black/20 rounded-lg border border-neutral-800/80 p-2">
                   {filteredIcons.length > 0 ? (
                     <div className="grid grid-cols-6 sm:grid-cols-10 md:grid-cols-12 gap-1.5">
@@ -614,6 +1088,229 @@ export function BottomDock({
                 </div>
               </div>
             )}
+
+            {/* Shelf Body: 6. 이미지 갤러리 (Full-Width Edge-to-Edge Shelf Drawer) */}
+            {activeDrawer === 'image' && (
+              <div 
+                className="flex flex-col flex-1 min-h-0 pt-2 gap-2 relative"
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDraggingOverShelf(true);
+                }}
+                onDragLeave={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                    setIsDraggingOverShelf(false);
+                  }
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIsDraggingOverShelf(false);
+                  if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                    handleUserFilesUpload(e.dataTransfer.files);
+                  }
+                }}
+              >
+                {/* Drag-and-Drop Luxury Ambient Backdrop */}
+                {isDraggingOverShelf && (
+                  <div className="absolute inset-0 z-30 bg-[#0e0f13]/95 backdrop-blur-md flex flex-col items-center justify-center border-2 border-dashed border-[#c8a97e] rounded-xl m-1 pointer-events-none transition-all">
+                    <UploadCloud className="w-8 h-8 text-[#c8a97e] animate-bounce mb-2" />
+                    <span className="text-sm font-semibold text-[#f5ede0]">사진을 여기에 놓으세요</span>
+                    <span className="text-xs text-stone-400 font-mono mt-0.5">16:9 고해상도 WebP 자동 최적화 등록</span>
+                  </div>
+                )}
+
+                {/* Hidden File Input for User Image Upload */}
+                <input
+                  ref={userImageInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={(e) => {
+                    if (e.target.files && e.target.files.length > 0) {
+                      handleUserFilesUpload(e.target.files);
+                    }
+                  }}
+                  className="hidden"
+                />
+
+                {/* Top Category Filter: [ 전체 | 내 사진 (N) | 예배 · 말씀 | 선교 · 현장 | 다음세대 | 기도 · 교제 ] */}
+                <div className="flex items-center gap-1 overflow-x-auto custom-scrollbar text-[11px] shrink-0 pb-0.5">
+                  {galleryCategories.map(cat => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setSelectedImageCategory(cat.id)}
+                      className={`px-3 py-1 rounded-md transition-colors shrink-0 cursor-pointer ${
+                        selectedImageCategory === cat.id
+                          ? 'text-[#f5ede0] font-medium bg-[#c8a97e]/15 border border-[#c8a97e]/40 shadow-xs'
+                          : 'text-stone-400 hover:text-stone-200 hover:bg-white/[0.04]'
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
+                  {ministryContext ? (
+                    <div className="ml-auto flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#c8a97e]/10 border border-[#c8a97e]/30 text-[10px] text-[#c8a97e] shrink-0 font-medium select-none hidden sm:flex">
+                      <Sparkles className="w-3 h-3 text-[#c8a97e]" />
+                      <span className="opacity-75">사역 분석:</span>
+                      <span className="font-semibold text-stone-200">{ministryContext.label}</span>
+                      <span className="opacity-40">|</span>
+                      <span className="text-[#f5ede0]">{ministryContext.badge} 추천</span>
+                    </div>
+                  ) : (
+                    <span className="ml-auto text-[10px] text-stone-500 font-mono hidden sm:inline">
+                      클릭 시 사역 맞춤 레이아웃으로 자동 배치됩니다
+                    </span>
+                  )}
+                </div>
+
+                {/* Horizontal Grid of Clean 16:9 Thumbnail Cards with Wheel & Vignette */}
+                <HorizontalScrollShelf className="pt-1 pb-1">
+                  
+                  {/* 1. WebP 변환 진행 상태 카드 */}
+                  {isOptimizingImages && (
+                    <div className="h-full aspect-video shrink-0 rounded-lg border border-[#c8a97e]/50 bg-[#c8a97e]/[0.08] flex flex-col items-center justify-center gap-1.5 p-3 text-center select-none animate-pulse">
+                      <Loader2 className="w-5 h-5 text-[#c8a97e] animate-spin" />
+                      <span className="text-xs font-semibold text-[#f5ede0]">
+                        WebP 최적화 중 ({optimizationProgress?.current}/{optimizationProgress?.total})
+                      </span>
+                      <span className="text-[10px] font-mono text-stone-400">
+                        0ms 로딩 리사이징
+                      </span>
+                    </div>
+                  )}
+
+                  {/* 2. 사용자 등록 갤러리 이미지 ('전체' 또는 '내 사진' 탭) */}
+                  {(selectedImageCategory === 'all' || selectedImageCategory === 'user') && (
+                    userImages.map((img) => (
+                      <div
+                        key={img.id}
+                        className="group relative h-full aspect-video shrink-0 rounded-lg overflow-hidden border border-neutral-800 hover:border-[#c8a97e] bg-stone-900 transition-all cursor-pointer focus-within:ring-1 focus-within:ring-[#c8a97e]"
+                        title={`${img.name} (${img.width}×${img.height} WebP)`}
+                      >
+                        <img
+                          src={img.thumbUrl || img.dataUrl}
+                          alt={img.name}
+                          loading="lazy"
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          onClick={() => handleSelectUserImage(img, 'smart-fit')}
+                        />
+                        
+                        {/* WebP Format Badge */}
+                        <div className="absolute top-2 left-2 z-10 pointer-events-none">
+                          <span className="px-1.5 py-0.5 rounded text-[9px] font-mono tracking-wider bg-black/80 backdrop-blur-xs text-[#c8a97e] border border-white/10 shadow-xs">
+                            WebP
+                          </span>
+                        </div>
+
+                        {/* Delete Button */}
+                        <button
+                          type="button"
+                          onClick={(e) => handleDeleteUserImage(e, img.id)}
+                          className="absolute top-2 right-2 z-20 w-6 h-6 rounded flex items-center justify-center bg-black/80 hover:bg-rose-950/90 text-stone-400 hover:text-rose-400 border border-white/10 opacity-0 group-hover:opacity-100 transition-all cursor-pointer shadow-sm"
+                          title="내 갤러리에서 삭제"
+                          aria-label="사진 삭제"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+
+                        {/* Interactive Actions Overlay on Hover */}
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/55 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-2.5 flex flex-col justify-end text-left z-15">
+                          <div className="mb-2">
+                            <span className="text-xs font-semibold text-stone-100 truncate block">
+                              {img.name}
+                            </span>
+                            <span className="text-[10px] text-stone-400 font-mono truncate block">
+                              {img.width}×{img.height} · {formatBytes(img.optimizedSizeBytes)}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 w-full">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleSelectUserImage(img, 'smart-fit');
+                              }}
+                              className="flex-1 py-1 px-1.5 rounded bg-[#c8a97e] hover:bg-[#d6b78d] text-stone-950 font-medium text-[10px] flex items-center justify-center gap-1 shadow-sm transition-colors cursor-pointer"
+                              title="현재 슬라이드 사역 내용에 맞게 최적화하여 자동 배치"
+                            >
+                              <Sparkles className="w-2.5 h-2.5 shrink-0" />
+                              <span className="truncate">사역 맞춤 배치</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleSelectUserImage(img, 'append');
+                              }}
+                              className="py-1 px-2 rounded bg-white/10 hover:bg-white/20 text-stone-300 text-[10px] transition-colors cursor-pointer shrink-0"
+                              title="단순 이미지 삽입"
+                            >
+                              단순 삽입
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  )}
+
+                  {/* 3. 내 사진 탭의 빈 상태 (사용자 사진이 아직 없을 때) */}
+                  {selectedImageCategory === 'user' && userImages.length === 0 && !isOptimizingImages && (
+                    <div className="flex items-center gap-4 px-6 py-4 rounded-xl border border-dashed border-stone-700/70 bg-stone-900/40 text-stone-400 text-xs my-auto mx-auto max-w-md">
+                      <div className="w-10 h-10 rounded-full bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-[#c8a97e] shrink-0">
+                        <UploadCloud className="w-5 h-5" />
+                      </div>
+                      <div className="flex flex-col flex-1">
+                        <span className="text-stone-200 font-medium">등록된 사용자 사진이 없습니다</span>
+                        <span className="text-stone-500 text-[11px] mt-0.5">
+                          사역 현장 사진을 추가하면 16:9 고해상도 WebP로 자동 최적화 보관됩니다.
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => userImageInputRef.current?.click()}
+                        className="px-3 py-1.5 rounded-md bg-[#c8a97e] hover:bg-[#d6b78d] text-stone-950 font-medium text-xs transition-colors shrink-0 cursor-pointer shadow-sm"
+                      >
+                        사진 등록
+                      </button>
+                    </div>
+                  )}
+
+                  {/* 4. 큐레이션된 성경/선교 이미지들 ('내 사진' 전용 탭이 아닐 때 노출) */}
+                  {selectedImageCategory !== 'user' && (
+                    filteredGalleryImages.map((img) => (
+                      <button
+                        key={img.id}
+                        type="button"
+                        onClick={() => handleSelectImage(img)}
+                        className="group relative h-full aspect-video shrink-0 rounded-lg overflow-hidden border border-neutral-800 hover:border-[#c8a97e] bg-stone-900 transition-all cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#c8a97e]"
+                        title={`${img.title} (${img.scripture})`}
+                      >
+                        <img
+                          src={img.thumbUrl || img.url}
+                          alt={img.title}
+                          loading="lazy"
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                        {/* Clean title overlay on hover */}
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-2.5 flex flex-col justify-end text-left">
+                          <span className="text-xs font-semibold text-stone-100 truncate">
+                            {img.title}
+                          </span>
+                          <span className="text-[10px] text-[#c8a97e] font-mono truncate">
+                            {img.scripture}
+                          </span>
+                        </div>
+                      </button>
+                    ))
+                  )}
+
+                </HorizontalScrollShelf>
+              </div>
+            )}
+
           </motion.div>
         )}
       </AnimatePresence>
@@ -628,14 +1325,17 @@ export function BottomDock({
           <button
             type="button"
             onClick={() => handleToggleDrawer('typography')}
-            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer ${
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer relative ${
               activeDrawer === 'typography'
-                ? 'bg-white/[0.12] text-[#f5ede0] ring-1 ring-[#c8a97e]/40 shadow-xs'
+                ? 'bg-white/[0.14] text-[#f5ede0] ring-1 ring-[#c8a97e]/60 shadow-xs'
                 : 'text-stone-400 hover:text-stone-100 hover:bg-white/[0.06]'
             }`}
             title={`서체 선택: ${currentFontSet.shortName}`}
             aria-label="서체 선택"
           >
+            {activeDrawer === 'typography' && (
+              <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-[#c8a97e] shadow-[0_0_6px_#c8a97e]" />
+            )}
             <Type className="w-4 h-4 text-[#c8a97e]" />
           </button>
 
@@ -643,60 +1343,111 @@ export function BottomDock({
           <button
             type="button"
             onClick={() => handleToggleDrawer('theme')}
-            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer ${
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer relative ${
               activeDrawer === 'theme'
-                ? 'bg-white/[0.12] text-[#f5ede0] ring-1 ring-[#c8a97e]/40 shadow-xs'
+                ? 'bg-white/[0.14] text-[#f5ede0] ring-1 ring-[#c8a97e]/60 shadow-xs'
                 : 'text-stone-400 hover:text-stone-100 hover:bg-white/[0.06]'
             }`}
             title={`테마 선택: ${currentTheme.name}`}
             aria-label="미니멀리즘 슬라이드 테마"
           >
+            {activeDrawer === 'theme' && (
+              <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-[#c8a97e] shadow-[0_0_6px_#c8a97e]" />
+            )}
             <Palette className="w-4 h-4 text-[#c8a97e]" />
+          </button>
+
+          {/* Atelier Tool 2-B: Dynamic Accent Palette (Live Swatch) */}
+          <button
+            type="button"
+            onClick={() => handleToggleDrawer('palette')}
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer relative ${
+              activeDrawer === 'palette'
+                ? 'bg-white/[0.14] text-[#f5ede0] ring-1 ring-[#c8a97e]/60 shadow-xs'
+                : 'text-stone-400 hover:text-stone-100 hover:bg-white/[0.06]'
+            }`}
+            title={`동적 보완 악센트 컬러 (${currentAccentName}): ${activeAccentHex}`}
+            aria-label="동적 보완 악센트 컬러 선택기"
+          >
+            {activeDrawer === 'palette' && (
+              <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-[#c8a97e] shadow-[0_0_6px_#c8a97e]" />
+            )}
+            <span 
+              className="w-3.5 h-3.5 rounded-full border border-white/40 shadow-xs transition-transform duration-200 inline-block" 
+              style={{ backgroundColor: activeAccentHex }}
+            />
           </button>
 
           {/* Atelier Tool 3: Layout (Icon Only) */}
           <button
             type="button"
             onClick={() => handleToggleDrawer('layout')}
-            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer ${
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer relative ${
               activeDrawer === 'layout'
-                ? 'bg-white/[0.12] text-[#f5ede0] ring-1 ring-[#c8a97e]/40 shadow-xs'
+                ? 'bg-white/[0.14] text-[#f5ede0] ring-1 ring-[#c8a97e]/60 shadow-xs'
                 : 'text-stone-400 hover:text-stone-100 hover:bg-white/[0.06]'
             }`}
             title={`레이아웃 구조: ${currentLayoutPreset.name}`}
             aria-label="레이아웃 구조"
           >
+            {activeDrawer === 'layout' && (
+              <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-[#c8a97e] shadow-[0_0_6px_#c8a97e]" />
+            )}
             <Columns className="w-4 h-4 text-[#c8a97e]" />
           </button>
 
-          {/* Atelier Tool 3: Transition (Icon Only) */}
+          {/* Atelier Tool 4: Transition (Icon Only) */}
           <button
             type="button"
             onClick={() => handleToggleDrawer('transition')}
-            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer ${
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer relative ${
               activeDrawer === 'transition'
-                ? 'bg-white/[0.12] text-[#f5ede0] ring-1 ring-[#c8a97e]/40 shadow-xs'
+                ? 'bg-white/[0.14] text-[#f5ede0] ring-1 ring-[#c8a97e]/60 shadow-xs'
                 : 'text-stone-400 hover:text-stone-100 hover:bg-white/[0.06]'
             }`}
-            title={`전환 효과: ${transitionLabelMap[transitionEffect] || '즉각'}`}
+            title={`전환 효과: ${transitionLabelMap[transitionEffect] || '즉각 전환'}`}
             aria-label="전환 모션 효과"
           >
+            {activeDrawer === 'transition' && (
+              <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-[#c8a97e] shadow-[0_0_6px_#c8a97e]" />
+            )}
             <Sparkles className="w-4 h-4 text-[#c8a97e]" />
           </button>
 
-          {/* Atelier Tool 4: Icon Library (Icon Only) */}
+          {/* Atelier Tool 5: Icon Library (Icon Only) */}
           <button
             type="button"
             onClick={() => handleToggleDrawer('icon')}
-            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer ${
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer relative ${
               activeDrawer === 'icon'
-                ? 'bg-white/[0.12] text-[#f5ede0] ring-1 ring-[#c8a97e]/40 shadow-xs'
+                ? 'bg-white/[0.14] text-[#f5ede0] ring-1 ring-[#c8a97e]/60 shadow-xs'
                 : 'text-stone-400 hover:text-stone-100 hover:bg-white/[0.06]'
             }`}
             title="SVG 심볼 라이브러리"
             aria-label="심볼 라이브러리"
           >
+            {activeDrawer === 'icon' && (
+              <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-[#c8a97e] shadow-[0_0_6px_#c8a97e]" />
+            )}
             <Shapes className="w-4 h-4 text-[#c8a97e]" />
+          </button>
+
+          {/* Atelier Tool 6: Image Gallery Bottom Shelf (Icon Only) */}
+          <button
+            type="button"
+            onClick={() => handleToggleDrawer('image')}
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer relative ${
+              activeDrawer === 'image'
+                ? 'bg-white/[0.14] text-[#f5ede0] ring-1 ring-[#c8a97e]/60 shadow-xs'
+                : 'text-stone-400 hover:text-[#f5ede0] hover:bg-white/[0.08]'
+            }`}
+            title="성경 & 선교 이미지 갤러리 서랍"
+            aria-label="성경 & 선교 이미지 갤러리"
+          >
+            {activeDrawer === 'image' && (
+              <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-[#c8a97e] shadow-[0_0_6px_#c8a97e]" />
+            )}
+            <ImageIcon className="w-4 h-4 text-[#c8a97e]" />
           </button>
 
           {/* Hairline Divider */}

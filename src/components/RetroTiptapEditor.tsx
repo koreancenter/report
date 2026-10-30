@@ -13,7 +13,8 @@ import {
   ListOrdered, 
   Quote, 
   Undo, 
-  Redo
+  Redo,
+  Image as ImageIcon
 } from 'lucide-react';
 import { SlideData } from '../types';
 
@@ -23,6 +24,7 @@ interface RetroTiptapEditorProps {
   currentThemeId: string;
   slideIndex?: number;
   onApplyLayoutToCurrent?: (layoutId: string) => void;
+  onOpenImageGallery?: () => void;
 }
 
 // Convert a slide's raw markdown block into clean HTML for Tiptap
@@ -178,6 +180,7 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
   onUpdateSlideContent,
   currentThemeId: _currentThemeId,
   slideIndex = 0,
+  onOpenImageGallery,
 }) => {
   const metaRef = useRef<{ metaComment?: string; speakerNotes?: string }>({});
   const isInternalChangeRef = useRef(false);

@@ -83,15 +83,16 @@ export const SlideChart = React.memo(function SlideChart({
   const baselineY = getY(0);
   const areaPathD = `${linePathD} L ${linePoints[linePoints.length - 1].x} ${baselineY} L ${linePoints[0].x} ${baselineY} Z`;
 
-  // 테마별 브랜드 액센트 컬러 추출
+  // 테마별 브랜드 액센트 컬러 추출 (동적 팔레트 실시간 반영)
   const isLight = currentTheme.id === 'swiss-light' || currentTheme.id === 'modern-business' || currentTheme.id === 'sacred-ivory';
-  const primaryAccent = isLight ? '#0284c7' : '#f59e0b';
-  const secondaryAccent = isLight ? '#38bdf8' : '#fbbf24';
+  const customHex = currentTheme.accentHex || currentTheme.previewColors?.accent;
+  const primaryAccent = customHex || (isLight ? '#0284c7' : '#f59e0b');
+  const secondaryAccent = customHex || (isLight ? '#38bdf8' : '#fbbf24');
   const gridColor = isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)';
   const textColor = isLight ? '#334155' : '#cbd5e1';
 
   return (
-    <div className="w-full flex flex-col items-center select-none animate-in fade-in duration-300">
+    <div className="w-full flex flex-col items-center select-none animate-in fade-in duration-300" style={{ fontFamily: 'var(--slide-body-font, sans-serif)' }}>
       {/* 1. 상단 차트 타입 토글러 & 요약 배지 */}
       <div className="w-full max-w-[1240px] flex items-center justify-between mb-4 px-2">
         <div className="flex items-center gap-3">
@@ -138,7 +139,7 @@ export const SlideChart = React.memo(function SlideChart({
         <svg
           viewBox={`0 0 ${svgWidth} ${svgHeight}`}
           className="w-full h-auto overflow-visible"
-          style={{ maxHeight: '420px' }}
+          style={{ maxHeight: '420px', fontFamily: 'var(--slide-body-font, sans-serif)' }}
         >
           <defs>
             {/* 막대 차트용 그라디언트 */}

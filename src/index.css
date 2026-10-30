@@ -82,6 +82,35 @@ body {
 }
 
 /* ==========================================================================
+   초럭셔리 스텔스 수평 스크롤바 유틸리티 (Quiet Luxury Stealth Scrollbar)
+   ========================================================================== */
+.luxury-stealth-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(200, 169, 126, 0.22) transparent;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
+.luxury-stealth-scroll::-webkit-scrollbar {
+  height: 3px;
+  width: 3px;
+}
+
+.luxury-stealth-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.luxury-stealth-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 9999px;
+  transition: background-color 0.2s ease;
+}
+
+.luxury-stealth-scroll:hover::-webkit-scrollbar-thumb {
+  background: rgba(200, 169, 126, 0.45);
+}
+
+/* ==========================================================================
    전체 프론트엔드 텍스트 일반 폰트 적용 (타이틀 H1, H2 및 .slide-title 제외)
    Remove all bold font styles across the entire frontend except for slide titles
    ========================================================================== */
@@ -184,5 +213,16 @@ html body .slide-title * {
     overflow: hidden !important;
     position: relative !important;
   }
+}
+
+/* Real-time Dynamic Palette Accent Overrides */
+.text-custom-accent {
+  color: var(--accent-color) !important;
+}
+.bg-custom-accent-subtle {
+  background-color: var(--accent-bg) !important;
+}
+.border-custom-accent-subtle {
+  border-color: var(--accent-border) !important;
 }
 

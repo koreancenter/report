@@ -13,13 +13,12 @@ export interface SlideIconDefinition {
   viewBox?: string;
 }
 
-export const ICON_CATEGORIES: { id: IconCategory | 'all'; name: string; icon: string }[] = [
-  { id: 'all', name: '전체 아이콘', icon: '★' },
-  { id: 'faith', name: '사역 & 영성', icon: '✝' },
-  { id: 'mission', name: '선교 & 열방', icon: '🌐' },
-  { id: 'strategy', name: '전략 & 지표', icon: '🎯' },
-  { id: 'community', name: '사랑 & 공동체', icon: '♥' },
-  { id: 'media', name: '미디어 & 소통', icon: '🎙' }
+export const ICON_CATEGORIES: { id: IconCategory; name: string; icon: string }[] = [
+  { id: 'faith', name: '사역 · 영성', icon: '✝' },
+  { id: 'mission', name: '선교 · 열방', icon: '🌐' },
+  { id: 'strategy', name: '전략 · 지표', icon: '🎯' },
+  { id: 'community', name: '사랑 · 공동체', icon: '♥' },
+  { id: 'media', name: '미디어 · 소통', icon: '🎙' }
 ];
 
 export const SLIDE_ICONS: Record<string, SlideIconDefinition> = {

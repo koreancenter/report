@@ -14,7 +14,16 @@ export type CuratedFontSetId =
   | 'classic-serif' 
   | 'delicate-batang' 
   | 'precision-sans' 
-  | 'bold-editorial';
+  | 'bold-editorial'
+  | 'solid-dodum'
+  | 'graceful-myeongjo'
+  | 'modern-grotesque'
+  | 'pure-gothic'
+  | 'headline-black'
+  | 'warm-humanist'
+  | 'modernist'
+  | 'editorial-minimal'
+  | 'classic-gothic';
 
 export type AnimationSpeed = 'none' | 'slow' | 'normal' | 'fast';
 
@@ -33,6 +42,7 @@ export interface SlideTheme {
   accentBg: string;
   accentBorder: string;
   categoryBadge?: string;
+  accentHex?: string;
   previewColors?: {
     bg: string;
     card: string;
@@ -99,13 +109,22 @@ export interface SlideData {
   images?: SlideImage[];
 }
 
+export type TransitionType = 'fade' | 'slide' | 'zoom' | 'rise' | 'none';
+
+export interface InsertImageOptions {
+  url: string;
+  alt: string;
+  mode?: 'append' | 'split' | 'new-slide' | 'replace' | 'smart-fit';
+}
+
 export interface ExporterConfig {
   themeId: ThemeId;
   fontSetId?: CuratedFontSetId;
-  transition: 'none' | 'fade' | 'slide' | 'zoom';
+  transition: TransitionType;
   animationSpeed?: AnimationSpeed;
   includeNavigation: boolean;
   slideIndicator: boolean;
   presenterNotes?: boolean;
+  customAccentColor?: string;
 }
 
