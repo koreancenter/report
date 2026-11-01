@@ -1,5 +1,6 @@
 import React from 'react';
-import { SlideData, SlideTheme } from '../types';
+import { motion } from 'motion/react';
+import { SlideData, SlideTheme, TransitionType } from '../types';
 import { getSlideCategory } from '../utils/slideUtils';
 import { SlideChart } from './SlideChart';
 import { getFontFamilyValue } from '../utils/fontUtils';
@@ -8,14 +9,18 @@ import { SlideImageView, parseMarkdownImageToken } from './SlideImageView';
 
 export { SlideImageView, parseMarkdownImageToken };
 
-interface SlideRendererProps {
+export interface SlideRendererProps {
   slide: SlideData;
   currentTheme: SlideTheme;
+  transitionType?: TransitionType;
+  transitionDuration?: number;
 }
 
 export const SlideRenderer = React.memo(function SlideRenderer({ 
   slide, 
-  currentTheme
+  currentTheme,
+  transitionType = 'none',
+  transitionDuration = 0.3
 }: SlideRendererProps) {
   // 슬라이드 내 텍스트 밀도 자동 감지 (오버플로우 방지)
   const totalCharCount = (slide.title + (slide.subtitle || '') + slide.content.join(' ') + slide.items.join(' ')).length;
@@ -1029,10 +1034,30 @@ export const SlideRenderer = React.memo(function SlideRenderer({
       className={`w-full h-full p-[80px] md:p-[100px] flex flex-col justify-center relative select-text cursor-default ${currentTheme.bg} ${currentTheme.text} overflow-hidden`}
       style={{ fontFamily: bodyFontFamily }}
     >
-      {/* Main Slide Content */}
-      <div className="relative z-10 w-full h-full flex flex-col">
-        {renderSlideBody()}
-      </div>
+      {/* Main Slide Content with Interior Staggered Micro-Motion */}
+      {transitionType !== 'none' ? (
+        <motion.div 
+          key={slide.id}
+          initial={
+            transitionType === 'rise' ? { opacity: 0, y: 14 } :
+            transitionType === 'slide' ? { opacity: 0, x: 20 } :
+            transitionType === 'zoom' ? { opacity: 0, scale: 0.97 } :
+            transitionType === 'blur' ? { opacity: 0, filter: 'blur(8px)' } :
+            transitionType === 'flip' ? { opacity: 0, rotateY: 15 } :
+            transitionType === 'stack' ? { opacity: 0, y: 18, scale: 0.97 } :
+            { opacity: 0 }
+          }
+          animate={{ opacity: 1, x: 0, y: 0, scale: 1, rotateY: 0, filter: 'blur(0px)' }}
+          transition={{ duration: Math.min(0.45, Math.max(0.18, transitionDuration * 0.9)), ease: [0.16, 1, 0.3, 1] }}
+          className="relative z-10 w-full h-full flex flex-col"
+        >
+          {renderSlideBody()}
+        </motion.div>
+      ) : (
+        <div className="relative z-10 w-full h-full flex flex-col">
+          {renderSlideBody()}
+        </div>
+      )}
     </div>
   );
 });

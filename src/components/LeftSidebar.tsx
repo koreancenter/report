@@ -3,7 +3,8 @@ import {
   SquarePen,
   Code2,
   Layers,
-  Image as ImageIcon
+  Image as ImageIcon,
+  ArrowUpDown
 } from 'lucide-react';
 import { SlideData, ExporterConfig, ThemeId } from '../types';
 import { findSlideRangeInMarkdown } from '../utils/slideUtils';
@@ -11,6 +12,7 @@ import { resizeImageFile } from '../utils/imageUtils';
 import { SlideThumbnail } from './SlideThumbnail';
 import { RetroTiptapEditor } from './RetroTiptapEditor';
 import { SlideActionControls } from './SlideActionControls';
+import { SmartSortModal } from './SmartSortModal';
 import { EditorialLayoutPreset, EDITORIAL_LAYOUTS } from '../constants/layouts';
 export type { EditorialLayoutPreset };
 export { EDITORIAL_LAYOUTS };
@@ -82,6 +84,7 @@ export function LeftSidebar({
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const activeCardRef = useRef<HTMLDivElement | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [isSmartSortOpen, setIsSmartSortOpen] = useState<boolean>(false);
 
   const activeSlide = slides[currentSlideIdx];
 
@@ -255,6 +258,14 @@ export function LeftSidebar({
       moveSlide(idx, idx + 1);
       showToast('슬라이드가 아래로 이동했습니다.');
     }
+  };
+
+  // Smart Sort apply handler
+  const handleApplySmartSort = (reorderedSlides: SlideData[], newSelectedIdx: number) => {
+    const newMarkdown = reorderedSlides.map(s => s.rawText.trim()).join('\n\n---\n\n');
+    setMarkdown(newMarkdown);
+    setCurrentSlideIdx(newSelectedIdx);
+    showToast(`슬라이드 ${reorderedSlides.length}장의 순서가 스마트 정렬되었습니다.`);
   };
 
   return (
@@ -443,12 +454,21 @@ export function LeftSidebar({
         {(activeTab === 'slides' || activeTab === 'navigation') && (
           <div className="flex-1 flex flex-col min-h-0 p-2.5 gap-2">
             
-            {/* Header: Slide Count */}
+            {/* Header: Slide Count & Smart Sort Button */}
             <div className="flex items-center justify-between pb-2 border-b border-neutral-800 shrink-0">
               <div className="flex items-center gap-1.5 text-xs text-stone-400 font-mono">
                 <span className="text-stone-300 font-medium tracking-wider">SLIDES</span>
                 <span className="text-[#c8a97e] font-semibold">({slides.length})</span>
               </div>
+              <button
+                type="button"
+                onClick={() => setIsSmartSortOpen(true)}
+                className="flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-medium text-stone-300 hover:text-[#c8a97e] bg-stone-900/90 hover:bg-stone-800 border border-neutral-800 hover:border-[#c8a97e]/40 transition-colors cursor-pointer group shadow-xs"
+                title="슬라이드 스마트 자동 정렬 대화상자 열기"
+              >
+                <ArrowUpDown className="w-3 h-3 text-[#c8a97e] group-hover:scale-110 transition-transform" />
+                <span>스마트 정렬</span>
+              </button>
             </div>
 
             {/* Slide Item Cards List */}
@@ -505,6 +525,15 @@ export function LeftSidebar({
         )}
 
       </div>
+
+      {/* Smart Sort Modal */}
+      <SmartSortModal
+        isOpen={isSmartSortOpen}
+        onClose={() => setIsSmartSortOpen(false)}
+        slides={slides}
+        currentSlideIdx={currentSlideIdx}
+        onApplySort={handleApplySmartSort}
+      />
     </div>
   );
 }

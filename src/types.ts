@@ -109,7 +109,15 @@ export interface SlideData {
   images?: SlideImage[];
 }
 
-export type TransitionType = 'fade' | 'slide' | 'zoom' | 'rise' | 'none';
+export type TransitionType = 
+  | 'fade' 
+  | 'slide' 
+  | 'zoom' 
+  | 'rise' 
+  | 'flip' 
+  | 'blur' 
+  | 'stack' 
+  | 'none';
 
 export interface InsertImageOptions {
   url: string;
@@ -121,6 +129,7 @@ export interface ExporterConfig {
   themeId: ThemeId;
   fontSetId?: CuratedFontSetId;
   transition: TransitionType;
+  transitionDuration?: number;
   animationSpeed?: AnimationSpeed;
   includeNavigation: boolean;
   slideIndicator: boolean;

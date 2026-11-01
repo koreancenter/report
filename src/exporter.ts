@@ -211,7 +211,7 @@ export function generateSingleHtmlCode(
       }
     : baseTheme;
   const currentFontSet = getCuratedFontSet(fontSetId || config.fontSetId);
-  const slideStyles = getEmbeddedStyles(currentFontSet, currentTheme);
+  const slideStyles = getEmbeddedStyles(currentFontSet, currentTheme, config.transitionDuration || 0.3);
   const slidesHtml = slides.map((slide, idx) => {
     const isActive = idx === 0 ? 'active' : '';
     let layoutClass = 'layout-text';
@@ -990,7 +990,7 @@ ${getExportFontTags(fontSetId || config.fontSetId)}
 }
 
 // 빌트인 임베디드 완성형 글로벌 CSS 템플릿
-function getEmbeddedStyles(currentFontSet: CuratedFontSet, currentTheme: SlideTheme = CLASSIC_SERIF_THEME): string {
+function getEmbeddedStyles(currentFontSet: CuratedFontSet, currentTheme: SlideTheme = CLASSIC_SERIF_THEME, transitionDuration: number = 0.3): string {
   const p = currentTheme.previewColors || {
     bg: '#F8F5EE',
     text: '#1A1C1E',
@@ -1028,6 +1028,7 @@ function getEmbeddedStyles(currentFontSet: CuratedFontSet, currentTheme: SlideTh
       --theme-card-bg: ${p.card};
       --theme-border: ${borderColor};
       --theme-muted: ${mutedColor};
+      --slide-transition-duration: ${transitionDuration}s;
     }
 
     /* 제로 베이스 여백 */
@@ -1182,15 +1183,15 @@ function getEmbeddedStyles(currentFontSet: CuratedFontSet, currentTheme: SlideTh
       pointer-events: auto;
     }
 
-    /* 슬라이드 전환 효과 모드 (Fade, Slide, None) */
+    /* 슬라이드 전환 효과 모드 (Fade, Slide, Zoom, Rise, Flip, Blur, Stack, None) */
     body.transition-none .slide {
       transition: none !important;
     }
     body.transition-fade .slide {
-      transition: opacity 0.28s cubic-bezier(0.25, 1, 0.5, 1);
+      transition: opacity var(--slide-transition-duration, 0.3s) cubic-bezier(0.25, 1, 0.5, 1);
     }
     body.transition-slide .slide {
-      transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+      transition: transform var(--slide-transition-duration, 0.3s) cubic-bezier(0.16, 1, 0.3, 1), opacity var(--slide-transition-duration, 0.25s) ease;
       transform: translateX(45px);
     }
     body.transition-slide .slide.active {
@@ -1198,19 +1199,45 @@ function getEmbeddedStyles(currentFontSet: CuratedFontSet, currentTheme: SlideTh
       opacity: 1;
     }
     body.transition-zoom .slide {
-      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease;
-      transform: scale(0.97);
+      transition: transform var(--slide-transition-duration, 0.3s) cubic-bezier(0.16, 1, 0.3, 1), opacity var(--slide-transition-duration, 0.25s) ease;
+      transform: scale(0.96);
     }
     body.transition-zoom .slide.active {
       transform: scale(1);
       opacity: 1;
     }
     body.transition-rise .slide {
-      transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease;
-      transform: translateY(16px);
+      transition: transform var(--slide-transition-duration, 0.3s) cubic-bezier(0.16, 1, 0.3, 1), opacity var(--slide-transition-duration, 0.25s) ease;
+      transform: translateY(24px);
     }
     body.transition-rise .slide.active {
       transform: translateY(0);
+      opacity: 1;
+    }
+    body.transition-flip .slide {
+      transition: transform var(--slide-transition-duration, 0.35s) cubic-bezier(0.16, 1, 0.3, 1), opacity var(--slide-transition-duration, 0.3s) ease;
+      transform: perspective(1200px) rotateY(18deg) scale(0.96);
+    }
+    body.transition-flip .slide.active {
+      transform: perspective(1200px) rotateY(0deg) scale(1);
+      opacity: 1;
+    }
+    body.transition-blur .slide {
+      transition: filter var(--slide-transition-duration, 0.3s) ease, opacity var(--slide-transition-duration, 0.3s) ease, transform var(--slide-transition-duration, 0.3s) cubic-bezier(0.16, 1, 0.3, 1);
+      filter: blur(12px);
+      transform: scale(0.98);
+    }
+    body.transition-blur .slide.active {
+      filter: blur(0px);
+      transform: scale(1);
+      opacity: 1;
+    }
+    body.transition-stack .slide {
+      transition: transform var(--slide-transition-duration, 0.35s) cubic-bezier(0.16, 1, 0.3, 1), opacity var(--slide-transition-duration, 0.25s) ease;
+      transform: translateY(40px) scale(0.94);
+    }
+    body.transition-stack .slide.active {
+      transform: translateY(0) scale(1);
       opacity: 1;
     }
 

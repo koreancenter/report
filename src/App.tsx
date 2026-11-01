@@ -10,14 +10,17 @@ import {
   Sparkles,
   ArrowRightLeft,
   Scan,
-  ArrowUp
+  ArrowUp,
+  RotateCw,
+  Eye,
+  Layers
 } from 'lucide-react';
 import { Header } from './components/Header';
 import { LeftSidebar } from './components/LeftSidebar';
 import { SlideRenderer } from './components/SlideRenderer';
 import { SlideActionControls } from './components/SlideActionControls';
 import { Viewer } from './components/Viewer';
-import { BottomDock } from './components/BottomDock';
+import { BottomDock, TransitionVisualIcon } from './components/BottomDock';
 import { ModalHub } from './components/ModalHub';
 import { ToastMessage } from './components/Toast';
 import { isVaultPinSet, lockVaultSession, unlockVaultSession } from './utils/vaultCrypto';
@@ -87,6 +90,25 @@ export default function App() {
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [pdfProgress, setPdfProgress] = useState<string>('');
 
+  // Transition Animation Duration state (seconds)
+  const [transitionDuration, setTransitionDuration] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('atelier_slide_transition_duration');
+      return saved ? parseFloat(saved) : 0.3;
+    } catch (_) {
+      return 0.3;
+    }
+  });
+
+  const handleChangeTransitionDuration = useCallback((duration: number) => {
+    const clamped = Math.round(Math.min(1.0, Math.max(0.1, duration)) * 100) / 100;
+    setTransitionDuration(clamped);
+    setExportConfig(prev => ({ ...prev, transitionDuration: clamped }));
+    try {
+      localStorage.setItem('atelier_slide_transition_duration', String(clamped));
+    } catch (_) {}
+  }, []);
+
   // Active Dynamic Color Accent (Palette Harmony Selector)
   const [customAccentColor, setCustomAccentColor] = useState<string | null>(() => {
     try {
@@ -100,15 +122,19 @@ export default function App() {
   const [exportConfig, setExportConfig] = useState<ExporterConfig>(() => {
     let savedTheme: ThemeId = 'sacred-ivory';
     let savedAccent: string | undefined = undefined;
+    let savedDuration = 0.3;
     try {
       savedTheme = (localStorage.getItem('atelier_slide_theme_id') as ThemeId) || 'sacred-ivory';
       savedAccent = localStorage.getItem('atelier_slide_accent_color') || undefined;
+      const d = localStorage.getItem('atelier_slide_transition_duration');
+      if (d) savedDuration = parseFloat(d);
     } catch (_) {}
     return {
       themeId: savedTheme,
       customAccentColor: savedAccent,
       fontSetId: 'classic-serif',
       transition: 'none',
+      transitionDuration: savedDuration,
       animationSpeed: 'normal',
       includeNavigation: true,
       slideIndicator: true,
@@ -698,6 +724,8 @@ export default function App() {
                         <SlideRenderer 
                           slide={activeSlide} 
                           currentTheme={currentTheme}
+                          transitionType="none"
+                          transitionDuration={transitionDuration}
                         />
                         <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-end text-[14px] opacity-35 tracking-[0.25em] font-mono pointer-events-none select-none uppercase">
                           <span>{String(currentSlideIdx + 1).padStart(2, '0')} — {String(slides.length).padStart(2, '0')}</span>
@@ -710,32 +738,54 @@ export default function App() {
                           custom={slideDirection}
                           initial={
                             exportConfig.transition === 'slide'
-                              ? { opacity: 0, x: slideDirection > 0 ? 80 : -80, y: 0, scale: 1 }
+                              ? { opacity: 0, x: slideDirection > 0 ? 90 : -90, y: 0, scale: 1 }
                               : exportConfig.transition === 'zoom'
-                              ? { opacity: 0, scale: 0.97, x: 0, y: 0 }
+                              ? { opacity: 0, scale: 0.95, x: 0, y: 0 }
                               : exportConfig.transition === 'rise'
-                              ? { opacity: 0, y: 16, x: 0, scale: 1 }
-                              : { opacity: 0, x: 0, y: 0, scale: 1 }
+                              ? { opacity: 0, y: 22, x: 0, scale: 1 }
+                              : exportConfig.transition === 'flip'
+                              ? { opacity: 0, rotateY: slideDirection > 0 ? 32 : -32, scale: 0.95 }
+                              : exportConfig.transition === 'blur'
+                              ? { opacity: 0, filter: 'blur(12px)', scale: 0.98 }
+                              : exportConfig.transition === 'stack'
+                              ? { opacity: 0, y: slideDirection > 0 ? 40 : -40, scale: 0.92 }
+                              : exportConfig.transition === 'fade'
+                              ? { opacity: 0, x: 0, y: 0, scale: 1 }
+                              : { opacity: 1, x: 0, y: 0, scale: 1 }
                           }
-                          animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+                          animate={{ opacity: 1, x: 0, y: 0, scale: 1, rotateY: 0, filter: 'blur(0px)' }}
                           exit={
                             exportConfig.transition === 'slide'
-                              ? { opacity: 0, x: slideDirection > 0 ? -80 : 80, y: 0, scale: 1 }
+                              ? { opacity: 0, x: slideDirection > 0 ? -90 : 90, y: 0, scale: 1 }
                               : exportConfig.transition === 'zoom'
-                              ? { opacity: 0, scale: 1.03, x: 0, y: 0 }
+                              ? { opacity: 0, scale: 1.04, x: 0, y: 0 }
                               : exportConfig.transition === 'rise'
-                              ? { opacity: 0, y: -16, x: 0, scale: 1 }
-                              : { opacity: 0, x: 0, y: 0, scale: 1 }
+                              ? { opacity: 0, y: -22, x: 0, scale: 1 }
+                              : exportConfig.transition === 'flip'
+                              ? { opacity: 0, rotateY: slideDirection > 0 ? -32 : 32, scale: 0.95 }
+                              : exportConfig.transition === 'blur'
+                              ? { opacity: 0, filter: 'blur(12px)', scale: 1.02 }
+                              : exportConfig.transition === 'stack'
+                              ? { opacity: 0, y: slideDirection > 0 ? -24 : 24, scale: 0.88 }
+                              : exportConfig.transition === 'fade'
+                              ? { opacity: 0, x: 0, y: 0, scale: 1 }
+                              : { opacity: 1, x: 0, y: 0, scale: 1 }
                           }
                           transition={{
-                            duration: exportConfig.transition === 'slide' ? 0.25 : 0.22,
+                            duration: transitionDuration,
                             ease: [0.16, 1, 0.3, 1]
+                          }}
+                          style={{
+                            perspective: '1200px',
+                            transformStyle: 'preserve-3d'
                           }}
                           className="absolute inset-0"
                         >
                           <SlideRenderer 
                             slide={activeSlide} 
                             currentTheme={currentTheme}
+                            transitionType={exportConfig.transition}
+                            transitionDuration={transitionDuration}
                           />
                           <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-end text-[14px] opacity-35 tracking-[0.25em] font-mono pointer-events-none select-none uppercase">
                             <span>{String(currentSlideIdx + 1).padStart(2, '0')} — {String(slides.length).padStart(2, '0')}</span>
@@ -756,38 +806,56 @@ export default function App() {
                           className="absolute bottom-[54px] left-1/2 -translate-x-1/2 z-40 pointer-events-none select-none"
                         >
                           <div className="flex items-center gap-3 px-5 py-2 rounded-full bg-[#0c0d10]/90 backdrop-blur-2xl border border-white/[0.14] shadow-[0_12px_36px_rgba(0,0,0,0.7),0_1px_2px_rgba(255,255,255,0.06)] font-mono text-[16px] text-stone-200">
+                            <TransitionVisualIcon type={exportConfig.transition} className="w-5 h-5 text-[#c8a97e] shrink-0" />
                             {exportConfig.transition === 'fade' && (
                               <>
-                                <Sparkles className="w-4.5 h-4.5 text-[#c8a97e] shrink-0" />
                                 <span className="font-semibold tracking-[0.2em] text-[#f5ede0]">FADE</span>
                                 <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
-                                <span className="text-stone-400 text-[14px] tracking-wider">0.22s DISSOLVE</span>
+                                <span className="text-stone-400 text-[14px] tracking-wider">{transitionDuration.toFixed(2)}s DISSOLVE</span>
                               </>
                             )}
                             {exportConfig.transition === 'slide' && (
                               <>
-                                <ArrowRightLeft className="w-4.5 h-4.5 text-sky-400 shrink-0" />
                                 <span className="font-semibold tracking-[0.2em] text-[#f5ede0]">SLIDE</span>
                                 <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
                                 <span className="text-stone-400 text-[14px] tracking-wider">
-                                  {slideDirection > 0 ? 'NEXT →' : '← PREV'} 0.25s FLOW
+                                  {slideDirection > 0 ? 'NEXT →' : '← PREV'} {transitionDuration.toFixed(2)}s SQUARE MOTION
                                 </span>
                               </>
                             )}
                             {exportConfig.transition === 'zoom' && (
                               <>
-                                <Maximize2 className="w-4.5 h-4.5 text-amber-400 shrink-0" />
                                 <span className="font-semibold tracking-[0.2em] text-[#f5ede0]">ZOOM</span>
                                 <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
-                                <span className="text-stone-400 text-[14px] tracking-wider">0.97 → 1.0 SCALE</span>
+                                <span className="text-stone-400 text-[14px] tracking-wider">{transitionDuration.toFixed(2)}s CIRCLE SCALE</span>
                               </>
                             )}
                             {exportConfig.transition === 'rise' && (
                               <>
-                                <ArrowUp className="w-4.5 h-4.5 text-emerald-400 shrink-0" />
                                 <span className="font-semibold tracking-[0.2em] text-[#f5ede0]">RISE</span>
                                 <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
-                                <span className="text-stone-400 text-[14px] tracking-wider">+16px ELEVATION</span>
+                                <span className="text-stone-400 text-[14px] tracking-wider">{transitionDuration.toFixed(2)}s ELEVATION</span>
+                              </>
+                            )}
+                            {exportConfig.transition === 'flip' && (
+                              <>
+                                <span className="font-semibold tracking-[0.2em] text-[#f5ede0]">3D FLIP</span>
+                                <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
+                                <span className="text-stone-400 text-[14px] tracking-wider">{transitionDuration.toFixed(2)}s 3D REVOLVE</span>
+                              </>
+                            )}
+                            {exportConfig.transition === 'blur' && (
+                              <>
+                                <span className="font-semibold tracking-[0.2em] text-[#f5ede0]">BLUR</span>
+                                <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
+                                <span className="text-stone-400 text-[14px] tracking-wider">{transitionDuration.toFixed(2)}s APERTURE FOCUS</span>
+                              </>
+                            )}
+                            {exportConfig.transition === 'stack' && (
+                              <>
+                                <span className="font-semibold tracking-[0.2em] text-[#f5ede0]">STACK</span>
+                                <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
+                                <span className="text-stone-400 text-[14px] tracking-wider">{transitionDuration.toFixed(2)}s CARD DECK</span>
                               </>
                             )}
                           </div>
@@ -840,6 +908,8 @@ export default function App() {
                 onChangeTransitionEffect={(effect) => {
                   setExportConfig(prev => ({ ...prev, transition: effect }));
                 }}
+                transitionDuration={transitionDuration}
+                onChangeTransitionDuration={handleChangeTransitionDuration}
                 saveStatus={saveStatus}
                 onOpenShortcuts={() => setIsShortcutsOpen(true)}
                 isPlaying={isPlaying}

@@ -24,7 +24,11 @@ import {
   UploadCloud,
   Trash2,
   Loader2,
-  Plus
+  Plus,
+  RotateCw,
+  Layers,
+  Gauge,
+  Eye
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ThemeId, SlideData, CuratedFontSetId, TransitionType, InsertImageOptions } from '../types';
@@ -76,6 +80,8 @@ export interface BottomDockProps {
   formatTimer?: (seconds: number) => string;
   transitionEffect: TransitionType;
   onChangeTransitionEffect: (effect: TransitionType) => void;
+  transitionDuration?: number;
+  onChangeTransitionDuration?: (duration: number) => void;
   saveStatus?: string;
   onOpenShortcuts?: () => void;
   isPlaying?: boolean;
@@ -212,6 +218,175 @@ function LayoutWireframe({ id, active }: { id: string; active?: boolean }) {
 }
 
 /**
+ * Visual Geometric Icon representing each Transition Animation Style
+ * (e.g. Simple square motion for Slide, Circle for Zoom, Layered dissolving square for Fade, etc.)
+ */
+export function TransitionVisualIcon({ 
+  type, 
+  className = "w-4 h-4", 
+  strokeWidth = 1.8 
+}: { 
+  type: TransitionType; 
+  className?: string; 
+  strokeWidth?: number; 
+}) {
+  switch (type) {
+    case 'slide':
+      // Simple square motion with horizontal direction track
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-label="가로 슬라이드 (스퀘어 모션)">
+          <path d="M2.5 8.5h4M1.5 12h5M3 15.5h3.5" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" opacity="0.65" />
+          <rect x="8.5" y="4.5" width="12" height="15" rx="2" stroke="currentColor" strokeWidth={strokeWidth} fill="currentColor" fillOpacity="0.18" />
+        </svg>
+      );
+    case 'zoom':
+      // Concentric circles representing zoom / scale pulse
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-label="줌 디졸브 (원형 펄스)">
+          <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth={strokeWidth} strokeDasharray="3 2" opacity="0.6" />
+          <circle cx="12" cy="12" r="4.5" stroke="currentColor" strokeWidth={strokeWidth} fill="currentColor" fillOpacity="0.25" />
+          <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+        </svg>
+      );
+    case 'fade':
+      // Layered dissolving squares with subtle opacity feather
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-label="부드러운 페이드 (스퀘어 디졸브)">
+          <rect x="4" y="4" width="16" height="16" rx="2.5" stroke="currentColor" strokeWidth={strokeWidth} strokeDasharray="2.5 2" opacity="0.5" />
+          <rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" fillOpacity="0.45" stroke="currentColor" strokeWidth={strokeWidth * 0.8} />
+        </svg>
+      );
+    case 'rise':
+      // Square rising upward with vertical motion track
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-label="수직 상승 (스퀘어 라이즈)">
+          <rect x="5.5" y="4" width="13" height="11" rx="2" stroke="currentColor" strokeWidth={strokeWidth} fill="currentColor" fillOpacity="0.2" />
+          <path d="M12 21v-4m-3.5 2.5l3.5-3 3.5 3" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case 'flip':
+      // 3D revolving square on Y axis
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-label="3D 플립 (입체 회전)">
+          <path d="M7 4h10c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H7c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" stroke="currentColor" strokeWidth={strokeWidth * 0.9} fill="currentColor" fillOpacity="0.15" />
+          <path d="M12 3.5v17M3.5 9l2.5-2.5-2.5-2.5M20.5 15l-2.5 2.5 2.5 2.5" stroke="currentColor" strokeWidth={strokeWidth * 0.85} strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case 'blur':
+      // Luminous aperture / soft blurred orb
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-label="시네마틱 블러 (포커스 링)">
+          <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth={1} strokeDasharray="1.5 2.5" opacity="0.5" />
+          <circle cx="12" cy="12" r="5.5" stroke="currentColor" strokeWidth={strokeWidth * 0.9} fill="currentColor" fillOpacity="0.3" />
+          <circle cx="12" cy="12" r="2.5" fill="currentColor" fillOpacity="0.8" />
+        </svg>
+      );
+    case 'stack':
+      // Overlapping stacked card squares
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-label="카드 스택 (레이어 덱)">
+          <rect x="7.5" y="3.5" width="12" height="12" rx="2" stroke="currentColor" strokeWidth={strokeWidth * 0.8} opacity="0.4" />
+          <rect x="4.5" y="7.5" width="12" height="12" rx="2" stroke="currentColor" strokeWidth={strokeWidth} fill="currentColor" fillOpacity="0.25" />
+        </svg>
+      );
+    case 'none':
+    default:
+      // Crisp static square with cut indicator
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-label="즉각 전환 (직접 전환)">
+          <rect x="4.5" y="4.5" width="15" height="15" rx="2" stroke="currentColor" strokeWidth={strokeWidth} />
+          <line x1="4.5" y1="19.5" x2="19.5" y2="4.5" stroke="currentColor" strokeWidth={strokeWidth * 0.8} strokeDasharray="3 2" opacity="0.5" />
+        </svg>
+      );
+  }
+}
+
+interface TransitionGalleryOption {
+  id: TransitionType;
+  name: string;
+  badge: string;
+  activeColor: string;
+  activeBorder: string;
+  activeBg: string;
+  activeGlow: string;
+}
+
+const TRANSITION_GALLERY_OPTIONS: TransitionGalleryOption[] = [
+  {
+    id: 'none',
+    name: '효과 없음 (None)',
+    badge: 'Reset / Direct Cut',
+    activeColor: 'text-stone-100',
+    activeBorder: 'border-white/30',
+    activeBg: 'bg-white/[0.08]',
+    activeGlow: 'shadow-[0_0_16px_rgba(255,255,255,0.08)]'
+  },
+  {
+    id: 'fade',
+    name: '부드러운 페이드',
+    badge: 'Cross Dissolve',
+    activeColor: 'text-[#c8a97e]',
+    activeBorder: 'border-[#c8a97e]',
+    activeBg: 'bg-[#c8a97e]/[0.08]',
+    activeGlow: 'shadow-[0_0_16px_rgba(200,169,126,0.12)]'
+  },
+  {
+    id: 'slide',
+    name: '가로 슬라이드',
+    badge: 'Square Motion',
+    activeColor: 'text-sky-400',
+    activeBorder: 'border-sky-400/80',
+    activeBg: 'bg-sky-500/[0.08]',
+    activeGlow: 'shadow-[0_0_16px_rgba(56,189,248,0.12)]'
+  },
+  {
+    id: 'zoom',
+    name: '줌 디졸브',
+    badge: 'Circle Scale',
+    activeColor: 'text-amber-400',
+    activeBorder: 'border-amber-400/80',
+    activeBg: 'bg-amber-500/[0.08]',
+    activeGlow: 'shadow-[0_0_16px_rgba(245,158,11,0.12)]'
+  },
+  {
+    id: 'rise',
+    name: '수직 상승',
+    badge: 'Upward Rise',
+    activeColor: 'text-emerald-400',
+    activeBorder: 'border-emerald-400/80',
+    activeBg: 'bg-emerald-500/[0.08]',
+    activeGlow: 'shadow-[0_0_16px_rgba(52,211,153,0.12)]'
+  },
+  {
+    id: 'flip',
+    name: '3D 플립',
+    badge: '3D Revolving',
+    activeColor: 'text-violet-400',
+    activeBorder: 'border-violet-400/80',
+    activeBg: 'bg-violet-500/[0.08]',
+    activeGlow: 'shadow-[0_0_16px_rgba(167,139,250,0.12)]'
+  },
+  {
+    id: 'blur',
+    name: '시네마틱 블러',
+    badge: 'Aperture Lens',
+    activeColor: 'text-cyan-400',
+    activeBorder: 'border-cyan-400/80',
+    activeBg: 'bg-cyan-500/[0.08]',
+    activeGlow: 'shadow-[0_0_16px_rgba(34,211,238,0.12)]'
+  },
+  {
+    id: 'stack',
+    name: '카드 스택',
+    badge: 'Elevation Deck',
+    activeColor: 'text-rose-400',
+    activeBorder: 'border-rose-400/80',
+    activeBg: 'bg-rose-500/[0.08]',
+    activeGlow: 'shadow-[0_0_16px_rgba(251,113,133,0.12)]'
+  }
+];
+
+/**
  * Luxury Horizontal Scroll Shelf with Smooth Mouse Wheel & Vignette Edge Masks
  */
 interface HorizontalScrollShelfProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -312,6 +487,8 @@ export function BottomDock({
   formatTimer: _formatTimer,
   transitionEffect,
   onChangeTransitionEffect,
+  transitionDuration = 0.3,
+  onChangeTransitionDuration,
   saveStatus: _saveStatus = 'saved',
   onOpenShortcuts: _onOpenShortcuts,
   isPlaying = false,
@@ -409,7 +586,10 @@ export function BottomDock({
     slide: '가로 슬라이드',
     zoom: '줌 디졸브',
     rise: '수직 상승',
-    none: '즉각 전환'
+    flip: '3D 플립',
+    blur: '시네마틱 블러',
+    stack: '카드 스택',
+    none: '효과 없음 (None)'
   };
 
   const handleCloseDrawer = () => {
@@ -535,7 +715,7 @@ export function BottomDock({
                   {activeDrawer === 'theme' && <Palette className="w-3 h-3" />}
                   {activeDrawer === 'palette' && <Pipette className="w-3 h-3" />}
                   {activeDrawer === 'layout' && <Columns className="w-3 h-3" />}
-                  {activeDrawer === 'transition' && <Sparkles className="w-3 h-3" />}
+                  {activeDrawer === 'transition' && <TransitionVisualIcon type={transitionEffect} className="w-3.5 h-3.5 text-[#c8a97e]" />}
                   {activeDrawer === 'icon' && <Shapes className="w-3 h-3" />}
                   {activeDrawer === 'image' && <ImageIcon className="w-3 h-3" />}
                 </div>
@@ -544,29 +724,58 @@ export function BottomDock({
                   {activeDrawer === 'theme' && '테마'}
                   {activeDrawer === 'palette' && `보완 악센트 컬러 (${currentTheme.name.split('(')[0].trim()})`}
                   {activeDrawer === 'layout' && '레이아웃'}
-                  {activeDrawer === 'transition' && '전환 모션'}
+                  {activeDrawer === 'transition' && '전환 갤러리 (Transition Gallery)'}
                   {activeDrawer === 'icon' && '아이콘'}
                   {activeDrawer === 'image' && '성경 · 선교 이미지'}
                 </span>
+                {activeDrawer === 'transition' && (
+                  <span className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-mono text-[#c8a97e] bg-[#c8a97e]/10 border border-[#c8a97e]/25">
+                    <TransitionVisualIcon type={transitionEffect} className="w-2.5 h-2.5 shrink-0" />
+                    <span>{transitionLabelMap[transitionEffect] || '즉각 전환'}</span>
+                  </span>
+                )}
               </div>
 
               {/* Side controls (Transition has clean None toggle pill on the side) */}
               <div className="flex items-center gap-2">
                 {activeDrawer === 'transition' && (
-                  <button
-                    type="button"
-                    onClick={() => onChangeTransitionEffect?.(transitionEffect === 'none' ? 'fade' : 'none')}
-                    className={`px-2.5 py-1 rounded text-xs transition-colors cursor-pointer flex items-center gap-1.5 ${
-                      transitionEffect === 'none'
-                        ? 'bg-white/[0.14] text-stone-100 font-medium border border-white/[0.22] shadow-xs'
-                        : 'text-stone-400 hover:text-stone-200 border border-transparent hover:border-white/[0.08]'
-                    }`}
-                    title="전환 애니메이션 없이 즉각 화면을 전환합니다"
-                  >
-                    <Zap className={`w-3 h-3 ${transitionEffect === 'none' ? 'text-amber-400' : 'text-stone-400'}`} />
-                    <span>즉각 전환 (None)</span>
-                    {transitionEffect === 'none' && <Check className="w-3 h-3 text-[#c8a97e]" />}
-                  </button>
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    {/* Precision Duration Slider */}
+                    <div className="flex items-center gap-2 px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/[0.08]">
+                      <Gauge className="w-3.5 h-3.5 text-[#c8a97e] shrink-0" />
+                      <span className="text-[11px] font-sans text-stone-400 select-none whitespace-nowrap hidden sm:inline">속도</span>
+                      <input
+                        type="range"
+                        min="0.1"
+                        max="1.0"
+                        step="0.05"
+                        value={transitionDuration}
+                        onChange={(e) => onChangeTransitionDuration?.(parseFloat(e.target.value))}
+                        className="w-16 sm:w-28 h-1 bg-stone-700 rounded-lg appearance-none cursor-pointer accent-[#c8a97e]"
+                        title={`전환 애니메이션 속도: ${transitionDuration.toFixed(2)}초`}
+                        aria-label="슬라이드 전환 애니메이션 속도"
+                      />
+                      <span className="text-[11px] font-mono tabular-nums text-[#c8a97e] font-semibold min-w-[32px] text-right">
+                        {transitionDuration.toFixed(2)}s
+                      </span>
+                    </div>
+
+                    {/* Single-Click Reset / None Button */}
+                    <button
+                      type="button"
+                      onClick={() => onChangeTransitionEffect?.('none')}
+                      className={`px-2.5 py-1 rounded text-xs transition-colors cursor-pointer flex items-center gap-1.5 ${
+                        transitionEffect === 'none'
+                          ? 'bg-white/[0.14] text-stone-100 font-medium border border-white/[0.22] shadow-xs'
+                          : 'text-stone-400 hover:text-stone-100 bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.08]'
+                      }`}
+                      title="클릭 한 번으로 모든 전환 애니메이션을 끄고 즉각 전환으로 초기화합니다 (Clear all animation effects)"
+                    >
+                      <RotateCcw className={`w-3 h-3 ${transitionEffect === 'none' ? 'text-amber-400' : 'text-stone-400'}`} />
+                      <span className="text-[11px] whitespace-nowrap">효과 해제 (None)</span>
+                      {transitionEffect === 'none' && <Check className="w-3 h-3 text-[#c8a97e]" />}
+                    </button>
+                  </div>
                 )}
 
                 {activeDrawer === 'image' && (
@@ -667,11 +876,6 @@ export function BottomDock({
                           {fontSet.englishSpecimen}
                         </div>
                       </div>
-
-                      {/* Bottom: Quiet description */}
-                      <div className="text-[10px] text-stone-400 truncate opacity-75">
-                        {fontSet.description}
-                      </div>
                     </button>
                   );
                 })}
@@ -764,7 +968,7 @@ export function BottomDock({
                             ? 'border-white/[0.4] bg-white/[0.08] shadow-[0_0_20px_rgba(255,255,255,0.08)] scale-[1.01]'
                             : 'border-neutral-800/80 bg-white/[0.02] hover:bg-white/[0.05] hover:border-neutral-700'
                         }`}
-                        title={`${accent.name} (${accent.hex}) — ${accent.description}`}
+                        title={`${accent.name} (${accent.hex})`}
                       >
                         {/* Swatch & Harmony Type */}
                         <div className="flex items-center justify-between w-full mb-1">
@@ -781,13 +985,10 @@ export function BottomDock({
                           </div>
                         </div>
 
-                        {/* Title & Description */}
-                        <div className="my-auto py-1">
+                        {/* Title */}
+                        <div className="my-auto py-1.5">
                           <div className={`text-xs font-semibold tracking-tight truncate ${isSelected ? 'text-white' : 'text-stone-200 group-hover:text-white'}`}>
                             {accent.name}
-                          </div>
-                          <div className="text-[11px] text-stone-400 opacity-75 line-clamp-1 mt-0.5 font-sans leading-tight">
-                            {accent.description}
                           </div>
                         </div>
 
@@ -885,146 +1086,149 @@ export function BottomDock({
               </HorizontalScrollShelf>
             )}
 
-            {/* Shelf Body: 4. 전환 (4 Curated Motion Cards in Balanced 4-Column Grid) */}
+            {/* Shelf Body: 4. 전환 갤러리 (Transition Gallery with Visual Icons & Motion Miniatures) */}
             {activeDrawer === 'transition' && (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2.5 flex-1 min-h-0">
-                {/* 1. 부드러운 페이드 (Fade) */}
-                <button
-                  type="button"
-                  onClick={() => onChangeTransitionEffect('fade')}
-                  className={`p-2.5 rounded-lg border text-left transition-all duration-150 cursor-pointer flex flex-col justify-between group ${
-                    transitionEffect === 'fade'
-                      ? 'border-[#c8a97e] bg-[#c8a97e]/[0.08] shadow-[0_0_16px_rgba(200,169,126,0.1)]'
-                      : 'border-neutral-800 bg-white/[0.02] hover:bg-white/[0.05] hover:border-neutral-700'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-1">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <Sparkles className="w-3.5 h-3.5 text-[#c8a97e] shrink-0" />
-                      <span className="text-xs font-medium text-stone-200 truncate">부드러운 페이드</span>
-                    </div>
-                    {transitionEffect === 'fade' && <Check className="w-3.5 h-3.5 text-[#c8a97e] shrink-0" />}
-                  </div>
-
-                  <div className="w-full h-14 rounded bg-black/40 border border-white/[0.04] flex items-center justify-center overflow-hidden my-auto">
-                    <motion.div 
-                      animate={{ opacity: [0.2, 1, 0.2] }}
-                      transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-                      className="flex items-center gap-2"
+              <HorizontalScrollShelf className="pt-2 pb-1 gap-2.5">
+                {TRANSITION_GALLERY_OPTIONS.map((item) => {
+                  const isSelected = transitionEffect === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => onChangeTransitionEffect(item.id)}
+                      className={`w-[136px] shrink-0 p-2.5 rounded-lg border text-left transition-all duration-150 cursor-pointer flex flex-col justify-between group h-full ${
+                        isSelected
+                          ? `${item.activeBorder} ${item.activeBg} ${item.activeGlow} ring-1 ring-white/10`
+                          : 'border-neutral-800 bg-white/[0.02] hover:bg-white/[0.05] hover:border-neutral-700'
+                      }`}
+                      title={`${item.name} (${item.badge})`}
                     >
-                      <div className="w-9 h-6 rounded bg-[#c8a97e]/25 border border-[#c8a97e]/40" />
-                      <div className="w-9 h-6 rounded bg-[#c8a97e]/70 border border-[#c8a97e]/90" />
-                    </motion.div>
-                  </div>
-
-                  <div className="text-[10px] text-stone-400 font-mono truncate mt-1">
-                    0.22s 디졸브
-                  </div>
-                </button>
-
-                {/* 2. 가로 슬라이드 (Slide) */}
-                <button
-                  type="button"
-                  onClick={() => onChangeTransitionEffect('slide')}
-                  className={`p-2.5 rounded-lg border text-left transition-all duration-150 cursor-pointer flex flex-col justify-between group ${
-                    transitionEffect === 'slide'
-                      ? 'border-sky-400/80 bg-sky-500/[0.08] shadow-[0_0_16px_rgba(56,189,248,0.12)]'
-                      : 'border-neutral-800 bg-white/[0.02] hover:bg-white/[0.05] hover:border-neutral-700'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-1">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <ArrowRightLeft className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                      <span className="text-xs font-medium text-stone-200 truncate">가로 슬라이드</span>
-                    </div>
-                    {transitionEffect === 'slide' && <Check className="w-3.5 h-3.5 text-sky-400 shrink-0" />}
-                  </div>
-
-                  <div className="w-full h-14 rounded bg-black/40 border border-white/[0.04] flex items-center justify-center overflow-hidden my-auto">
-                    <motion.div 
-                      animate={{ x: [-10, 10, -10] }}
-                      transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-                      className="flex items-center gap-1.5"
-                    >
-                      <div className="w-8 h-6 rounded bg-sky-500/25 border border-sky-500/40" />
-                      <div className="w-8 h-6 rounded bg-sky-500/70 border border-sky-500/90" />
-                    </motion.div>
-                  </div>
-
-                  <div className="text-[10px] text-stone-400 font-mono truncate mt-1">
-                    0.25s 수평 흐름
-                  </div>
-                </button>
-
-                {/* 3. 줌 디졸브 (Zoom) */}
-                <button
-                  type="button"
-                  onClick={() => onChangeTransitionEffect('zoom')}
-                  className={`p-2.5 rounded-lg border text-left transition-all duration-150 cursor-pointer flex flex-col justify-between group ${
-                    transitionEffect === 'zoom'
-                      ? 'border-amber-400/80 bg-amber-500/[0.08] shadow-[0_0_16px_rgba(245,158,11,0.12)]'
-                      : 'border-neutral-800 bg-white/[0.02] hover:bg-white/[0.05] hover:border-neutral-700'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-1">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <Maximize2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                      <span className="text-xs font-medium text-stone-200 truncate">줌 디졸브</span>
-                    </div>
-                    {transitionEffect === 'zoom' && <Check className="w-3.5 h-3.5 text-amber-400 shrink-0" />}
-                  </div>
-
-                  <div className="w-full h-14 rounded bg-black/40 border border-white/[0.04] flex items-center justify-center overflow-hidden my-auto">
-                    <motion.div 
-                      animate={{ scale: [0.88, 1.05, 0.88], opacity: [0.35, 1, 0.35] }}
-                      transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-                      className="flex items-center justify-center"
-                    >
-                      <div className="w-12 h-7 rounded bg-amber-500/30 border border-amber-500/50 flex items-center justify-center">
-                        <div className="w-6 h-3 rounded bg-amber-400/60" />
+                      {/* Top: Visual Icon + Title + Check indicator */}
+                      <div className="flex items-center justify-between mb-1">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <TransitionVisualIcon 
+                            type={item.id} 
+                            className={`w-3.5 h-3.5 shrink-0 ${isSelected ? item.activeColor : 'text-stone-400 group-hover:text-stone-200'}`} 
+                          />
+                          <span className={`text-xs font-medium truncate ${isSelected ? 'text-stone-100 font-semibold' : 'text-stone-300 group-hover:text-stone-200'}`}>
+                            {item.name}
+                          </span>
+                        </div>
+                        {isSelected && <Check className={`w-3.5 h-3.5 shrink-0 ${item.activeColor}`} />}
                       </div>
-                    </motion.div>
-                  </div>
 
-                  <div className="text-[10px] text-stone-400 font-mono truncate mt-1">
-                    0.97 → 1.0 스케일
-                  </div>
-                </button>
+                      {/* Center: Live Geometric Visual Motion Graphic Miniature */}
+                      <div className="w-full h-16 rounded bg-black/40 border border-white/[0.04] flex items-center justify-center overflow-hidden my-auto relative">
+                        {item.id === 'slide' && (
+                          <div className="w-full h-full flex items-center justify-center relative">
+                            {/* Horizontal guide track */}
+                            <div className="absolute inset-x-3 h-px bg-white/[0.08]" />
+                            <motion.div 
+                              animate={{ x: [-16, 16, -16] }}
+                              transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+                              className="flex items-center gap-1.5 relative z-10"
+                            >
+                              <div className="w-6 h-6 rounded-md bg-sky-500/20 border border-sky-400/40" />
+                              <div className="w-6 h-6 rounded-md bg-sky-500/80 border border-sky-400 shadow-sm flex items-center justify-center">
+                                <div className="w-2 h-2 rounded-xs bg-white/90" />
+                              </div>
+                            </motion.div>
+                          </div>
+                        )}
 
-                {/* 4. 수직 상승 (Rise) */}
-                <button
-                  type="button"
-                  onClick={() => onChangeTransitionEffect('rise')}
-                  className={`p-2.5 rounded-lg border text-left transition-all duration-150 cursor-pointer flex flex-col justify-between group ${
-                    transitionEffect === 'rise'
-                      ? 'border-emerald-400/80 bg-emerald-500/[0.08] shadow-[0_0_16px_rgba(52,211,153,0.12)]'
-                      : 'border-neutral-800 bg-white/[0.02] hover:bg-white/[0.05] hover:border-neutral-700'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-1">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <ArrowUp className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                      <span className="text-xs font-medium text-stone-200 truncate">수직 상승</span>
-                    </div>
-                    {transitionEffect === 'rise' && <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />}
-                  </div>
+                        {item.id === 'zoom' && (
+                          <div className="w-full h-full flex items-center justify-center">
+                            <motion.div 
+                              animate={{ scale: [0.72, 1.15, 0.72], opacity: [0.4, 1, 0.4] }}
+                              transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+                              className="flex items-center justify-center"
+                            >
+                              <div className="w-10 h-10 rounded-full bg-amber-500/20 border border-amber-400/50 flex items-center justify-center shadow-xs">
+                                <div className="w-4 h-4 rounded-full bg-amber-400/85" />
+                              </div>
+                            </motion.div>
+                          </div>
+                        )}
 
-                  <div className="w-full h-14 rounded bg-black/40 border border-white/[0.04] flex items-center justify-center overflow-hidden my-auto">
-                    <motion.div 
-                      animate={{ y: [6, -6, 6], opacity: [0.35, 1, 0.35] }}
-                      transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-                      className="flex flex-col items-center gap-1"
-                    >
-                      <div className="w-10 h-5 rounded bg-emerald-500/30 border border-emerald-500/50" />
-                      <div className="w-8 h-1 rounded-full bg-emerald-400/70" />
-                    </motion.div>
-                  </div>
+                        {item.id === 'fade' && (
+                          <motion.div 
+                            animate={{ opacity: [0.2, 1, 0.2] }}
+                            transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+                            className="flex items-center gap-2"
+                          >
+                            <div className="w-8 h-6 rounded bg-[#c8a97e]/25 border border-[#c8a97e]/40" />
+                            <div className="w-8 h-6 rounded bg-[#c8a97e]/70 border border-[#c8a97e]/90" />
+                          </motion.div>
+                        )}
 
-                  <div className="text-[10px] text-stone-400 font-mono truncate mt-1">
-                    +16px → 0px 상승
-                  </div>
-                </button>
-              </div>
+                        {item.id === 'rise' && (
+                          <motion.div 
+                            animate={{ y: [7, -7, 7], opacity: [0.35, 1, 0.35] }}
+                            transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+                            className="flex flex-col items-center gap-1"
+                          >
+                            <div className="w-10 h-5 rounded bg-emerald-500/30 border border-emerald-400/50 flex items-center justify-center">
+                              <div className="w-4 h-1.5 rounded-xs bg-emerald-400/80" />
+                            </div>
+                            <div className="w-8 h-1 rounded-full bg-emerald-400/60" />
+                          </motion.div>
+                        )}
+
+                        {item.id === 'flip' && (
+                          <div className="w-full h-full flex items-center justify-center" style={{ perspective: '400px' }}>
+                            <motion.div 
+                              animate={{ rotateY: [-36, 36, -36], opacity: [0.4, 1, 0.4] }}
+                              transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+                              className="w-10 h-7 rounded bg-violet-500/30 border border-violet-400/60 flex items-center justify-center"
+                            >
+                              <div className="w-5 h-3 rounded-xs bg-violet-400/70" />
+                            </motion.div>
+                          </div>
+                        )}
+
+                        {item.id === 'blur' && (
+                          <motion.div 
+                            animate={{ filter: ['blur(5px)', 'blur(0px)', 'blur(5px)'], scale: [0.92, 1.05, 0.92], opacity: [0.35, 1, 0.35] }}
+                            transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+                            className="flex items-center justify-center"
+                          >
+                            <div className="w-9 h-9 rounded-full bg-cyan-500/30 border border-cyan-400/60 flex items-center justify-center">
+                              <div className="w-3.5 h-3.5 rounded-full bg-cyan-400/90 shadow-sm" />
+                            </div>
+                          </motion.div>
+                        )}
+
+                        {item.id === 'stack' && (
+                          <motion.div 
+                            animate={{ y: [4, -4, 4], scale: [0.92, 1, 0.92] }}
+                            transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+                            className="relative w-10 h-7"
+                          >
+                            <div className="absolute inset-0 translate-x-1.5 translate-y-1 rounded bg-rose-500/20 border border-rose-500/30" />
+                            <div className="absolute inset-0 rounded bg-rose-500/40 border border-rose-400/70 flex items-center justify-center">
+                              <div className="w-4 h-2 rounded-xs bg-rose-300/80" />
+                            </div>
+                          </motion.div>
+                        )}
+
+                        {item.id === 'none' && (
+                          <div className="flex flex-col items-center justify-center gap-1">
+                            <div className="w-10 h-6 rounded border border-dashed border-white/20 flex items-center justify-center bg-white/[0.03]">
+                              <RotateCcw className="w-3.5 h-3.5 text-stone-400 group-hover:text-stone-200" />
+                            </div>
+                            <span className="text-[9px] font-mono text-stone-400">Clear / Off</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Bottom Visual Style Sub-Label */}
+                      <div className="mt-1 flex items-center justify-between text-[10px] font-mono text-stone-500 group-hover:text-stone-400">
+                        <span>{item.badge}</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </HorizontalScrollShelf>
             )}
 
             {/* Shelf Body: 5. 아이콘 (전체 탭 제거, 기본: 사역 · 영성) */}
@@ -1149,7 +1353,7 @@ export function BottomDock({
                       {cat.label}
                     </button>
                   ))}
-                  {ministryContext ? (
+                  {ministryContext && (
                     <div className="ml-auto flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#c8a97e]/10 border border-[#c8a97e]/30 text-[10px] text-[#c8a97e] shrink-0 font-medium select-none hidden sm:flex">
                       <Sparkles className="w-3 h-3 text-[#c8a97e]" />
                       <span className="opacity-75">사역 분석:</span>
@@ -1157,10 +1361,6 @@ export function BottomDock({
                       <span className="opacity-40">|</span>
                       <span className="text-[#f5ede0]">{ministryContext.badge} 추천</span>
                     </div>
-                  ) : (
-                    <span className="ml-auto text-[10px] text-stone-500 font-mono hidden sm:inline">
-                      클릭 시 사역 맞춤 레이아웃으로 자동 배치됩니다
-                    </span>
                   )}
                 </div>
 
@@ -1173,9 +1373,6 @@ export function BottomDock({
                       <Loader2 className="w-5 h-5 text-[#c8a97e] animate-spin" />
                       <span className="text-xs font-semibold text-[#f5ede0]">
                         WebP 최적화 중 ({optimizationProgress?.current}/{optimizationProgress?.total})
-                      </span>
-                      <span className="text-[10px] font-mono text-stone-400">
-                        0ms 로딩 리사이징
                       </span>
                     </div>
                   )}
@@ -1318,136 +1515,128 @@ export function BottomDock({
       {/* ================= Persistent Centered Monolithic Dock Bar (h-12) ================= */}
       <div className="h-12 px-3 sm:px-4 bg-[#0d0e11]/95 backdrop-blur-xl border-t border-white/[0.06] flex items-center justify-center select-none text-xs text-stone-300">
         
-        {/* Unified Centered Floating Atelier Island (Textless Pure Icon Buttons) */}
-        <div className="flex items-center gap-1 p-1 bg-black/50 backdrop-blur-2xl rounded-full border border-white/[0.08] shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
+        {/* Unified Centered Floating Atelier Island (Minimalist Pure Icon Buttons) */}
+        <div className="flex items-center gap-1 p-1 bg-[#121316]/90 backdrop-blur-2xl rounded-full border border-white/[0.08] shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
           
-          {/* Atelier Tool 1: Typography (Icon Only) */}
+          {/* Atelier Tool 1: Typography */}
           <button
             type="button"
             onClick={() => handleToggleDrawer('typography')}
-            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer relative ${
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer active:scale-95 group ${
               activeDrawer === 'typography'
-                ? 'bg-white/[0.14] text-[#f5ede0] ring-1 ring-[#c8a97e]/60 shadow-xs'
-                : 'text-stone-400 hover:text-stone-100 hover:bg-white/[0.06]'
+                ? 'bg-white/[0.12] text-[#c8a97e] ring-1 ring-[#c8a97e]/60 shadow-xs'
+                : 'text-stone-400 hover:text-stone-200 hover:bg-white/[0.06]'
             }`}
             title={`서체 선택: ${currentFontSet.shortName}`}
             aria-label="서체 선택"
           >
-            {activeDrawer === 'typography' && (
-              <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-[#c8a97e] shadow-[0_0_6px_#c8a97e]" />
-            )}
-            <Type className="w-4 h-4 text-[#c8a97e]" />
+            <Type className={`w-4 h-4 transition-colors ${activeDrawer === 'typography' ? 'text-[#c8a97e]' : 'text-stone-400 group-hover:text-stone-200'}`} />
           </button>
 
-          {/* Atelier Tool 2: Theme Palette (Icon Only) */}
+          {/* Atelier Tool 2: Theme Palette */}
           <button
             type="button"
             onClick={() => handleToggleDrawer('theme')}
-            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer relative ${
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer active:scale-95 group ${
               activeDrawer === 'theme'
-                ? 'bg-white/[0.14] text-[#f5ede0] ring-1 ring-[#c8a97e]/60 shadow-xs'
-                : 'text-stone-400 hover:text-stone-100 hover:bg-white/[0.06]'
+                ? 'bg-white/[0.12] text-[#c8a97e] ring-1 ring-[#c8a97e]/60 shadow-xs'
+                : 'text-stone-400 hover:text-stone-200 hover:bg-white/[0.06]'
             }`}
             title={`테마 선택: ${currentTheme.name}`}
-            aria-label="미니멀리즘 슬라이드 테마"
+            aria-label="슬라이드 테마"
           >
-            {activeDrawer === 'theme' && (
-              <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-[#c8a97e] shadow-[0_0_6px_#c8a97e]" />
-            )}
-            <Palette className="w-4 h-4 text-[#c8a97e]" />
+            <Palette className={`w-4 h-4 transition-colors ${activeDrawer === 'theme' ? 'text-[#c8a97e]' : 'text-stone-400 group-hover:text-stone-200'}`} />
           </button>
 
           {/* Atelier Tool 2-B: Dynamic Accent Palette (Live Swatch) */}
           <button
             type="button"
             onClick={() => handleToggleDrawer('palette')}
-            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer relative ${
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer active:scale-95 group ${
               activeDrawer === 'palette'
-                ? 'bg-white/[0.14] text-[#f5ede0] ring-1 ring-[#c8a97e]/60 shadow-xs'
-                : 'text-stone-400 hover:text-stone-100 hover:bg-white/[0.06]'
+                ? 'bg-white/[0.12] ring-1 ring-[#c8a97e]/60 shadow-xs'
+                : 'hover:bg-white/[0.06]'
             }`}
-            title={`동적 보완 악센트 컬러 (${currentAccentName}): ${activeAccentHex}`}
-            aria-label="동적 보완 악센트 컬러 선택기"
+            title={`보완 악센트 컬러 (${currentAccentName}): ${activeAccentHex}`}
+            aria-label="보완 악센트 컬러 선택기"
           >
-            {activeDrawer === 'palette' && (
-              <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-[#c8a97e] shadow-[0_0_6px_#c8a97e]" />
-            )}
             <span 
-              className="w-3.5 h-3.5 rounded-full border border-white/40 shadow-xs transition-transform duration-200 inline-block" 
+              className={`w-3.5 h-3.5 rounded-full transition-transform duration-150 inline-block ${
+                activeDrawer === 'palette'
+                  ? 'scale-110 ring-2 ring-white/60 shadow-xs'
+                  : 'ring-1 ring-white/25 group-hover:scale-105 group-hover:ring-white/40'
+              }`} 
               style={{ backgroundColor: activeAccentHex }}
             />
           </button>
 
-          {/* Atelier Tool 3: Layout (Icon Only) */}
+          {/* Atelier Tool 3: Layout */}
           <button
             type="button"
             onClick={() => handleToggleDrawer('layout')}
-            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer relative ${
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer active:scale-95 group ${
               activeDrawer === 'layout'
-                ? 'bg-white/[0.14] text-[#f5ede0] ring-1 ring-[#c8a97e]/60 shadow-xs'
-                : 'text-stone-400 hover:text-stone-100 hover:bg-white/[0.06]'
+                ? 'bg-white/[0.12] text-[#c8a97e] ring-1 ring-[#c8a97e]/60 shadow-xs'
+                : 'text-stone-400 hover:text-stone-200 hover:bg-white/[0.06]'
             }`}
             title={`레이아웃 구조: ${currentLayoutPreset.name}`}
             aria-label="레이아웃 구조"
           >
-            {activeDrawer === 'layout' && (
-              <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-[#c8a97e] shadow-[0_0_6px_#c8a97e]" />
-            )}
-            <Columns className="w-4 h-4 text-[#c8a97e]" />
+            <Columns className={`w-4 h-4 transition-colors ${activeDrawer === 'layout' ? 'text-[#c8a97e]' : 'text-stone-400 group-hover:text-stone-200'}`} />
           </button>
 
-          {/* Atelier Tool 4: Transition (Icon Only) */}
+          {/* Atelier Tool 4: Transition Gallery */}
           <button
             type="button"
             onClick={() => handleToggleDrawer('transition')}
-            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer relative ${
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer active:scale-95 group relative ${
               activeDrawer === 'transition'
-                ? 'bg-white/[0.14] text-[#f5ede0] ring-1 ring-[#c8a97e]/60 shadow-xs'
-                : 'text-stone-400 hover:text-stone-100 hover:bg-white/[0.06]'
+                ? 'bg-white/[0.12] text-[#c8a97e] ring-1 ring-[#c8a97e]/60 shadow-xs'
+                : 'text-stone-400 hover:text-stone-200 hover:bg-white/[0.06]'
             }`}
-            title={`전환 효과: ${transitionLabelMap[transitionEffect] || '즉각 전환'}`}
-            aria-label="전환 모션 효과"
+            title={`전환 갤러리: ${transitionLabelMap[transitionEffect] || '즉각 전환'}`}
+            aria-label="전환 갤러리"
           >
-            {activeDrawer === 'transition' && (
-              <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-[#c8a97e] shadow-[0_0_6px_#c8a97e]" />
-            )}
-            <Sparkles className="w-4 h-4 text-[#c8a97e]" />
+            <TransitionVisualIcon 
+              type={transitionEffect} 
+              className={`w-4 h-4 transition-colors ${
+                activeDrawer === 'transition' 
+                  ? 'text-[#c8a97e]' 
+                  : transitionEffect !== 'none'
+                  ? 'text-stone-300 group-hover:text-stone-100'
+                  : 'text-stone-400 group-hover:text-stone-200'
+              }`} 
+            />
           </button>
 
-          {/* Atelier Tool 5: Icon Library (Icon Only) */}
+          {/* Atelier Tool 5: Icon Library */}
           <button
             type="button"
             onClick={() => handleToggleDrawer('icon')}
-            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer relative ${
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer active:scale-95 group ${
               activeDrawer === 'icon'
-                ? 'bg-white/[0.14] text-[#f5ede0] ring-1 ring-[#c8a97e]/60 shadow-xs'
-                : 'text-stone-400 hover:text-stone-100 hover:bg-white/[0.06]'
+                ? 'bg-white/[0.12] text-[#c8a97e] ring-1 ring-[#c8a97e]/60 shadow-xs'
+                : 'text-stone-400 hover:text-stone-200 hover:bg-white/[0.06]'
             }`}
             title="SVG 심볼 라이브러리"
             aria-label="심볼 라이브러리"
           >
-            {activeDrawer === 'icon' && (
-              <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-[#c8a97e] shadow-[0_0_6px_#c8a97e]" />
-            )}
-            <Shapes className="w-4 h-4 text-[#c8a97e]" />
+            <Shapes className={`w-4 h-4 transition-colors ${activeDrawer === 'icon' ? 'text-[#c8a97e]' : 'text-stone-400 group-hover:text-stone-200'}`} />
           </button>
 
-          {/* Atelier Tool 6: Image Gallery Bottom Shelf (Icon Only) */}
+          {/* Atelier Tool 6: Image Gallery Bottom Shelf */}
           <button
             type="button"
             onClick={() => handleToggleDrawer('image')}
-            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer relative ${
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer active:scale-95 group ${
               activeDrawer === 'image'
-                ? 'bg-white/[0.14] text-[#f5ede0] ring-1 ring-[#c8a97e]/60 shadow-xs'
+                ? 'bg-white/[0.12] text-[#c8a97e] ring-1 ring-[#c8a97e]/60 shadow-xs'
                 : 'text-stone-400 hover:text-[#f5ede0] hover:bg-white/[0.08]'
             }`}
             title="성경 & 선교 이미지 갤러리 서랍"
             aria-label="성경 & 선교 이미지 갤러리"
           >
-            {activeDrawer === 'image' && (
-              <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-[#c8a97e] shadow-[0_0_6px_#c8a97e]" />
-            )}
-            <ImageIcon className="w-4 h-4 text-[#c8a97e]" />
+            <ImageIcon className={`w-4 h-4 transition-colors ${activeDrawer === 'image' ? 'text-[#c8a97e]' : 'text-stone-400 group-hover:text-stone-200'}`} />
           </button>
 
           {/* Hairline Divider */}
@@ -1459,7 +1648,7 @@ export function BottomDock({
               type="button"
               onClick={onPrevSlide}
               disabled={currentSlideIdx === 0}
-              className="w-7 h-7 rounded-full flex items-center justify-center text-stone-400 hover:text-white hover:bg-white/[0.06] disabled:opacity-20 transition-all cursor-pointer"
+              className="w-7 h-7 rounded-full flex items-center justify-center text-stone-400 hover:text-white hover:bg-white/[0.06] active:scale-95 disabled:opacity-20 transition-all cursor-pointer"
               title="이전 슬라이드 (←)"
               aria-label="이전 슬라이드"
             >
@@ -1476,7 +1665,7 @@ export function BottomDock({
               type="button"
               onClick={onNextSlide}
               disabled={currentSlideIdx === slidesCount - 1}
-              className="w-7 h-7 rounded-full flex items-center justify-center text-stone-400 hover:text-white hover:bg-white/[0.06] disabled:opacity-20 transition-all cursor-pointer"
+              className="w-7 h-7 rounded-full flex items-center justify-center text-stone-400 hover:text-white hover:bg-white/[0.06] active:scale-95 disabled:opacity-20 transition-all cursor-pointer"
               title="다음 슬라이드 (→)"
               aria-label="다음 슬라이드"
             >
@@ -1487,12 +1676,12 @@ export function BottomDock({
           {/* Hairline Divider */}
           <div className="w-px h-3.5 bg-white/[0.08] mx-0.5 shrink-0" />
 
-          {/* Play/Pause (Icon Only) */}
+          {/* Play/Pause */}
           {onTogglePlay && (
             <button
               type="button"
               onClick={onTogglePlay}
-              className={`w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+              className={`w-8 h-8 rounded-full flex items-center justify-center active:scale-95 transition-all cursor-pointer ${
                 isPlaying 
                   ? 'bg-rose-500/20 text-rose-300 ring-1 ring-rose-500/40' 
                   : 'text-stone-400 hover:text-white hover:bg-white/[0.06]'
@@ -1508,12 +1697,12 @@ export function BottomDock({
             </button>
           )}
 
-          {/* Export / Share (Icon Only, Luxury Gold Accent) */}
+          {/* Export / Share */}
           {onOpenExporter && (
             <button
               type="button"
               onClick={onOpenExporter}
-              className="w-8 h-8 rounded-full flex items-center justify-center bg-[#c8a97e] hover:bg-[#d8bc93] text-[#0e0f12] shadow-[0_2px_10px_rgba(200,169,126,0.25)] transition-all duration-150 cursor-pointer"
+              className="w-8 h-8 rounded-full flex items-center justify-center bg-[#c8a97e] hover:bg-[#d8bc93] active:scale-95 text-[#0e0f12] shadow-[0_2px_10px_rgba(200,169,126,0.25)] transition-all duration-150 cursor-pointer"
               title="슬라이드 배포 및 내보내기 (E)"
               aria-label="슬라이드 배포 및 내보내기"
             >
@@ -1521,12 +1710,12 @@ export function BottomDock({
             </button>
           )}
 
-          {/* Fullscreen (Icon Only) */}
+          {/* Fullscreen */}
           {onToggleFullscreen && (
             <button
               type="button"
               onClick={onToggleFullscreen}
-              className="w-8 h-8 rounded-full flex items-center justify-center text-stone-400 hover:text-white hover:bg-white/[0.06] transition-all cursor-pointer"
+              className="w-8 h-8 rounded-full flex items-center justify-center text-stone-400 hover:text-white hover:bg-white/[0.06] active:scale-95 transition-all cursor-pointer"
               title="전체화면 프레젠테이션 (F / Ctrl+Enter)"
               aria-label="전체화면 프레젠테이션"
             >

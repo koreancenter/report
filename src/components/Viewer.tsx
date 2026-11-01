@@ -29,12 +29,15 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
   const animationSpeed = exportConfig?.animationSpeed || 'normal';
   
   const getDuration = () => {
+    if (exportConfig?.transitionDuration !== undefined) {
+      return exportConfig.transitionDuration;
+    }
     switch (animationSpeed) {
       case 'none': return 0;
       case 'fast': return 0.2;
       case 'slow': return 0.8;
       case 'normal':
-      default: return 0.4;
+      default: return 0.35;
     }
   };
 
@@ -44,19 +47,25 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
     initial: (dir: number) => {
       if (transitionType === 'none') return { opacity: 1, x: 0, y: 0, scale: 1 };
       if (transitionType === 'fade') return { opacity: 0, x: 0, y: 0, scale: 1 };
-      if (transitionType === 'zoom') return { opacity: 0, scale: 0.97, x: 0, y: 0 };
-      if (transitionType === 'rise') return { opacity: 0, y: 16, x: 0, scale: 1 };
+      if (transitionType === 'zoom') return { opacity: 0, scale: 0.95, x: 0, y: 0 };
+      if (transitionType === 'rise') return { opacity: 0, y: 22, x: 0, scale: 1 };
+      if (transitionType === 'flip') return { opacity: 0, rotateY: dir > 0 ? 32 : -32, scale: 0.95 };
+      if (transitionType === 'blur') return { opacity: 0, filter: 'blur(12px)', scale: 0.98 };
+      if (transitionType === 'stack') return { opacity: 0, y: dir > 0 ? 40 : -40, scale: 0.92 };
       // slide
-      return { opacity: 0, x: dir > 0 ? 50 : -50, y: 0, scale: 1 };
+      return { opacity: 0, x: dir > 0 ? 60 : -60, y: 0, scale: 1 };
     },
-    animate: { opacity: 1, x: 0, y: 0, scale: 1 },
+    animate: { opacity: 1, x: 0, y: 0, scale: 1, rotateY: 0, filter: 'blur(0px)' },
     exit: (dir: number) => {
       if (transitionType === 'none') return { opacity: 1, x: 0, y: 0, scale: 1 };
       if (transitionType === 'fade') return { opacity: 0, x: 0, y: 0, scale: 1 };
-      if (transitionType === 'zoom') return { opacity: 0, scale: 1.03, x: 0, y: 0 };
-      if (transitionType === 'rise') return { opacity: 0, y: -16, x: 0, scale: 1 };
+      if (transitionType === 'zoom') return { opacity: 0, scale: 1.04, x: 0, y: 0 };
+      if (transitionType === 'rise') return { opacity: 0, y: -22, x: 0, scale: 1 };
+      if (transitionType === 'flip') return { opacity: 0, rotateY: dir > 0 ? -32 : 32, scale: 0.95 };
+      if (transitionType === 'blur') return { opacity: 0, filter: 'blur(12px)', scale: 1.02 };
+      if (transitionType === 'stack') return { opacity: 0, y: dir > 0 ? -24 : 24, scale: 0.88 };
       // slide
-      return { opacity: 0, x: dir > 0 ? -50 : 50, y: 0, scale: 1 };
+      return { opacity: 0, x: dir > 0 ? -60 : 60, y: 0, scale: 1 };
     }
   };
 
@@ -242,7 +251,7 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
           >
             {transitionType === 'none' ? (
               <div key={currentSlideIdx} className="absolute inset-0 duration-0">
-                <SlideRenderer slide={activeSlide} currentTheme={currentTheme} />
+                <SlideRenderer slide={activeSlide} currentTheme={currentTheme} transitionType="none" transitionDuration={duration} />
                 
                 {/* 마스터 슬라이드 카운터 푸터 */}
                 <div className="absolute bottom-[35px] left-[100px] right-[100px] flex items-center justify-end text-[16px] opacity-35 tracking-wider uppercase pointer-events-none select-none">
@@ -263,7 +272,7 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
                   transition={{ duration, ease: "easeInOut" }}
                   className="absolute inset-0"
                 >
-                  <SlideRenderer slide={activeSlide} currentTheme={currentTheme} />
+                  <SlideRenderer slide={activeSlide} currentTheme={currentTheme} transitionType={transitionType} transitionDuration={duration} />
                   
                   {/* 마스터 슬라이드 카운터 푸터 */}
                   <div className="absolute bottom-[35px] left-[100px] right-[100px] flex items-center justify-end text-[16px] opacity-35 tracking-wider uppercase pointer-events-none select-none">
