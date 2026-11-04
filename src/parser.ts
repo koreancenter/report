@@ -47,6 +47,7 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
     let chartType: 'bar' | 'line' | undefined = undefined;
     let speakerNotes: string | undefined = undefined;
     let icon: string | undefined = undefined;
+    let activeItemIndex: number | undefined = undefined;
     const images: SlideImage[] = [];
     
     // 첫 패스로 제목, 부제목, 리스트, 일반 본문 분리 및 스타일 주석 파싱
@@ -126,6 +127,11 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
             } else if (key === 'icon' || key === '아이콘' || key === 'svg') {
               const cleanVal = val.toLowerCase().replace(/^:|:$/g, '').trim();
               icon = resolveIconId(cleanVal) || cleanVal;
+            } else if (key === 'active' || key === 'current' || key === 'active-index' || key === 'current-index' || key === 'highlight') {
+              const num = parseInt(val, 10);
+              if (!isNaN(num)) {
+                activeItemIndex = num;
+              }
             }
           }
         }
@@ -277,7 +283,8 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
       chartType,
       speakerNotes,
       icon,
-      images: images.length > 0 ? images : undefined
+      images: images.length > 0 ? images : undefined,
+      activeItemIndex
     };
 
     const detectedChart = extractChartData(slideObj);

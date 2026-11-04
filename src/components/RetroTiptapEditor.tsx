@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { 
@@ -13,8 +13,8 @@ import {
   ListOrdered, 
   Quote, 
   Undo, 
-  Redo,
-  Image as ImageIcon
+  Redo, 
+  PenLine
 } from 'lucide-react';
 import { SlideData } from '../types';
 
@@ -22,9 +22,6 @@ interface RetroTiptapEditorProps {
   activeSlide?: SlideData;
   onUpdateSlideContent: (updatedSlideMarkdown: string) => void;
   currentThemeId: string;
-  slideIndex?: number;
-  onApplyLayoutToCurrent?: (layoutId: string) => void;
-  onOpenImageGallery?: () => void;
 }
 
 // Convert a slide's raw markdown block into clean HTML for Tiptap
@@ -178,9 +175,7 @@ function htmlToMarkdown(html: string): string {
 export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
   activeSlide,
   onUpdateSlideContent,
-  currentThemeId: _currentThemeId,
-  slideIndex = 0,
-  onOpenImageGallery,
+  currentThemeId
 }) => {
   const metaRef = useRef<{ metaComment?: string; speakerNotes?: string }>({});
   const isInternalChangeRef = useRef(false);
@@ -244,187 +239,184 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
   const isButtonActive = (name: string, opts?: any) => editor.isActive(name, opts);
 
   return (
-    <div className="flex flex-col h-full bg-[#121316] border border-white/[0.07] rounded-lg overflow-hidden font-sans">
-      {/* Editor Header / Status Bar */}
-      <div className="h-7 px-3 bg-[#16171b] border-b border-white/[0.07] flex items-center justify-between text-[11px] text-stone-400 select-none">
-        <span className="font-mono text-[10px] text-stone-400 font-semibold tracking-wider">VISUAL SLIDE EDITOR</span>
-        <span className="text-[10px] text-stone-500 font-mono">
-          SLIDE {String(slideIndex + 1).padStart(2, '0')}
-        </span>
-      </div>
+    <div className="flex flex-col h-full bg-[#0c0f16] border border-[#1b2230] rounded-lg overflow-hidden font-sans">
+      {/* Sleek Hairline Formatting Toolbar (Single Source of Formatting) */}
+      <div className="h-8 px-2 bg-[#10141d] border-b border-[#1b2230] flex items-center justify-between select-none shrink-0">
+        <div className="flex items-center gap-0.5">
+          <button
+            type="button"
+            onClick={() => editor.chain().focus().toggleBold().run()}
+            className={`w-6 h-6 flex items-center justify-center rounded transition-colors cursor-pointer ${
+              isButtonActive('bold')
+                ? 'bg-[#1e2738] text-amber-300 border border-[#344460] shadow-sm'
+                : 'text-stone-400 hover:text-stone-100 hover:bg-white/5 border border-transparent'
+            }`}
+            title="Bold (Ctrl+B)"
+          >
+            <Bold className="w-3 h-3" />
+          </button>
 
-      {/* Clean Minimalist Toolbar */}
-      <div className="p-1.5 bg-[#18191d] border-b border-white/[0.07] flex flex-wrap gap-1 items-center select-none">
-        <button
-          type="button"
-          onClick={() => editor.chain().focus().toggleBold().run()}
-          className={`px-2 py-1 rounded text-[11px] font-bold border cursor-pointer ${
-            isButtonActive('bold')
-              ? 'bg-[#c8a97e] text-[#121316] border-[#c8a97e] font-semibold shadow-sm'
-              : 'bg-[#1c1d22] text-stone-300 border-white/[0.07] hover:bg-[#24262d] hover:text-white'
-          }`}
-          title="Bold (Ctrl+B)"
-        >
-          <Bold className="w-3 h-3" />
-        </button>
+          <button
+            type="button"
+            onClick={() => editor.chain().focus().toggleItalic().run()}
+            className={`w-6 h-6 flex items-center justify-center rounded transition-colors cursor-pointer ${
+              isButtonActive('italic')
+                ? 'bg-[#1e2738] text-amber-300 border border-[#344460] shadow-sm'
+                : 'text-stone-400 hover:text-stone-100 hover:bg-white/5 border border-transparent'
+            }`}
+            title="Italic (Ctrl+I)"
+          >
+            <Italic className="w-3 h-3" />
+          </button>
 
-        <button
-          type="button"
-          onClick={() => editor.chain().focus().toggleItalic().run()}
-          className={`px-2 py-1 rounded text-[11px] italic border cursor-pointer ${
-            isButtonActive('italic')
-              ? 'bg-[#c8a97e] text-[#121316] border-[#c8a97e] font-semibold shadow-sm'
-              : 'bg-[#1c1d22] text-stone-300 border-white/[0.07] hover:bg-[#24262d] hover:text-white'
-          }`}
-          title="Italic (Ctrl+I)"
-        >
-          <Italic className="w-3 h-3" />
-        </button>
+          <button
+            type="button"
+            onClick={() => editor.chain().focus().toggleStrike().run()}
+            className={`w-6 h-6 flex items-center justify-center rounded transition-colors cursor-pointer ${
+              isButtonActive('strike')
+                ? 'bg-[#1e2738] text-amber-300 border border-[#344460] shadow-sm'
+                : 'text-stone-400 hover:text-stone-100 hover:bg-white/5 border border-transparent'
+            }`}
+            title="Strikethrough"
+          >
+            <Strikethrough className="w-3 h-3" />
+          </button>
 
-        <button
-          type="button"
-          onClick={() => editor.chain().focus().toggleStrike().run()}
-          className={`px-2 py-1 rounded text-[11px] border cursor-pointer ${
-            isButtonActive('strike')
-              ? 'bg-[#c8a97e] text-[#121316] border-[#c8a97e] font-semibold shadow-sm'
-              : 'bg-[#1c1d22] text-stone-300 border-white/[0.07] hover:bg-[#24262d] hover:text-white'
-          }`}
-          title="Strikethrough"
-        >
-          <Strikethrough className="w-3 h-3" />
-        </button>
+          <button
+            type="button"
+            onClick={() => editor.chain().focus().toggleCode().run()}
+            className={`w-6 h-6 flex items-center justify-center rounded transition-colors cursor-pointer ${
+              isButtonActive('code')
+                ? 'bg-[#1e2738] text-amber-300 border border-[#344460] shadow-sm'
+                : 'text-stone-400 hover:text-stone-100 hover:bg-white/5 border border-transparent'
+            }`}
+            title="Inline Code (`)"
+          >
+            <Code className="w-3 h-3" />
+          </button>
 
-        <button
-          type="button"
-          onClick={() => editor.chain().focus().toggleCode().run()}
-          className={`px-2 py-1 rounded text-[11px] border cursor-pointer ${
-            isButtonActive('code')
-              ? 'bg-[#c8a97e] text-[#121316] border-[#c8a97e] font-semibold shadow-sm'
-              : 'bg-[#1c1d22] text-stone-300 border-white/[0.07] hover:bg-[#24262d] hover:text-white'
-          }`}
-          title="Inline Code (`)"
-        >
-          <Code className="w-3 h-3" />
-        </button>
+          <div className="w-px h-3 bg-white/10 mx-0.5" />
 
-        <div className="w-px h-4 bg-white/[0.08] mx-0.5"></div>
+          <button
+            type="button"
+            onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
+            className={`w-6 h-6 flex items-center justify-center rounded text-[11px] font-bold transition-colors cursor-pointer ${
+              isButtonActive('heading', { level: 1 })
+                ? 'bg-[#1e2738] text-amber-300 border border-[#344460] shadow-sm'
+                : 'text-stone-400 hover:text-stone-100 hover:bg-white/5 border border-transparent'
+            }`}
+            title="Heading 1 (# Title)"
+          >
+            H1
+          </button>
 
-        <button
-          type="button"
-          onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
-          className={`px-2 py-1 rounded text-[11px] font-bold border cursor-pointer ${
-            isButtonActive('heading', { level: 1 })
-              ? 'bg-[#c8a97e] text-[#121316] border-[#c8a97e] font-semibold shadow-sm'
-              : 'bg-[#1c1d22] text-stone-300 border-white/[0.07] hover:bg-[#24262d] hover:text-white'
-          }`}
-          title="Heading 1 (# Title)"
-        >
-          H1
-        </button>
+          <button
+            type="button"
+            onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
+            className={`w-6 h-6 flex items-center justify-center rounded text-[11px] font-bold transition-colors cursor-pointer ${
+              isButtonActive('heading', { level: 2 })
+                ? 'bg-[#1e2738] text-amber-300 border border-[#344460] shadow-sm'
+                : 'text-stone-400 hover:text-stone-100 hover:bg-white/5 border border-transparent'
+            }`}
+            title="Heading 2 (## Subtitle)"
+          >
+            H2
+          </button>
 
-        <button
-          type="button"
-          onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-          className={`px-2 py-1 rounded text-[11px] font-bold border cursor-pointer ${
-            isButtonActive('heading', { level: 2 })
-              ? 'bg-[#c8a97e] text-[#121316] border-[#c8a97e] font-semibold shadow-sm'
-              : 'bg-[#1c1d22] text-stone-300 border-white/[0.07] hover:bg-[#24262d] hover:text-white'
-          }`}
-          title="Heading 2 (## Subtitle)"
-        >
-          H2
-        </button>
+          <button
+            type="button"
+            onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
+            className={`w-6 h-6 flex items-center justify-center rounded text-[11px] font-bold transition-colors cursor-pointer ${
+              isButtonActive('heading', { level: 3 })
+                ? 'bg-[#1e2738] text-amber-300 border border-[#344460] shadow-sm'
+                : 'text-stone-400 hover:text-stone-100 hover:bg-white/5 border border-transparent'
+            }`}
+            title="Heading 3 (### Section)"
+          >
+            H3
+          </button>
 
-        <button
-          type="button"
-          onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
-          className={`px-2 py-1 rounded text-[11px] font-bold border cursor-pointer ${
-            isButtonActive('heading', { level: 3 })
-              ? 'bg-[#c8a97e] text-[#121316] border-[#c8a97e] font-semibold shadow-sm'
-              : 'bg-[#1c1d22] text-stone-300 border-white/[0.07] hover:bg-[#24262d] hover:text-white'
-          }`}
-          title="Heading 3 (### Section)"
-        >
-          H3
-        </button>
+          <div className="w-px h-3 bg-white/10 mx-0.5" />
 
-        <div className="w-px h-4 bg-white/[0.08] mx-0.5"></div>
+          <button
+            type="button"
+            onClick={() => editor.chain().focus().toggleBulletList().run()}
+            className={`w-6 h-6 flex items-center justify-center rounded transition-colors cursor-pointer ${
+              isButtonActive('bulletList')
+                ? 'bg-[#1e2738] text-amber-300 border border-[#344460] shadow-sm'
+                : 'text-stone-400 hover:text-stone-100 hover:bg-white/5 border border-transparent'
+            }`}
+            title="Bullet List (-)"
+          >
+            <List className="w-3 h-3" />
+          </button>
 
-        <button
-          type="button"
-          onClick={() => editor.chain().focus().toggleBulletList().run()}
-          className={`px-2 py-1 rounded text-[11px] border cursor-pointer ${
-            isButtonActive('bulletList')
-              ? 'bg-[#c8a97e] text-[#121316] border-[#c8a97e] font-semibold shadow-sm'
-              : 'bg-[#1c1d22] text-stone-300 border-white/[0.07] hover:bg-[#24262d] hover:text-white'
-          }`}
-          title="Bullet List (-)"
-        >
-          <List className="w-3 h-3" />
-        </button>
+          <button
+            type="button"
+            onClick={() => editor.chain().focus().toggleOrderedList().run()}
+            className={`w-6 h-6 flex items-center justify-center rounded transition-colors cursor-pointer ${
+              isButtonActive('orderedList')
+                ? 'bg-[#1e2738] text-amber-300 border border-[#344460] shadow-sm'
+                : 'text-stone-400 hover:text-stone-100 hover:bg-white/5 border border-transparent'
+            }`}
+            title="Numbered List (1.)"
+          >
+            <ListOrdered className="w-3 h-3" />
+          </button>
 
-        <button
-          type="button"
-          onClick={() => editor.chain().focus().toggleOrderedList().run()}
-          className={`px-2 py-1 rounded text-[11px] border cursor-pointer ${
-            isButtonActive('orderedList')
-              ? 'bg-[#c8a97e] text-[#121316] border-[#c8a97e] font-semibold shadow-sm'
-              : 'bg-[#1c1d22] text-stone-300 border-white/[0.07] hover:bg-[#24262d] hover:text-white'
-          }`}
-          title="Numbered List (1.)"
-        >
-          <ListOrdered className="w-3 h-3" />
-        </button>
+          <button
+            type="button"
+            onClick={() => editor.chain().focus().toggleBlockquote().run()}
+            className={`w-6 h-6 flex items-center justify-center rounded transition-colors cursor-pointer ${
+              isButtonActive('blockquote')
+                ? 'bg-[#1e2738] text-amber-300 border border-[#344460] shadow-sm'
+                : 'text-stone-400 hover:text-stone-100 hover:bg-white/5 border border-transparent'
+            }`}
+            title="Quote Block (>)"
+          >
+            <Quote className="w-3 h-3" />
+          </button>
 
-        <button
-          type="button"
-          onClick={() => editor.chain().focus().toggleBlockquote().run()}
-          className={`px-2 py-1 rounded text-[11px] border cursor-pointer ${
-            isButtonActive('blockquote')
-              ? 'bg-[#c8a97e] text-[#121316] border-[#c8a97e] font-semibold shadow-sm'
-              : 'bg-[#1c1d22] text-stone-300 border-white/[0.07] hover:bg-[#24262d] hover:text-white'
-          }`}
-          title="Quote Block (>)"
-        >
-          <Quote className="w-3 h-3" />
-        </button>
+          <div className="w-px h-3 bg-white/10 mx-0.5" />
 
-        <div className="w-px h-4 bg-white/[0.08] mx-0.5"></div>
+          <button
+            type="button"
+            onClick={() => editor.chain().focus().undo().run()}
+            disabled={!editor.can().undo()}
+            className="w-6 h-6 flex items-center justify-center rounded text-stone-400 hover:text-stone-100 hover:bg-white/5 disabled:opacity-20 disabled:hover:bg-transparent transition-colors cursor-pointer border border-transparent"
+            title="Undo (Ctrl+Z)"
+          >
+            <Undo className="w-3 h-3" />
+          </button>
 
-        <button
-          type="button"
-          onClick={() => editor.chain().focus().undo().run()}
-          disabled={!editor.can().undo()}
-          className="px-2 py-1 rounded text-[11px] bg-[#1c1d22] text-stone-400 border border-white/[0.07] hover:bg-[#24262d] hover:text-white disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-          title="Undo (Ctrl+Z)"
-        >
-          <Undo className="w-3 h-3" />
-        </button>
+          <button
+            type="button"
+            onClick={() => editor.chain().focus().redo().run()}
+            disabled={!editor.can().redo()}
+            className="w-6 h-6 flex items-center justify-center rounded text-stone-400 hover:text-stone-100 hover:bg-white/5 disabled:opacity-20 disabled:hover:bg-transparent transition-colors cursor-pointer border border-transparent"
+            title="Redo (Ctrl+Y)"
+          >
+            <Redo className="w-3 h-3" />
+          </button>
+        </div>
 
-        <button
-          type="button"
-          onClick={() => editor.chain().focus().redo().run()}
-          disabled={!editor.can().redo()}
-          className="px-2 py-1 rounded text-[11px] bg-[#1c1d22] text-stone-400 border border-white/[0.07] hover:bg-[#24262d] hover:text-white disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-          title="Redo (Ctrl+Y)"
-        >
-          <Redo className="w-3 h-3" />
-        </button>
+        {/* Quiet Auto-Sync Micro-indicator */}
+        <div className="flex items-center gap-1.5 px-1.5 text-[10px] text-stone-500 font-mono">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+          <span className="hidden sm:inline">동기화</span>
+        </div>
       </div>
 
       {/* Editor Content Area */}
-      <div 
-        className="flex-1 overflow-y-auto bg-[#0c0d0f] p-2 custom-scrollbar"
-        style={{ fontFamily: 'var(--slide-font-family)' }}
-      >
-        <EditorContent editor={editor} style={{ fontFamily: 'var(--slide-font-family)' }} />
+      <div className="flex-1 overflow-y-auto bg-[#080a0f] p-3 custom-scrollbar text-stone-200">
+        <EditorContent editor={editor} />
       </div>
 
       {/* Speaker Notes Drawer if any */}
       {metaRef.current.speakerNotes && (
-        <div className="p-2 bg-[#16171b] border-t border-white/[0.07] text-[10px] text-[#c8a97e]/80 font-mono">
-          <span className="font-semibold text-[#c8a97e]">[발표자 대본]: </span>
-          <span>{metaRef.current.speakerNotes}</span>
+        <div className="px-3 py-1.5 bg-[#0e121a] border-t border-[#1b2230] text-[10px] text-stone-400 font-mono flex items-center gap-2">
+          <span className="font-semibold text-amber-300/90 shrink-0">발표자 메모:</span>
+          <span className="truncate">{metaRef.current.speakerNotes}</span>
         </div>
       )}
     </div>

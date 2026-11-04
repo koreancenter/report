@@ -1,66 +1,63 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Nanum+Gothic:wght@400;700&display=swap');
 @import "tailwindcss";
 
-:root {
-  --slide-font-family: "Cormorant Garamond", "Noto Serif KR", Georgia, serif;
-  --slide-heading-font: "Cormorant Garamond", "Noto Serif KR", serif;
-  --slide-body-font: "Noto Serif KR", Georgia, serif;
-}
-
 @theme {
-  --font-sans: "Pretendard", "Inter", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Cormorant Garamond", "Noto Serif KR", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-display: "Outfit", "Plus Jakarta Sans", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --color-stone-850: #201e1b;
+  --font-nanum: "Nanum Gothic", sans-serif;
 }
 
 body {
-  background-color: #0c0d0f;
-  color: #f3efe6;
+  background-color: #f7f5f0;
+  color: #2c2825;
   font-family: var(--font-sans);
 }
 
 /* ==========================================================================
-   글로벌 럭셔리 다크 티타늄 스크롤바 (Custom Quiet Luxury Dark Scrollbar)
+   글로벌 아이보리 & 웜 앰버 스크롤바 (Custom Modern Ivory Scrollbar)
    ========================================================================== */
 
 /* WebKit & Blink 브라우저 (Chrome, Edge, Whale, Safari 등) */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: #f4efe6;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: #dcd3c4;
   border-radius: 9999px;
+  border: 1px solid rgba(0, 0, 0, 0.05);
   transition: background-color 0.2s ease;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(200, 169, 126, 0.45); /* 은은한 샴페인 틴트 */
+  background: #b45309; /* 호버 시 따뜻한 앰버 */
 }
 
 ::-webkit-scrollbar-thumb:active {
-  background: rgba(200, 169, 126, 0.65);
+  background: #92400e;
 }
 
 ::-webkit-scrollbar-corner {
-  background: transparent;
+  background: #f4efe6;
 }
 
 /* Firefox 표준 속성 */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
+  scrollbar-color: #dcd3c4 #f4efe6;
 }
 
 /* 섬세한 컴팩트 투명 트랙 스크롤바 유틸리티 */
 .custom-scrollbar::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
@@ -68,46 +65,18 @@ body {
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
+  background: #ded7c8;
   border-radius: 9999px;
+  border: 1px solid rgba(0, 0, 0, 0.04);
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(200, 169, 126, 0.45);
+  background: #b45309;
 }
 
 .custom-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
-}
-
-/* ==========================================================================
-   초럭셔리 스텔스 수평 스크롤바 유틸리티 (Quiet Luxury Stealth Scrollbar)
-   ========================================================================== */
-.luxury-stealth-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(200, 169, 126, 0.22) transparent;
-  scroll-behavior: smooth;
-  -webkit-overflow-scrolling: touch;
-}
-
-.luxury-stealth-scroll::-webkit-scrollbar {
-  height: 3px;
-  width: 3px;
-}
-
-.luxury-stealth-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.luxury-stealth-scroll::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
-  border-radius: 9999px;
-  transition: background-color 0.2s ease;
-}
-
-.luxury-stealth-scroll:hover::-webkit-scrollbar-thumb {
-  background: rgba(200, 169, 126, 0.45);
+  scrollbar-color: #ded7c8 transparent;
 }
 
 /* ==========================================================================
@@ -215,14 +184,116 @@ html body .slide-title * {
   }
 }
 
-/* Real-time Dynamic Palette Accent Overrides */
-.text-custom-accent {
-  color: var(--accent-color) !important;
+/* ==========================================================================
+   아젠다 / 목차(TOC) 프리미엄 에디토리얼 카드 스타일 & 현재 진행 위치 하이라이트
+   ========================================================================== */
+
+/* 아젠다 카드 아이템 기본 */
+.agenda-item-row {
+  position: relative;
+  border-radius: 20px;
+  transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  border: 1px solid rgba(125, 125, 125, 0.14);
+  background: rgba(125, 125, 125, 0.03);
+  backdrop-filter: blur(12px);
 }
-.bg-custom-accent-subtle {
-  background-color: var(--accent-bg) !important;
+
+.agenda-item-row:hover {
+  background: rgba(125, 125, 125, 0.06);
+  border-color: rgba(230, 200, 135, 0.45);
+  transform: translateY(-4px);
+  box-shadow: 0 16px 36px -6px rgba(0, 0, 0, 0.16);
 }
-.border-custom-accent-subtle {
-  border-color: var(--accent-border) !important;
+
+/* 현재 슬라이드 위치(CURRENT / ACTIVE) 하이라이트 스타일 */
+.agenda-item-active {
+  background: linear-gradient(135deg, rgba(230, 200, 135, 0.15) 0%, rgba(212, 175, 55, 0.04) 100%) !important;
+  border: 1.5px solid rgba(230, 200, 135, 0.75) !important;
+  box-shadow: 0 16px 40px -6px rgba(230, 200, 135, 0.22), inset 0 1px 0 0 rgba(255, 255, 255, 0.15) !important;
+  transform: translateY(-4px) scale(1.01) !important;
 }
+
+/* 활성 항목 좌측 샴페인 골드 루미너스 바 */
+.agenda-item-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 12%;
+  bottom: 12%;
+  width: 4.5px;
+  background: #e6c887;
+  border-radius: 0 4px 4px 0;
+  box-shadow: 0 0 14px rgba(230, 200, 135, 0.9), 0 0 24px rgba(230, 200, 135, 0.4);
+}
+
+/* 세련된 숫자 인덱스 배지 */
+.agenda-number-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 700;
+  border: 1px solid rgba(125, 125, 125, 0.18);
+  background: rgba(125, 125, 125, 0.04);
+  backdrop-filter: blur(8px);
+  transition: all 0.25s ease;
+  flex-shrink: 0;
+}
+
+.agenda-item-row:hover .agenda-number-badge {
+  border-color: rgba(230, 200, 135, 0.5);
+  transform: scale(1.04);
+}
+
+.agenda-item-active .agenda-number-badge {
+  background: #e6c887 !important;
+  color: #0b0f17 !important;
+  border-color: #e6c887 !important;
+  box-shadow: 0 0 14px rgba(230, 200, 135, 0.5) !important;
+  transform: scale(1.06);
+}
+
+/* 세련된 리더 라인 (Dotted & Dashed leader line track) */
+.agenda-leader-track {
+  flex: 1;
+  height: 1px;
+  margin: 0 18px;
+  background-image: radial-gradient(circle, currentColor 1.2px, transparent 1.2px);
+  background-size: 10px 1px;
+  background-repeat: repeat-x;
+  opacity: 0.22;
+  transition: opacity 0.25s ease, background-size 0.25s ease;
+}
+
+.agenda-item-row:hover .agenda-leader-track {
+  opacity: 0.55;
+  background-size: 8px 1px;
+}
+
+.agenda-item-active .agenda-leader-track {
+  opacity: 0.85;
+  background-image: radial-gradient(circle, #f59e0b 1.5px, transparent 1.5px) !important;
+  background-size: 8px 1px;
+}
+
+/* 실시간 펄스 인디케이터 애니메이션 */
+@keyframes agenda-live-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.4);
+    opacity: 0.4;
+  }
+}
+
+.agenda-live-dot {
+  animation: agenda-live-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
 

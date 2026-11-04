@@ -1,37 +1,16 @@
 export type ThemeId = 
-  | 'sacred-ivory' 
-  | 'dawn-indigo' 
-  | 'calm-monochrome' 
-  | 'modern-contemporary' 
-  | 'sacred-burgundy'
+  | 'sacred-ivory'
   | 'deep-mission'
   | 'dark-obsidian'
   | 'swiss-light'
   | 'modern-business'
   | 'cosmic-slate';
 
-export type CuratedFontSetId = 
-  | 'classic-serif' 
-  | 'delicate-batang' 
-  | 'precision-sans' 
-  | 'bold-editorial'
-  | 'solid-dodum'
-  | 'graceful-myeongjo'
-  | 'modern-grotesque'
-  | 'pure-gothic'
-  | 'headline-black'
-  | 'warm-humanist'
-  | 'modernist'
-  | 'editorial-minimal'
-  | 'classic-gothic';
-
 export type AnimationSpeed = 'none' | 'slow' | 'normal' | 'fast';
 
 export interface SlideTheme {
   id: ThemeId;
   name: string;
-  subtitle?: string;
-  description?: string;
   bg: string;
   text: string;
   accent: string;
@@ -42,13 +21,6 @@ export interface SlideTheme {
   accentBg: string;
   accentBorder: string;
   categoryBadge?: string;
-  accentHex?: string;
-  previewColors?: {
-    bg: string;
-    card: string;
-    text: string;
-    accent: string;
-  };
 }
 
 export type SlideType = 
@@ -107,33 +79,75 @@ export interface SlideData {
   speakerNotes?: string;
   icon?: string;
   images?: SlideImage[];
+  activeItemIndex?: number;
 }
 
-export type TransitionType = 
-  | 'fade' 
-  | 'slide' 
-  | 'zoom' 
-  | 'rise' 
-  | 'flip' 
-  | 'blur' 
-  | 'stack' 
-  | 'none';
-
-export interface InsertImageOptions {
-  url: string;
-  alt: string;
-  mode?: 'append' | 'split' | 'new-slide' | 'replace' | 'smart-fit';
-}
+export type SlideTransitionType = 'slide' | 'fade' | 'zoom' | 'slide-vertical' | 'none';
 
 export interface ExporterConfig {
   themeId: ThemeId;
-  fontSetId?: CuratedFontSetId;
-  transition: TransitionType;
-  transitionDuration?: number;
+  transition: SlideTransitionType;
   animationSpeed?: AnimationSpeed;
+  transitionMode?: 'popLayout' | 'wait';
   includeNavigation: boolean;
   slideIndicator: boolean;
   presenterNotes?: boolean;
-  customAccentColor?: string;
+  masterConfig?: SlideMasterConfig;
 }
+
+export type MasterLogoPosition = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+export type MasterPageNumberPosition = 'bottom-right' | 'bottom-center' | 'bottom-left' | 'top-right' | 'top-left' | 'none';
+export type MasterPageNumberFormat = 'current-slash-total' | 'number-only' | 'page-prefix' | 'roman' | 'minimal-dash';
+export type MasterFontFamily = 'default' | 'serif' | 'sans' | 'mono' | 'nanum-myeongjo' | 'playfair' | 'inter' | 'jakarta';
+
+export interface SlideMasterConfig {
+  enabled: boolean;
+  // Logo settings
+  logoType: 'none' | 'text' | 'image';
+  logoText: string;
+  logoUrl?: string;
+  logoPosition: MasterLogoPosition;
+  logoHeight: number; // in pixels (e.g., 20 - 64)
+  logoOpacity: number; // 0.1 to 1.0
+  showLogoOnCover: boolean;
+  
+  // Page number settings
+  pageNumberPosition: MasterPageNumberPosition;
+  pageNumberFormat: MasterPageNumberFormat;
+  showPageNumberOnCover: boolean;
+  
+  // Header / Footer text
+  headerText: string;
+  showHeaderLine: boolean;
+  showHeaderOnCover: boolean;
+  footerText: string;
+  showFooterLine: boolean;
+  showFooterOnCover: boolean;
+  
+  // Global Typography & Font
+  globalFontFamily: MasterFontFamily;
+  accentColorOverride?: string;
+}
+
+export const DEFAULT_MASTER_CONFIG: SlideMasterConfig = {
+  enabled: true,
+  logoType: 'text',
+  logoText: 'SLIDE STUDIO',
+  logoUrl: '',
+  logoPosition: 'bottom-left',
+  logoHeight: 24,
+  logoOpacity: 0.5,
+  showLogoOnCover: false,
+  pageNumberPosition: 'bottom-right',
+  pageNumberFormat: 'current-slash-total',
+  showPageNumberOnCover: false,
+  headerText: '',
+  showHeaderLine: false,
+  showHeaderOnCover: false,
+  footerText: '',
+  showFooterLine: false,
+  showFooterOnCover: false,
+  globalFontFamily: 'default',
+};
+
 

@@ -1,193 +1,97 @@
-import { SlideData, ThemeId, SlideTheme, ExporterConfig, CuratedFontSetId } from './types';
+import { SlideData, ThemeId, SlideTheme, ExporterConfig } from './types';
 import { getSlideCategory } from './utils/slideUtils';
 import { replaceIconTokensWithSvg, getSlideIconSvgString } from './utils/slideIcons';
-import { getCuratedFontSet, CuratedFontSet, DEFAULT_FONT_SET_ID } from './utils/typography';
-import { escapeHtml, safeMarkdownInline, sanitizeDangerousHtml } from './utils/sanitize';
+import { formatMasterPageNumber, getMasterFontFamilyCss } from './utils/masterUtils';
 
-// 3대 럭셔리 미니멀리즘 테마 정의
-export const CLASSIC_SERIF_THEME: SlideTheme = {
-  id: 'sacred-ivory',
-  name: '클래식 세리프 (Classic Serif)',
-  subtitle: '단아한 한지 미색과 고전적 서재 톤',
-  description: '따뜻한 아이보리와 깊은 먹빛 활자, 앤티크 브라스 악센트의 정통 럭셔리',
-  bg: 'bg-[#F8F5EE]',
-  text: 'text-[#1A1C1E]',
-  accent: 'text-[#B88646]',
-  muted: 'text-[#6E6A63]',
-  fontFamily: '"Cormorant Garamond", "Noto Serif KR", Georgia, serif',
-  fontClass: 'font-serif',
-  cardBg: 'bg-[#FAF8F3]',
-  accentBg: 'bg-[#B88646]/10',
-  accentBorder: 'border-[#B88646]/30',
-  categoryBadge: 'CLASSIC ATELIER',
-  previewColors: {
-    bg: '#F8F5EE',
-    card: '#FAF8F3',
-    text: '#1A1C1E',
-    accent: '#B88646'
-  }
-};
-
-export const CALM_MONOCHROME_THEME: SlideTheme = {
-  id: 'calm-monochrome',
-  name: '차분한 모노크롬 (Calm Monochrome)',
-  subtitle: '절제된 딥 차콜과 티타늄 실버의 순수 미학',
-  description: '바우하우스와 라이카 흑백 사진의 깊이감을 담은 하이엔드 미니멀리즘',
-  bg: 'bg-[#0C0D10]',
-  text: 'text-[#F3F4F6]',
-  accent: 'text-[#E4E4E7]',
-  muted: 'text-[#71717A]',
-  fontFamily: '"Pretendard", "Inter", sans-serif',
-  fontClass: 'font-sans',
-  cardBg: 'bg-[#141519]',
-  accentBg: 'bg-white/[0.06]',
-  accentBorder: 'border-white/[0.12]',
-  categoryBadge: 'MONOCHROME',
-  previewColors: {
-    bg: '#0C0D10',
-    card: '#141519',
-    text: '#F3F4F6',
-    accent: '#E4E4E7'
-  }
-};
-
-export const MODERN_CONTEMPORARY_THEME: SlideTheme = {
-  id: 'modern-contemporary',
-  name: '현대적 컨템포러리 (Modern Contemporary)',
-  subtitle: '웜 그래파이트와 샴페인 골드의 건축적 조화',
-  description: '현대 미술관 갤러리와 오트쿠튀르의 세련미를 구현한 웜 옵시디언 톤',
-  bg: 'bg-[#15161A]',
-  text: 'text-[#EFECE6]',
-  accent: 'text-[#C8A97E]',
-  muted: 'text-[#8C8880]',
-  fontFamily: '"Didot", "Song Myung", "Playfair Display", serif',
-  fontClass: 'font-serif',
-  cardBg: 'bg-[#1E1F25]',
-  accentBg: 'bg-[#C8A97E]/10',
-  accentBorder: 'border-[#C8A97E]/30',
-  categoryBadge: 'CONTEMPORARY',
-  previewColors: {
-    bg: '#15161A',
-    card: '#1E1F25',
-    text: '#EFECE6',
-    accent: '#C8A97E'
-  }
-};
-
-export const DAWN_INDIGO_THEME: SlideTheme = {
-  id: 'dawn-indigo',
-  name: '새벽 지성',
-  subtitle: '청아한 새벽 미스트와 딥 네이비 잉크',
-  description: '지적인 사유와 신뢰감을 전달하는 쿨 미스트 그레이와 슬레이트 블루',
-  bg: 'bg-[#F1F3F5]',
-  text: 'text-[#1B2430]',
-  accent: 'text-[#3B5B75]',
-  muted: 'text-[#687684]',
-  fontFamily: '"Pretendard", "Inter", sans-serif',
-  fontClass: 'font-sans',
-  cardBg: 'bg-[#F8FAFC]',
-  accentBg: 'bg-[#3B5B75]/10',
-  accentBorder: 'border-[#3B5B75]/30',
-  categoryBadge: 'DAWN INDIGO',
-  previewColors: {
-    bg: '#F1F3F5',
-    card: '#F8FAFC',
-    text: '#1B2430',
-    accent: '#3B5B75'
-  }
-};
-
-export const SACRED_BURGUNDY_THEME: SlideTheme = {
-  id: 'sacred-burgundy',
-  name: '언약과 인장',
-  subtitle: '깊은 와인 차콜과 양피지, 인장 붉은빛',
-  description: '영원한 언약과 진중한 결단을 상징하는 딥 와인 차콜과 버건디',
-  bg: 'bg-[#161214]',
-  text: 'text-[#F2ECE4]',
-  accent: 'text-[#9E3D3D]',
-  muted: 'text-[#7D6B70]',
-  fontFamily: '"Cormorant Garamond", "Noto Serif KR", Georgia, serif',
-  fontClass: 'font-serif',
-  cardBg: 'bg-[#1F1A1D]',
-  accentBg: 'bg-[#9E3D3D]/15',
-  accentBorder: 'border-[#9E3D3D]/30',
-  categoryBadge: 'SACRED BURGUNDY',
-  previewColors: {
-    bg: '#161214',
-    card: '#1F1A1D',
-    text: '#F2ECE4',
-    accent: '#9E3D3D'
-  }
-};
-
-export const HANJI_THEME: SlideTheme = CLASSIC_SERIF_THEME;
-
+// 럭셔리 미니멀리즘 테마 정의 맵
 export const SLIDE_THEMES: Record<ThemeId, SlideTheme> = {
-  'sacred-ivory': CLASSIC_SERIF_THEME,
-  'dawn-indigo': DAWN_INDIGO_THEME,
-  'calm-monochrome': CALM_MONOCHROME_THEME,
-  'modern-contemporary': MODERN_CONTEMPORARY_THEME,
-  'sacred-burgundy': SACRED_BURGUNDY_THEME,
-  'deep-mission': { ...CLASSIC_SERIF_THEME, id: 'deep-mission' },
-  'dark-obsidian': { ...CALM_MONOCHROME_THEME, id: 'dark-obsidian' },
-  'swiss-light': { ...CLASSIC_SERIF_THEME, id: 'swiss-light' },
-  'modern-business': { ...MODERN_CONTEMPORARY_THEME, id: 'modern-business' },
-  'cosmic-slate': { ...CALM_MONOCHROME_THEME, id: 'cosmic-slate' }
+  'sacred-ivory': {
+    id: 'sacred-ivory',
+    name: '아틀리에 아이보리 (Sacred Ivory)',
+    bg: 'bg-[#faf7f0]',
+    text: 'text-[#2a2723]',
+    accent: 'text-[#b45309]',
+    muted: 'text-[#78716c]',
+    fontFamily: '"Plus Jakarta Sans", serif',
+    fontClass: 'font-serif',
+    cardBg: 'bg-[#ffffff]',
+    accentBg: 'bg-[#b45309]/10',
+    accentBorder: 'border-[#b45309]/30',
+    categoryBadge: 'EDITORIAL'
+  },
+  'deep-mission': {
+    id: 'deep-mission',
+    name: '아카이브 버건디 (Deep Mission)',
+    bg: 'bg-[#1b0d14]',
+    text: 'text-[#F4EFEB]',
+    accent: 'text-[#D4AF37]',
+    muted: 'text-[#a2959d]',
+    fontFamily: '"Playfair Display", Georgia, serif',
+    fontClass: 'font-serif',
+    cardBg: 'bg-[#28151f]',
+    accentBg: 'bg-[#D4AF37]/10',
+    accentBorder: 'border-[#D4AF37]/50',
+    categoryBadge: 'CURATED'
+  },
+  'dark-obsidian': {
+    id: 'dark-obsidian',
+    name: '다크 옵시디언 (Dark Obsidian)',
+    bg: 'bg-[#090b0d]',
+    text: 'text-[#f8fafc]',
+    accent: 'text-[#f5c75d]',
+    muted: 'text-[#64748b]',
+    fontFamily: '"Plus Jakarta Sans", sans-serif',
+    fontClass: 'font-sans',
+    cardBg: 'bg-[#14181f]',
+    accentBg: 'bg-[#f5c75d]/15',
+    accentBorder: 'border-[#f5c75d]/40',
+    categoryBadge: 'MINIMAL'
+  },
+  'swiss-light': {
+    id: 'swiss-light',
+    name: '스위스 미니멀 (Swiss Light)',
+    bg: 'bg-[#ffffff]',
+    text: 'text-[#111111]',
+    accent: 'text-[#e11d48]',
+    muted: 'text-[#666666]',
+    fontFamily: '"Plus Jakarta Sans", sans-serif',
+    fontClass: 'font-sans',
+    cardBg: 'bg-[#f4f4f5]',
+    accentBg: 'bg-[#e11d48]/10',
+    accentBorder: 'border-[#e11d48]/40',
+    categoryBadge: 'PRECISION'
+  },
+  'modern-business': {
+    id: 'modern-business',
+    name: '모던 비즈니스 (Modern Business)',
+    bg: 'bg-[#ffffff]',
+    text: 'text-[#111827]',
+    accent: 'text-[#1e3a8a]',
+    muted: 'text-[#64748b]',
+    fontFamily: '"Plus Jakarta Sans", sans-serif',
+    fontClass: 'font-sans',
+    cardBg: 'bg-[#f8fafc]',
+    accentBg: 'bg-[#dbeafe]/50',
+    accentBorder: 'border-[#bfdbfe]',
+    categoryBadge: 'ENTERPRISE'
+  },
+  'cosmic-slate': {
+    id: 'cosmic-slate',
+    name: '우주적 슬레이트 (Cosmic Slate)',
+    bg: 'bg-[#15191e]',
+    text: 'text-[#f1f5f9]',
+    accent: 'text-[#38bdf8]',
+    muted: 'text-[#707e94]',
+    fontFamily: '"Plus Jakarta Sans", sans-serif',
+    fontClass: 'font-sans',
+    cardBg: 'bg-[#202730]',
+    accentBg: 'bg-[#38bdf8]/15',
+    accentBorder: 'border-[#38bdf8]/50',
+    categoryBadge: 'COSMIC'
+  }
 };
 
 export { getSlideCategory } from './utils/slideUtils';
-
-/**
- * 배포 HTML 내 필요한 웹폰트 태그만 경량 생성합니다 (Lighthouse 최적화).
- */
-function getExportFontTags(fontSetId?: CuratedFontSetId): string {
-  const families: string[] = ['Noto+Serif+KR:wght@400;600;700;900'];
-  if (fontSetId === 'classic-serif') {
-    families.push('Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600');
-  } else if (fontSetId === 'delicate-batang') {
-    families.push('Gowun+Batang:wght@400;700');
-    families.push('Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600');
-  } else if (fontSetId === 'bold-editorial') {
-    families.push('Song+Myung');
-    families.push('Playfair+Display:wght@400;600;700;900');
-  } else if (fontSetId === 'precision-sans') {
-    families.push('Inter:wght@400;500;600;700');
-  } else if (fontSetId === 'solid-dodum') {
-    families.push('Gowun+Dodum');
-    families.push('Plus+Jakarta+Sans:wght@400;600;700;800');
-  } else if (fontSetId === 'graceful-myeongjo') {
-    families.push('Nanum+Myeongjo:wght@400;700;800');
-    families.push('Cinzel:wght@500;700;900');
-  } else if (fontSetId === 'modern-grotesque') {
-    families.push('IBM+Plex+Sans+KR:wght@300;400;500;600;700');
-    families.push('IBM+Plex+Sans:wght@400;600;700');
-  } else if (fontSetId === 'pure-gothic') {
-    families.push('Nanum+Gothic:wght@400;700;800');
-    families.push('Montserrat:wght@400;600;700;800');
-  } else if (fontSetId === 'headline-black') {
-    families.push('Black+Han+Sans');
-    families.push('Oswald:wght@400;600;700');
-  } else if (fontSetId === 'warm-humanist') {
-    families.push('Jua');
-    families.push('Quicksand:wght@500;600;700');
-    families.push('Gowun+Dodum');
-  } else if (fontSetId === 'modernist') {
-    families.push('Plus+Jakarta+Sans:wght@400;600;700;800');
-    families.push('Inter:wght@400;500;600;700');
-  } else if (fontSetId === 'editorial-minimal') {
-    families.push('Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600');
-    families.push('Inter:wght@400;500;600;700');
-    families.push('Noto+Serif+KR:wght@400;600;700');
-  } else if (fontSetId === 'classic-gothic') {
-    families.push('Nanum+Gothic:wght@400;700;800');
-    families.push('Oswald:wght@400;600;700');
-  }
-
-  return `  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=${families.join('&family=')}&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">`;
-}
 
 /**
  * 전 세계 어디서든 링크만 있으면 16:9 슬라이드 쇼로 프레젠테이션이 가능한
@@ -196,35 +100,22 @@ function getExportFontTags(fontSetId?: CuratedFontSetId): string {
 export function generateSingleHtmlCode(
   slides: SlideData[],
   config: ExporterConfig,
-  customTitle: string = "16:9 프레젠테이션",
-  fontSetId?: CuratedFontSetId
+  customTitle: string = "16:9 프레젠테이션"
 ): string {
-  const baseTheme = SLIDE_THEMES[config.themeId] || SLIDE_THEMES['sacred-ivory'];
-  const currentTheme = config.customAccentColor
-    ? {
-        ...baseTheme,
-        accentHex: config.customAccentColor,
-        previewColors: {
-          ...baseTheme.previewColors,
-          accent: config.customAccentColor
-        }
-      }
-    : baseTheme;
-  const currentFontSet = getCuratedFontSet(fontSetId || config.fontSetId);
-  const slideStyles = getEmbeddedStyles(currentFontSet, currentTheme, config.transitionDuration || 0.3);
+  const currentTheme = SLIDE_THEMES[config.themeId] || SLIDE_THEMES['sacred-ivory'];
+  const slideStyles = getEmbeddedStyles();
   const slidesHtml = slides.map((slide, idx) => {
     const isActive = idx === 0 ? 'active' : '';
     let layoutClass = 'layout-text';
     let contentHtml = '';
 
-    const title = replaceIconTokensWithSvg(safeMarkdownInline(slide.title));
-    const subtitle = slide.subtitle ? replaceIconTokensWithSvg(safeMarkdownInline(slide.subtitle)) : '';
-    const content = slide.content.map(c => replaceIconTokensWithSvg(safeMarkdownInline(c)));
-    const items = slide.items.map(it => replaceIconTokensWithSvg(safeMarkdownInline(it)));
+    const title = replaceIconTokensWithSvg(slide.title);
+    const subtitle = slide.subtitle ? replaceIconTokensWithSvg(slide.subtitle) : '';
+    const content = slide.content.map(c => replaceIconTokensWithSvg(c));
+    const items = slide.items.map(it => replaceIconTokensWithSvg(it));
 
-    const rawBadge = getSlideCategory(slide);
-    const hasBadge = Boolean(rawBadge && rawBadge !== '없음' && rawBadge !== 'none');
-    const badgeText = hasBadge ? escapeHtml(rawBadge!) : '';
+    const badgeText = getSlideCategory(slide);
+    const hasBadge = badgeText && badgeText !== '없음' && badgeText !== 'none';
     const hasIcon = Boolean(slide.icon);
     const iconSvg = hasIcon ? getSlideIconSvgString(slide.icon!, { size: 30, strokeWidth: 1.8 }) : '';
     const iconBadgeHtml = hasIcon ? `<div class="hero-icon-badge" style="display: inline-flex; align-items: center; justify-content: center; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.06); color: var(--accent-color, #fbbf24); margin-bottom: 20px;">${iconSvg}</div>` : '';
@@ -360,12 +251,36 @@ export function generateSingleHtmlCode(
       `;
     } else if (slide.type === 'toc') {
       layoutClass = `layout-toc`.trim();
-      const itemsHtml = items.map((t, i) => `
-        <div class="toc-item-row" style="animation-delay: ${i * 0.1}s">
-          <div class="toc-num">${i + 1}</div>
-          <div class="toc-title">${t}</div>
+      const itemsHtml = items.map((t, i) => {
+        let cleanText = t;
+        let targetIndex = i + 1;
+        const linkMatch = t.match(/\[([^\]]+)\]\((#[^)]+)\)/);
+        if (linkMatch) {
+          cleanText = linkMatch[1];
+          const numMatch = linkMatch[2].match(/^#(?:slide-)?(\d+)$/i);
+          if (numMatch) {
+            targetIndex = parseInt(numMatch[1], 10) - 1;
+          }
+        } else {
+          const colon = t.indexOf(':');
+          const titleOnly = colon !== -1 ? t.slice(0, colon).trim().replace(/^[-*]\s*/, '') : t.replace(/^[-*]\s*/, '');
+          const stripped = titleOnly.replace(/^(\d+[\.\)]|\b[0-9]{2}\b[\.\:\s])\s*/, '').trim();
+          const matchSlide = slides.findIndex((s, sIdx) => sIdx !== idx && (s.title.trim().toLowerCase() === stripped.toLowerCase() || s.title.trim().toLowerCase() === titleOnly.toLowerCase()));
+          if (matchSlide !== -1) targetIndex = matchSlide;
+        }
+        const validTarget = targetIndex >= 0 && targetIndex < slides.length ? targetIndex : null;
+        const clickAttr = validTarget !== null ? `onclick="goToSlide(${validTarget}); return false;" style="cursor: pointer;"` : '';
+
+        return `
+        <div class="toc-item-row" ${clickAttr} style="animation-delay: ${i * 0.1}s; cursor: pointer; display: flex; align-items: center; justify-content: space-between;">
+          <div style="display: flex; align-items: center; gap: 16px;">
+            <div class="toc-num">${i + 1}</div>
+            <div class="toc-title">${cleanText}</div>
+          </div>
+          ${validTarget !== null ? `<div style="font-family: monospace; font-size: 14px; opacity: 0.55; color: var(--accent-color, #fbbf24);">SLIDE 0${validTarget + 1} →</div>` : ''}
         </div>
-      `).join('');
+      `;
+      }).join('');
 
       contentHtml = `
         <div class="toc-container">
@@ -494,6 +409,50 @@ export function generateSingleHtmlCode(
     } else if (slide.type === 'agenda') {
       layoutClass = `layout-agenda`.trim();
       const agendaItems = items.length > 0 ? items : content;
+
+      // 항목별 타깃 슬라이드 번호 파싱
+      const parsedAgenda = agendaItems.map((it, i) => {
+        const colonIdx = it.indexOf(':');
+        let rawMain = colonIdx !== -1 ? it.slice(0, colonIdx).trim() : it;
+        let subNote = colonIdx !== -1 ? it.slice(colonIdx + 1).trim() : `SECTION // 0${i + 1}`;
+
+        let cleanTitle = rawMain;
+        let targetIndex = i + 1;
+        const linkMatch = rawMain.match(/\[([^\]]+)\]\((#[^)]+)\)/);
+        if (linkMatch) {
+          cleanTitle = linkMatch[1];
+          const numMatch = linkMatch[2].match(/^#(?:slide-)?(\d+)$/i);
+          if (numMatch) {
+            targetIndex = parseInt(numMatch[1], 10) - 1;
+          }
+        } else {
+          const stripped = cleanTitle.replace(/^(\d+[\.\)]|\b[0-9]{2}\b[\.\:\s])\s*/, '').trim();
+          const matchedIdx = slides.findIndex((s, sIdx) => sIdx !== idx && (s.title.trim().toLowerCase() === stripped.toLowerCase() || s.title.trim().toLowerCase() === cleanTitle.toLowerCase()));
+          if (matchedIdx !== -1) targetIndex = matchedIdx;
+        }
+
+        const validTarget = targetIndex >= 0 && targetIndex < slides.length ? targetIndex : null;
+        return { cleanTitle, subNote, validTarget, originalIndex: i };
+      });
+
+      // 현재 슬라이드 위치 또는 명시된 activeItemIndex 확인
+      let resolvedActiveIdx = -1;
+      if (typeof slide.activeItemIndex === 'number' && slide.activeItemIndex >= 0 && slide.activeItemIndex < parsedAgenda.length) {
+        resolvedActiveIdx = slide.activeItemIndex;
+      } else {
+        for (let j = 0; j < parsedAgenda.length; j++) {
+          const currTarget = parsedAgenda[j].validTarget ?? j;
+          const nextTarget = j < parsedAgenda.length - 1 ? (parsedAgenda[j + 1].validTarget ?? (j + 1)) : 999999;
+          if (idx >= currTarget && idx < nextTarget) {
+            resolvedActiveIdx = j;
+            break;
+          }
+        }
+        if (resolvedActiveIdx === -1) {
+          resolvedActiveIdx = 0;
+        }
+      }
+
       contentHtml = `
         <div class="agenda-container" style="width: 100%; height: 100%; display: flex; flex-direction: column; text-align: left;">
           ${headerBadgesHtml}
@@ -504,17 +463,31 @@ export function generateSingleHtmlCode(
             </div>
             ${subtitle ? `<div style="font-size: 20px; opacity: 0.6;">${subtitle}</div>` : ''}
           </div>
-          <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 20px;">
-            ${agendaItems.map((it, i) => {
-              const colonIdx = it.indexOf(':');
-              const mainText = colonIdx !== -1 ? it.slice(0, colonIdx).trim() : it;
-              const subNote = colonIdx !== -1 ? it.slice(colonIdx + 1).trim() : `SECTION // 0${i + 1}`;
+          <div style="flex: 1; display: grid; grid-template-columns: repeat(${parsedAgenda.length <= 2 ? 2 : parsedAgenda.length <= 4 ? 2 : 3}, 1fr); gap: 22px; align-items: stretch; margin: auto 0; width: 100%;">
+            ${parsedAgenda.map((item, i) => {
+              const isActive = i === resolvedActiveIdx;
+              const isPast = resolvedActiveIdx !== -1 && i < resolvedActiveIdx;
+              const clickAttr = item.validTarget !== null ? `onclick="goToSlide(${item.validTarget}); return false;" style="cursor: pointer;"` : '';
+              const activeClass = isActive ? 'agenda-item-active' : '';
+
               return `
-                <div style="display: flex; align-items: center; gap: 24px; font-size: 28px;">
-                  <span style="font-family: monospace; font-size: 22px; font-weight: bold; color: var(--accent-color, #fbbf24); opacity: 0.7;">0${i + 1}</span>
-                  <span style="font-weight: 500;">${mainText}</span>
-                  <div style="flex: 1; border-bottom: 1px dotted rgba(255,255,255,0.2); margin: 0 12px;"></div>
-                  <span style="font-size: 16px; font-family: monospace; opacity: 0.5;">${subNote}</span>
+                <div ${clickAttr} class="agenda-item-row ${activeClass}" style="display: flex; flex-direction: column; justify-content: space-between; padding: 26px 28px; border-radius: 18px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.03); cursor: pointer; transition: all 0.25s ease;">
+                  <div>
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 12px;">
+                      <div style="display: flex; align-items: center; gap: 10px;">
+                        <span class="agenda-number-badge ${isActive ? 'active' : ''}" style="width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; font-family: monospace; font-size: 15px; font-weight: bold; background: ${isActive ? 'var(--accent-color, #fbbf24)' : 'rgba(255,255,255,0.06)'}; color: ${isActive ? '#0b0f17' : 'inherit'};">0${i + 1}</span>
+                        <span style="font-family: monospace; font-size: 11px; letter-spacing: 0.2em; opacity: 0.5; text-transform: uppercase;">CHAPTER // 0${i + 1}</span>
+                      </div>
+                      ${isActive ? `<span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 9999px; background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(245, 158, 11, 0.5); font-family: monospace; font-size: 11px; font-weight: bold; color: #f59e0b;"><span class="agenda-live-dot"></span>NOW</span>` : ''}
+                      ${isPast ? `<span style="font-family: monospace; font-size: 11px; opacity: 0.5; text-transform: uppercase;">DONE ✓</span>` : ''}
+                    </div>
+                    <h3 style="font-size: 26px; font-weight: ${isActive ? '800' : '700'}; margin-bottom: 8px; line-height: 1.25;">${item.cleanTitle}</h3>
+                    <p style="font-size: 17px; opacity: 0.75; line-height: 1.5; margin-bottom: 12px;">${item.subNote}</p>
+                  </div>
+                  <div style="border-top: 1px solid rgba(255,255,255,0.08); padding-top: 14px; margin-top: 14px; display: flex; align-items: center; justify-content: space-between; font-family: monospace; font-size: 12px;">
+                    <span style="opacity: 0.4;">${item.validTarget !== null ? `SLIDE 0${item.validTarget + 1}` : 'OVERVIEW'}</span>
+                    <span style="color: var(--accent-color, #fbbf24); font-weight: bold;">슬라이드로 이동 →</span>
+                  </div>
                 </div>
               `;
             }).join('')}
@@ -577,14 +550,11 @@ export function generateSingleHtmlCode(
           ${subtitle ? `<p class="section-subtitle" style="font-size: 24px; opacity: 0.6; margin-bottom: 24px;">${subtitle}</p>` : ''}
           <div style="display: grid; grid-template-columns: repeat(${gridCols}, 1fr); gap: 24px; flex: 1; align-items: stretch; margin-top: 16px;">
             ${slide.images.map(img => `
-              <div style="border: 1px solid rgba(255,255,255,0.15); border-radius: 16px; overflow: hidden; background: rgba(255,255,255,0.03); display: flex; flex-direction: column; position: relative;">
-                <div style="flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center; position: relative;">
-                  <img src="${img.url}" alt="" aria-hidden="true" style="position: absolute; inset: -20px; width: calc(100% + 40px); height: calc(100% + 40px); object-fit: cover; filter: blur(28px) saturate(1.3); opacity: 0.35; transform: scale(1.3); pointer-events: none;" />
-                  <div style="position: absolute; inset: 0; background: rgba(0,0,0,0.25); pointer-events: none;"></div>
-                  <div style="position: absolute; inset: 0; box-shadow: inset 0 0 35px rgba(0,0,0,0.45); pointer-events: none;"></div>
-                  <img src="${img.url}" alt="${img.alt || 'Slide image'}" style="position: relative; z-index: 2; max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; filter: drop-shadow(0 10px 20px rgba(0,0,0,0.4));" loading="lazy" />
+              <div style="border: 1px solid rgba(255,255,255,0.15); border-radius: 16px; overflow: hidden; background: rgba(255,255,255,0.03); display: flex; flex-direction: column;">
+                <div style="flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center;">
+                  <img src="${img.url}" alt="${img.alt || 'Slide image'}" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy" />
                 </div>
-                ${img.alt ? `<div style="position: relative; z-index: 2; padding: 10px 14px; font-size: 13px; font-family: monospace; opacity: 0.6; text-transform: uppercase; border-top: 1px solid rgba(255,255,255,0.08); text-align: center;">${img.alt}</div>` : ''}
+                ${img.alt ? `<div style="padding: 10px 14px; font-size: 13px; font-family: monospace; opacity: 0.6; text-transform: uppercase; border-top: 1px solid rgba(255,255,255,0.08);">${img.alt}</div>` : ''}
               </div>
             `).join('')}
           </div>
@@ -603,14 +573,11 @@ export function generateSingleHtmlCode(
             ${nonImgContent.map(p => `<p style="font-size: 22px; line-height: 1.6; opacity: 0.9;">${p}</p>`).join('')}
             ${items.map(it => `<div style="font-size: 22px; opacity: 0.85;">— ${it}</div>`).join('')}
           </div>
-          <div style="width: 48%; height: 100%; max-height: 540px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.15); overflow: hidden; background: rgba(255,255,255,0.03); display: flex; flex-direction: column; position: relative;">
-            <div style="flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center; position: relative;">
-              <img src="${singleImg.url}" alt="" aria-hidden="true" style="position: absolute; inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); object-fit: cover; filter: blur(34px) saturate(1.3); opacity: 0.42; transform: scale(1.35); pointer-events: none;" />
-              <div style="position: absolute; inset: 0; background: rgba(0,0,0,0.25); pointer-events: none;"></div>
-              <div style="position: absolute; inset: 0; box-shadow: inset 0 0 50px rgba(0,0,0,0.55); pointer-events: none;"></div>
-              <img src="${singleImg.url}" alt="${singleImg.alt || 'Slide visual'}" style="position: relative; z-index: 2; max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 10px; filter: drop-shadow(0 16px 32px rgba(0,0,0,0.45));" loading="lazy" />
+          <div style="width: 48%; height: 100%; max-height: 540px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.15); overflow: hidden; background: rgba(255,255,255,0.03); display: flex; flex-direction: column;">
+            <div style="flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center;">
+              <img src="${singleImg.url}" alt="${singleImg.alt || 'Slide visual'}" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy" />
             </div>
-            ${singleImg.alt ? `<div style="position: relative; z-index: 2; padding: 10px 14px; font-size: 13px; font-family: monospace; opacity: 0.6; text-transform: uppercase; border-top: 1px solid rgba(255,255,255,0.08); text-align: center;">${singleImg.alt}</div>` : ''}
+            ${singleImg.alt ? `<div style="padding: 10px 14px; font-size: 13px; font-family: monospace; opacity: 0.6; text-transform: uppercase; border-top: 1px solid rgba(255,255,255,0.08);">${singleImg.alt}</div>` : ''}
           </div>
         </div>
       `;
@@ -622,14 +589,7 @@ export function generateSingleHtmlCode(
         }
         const imgMatch = p.match(/^!\[(.*?)\]\((.*?)\)$/);
         if (imgMatch) {
-          return `
-            <div class="text-img-box" style="margin: 20px 0; max-height: 420px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.15); overflow: hidden; position: relative; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.02);">
-              <img src="${imgMatch[2]}" alt="" aria-hidden="true" style="position: absolute; inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); object-fit: cover; filter: blur(32px) saturate(1.3); opacity: 0.38; transform: scale(1.35); pointer-events: none;" />
-              <div style="position: absolute; inset: 0; background: rgba(0,0,0,0.25); pointer-events: none;"></div>
-              <div style="position: absolute; inset: 0; box-shadow: inset 0 0 45px rgba(0,0,0,0.45); pointer-events: none;"></div>
-              <img src="${imgMatch[2]}" alt="${imgMatch[1] || 'Slide Visual'}" style="position: relative; z-index: 2; max-height: 400px; max-width: 100%; object-fit: contain; border-radius: 10px; filter: drop-shadow(0 14px 28px rgba(0,0,0,0.4));" />
-            </div>
-          `;
+          return `<div class="text-img-box" style="margin: 20px 0; max-height: 400px; border-radius: 16px; overflow: hidden; display: flex; align-items: center; justify-content: center;"><img src="${imgMatch[2]}" alt="${imgMatch[1] || 'Slide Visual'}" style="max-height: 400px; width: auto; object-fit: contain; border-radius: 16px;" /></div>`;
         }
         return `<p class="text-p">${p}</p>`;
       }).join('');
@@ -647,35 +607,103 @@ export function generateSingleHtmlCode(
       `;
     }
 
+    // 슬라이드 마스터 레이아웃 요소 생성 (로고, 페이지 번호, 머리글/바닥글)
+    const master = config.masterConfig;
+    let masterOverlayHtml = '';
+    if (master && master.enabled) {
+      const isCover = slide.type === 'cover';
+      const canShowLogo = (!isCover || master.showLogoOnCover) && master.logoType !== 'none';
+      const canShowPageNumber = (!isCover || master.showPageNumberOnCover) && master.pageNumberPosition !== 'none';
+      const canShowHeader = (!isCover || master.showHeaderOnCover) && (Boolean(master.headerText) || master.showHeaderLine);
+      const canShowFooter = (!isCover || master.showFooterOnCover) && (Boolean(master.footerText) || master.showFooterLine);
+
+      let logoPositionStyle = 'bottom: 30px; left: 80px;';
+      if (master.logoPosition === 'top-left') logoPositionStyle = 'top: 36px; left: 80px;';
+      else if (master.logoPosition === 'top-right') logoPositionStyle = 'top: 36px; right: 80px;';
+      else if (master.logoPosition === 'bottom-right') logoPositionStyle = 'bottom: 30px; right: 80px;';
+
+      let logoContent = '';
+      if (canShowLogo) {
+        if (master.logoType === 'image' && master.logoUrl) {
+          logoContent = `<div class="master-logo-el" style="position: absolute; ${logoPositionStyle} opacity: ${master.logoOpacity}; z-index: 25; pointer-events: none;"><img src="${master.logoUrl}" alt="Logo" style="height: ${master.logoHeight}px; max-height: 80px; width: auto; object-fit: contain;" /></div>`;
+        } else if (master.logoType === 'text' && master.logoText) {
+          const fontSize = Math.max(12, Math.round(master.logoHeight * 0.65));
+          logoContent = `<div class="master-logo-el" style="position: absolute; ${logoPositionStyle} opacity: ${master.logoOpacity}; z-index: 25; pointer-events: none; font-family: monospace; font-weight: bold; letter-spacing: 0.25em; text-transform: uppercase; font-size: ${fontSize}px;">${master.logoText}</div>`;
+        }
+      }
+
+      let pageNumberStyle = 'bottom: 30px; right: 80px; text-align: right;';
+      if (master.pageNumberPosition === 'top-left') pageNumberStyle = 'top: 36px; left: 80px; text-align: left;';
+      else if (master.pageNumberPosition === 'top-right') pageNumberStyle = 'top: 36px; right: 80px; text-align: right;';
+      else if (master.pageNumberPosition === 'bottom-left') pageNumberStyle = 'bottom: 30px; left: 80px; text-align: left;';
+      else if (master.pageNumberPosition === 'bottom-center') pageNumberStyle = 'bottom: 30px; left: 50%; transform: translateX(-50%); text-align: center;';
+
+      let pageNumberContent = '';
+      if (canShowPageNumber) {
+        const pageText = formatMasterPageNumber(idx + 1, slides.length, master.pageNumberFormat);
+        pageNumberContent = `<div class="master-pagenum-el" style="position: absolute; ${pageNumberStyle} font-family: monospace; font-size: 15px; letter-spacing: 0.15em; opacity: 0.45; z-index: 25; pointer-events: none;">${pageText}</div>`;
+      }
+
+      let headerContent = '';
+      if (canShowHeader) {
+        headerContent = `
+          <div class="master-header-el" style="position: absolute; top: 36px; left: 80px; right: 80px; display: flex; justify-content: space-between; align-items: center; z-index: 25; pointer-events: none;">
+            <div style="font-size: 13px; font-family: monospace; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.4; max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${master.headerText || ''}</div>
+            ${master.showHeaderLine ? '<div style="position: absolute; bottom: 0; left: 0; right: 0; height: 1px; background: currentColor; opacity: 0.15;"></div>' : ''}
+          </div>
+        `;
+      }
+
+      let footerContent = '';
+      if (canShowFooter) {
+        footerContent = `
+          <div class="master-footer-el" style="position: absolute; bottom: 28px; left: 80px; right: 80px; z-index: 25; pointer-events: none;">
+            ${master.showFooterLine ? '<div style="width: 100%; height: 1px; background: currentColor; opacity: 0.15; margin-bottom: 8px;"></div>' : ''}
+            ${master.footerText ? `<div style="font-size: 12px; font-family: monospace; letter-spacing: 0.1em; opacity: 0.35; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${master.footerText}</div>` : ''}
+          </div>
+        `;
+      }
+
+      masterOverlayHtml = `${headerContent}${logoContent}${pageNumberContent}${footerContent}`;
+    }
+
     return `
       <!-- Slide ${idx + 1} -->
       <div class="slide ${isActive} ${layoutClass} align-${slide.align || 'left'} size-${slide.fontSize || 'normal'}" data-slide-index="${idx}">
+        ${masterOverlayHtml}
         <div class="slide-interior">
           ${contentHtml}
         </div>
         <!-- 숨겨진 메모 홀더 및 다음페이지 스펙 -->
         <div class="raw-next-title" style="display: none;">
-          ${slides[idx + 1] ? `${idx + 2}페이지: ${escapeHtml(slides[idx + 1].title)}${slides[idx + 1].subtitle ? ` (${escapeHtml(slides[idx + 1].subtitle)})` : ''}` : "마지막 슬라이드입니다."}
+          ${slides[idx + 1] ? `${idx + 2}페이지: ${slides[idx + 1].title}${slides[idx + 1].subtitle ? ` (${slides[idx + 1].subtitle})` : ''}` : "마지막 슬라이드입니다."}
         </div>
       </div>
     `;
   }).join('\n');
 
   // 단축키 매뉴얼 등 포함
+  const masterFontOverride = config.masterConfig?.globalFontFamily && config.masterConfig.globalFontFamily !== 'default'
+    ? `.slide, .slide-interior, .slide h1, .slide h2, .slide h3, .slide p, .slide div { font-family: ${getMasterFontFamilyCss(config.masterConfig.globalFontFamily)} !important; }`
+    : '';
+
   return `<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${escapeHtml(customTitle)}</title>
-  <!-- 큐레이션 서체 세트 최적화 웹폰트 탑재 -->
-${getExportFontTags(fontSetId || config.fontSetId)}
+  <title>${customTitle}</title>
+  <!-- 우아한 웹폰트 탑재 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   
   <style>
     ${slideStyles}
+    ${masterFontOverride}
   </style>
 </head>
-<body class="theme-sacred-ivory transition-${config.transition || 'none'}">
+<body class="theme-${config.themeId}">
 
   <!-- 마스터 스테이지 (16:9 비율 고정 가상 뷰포트) -->
   <div class="presentation-stage" id="presentation-stage">
@@ -689,8 +717,7 @@ ${getExportFontTags(fontSetId || config.fontSetId)}
   <div class="control-panel" id="control-panel">
     <div class="control-left">
       <span class="slide-indicator" id="slide-indicator">1 / ${slides.length}</span>
-      <span class="theme-badge" style="border-color: rgba(184,134,70,0.35); color: #c8a97e; background: rgba(184,134,70,0.08);">서체: ${escapeHtml(currentFontSet.shortName)}</span>
-      <span class="lecture-timer" id="lecture-timer" title="발표 경과 시간 (클릭 시 리셋)">00:00</span>
+      <span class="theme-badge">${currentTheme.name}</span>
     </div>
     <div class="control-center">
       <button class="nav-btn" id="prev-btn" title="이전 (◀ / PageUp)">이전</button>
@@ -698,6 +725,15 @@ ${getExportFontTags(fontSetId || config.fontSetId)}
       <button class="nav-btn" id="next-btn" title="다음 (▶ / PageDown / Space)">다음</button>
     </div>
     <div class="control-right">
+      <select class="theme-select" id="theme-select-box">
+        <option value="deep-mission" ${config.themeId === 'deep-mission' ? 'selected' : ''}>경건한 사역 테마</option>
+        <option value="sacred-ivory" ${config.themeId === 'sacred-ivory' ? 'selected' : ''}>클래식 크림 테마</option>
+        <option value="cosmic-slate" ${config.themeId === 'cosmic-slate' ? 'selected' : ''}>우주적 슬레이트</option>
+        <option value="swiss-light" ${config.themeId === 'swiss-light' ? 'selected' : ''}>스위스 미니멀</option>
+        <option value="dark-obsidian" ${config.themeId === 'dark-obsidian' ? 'selected' : ''}>다크 옵시디언 테마</option>
+        <option value="modern-business" ${config.themeId === 'modern-business' ? 'selected' : ''}>모던 비즈니스</option>
+      </select>
+      <button class="nav-btn" id="notes-btn" title="발표자 메모 토글 (N)" style="border-color: rgba(251,191,36,0.35); color: #fbbf24;">N 발표자 메모</button>
       <button class="nav-btn" id="fullscreen-btn" title="전체화면 (F)">F 전체화면</button>
     </div>
   </div>
@@ -707,12 +743,11 @@ ${getExportFontTags(fontSetId || config.fontSetId)}
     <div class="help-box">
       <h3>단축키 안내</h3>
       <ul>
-        <li><strong>다음 슬라이드:</strong> 오른쪽 방향키 (▶) / Spacebar / PageDown / 휠 아래 / 터치 스와이프 좌</li>
-        <li><strong>이전 슬라이드:</strong> 왼쪽 방향키 (◀) / PageUp / 휠 위 / 터치 스와이프 우</li>
+        <li><strong>다음 슬라이드:</strong> 오른쪽 방향키 (▶) / Spacebar / PageDown / 마우스 휠 아래 / 클릭</li>
+        <li><strong>이전 슬라이드:</strong> 왼쪽 방향키 (◀) / PageUp / 마우스 휠 위</li>
         <li><strong>전체화면 토글:</strong> F 키 (대소문자 무관)</li>
-        <li><strong>자동 재생:</strong> Space 키</li>
         <li><strong>처음으로 / 끝으로:</strong> Home / End 키</li>
-        <li><strong>도움말 닫기:</strong> Esc 또는 화면 클릭</li>
+        <li><strong>도움말 끄기:</strong> Esc 또는 화면 클릭</li>
       </ul>
       <button class="help-close-btn" id="help-close-btn">확인</button>
     </div>
@@ -736,26 +771,32 @@ ${getExportFontTags(fontSetId || config.fontSetId)}
     const nextBtn = document.getElementById('next-btn');
     const playBtn = document.getElementById('play-btn');
     const fullscreenBtn = document.getElementById('fullscreen-btn');
+    const themeSelectBox = document.getElementById('theme-select-box');
     const helpOverlay = document.getElementById('help-overlay');
     const helpCloseBtn = document.getElementById('help-close-btn');
     const helpTriggerBtn = document.getElementById('help-trigger-btn');
+
+    // 발표자용 패널 DOM 참조
+    const notesBtn = document.getElementById('notes-btn');
+    const presenterSidebar = document.getElementById('presenter-sidebar');
+    const notesPageIdx = document.getElementById('notes-page-idx');
+    const notesContentBox = document.getElementById('notes-content-box');
+    const nextSlideTitle = document.getElementById('next-slide-title');
     const timerEl = document.getElementById('lecture-timer');
 
-    // 16:9 렌더링 유지 기술 (Scale-to-Fit & Viewport Maximizer)
+    // 16:9 렌더링 유지 기술 (Scale-to-Fit)
     function resizeSlides() {
-      const isFs = !!document.fullscreenElement || document.body.classList.contains('is-fullscreen');
-      const stageWidth = isFs ? window.innerWidth : (stage ? stage.clientWidth : window.innerWidth);
-      const stageHeight = isFs ? window.innerHeight : (stage ? stage.clientHeight : window.innerHeight);
+      const stageWidth = stage.clientWidth;
+      const stageHeight = stage.clientHeight;
       
       const designWidth = 1920;
       const designHeight = 1080;
       
-      const fitWidth = Math.min(stageWidth, stageHeight * (16 / 9));
-      const scale = fitWidth / designWidth;
+      const scaleX = stageWidth / designWidth;
+      const scaleY = stageHeight / designHeight;
+      const scale = Math.min(scaleX, scaleY);
       
-      if (viewport) {
-        viewport.style.transform = "translate(-50%, -50%) scale(" + scale + ")";
-      }
+      viewport.style.transform = "translate(-50%, -50%) scale(" + scale + ")";
     }
 
     // 슬라이드 변경 메커니즘
@@ -763,22 +804,16 @@ ${getExportFontTags(fontSetId || config.fontSetId)}
       if (index < 0) index = 0;
       if (index >= totalSlides) index = totalSlides - 1;
 
-      if (slides[currentSlide]) {
-        slides[currentSlide].classList.remove('active');
-      }
+      slides[currentSlide].classList.remove('active');
       currentSlide = index;
-      if (slides[currentSlide]) {
-        slides[currentSlide].classList.add('active');
-      }
+      slides[currentSlide].classList.add('active');
 
       // 지표 갱신
-      if (indicator) {
-        indicator.textContent = (currentSlide + 1) + " / " + totalSlides;
-      }
+      indicator.textContent = (currentSlide + 1) + " / " + totalSlides;
 
       // 이전/다음 버튼 비활성화 제어
-      if (prevBtn) prevBtn.disabled = currentSlide === 0;
-      if (nextBtn) nextBtn.disabled = currentSlide === totalSlides - 1;
+      prevBtn.disabled = currentSlide === 0;
+      nextBtn.disabled = currentSlide === totalSlides - 1;
     }
 
     function nextSlide() {
@@ -789,77 +824,55 @@ ${getExportFontTags(fontSetId || config.fontSetId)}
       }
     }
 
+
+    // 타이머 가동 기믹 (스피치 흐름 관리)
+    let startTime = Date.now();
+    function updateTimer() {
+      if (!timerEl) return;
+      const elapsedMs = Date.now() - startTime;
+      const totalSecs = Math.floor(elapsedMs / 1000);
+      const hours = Math.floor(totalSecs / 3600);
+      const minutes = Math.floor((totalSecs % 3600) / 60);
+      const seconds = totalSecs % 60;
+      
+      const hStr = hours < 10 ? '0' + hours : hours;
+      const mStr = minutes < 10 ? '0' + minutes : minutes;
+      const sStr = seconds < 10 ? '0' + seconds : seconds;
+      
+      timerEl.textContent = hStr + ':' + mStr + ':' + sStr;
+    }
+    
+    setInterval(updateTimer, 1000);
+    
+    if (timerEl) {
+      timerEl.addEventListener('click', function() {
+        if (confirm('강연 진행 타이머를 처음 장단으로 리셋하시겠습니까?')) {
+          startTime = Date.now();
+          updateTimer();
+        }
+      });
+    }
+
     function prevSlide() {
       if (currentSlide > 0) {
         goToSlide(currentSlide - 1);
       }
     }
 
-    // 발표 진행 타이머
-    let startTime = Date.now();
-    function updateTimer() {
-      if (!timerEl) return;
-      const elapsedMs = Date.now() - startTime;
-      const totalSecs = Math.floor(elapsedMs / 1000);
-      const minutes = Math.floor(totalSecs / 60);
-      const seconds = totalSecs % 60;
-      
-      const mStr = minutes < 10 ? '0' + minutes : String(minutes);
-      const sStr = seconds < 10 ? '0' + seconds : String(seconds);
-      
-      timerEl.textContent = mStr + ':' + sStr;
-    }
-    
-    setInterval(updateTimer, 1000);
-    
-    if (timerEl) {
-      timerEl.addEventListener('click', function(e) {
-        e.stopPropagation();
-        startTime = Date.now();
-        updateTimer();
-      });
-    }
-
-    // 마우스 클릭 시 다음 슬라이드로 이동 (컨트롤 바 및 모달 영역 제외)
+    // 마우스 클릭 시 다음 슬라이드로 이동 (컨트롤 바 및 발표자 사이드바 영역 외 클릭 시)
     document.addEventListener('click', function(e) {
-      const controlPanel = document.getElementById('control-panel');
-      if (controlPanel && controlPanel.contains(e.target)) return;
-      if (helpOverlay && helpOverlay.contains(e.target)) return;
-      if (e.target === helpTriggerBtn) return;
-      
-      nextSlide();
+      if (!document.getElementById('control-panel').contains(e.target) && 
+          !presenterSidebar.contains(e.target) && 
+          !helpOverlay.contains(e.target) && 
+          e.target !== helpTriggerBtn) {
+        nextSlide();
+      }
     });
-
-    // 터치 스와이프 제스처 (모바일/태블릿 지원)
-    let touchStartX = 0;
-    let touchStartY = 0;
-    document.addEventListener('touchstart', function(e) {
-      if (e.touches.length === 1) {
-        touchStartX = e.touches[0].clientX;
-        touchStartY = e.touches[0].clientY;
-      }
-    }, { passive: true });
-
-    document.addEventListener('touchend', function(e) {
-      if (e.changedTouches.length === 1) {
-        const deltaX = e.changedTouches[0].clientX - touchStartX;
-        const deltaY = e.changedTouches[0].clientY - touchStartY;
-        // 수평 스와이프 판별
-        if (Math.abs(deltaX) > 45 && Math.abs(deltaX) > Math.abs(deltaY) * 1.5) {
-          if (deltaX < 0) {
-            nextSlide();
-          } else {
-            prevSlide();
-          }
-        }
-      }
-    }, { passive: true });
 
     // 자동재생 토글
     function togglePlay() {
-      if (!playBtn) return;
       if (isPlaying) {
-        if (playInterval) clearInterval(playInterval);
+        clearInterval(playInterval);
         playBtn.textContent = "시작";
         playBtn.classList.remove('active-stop');
         playBtn.classList.add('active-run');
@@ -880,29 +893,22 @@ ${getExportFontTags(fontSetId || config.fontSetId)}
           console.log("전체화면 활성화 오류:", err);
         });
       } else {
-        if (document.exitFullscreen) {
-          document.exitFullscreen();
-        }
+        document.exitFullscreen();
       }
     }
 
     // 이벤트 리스너 바인딩
     window.addEventListener('resize', resizeSlides);
-    document.addEventListener('fullscreenchange', function() {
-      const isFs = !!document.fullscreenElement;
-      document.body.classList.toggle('is-fullscreen', isFs);
-      resizeSlides();
-    });
     
-    if (prevBtn) prevBtn.addEventListener('click', prevSlide);
-    if (nextBtn) nextBtn.addEventListener('click', nextSlide);
-    if (playBtn) playBtn.addEventListener('click', togglePlay);
-    if (fullscreenBtn) fullscreenBtn.addEventListener('click', toggleFullscreen);
+    prevBtn.addEventListener('click', prevSlide);
+    nextBtn.addEventListener('click', nextSlide);
+    playBtn.addEventListener('click', togglePlay);
+    fullscreenBtn.addEventListener('click', toggleFullscreen);
 
     // 마우스 휠로 위/아래 슬라이드 이동
     let lastWheelTime = 0;
     window.addEventListener('wheel', function(e) {
-      if (e.target && e.target.closest && (e.target.closest('.help-overlay') || e.target.closest('input, textarea, select'))) {
+      if (e.target && e.target.closest && (e.target.closest('.help-overlay') || e.target.closest('.presenter-sidebar') || e.target.closest('input, textarea, select'))) {
         return;
       }
       if (Math.abs(e.deltaY) < 15) return;
@@ -920,26 +926,23 @@ ${getExportFontTags(fontSetId || config.fontSetId)}
       }
     }, { passive: false });
 
-    if (helpTriggerBtn && helpOverlay) {
-      helpTriggerBtn.addEventListener('click', function(e) {
-        e.stopPropagation();
-        helpOverlay.classList.add('active');
-      });
-    }
+    themeSelectBox.addEventListener('change', function(e) {
+      document.body.className = "theme-" + e.target.value;
+    });
 
-    if (helpCloseBtn && helpOverlay) {
-      helpCloseBtn.addEventListener('click', function() {
+    helpTriggerBtn.addEventListener('click', function() {
+      helpOverlay.classList.add('active');
+    });
+
+    helpCloseBtn.addEventListener('click', function() {
+      helpOverlay.classList.remove('active');
+    });
+
+    helpOverlay.addEventListener('click', function(e) {
+      if (e.target === helpOverlay) {
         helpOverlay.classList.remove('active');
-      });
-    }
-
-    if (helpOverlay) {
-      helpOverlay.addEventListener('click', function(e) {
-        if (e.target === helpOverlay) {
-          helpOverlay.classList.remove('active');
-        }
-      });
-    }
+      }
+    });
 
     // 키보드 네비게이션
     document.addEventListener('keydown', function(e) {
@@ -975,14 +978,31 @@ ${getExportFontTags(fontSetId || config.fontSetId)}
           e.preventDefault();
           break;
         case 'Escape':
-          if (helpOverlay) helpOverlay.classList.remove('active');
+          helpOverlay.classList.remove('active');
           break;
+      }
+    });
+
+    // 내부 슬라이드 하이퍼링크 (#slide-N) 자동 인터셉트 및 점프
+    document.addEventListener('click', function(e) {
+      const link = e.target.closest('a[href^="#slide-"], a[href^="#"]');
+      if (link) {
+        const href = link.getAttribute('href');
+        const numMatch = href.match(/^#(?:slide-)?(\d+)$/i);
+        if (numMatch) {
+          e.preventDefault();
+          const target = parseInt(numMatch[1], 10) - 1;
+          if (target >= 0 && target < totalSlides) {
+            goToSlide(target);
+          }
+        }
       }
     });
 
     // 시작 시 최적화 로드
     resizeSlides();
     goToSlide(0);
+    updatePresenterNotes();
   </script>
 </body>
 </html>
@@ -990,47 +1010,8 @@ ${getExportFontTags(fontSetId || config.fontSetId)}
 }
 
 // 빌트인 임베디드 완성형 글로벌 CSS 템플릿
-function getEmbeddedStyles(currentFontSet: CuratedFontSet, currentTheme: SlideTheme = CLASSIC_SERIF_THEME, transitionDuration: number = 0.3): string {
-  const p = currentTheme.previewColors || {
-    bg: '#F8F5EE',
-    text: '#1A1C1E',
-    accent: '#B88646',
-    card: '#FAF8F3'
-  };
-  const borderColor = currentTheme.id === 'calm-monochrome' 
-    ? 'rgba(255, 255, 255, 0.14)' 
-    : currentTheme.id === 'modern-contemporary' 
-    ? 'rgba(200, 169, 126, 0.28)' 
-    : currentTheme.id === 'dawn-indigo'
-    ? 'rgba(59, 91, 117, 0.25)'
-    : currentTheme.id === 'sacred-burgundy'
-    ? 'rgba(158, 61, 61, 0.3)'
-    : 'rgba(184, 134, 70, 0.25)';
-  const mutedColor = currentTheme.id === 'calm-monochrome'
-    ? '#71717A'
-    : currentTheme.id === 'modern-contemporary'
-    ? '#8C8880'
-    : currentTheme.id === 'dawn-indigo'
-    ? '#687684'
-    : currentTheme.id === 'sacred-burgundy'
-    ? '#7D6B70'
-    : '#6E6A63';
-
+function getEmbeddedStyles(): string {
   return `
-    :root {
-      --slide-font-family: ${currentFontSet.fontFamily};
-      --slide-heading-font: ${currentFontSet.headingFont};
-      --slide-body-font: ${currentFontSet.bodyFont};
-      --theme-bg: ${p.bg};
-      --theme-text: ${p.text};
-      --theme-accent: ${p.accent};
-      --accent-color: ${p.accent};
-      --theme-card-bg: ${p.card};
-      --theme-border: ${borderColor};
-      --theme-muted: ${mutedColor};
-      --slide-transition-duration: ${transitionDuration}s;
-    }
-
     /* 제로 베이스 여백 */
     * {
       box-sizing: border-box;
@@ -1042,65 +1023,254 @@ function getEmbeddedStyles(currentFontSet: CuratedFontSet, currentTheme: SlideTh
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background-color: #0c0d0f;
+      background-color: #0f1115;
       font-size: 16px;
-      font-family: var(--slide-font-family);
-      color: var(--theme-text);
       transition: background-color 0.5s ease;
     }
 
-    /* 미니멀리즘 럭셔리 슬라이드 테마 */
-    .slide-interior {
-      background-color: var(--theme-bg);
-      color: var(--theme-text);
-      font-family: var(--slide-font-family);
-      border: 1px solid var(--theme-border);
-      box-shadow: 0 40px 100px -20px rgba(0,0,0,0.7), 0 20px 50px -15px rgba(0,0,0,0.5);
+    /* 테마별 색상셋 설정 */
+    /* 1. 경건한 사역 테마 */
+    body.theme-deep-mission {
+      background-color: #170911;
+      font-family: 'Nanum Myeongjo', Georgia, serif;
+      color: #F4EFEB;
     }
-    .church-accent-line {
-      background: var(--theme-accent);
+    body.theme-deep-mission .presentation-stage {
+      background-gradient: linear-gradient(135deg, #170911 0%, #200f19 100%);
     }
-    .cover-title, .section-title, .bible-title, h1, h2 {
-      font-family: var(--slide-heading-font);
-      color: var(--theme-text);
-      font-weight: 700;
+    body.theme-deep-mission .slide-interior {
+      background-color: #1f0d17;
+      border: 1px solid rgba(212, 175, 55, 0.15);
+      box-shadow: 0 40px 100px rgba(0,0,0,0.6);
     }
-    .cover-subtitle, .section-subtitle, .bible-subtitle {
-      font-family: var(--slide-body-font);
-      color: var(--theme-text);
-      opacity: 0.75;
+    body.theme-deep-mission .church-accent-line {
+      background: linear-gradient(90deg, transparent, #D4AF37, transparent);
     }
-    .verse-num {
-      color: var(--theme-accent);
-      font-family: var(--slide-heading-font);
+    body.theme-deep-mission .cover-title {
+      color: #D4AF37;
     }
-    .bible-badge {
-      background-color: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--theme-border);
-      color: var(--theme-accent);
-      font-family: var(--slide-body-font);
+    body.theme-deep-mission .verse-num {
+      color: #D4AF37;
     }
-    .stat-card {
-      background-color: var(--theme-card-bg);
-      border: 1px solid var(--theme-border);
-      border-left: 4px solid var(--theme-accent);
+    body.theme-deep-mission .bible-badge {
+      background-color: rgba(212, 175, 55, 0.15);
+      border: 1px solid #D4AF37;
+      color: #D4AF37;
     }
-    .stat-number {
-      color: var(--theme-accent);
-      font-family: var(--slide-heading-font);
-      font-weight: 700;
+    body.theme-deep-mission .stat-card {
+      background-color: #2b1421;
+      border-left: 5px solid #D4AF37;
     }
-    .stat-label {
-      color: var(--theme-text);
-      font-family: var(--slide-body-font);
+    body.theme-deep-mission .stat-number {
+      color: #D4AF37;
     }
-    .list-bullet {
-      color: var(--theme-accent);
+    body.theme-deep-mission .list-bullet {
+      color: #D4AF37;
     }
-    .list-text, .text-p, .bible-paragraph, .verse-text {
-      color: var(--theme-text);
-      font-family: var(--slide-body-font);
+
+    /* 2. 클래식 아이보리 테마 */
+    body.theme-sacred-ivory {
+      background-color: #ece7db;
+      font-family: 'Nanum Myeongjo', Georgia, serif;
+      color: #2e3532;
     }
+    body.theme-sacred-ivory .presentation-stage {
+      background: #ece7db;
+    }
+    body.theme-sacred-ivory .slide-interior {
+      background-color: #FAF7F0;
+      border: 1px solid rgba(14, 92, 50, 0.1);
+      box-shadow: 0 30px 80px rgba(46, 53, 50, 0.12);
+    }
+    body.theme-sacred-ivory .church-accent-line {
+      background: linear-gradient(90deg, transparent, #0e5c32, transparent);
+    }
+    body.theme-sacred-ivory .cover-title {
+      color: #0e5c32;
+    }
+    body.theme-sacred-ivory .verse-num {
+      color: #0e5c32;
+    }
+    body.theme-sacred-ivory .bible-badge {
+      background-color: rgba(14, 92, 50, 0.1);
+      border: 1px solid #0e5c32;
+      color: #0e5c32;
+    }
+    body.theme-sacred-ivory .stat-card {
+      background-color: #ffffff;
+      border-left: 5px solid #0e5c32;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+    }
+    body.theme-sacred-ivory .stat-number {
+      color: #0e5c32;
+    }
+    body.theme-sacred-ivory .list-bullet {
+      color: #0e5c32;
+    }
+
+    /* 3. 우주적 슬레이트 */
+    body.theme-cosmic-slate {
+      background-color: #090c0f;
+      font-family: 'Nanum Gothic', sans-serif;
+      color: #f1f5f9;
+    }
+    body.theme-cosmic-slate .presentation-stage {
+      background: #090c0f;
+    }
+    body.theme-cosmic-slate .slide-interior {
+      background-color: #13171d;
+      border: 1px solid rgba(56, 189, 248, 0.12);
+      box-shadow: 0 40px 100px rgba(0,0,0,0.7);
+    }
+    body.theme-cosmic-slate .church-accent-line {
+      background: linear-gradient(90deg, transparent, #38bdf8, transparent);
+    }
+    body.theme-cosmic-slate .cover-title {
+      color: #ffffff;
+      text-shadow: 0 4px 20px rgba(56, 189, 248, 0.2);
+    }
+    body.theme-cosmic-slate .verse-num {
+      color: #38bdf8;
+    }
+    body.theme-cosmic-slate .bible-badge {
+      background-color: rgba(56, 189, 248, 0.15);
+      border: 1px solid #38bdf8;
+      color: #38bdf8;
+    }
+    body.theme-cosmic-slate .stat-card {
+      background-color: #1b2028;
+      border-left: 5px solid #38bdf8;
+    }
+    body.theme-cosmic-slate .stat-number {
+      color: #38bdf8;
+    }
+    body.theme-cosmic-slate .list-bullet {
+      color: #38bdf8;
+    }
+
+    /* 4. 스위스 미니멀 */
+    body.theme-swiss-light {
+      background-color: #f4f4f5;
+      font-family: 'Nanum Gothic', sans-serif;
+      color: #111111;
+    }
+    body.theme-swiss-light .presentation-stage {
+      background: #f4f4f5;
+    }
+    body.theme-swiss-light .slide-interior {
+      background-color: #ffffff;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.06);
+    }
+    body.theme-swiss-light .church-accent-line {
+      background: #e11d48;
+    }
+    body.theme-swiss-light .cover-title {
+      color: #111111;
+      font-weight: 800;
+    }
+    body.theme-swiss-light .verse-num {
+      color: #e11d48;
+    }
+    body.theme-swiss-light .bible-badge {
+      background-color: #e11d48;
+      color: #ffffff;
+    }
+    body.theme-swiss-light .stat-card {
+      background-color: #f4f4f5;
+      border-left: 5px solid #111111;
+    }
+    body.theme-swiss-light .stat-number {
+      color: #e11d48;
+      font-weight: 800;
+    }
+    body.theme-swiss-light .list-bullet {
+      color: #e11d48;
+    }
+
+    /* 5. 다크 옵시디언 */
+    body.theme-dark-obsidian {
+      background-color: #07090c;
+      font-family: 'Nanum Gothic', sans-serif;
+      color: #f8fafc;
+    }
+    body.theme-dark-obsidian .presentation-stage {
+      background: #07090c;
+    }
+    body.theme-dark-obsidian .slide-interior {
+      background-color: #14181f;
+      border: 1px solid rgba(245, 199, 93, 0.25);
+      box-shadow: 0 25px 70px rgba(0,0,0,0.5);
+    }
+    body.theme-dark-obsidian .church-accent-line {
+      background: #f5c75d;
+    }
+    body.theme-dark-obsidian .cover-title {
+      color: #f8fafc;
+      font-weight: 800;
+    }
+    body.theme-dark-obsidian .verse-num {
+      color: #f5c75d;
+    }
+    body.theme-dark-obsidian .bible-badge {
+      background-color: rgba(245, 199, 93, 0.15);
+      border: 1px solid #f5c75d;
+      color: #f5c75d;
+    }
+    body.theme-dark-obsidian .stat-card {
+      background-color: #0b0d10;
+      border-left: 5px solid #f5c75d;
+    }
+    body.theme-dark-obsidian .stat-number {
+      color: #f5c75d;
+      font-weight: 800;
+    }
+    body.theme-dark-obsidian .list-bullet {
+      color: #f5c75d;
+    }
+
+    /* 6. 모던 비즈니스 */
+    body.theme-modern-business {
+      background-color: #ffffff;
+      font-family: 'Nanum Gothic', sans-serif;
+      color: #111827;
+    }
+    body.theme-modern-business .presentation-stage {
+      background: #ffffff;
+    }
+    body.theme-modern-business .slide-interior {
+      background-color: #f8fafc;
+      border: 1px solid #bfdbfe;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+    }
+    body.theme-modern-business .church-accent-line {
+      background: linear-gradient(90deg, transparent, #1e3a8a, transparent);
+    }
+    body.theme-modern-business .cover-title {
+      color: #111827;
+      font-weight: 800;
+    }
+    body.theme-modern-business .verse-num {
+      color: #1e3a8a;
+    }
+    body.theme-modern-business .bible-badge {
+      background-color: rgba(219, 234, 254, 0.5);
+      border: 1px solid #1e3a8a;
+      color: #1e3a8a;
+    }
+    body.theme-modern-business .stat-card {
+      background-color: #ffffff;
+      border-left: 5px solid #1e3a8a;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    }
+    body.theme-modern-business .stat-number {
+      color: #1e3a8a;
+      font-weight: 800;
+    }
+    body.theme-modern-business .list-bullet {
+      color: #1e3a8a;
+    }
+
 
     /* 기저 마스터 레이아웃 (16:9 슬라이드 홀더) */
     .presentation-stage {
@@ -1115,29 +1285,6 @@ function getEmbeddedStyles(currentFontSet: CuratedFontSet, currentTheme: SlideTh
       padding: 20px;
     }
 
-    /* 전체화면 프레젠테이션 모드 최적화 (Dynamic Viewport Fit & Edge-to-Edge) */
-    :fullscreen,
-    :-webkit-full-screen,
-    body.is-fullscreen {
-      overflow: hidden !important;
-      background-color: #000000 !important;
-    }
-
-    :fullscreen .presentation-stage,
-    :-webkit-full-screen .presentation-stage,
-    body.is-fullscreen .presentation-stage {
-      top: 0 !important;
-      left: 0 !important;
-      right: 0 !important;
-      bottom: 0 !important;
-      padding: 0 !important;
-      margin: 0 !important;
-      width: 100vw !important;
-      height: 100vh !important;
-      max-width: none !important;
-      max-height: none !important;
-    }
-
     /* 표준 PPT 1920x1080 뷰포트 배치 */
     .slides-viewport {
       position: absolute;
@@ -1148,23 +1295,6 @@ function getEmbeddedStyles(currentFontSet: CuratedFontSet, currentTheme: SlideTh
       transform-origin: center center;
     }
 
-    :fullscreen .slides-viewport,
-    :-webkit-full-screen .slides-viewport,
-    body.is-fullscreen .slides-viewport {
-      width: min(100vw, calc(100vh * (16 / 9))) !important;
-      height: min(100vh, calc(100vw * (9 / 16))) !important;
-      border-radius: 0 !important;
-      box-shadow: none !important;
-    }
-
-    :fullscreen .slide-interior,
-    :-webkit-full-screen .slide-interior,
-    body.is-fullscreen .slide-interior {
-      border-radius: 0 !important;
-      box-shadow: none !important;
-      border: none !important;
-    }
-
     .slide {
       position: absolute;
       top: 0;
@@ -1173,6 +1303,7 @@ function getEmbeddedStyles(currentFontSet: CuratedFontSet, currentTheme: SlideTh
       height: 100%;
       opacity: 0;
       pointer-events: none;
+      transition: opacity 0.4s cubic-bezier(0.25, 1, 0.5, 1);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1183,65 +1314,7 @@ function getEmbeddedStyles(currentFontSet: CuratedFontSet, currentTheme: SlideTh
       pointer-events: auto;
     }
 
-    /* 슬라이드 전환 효과 모드 (Fade, Slide, Zoom, Rise, Flip, Blur, Stack, None) */
-    body.transition-none .slide {
-      transition: none !important;
-    }
-    body.transition-fade .slide {
-      transition: opacity var(--slide-transition-duration, 0.3s) cubic-bezier(0.25, 1, 0.5, 1);
-    }
-    body.transition-slide .slide {
-      transition: transform var(--slide-transition-duration, 0.3s) cubic-bezier(0.16, 1, 0.3, 1), opacity var(--slide-transition-duration, 0.25s) ease;
-      transform: translateX(45px);
-    }
-    body.transition-slide .slide.active {
-      transform: translateX(0);
-      opacity: 1;
-    }
-    body.transition-zoom .slide {
-      transition: transform var(--slide-transition-duration, 0.3s) cubic-bezier(0.16, 1, 0.3, 1), opacity var(--slide-transition-duration, 0.25s) ease;
-      transform: scale(0.96);
-    }
-    body.transition-zoom .slide.active {
-      transform: scale(1);
-      opacity: 1;
-    }
-    body.transition-rise .slide {
-      transition: transform var(--slide-transition-duration, 0.3s) cubic-bezier(0.16, 1, 0.3, 1), opacity var(--slide-transition-duration, 0.25s) ease;
-      transform: translateY(24px);
-    }
-    body.transition-rise .slide.active {
-      transform: translateY(0);
-      opacity: 1;
-    }
-    body.transition-flip .slide {
-      transition: transform var(--slide-transition-duration, 0.35s) cubic-bezier(0.16, 1, 0.3, 1), opacity var(--slide-transition-duration, 0.3s) ease;
-      transform: perspective(1200px) rotateY(18deg) scale(0.96);
-    }
-    body.transition-flip .slide.active {
-      transform: perspective(1200px) rotateY(0deg) scale(1);
-      opacity: 1;
-    }
-    body.transition-blur .slide {
-      transition: filter var(--slide-transition-duration, 0.3s) ease, opacity var(--slide-transition-duration, 0.3s) ease, transform var(--slide-transition-duration, 0.3s) cubic-bezier(0.16, 1, 0.3, 1);
-      filter: blur(12px);
-      transform: scale(0.98);
-    }
-    body.transition-blur .slide.active {
-      filter: blur(0px);
-      transform: scale(1);
-      opacity: 1;
-    }
-    body.transition-stack .slide {
-      transition: transform var(--slide-transition-duration, 0.35s) cubic-bezier(0.16, 1, 0.3, 1), opacity var(--slide-transition-duration, 0.25s) ease;
-      transform: translateY(40px) scale(0.94);
-    }
-    body.transition-stack .slide.active {
-      transform: translateY(0) scale(1);
-      opacity: 1;
-    }
-
-    /* 슬라이드 카드 마운팅 */
+    /* 슬라이드 화려한 카드 마운팅 */
     .slide-interior {
       position: relative;
       width: 92%;
@@ -1252,6 +1325,7 @@ function getEmbeddedStyles(currentFontSet: CuratedFontSet, currentTheme: SlideTh
       flex-direction: column;
       justify-content: center;
       overflow: hidden;
+      transition: background-color 0.4s, border-color 0.4s, box-shadow 0.4s;
     }
 
     /* 1. 커버(표지) 레이아웃 스타일 */
@@ -1893,6 +1967,85 @@ function getEmbeddedStyles(currentFontSet: CuratedFontSet, currentTheme: SlideTh
     .toc-item-row { display: flex; align-items: center; gap: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 1rem; }
     .toc-num { font-size: 2rem; font-weight: normal; color: var(--accent-color); }
     .toc-title { font-size: 1.5rem; color: #fff; }
+
+    /* AGENDA 레이아웃 스타일 */
+    .layout-agenda { display: flex; flex-direction: column; justify-content: center; }
+    .agenda-container { padding: 3.5rem; width: 100%; }
+    .agenda-item-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      padding: 0.9rem 1.4rem;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.02);
+      transition: all 0.25s ease;
+    }
+    .agenda-item-row:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+    .agenda-item-active {
+      background: linear-gradient(90deg, rgba(217, 119, 6, 0.16) 0%, rgba(217, 119, 6, 0.04) 100%) !important;
+      border-color: rgba(217, 119, 6, 0.5) !important;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+    }
+    .agenda-item-active::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 15%;
+      bottom: 15%;
+      width: 4px;
+      border-radius: 4px;
+      background: #f59e0b;
+    }
+    .agenda-number-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      height: 38px;
+      padding: 0 10px;
+      border-radius: 8px;
+      font-family: monospace;
+      font-weight: 700;
+      font-size: 1.1rem;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--accent-color, #fbbf24);
+    }
+    .agenda-number-badge.active {
+      background: #f59e0b !important;
+      color: #1a0f02 !important;
+      border-color: #f59e0b !important;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.5);
+    }
+    .agenda-leader-track {
+      flex: 1;
+      height: 2px;
+      margin: 0 16px;
+      background-image: radial-gradient(circle, rgba(255, 255, 255, 0.3) 1px, transparent 1.5px);
+      background-size: 10px 2px;
+      background-repeat: repeat-x;
+    }
+    .agenda-item-active .agenda-leader-track {
+      background-image: radial-gradient(circle, #f59e0b 1px, transparent 1.5px);
+    }
+    @keyframes agenda-live-pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.4); opacity: 0.5; }
+    }
+    .agenda-live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #f59e0b;
+      box-shadow: 0 0 8px #f59e0b;
+      animation: agenda-live-pulse 1.8s infinite ease-in-out;
+      display: inline-block;
+    }
 
     /* H1, H2를 제외한 텍스트 볼드체 제거 */
     strong:not(h1 *):not(h2 *),
