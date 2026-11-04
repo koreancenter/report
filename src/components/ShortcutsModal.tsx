@@ -32,6 +32,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
     category: '화면 및 젠 포커스 모드 (Zen Focus)',
     items: [
       { desc: '사이드바 접기 / 열기 (집중 모드)', keys: ['Ctrl + \\', 'Ctrl + B'] },
+      { desc: '집중 읽기 모드 토글 (Focus Read)', keys: ['R'] },
       { desc: '전체화면 프레젠테이션', keys: ['F', 'Ctrl + Enter'] },
       { desc: '엣지 투 엣지 / 카드 프레임 토글', keys: ['T'] },
       { desc: '스튜디오 세션 즉시 잠금 (PIN)', keys: ['Ctrl + L'] },

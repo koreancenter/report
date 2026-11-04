@@ -16,6 +16,8 @@ interface UseSlideHotkeysOptions {
   setShowPrompterModal: React.Dispatch<React.SetStateAction<boolean>>;
   setIsExportModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setIsShortcutsOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  isFocusReadMode?: boolean;
+  toggleFocusReadMode?: () => void;
 }
 
 export function useSlideHotkeys({
@@ -32,7 +34,9 @@ export function useSlideHotkeys({
   setIsImageGalleryOpen,
   setShowPrompterModal,
   setIsExportModalOpen,
-  setIsShortcutsOpen
+  setIsShortcutsOpen,
+  isFocusReadMode = false,
+  toggleFocusReadMode
 }: UseSlideHotkeysOptions) {
   // 1. Keyboard Shortcuts Listener
   useEffect(() => {
@@ -41,12 +45,19 @@ export function useSlideHotkeys({
                       e.target instanceof HTMLInputElement || 
                       (e.target as HTMLElement)?.isContentEditable;
 
-      if (e.key === 'Escape' && isFullscreen) {
-        e.preventDefault();
-        if (document.fullscreenElement && document.exitFullscreen) {
-          document.exitFullscreen().catch(() => {});
+      if (e.key === 'Escape') {
+        if (isFullscreen) {
+          e.preventDefault();
+          if (document.fullscreenElement && document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+          }
+          return;
         }
-        return;
+        if (isFocusReadMode && toggleFocusReadMode) {
+          e.preventDefault();
+          toggleFocusReadMode();
+          return;
+        }
       }
 
       if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
@@ -117,6 +128,11 @@ export function useSlideHotkeys({
       } else if (e.key === 'e' || e.key === 'E') {
         e.preventDefault();
         setIsExportModalOpen(prev => !prev);
+      } else if (e.key === 'r' || e.key === 'R') {
+        if (toggleFocusReadMode) {
+          e.preventDefault();
+          toggleFocusReadMode();
+        }
       } else if (e.key === '?' || (e.shiftKey && e.key === '/')) {
         e.preventDefault();
         setIsShortcutsOpen(prev => !prev);
@@ -138,7 +154,9 @@ export function useSlideHotkeys({
     setIsImageGalleryOpen,
     setShowPrompterModal,
     setIsExportModalOpen,
-    setIsShortcutsOpen
+    setIsShortcutsOpen,
+    isFocusReadMode,
+    toggleFocusReadMode
   ]);
 
   // 2. Mouse Wheel Navigation
