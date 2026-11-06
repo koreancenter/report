@@ -4,7 +4,43 @@ export type ThemeId =
   | 'dark-obsidian'
   | 'swiss-light'
   | 'modern-business'
-  | 'cosmic-slate';
+  | 'cosmic-slate'
+  | 'dawn-indigo'
+  | 'calm-monochrome'
+  | 'modern-contemporary'
+  | 'sacred-burgundy';
+
+export type CuratedFontSetId = 
+  | 'classic-serif'
+  | 'delicate-batang'
+  | 'precision-sans'
+  | 'bold-editorial'
+  | 'solid-dodum'
+  | 'graceful-myeongjo'
+  | 'modern-grotesque'
+  | 'pure-gothic'
+  | 'headline-black'
+  | 'warm-humanist'
+  | 'modernist'
+  | 'editorial-minimal'
+  | 'classic-gothic';
+
+export type TransitionType = 
+  | 'none'
+  | 'slide'
+  | 'fade'
+  | 'zoom'
+  | 'rise'
+  | 'flip'
+  | 'blur'
+  | 'stack'
+  | 'slide-vertical';
+
+export interface InsertImageOptions {
+  url: string;
+  alt: string;
+  mode?: 'smart-fit' | 'append' | 'new-slide' | 'split' | 'replace';
+}
 
 export type AnimationSpeed = 'none' | 'slow' | 'normal' | 'fast';
 
@@ -21,6 +57,13 @@ export interface SlideTheme {
   accentBg: string;
   accentBorder: string;
   categoryBadge?: string;
+  previewColors?: {
+    bg: string;
+    card: string;
+    text: string;
+    accent: string;
+  };
+  accentHex?: string;
 }
 
 export type SlideType = 
@@ -82,11 +125,14 @@ export interface SlideData {
   activeItemIndex?: number;
 }
 
-export type SlideTransitionType = 'slide' | 'fade' | 'zoom' | 'slide-vertical' | 'none';
+export type SlideTransitionType = TransitionType;
 
 export interface ExporterConfig {
   themeId: ThemeId;
-  transition: SlideTransitionType;
+  transition: TransitionType;
+  transitionDuration?: number;
+  customAccentColor?: string;
+  fontSetId?: CuratedFontSetId;
   animationSpeed?: AnimationSpeed;
   transitionMode?: 'popLayout' | 'wait';
   includeNavigation: boolean;

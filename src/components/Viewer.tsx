@@ -190,6 +190,7 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
                 masterConfig={exportConfig?.masterConfig}
                 onNavigateToSlide={changeSlide}
                 allSlides={slides}
+                fontSetId={exportConfig?.fontSetId}
               />
               
               {/* Fallback footer only when master overlay is not enabled */}

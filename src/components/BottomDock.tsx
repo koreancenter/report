@@ -589,6 +589,7 @@ export function BottomDock({
     flip: '3D 플립',
     blur: '시네마틱 블러',
     stack: '카드 스택',
+    'slide-vertical': '수직 슬라이드',
     none: '효과 없음 (None)'
   };
 

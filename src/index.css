@@ -127,6 +127,50 @@ html body .slide-title * {
 }
 
 /* ==========================================================================
+   큐레이션 서체 (Curated Typography) 보장 및 전역 오버라이드 방지
+   ========================================================================== */
+:root {
+  --slide-font-family: "Cormorant Garamond", "Noto Serif KR", Georgia, serif;
+  --slide-heading-font: "Cormorant Garamond", "Noto Serif KR", serif;
+  --slide-body-font: "Noto Serif KR", Georgia, serif;
+}
+
+[data-slide-renderer] {
+  font-family: var(--slide-font-family, sans-serif);
+}
+
+[data-slide-renderer] h1,
+[data-slide-renderer] h2,
+[data-slide-renderer] h3,
+[data-slide-renderer] .slide-heading,
+[data-slide-renderer] .slide-title {
+  font-family: var(--slide-heading-font, var(--slide-font-family, serif)) !important;
+}
+
+[data-slide-renderer] p,
+[data-slide-renderer] li,
+[data-slide-renderer] .slide-body {
+  font-family: var(--slide-body-font, var(--slide-font-family, sans-serif));
+}
+
+/* 슬라이드 내부에서 Tailwind의 .font-sans / .font-serif 가 큐레이션 서체를 가리지 않도록 재정의 */
+[data-slide-renderer] .font-sans:not([class*="font-mono"]):not(.font-mono) {
+  font-family: var(--slide-body-font, var(--slide-font-family, sans-serif)) !important;
+}
+
+[data-slide-renderer] .font-serif:not([class*="font-mono"]):not(.font-mono) {
+  font-family: var(--slide-heading-font, var(--slide-font-family, serif)) !important;
+}
+
+/* 고정폭 코드/숫자 뱃지는 monospace 명확히 유지 */
+[data-slide-renderer] .font-mono,
+[data-slide-renderer] [class*="font-mono"],
+[data-slide-renderer] .agenda-number-badge,
+[data-slide-renderer] code {
+  font-family: var(--font-mono, monospace) !important;
+}
+
+/* ==========================================================================
    0초 고선명 무손실 벡터 PDF 인쇄 최적화 (Native CSS @media print)
    ========================================================================== */
 @media print {

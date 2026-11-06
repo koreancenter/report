@@ -37,13 +37,25 @@ import { useResponsiveViewport } from './hooks/useResponsiveViewport';
 import { useSlideDeck } from './hooks/useSlideDeck';
 import { useStudioModals } from './hooks/useStudioModals';
 import { useSlideHotkeys } from './hooks/useSlideHotkeys';
+import { 
+  insertOrUpdateTocSlide, 
+  parseDeckForToc, 
+  generateTocMarkdown, 
+  DEFAULT_TOC_CONFIG 
+} from './utils/tocGenerator';
 
 export default function App() {
-  // 1. Toast notifications (capped to prevent stacked spam)
+  // 1. Toast notifications (capped to prevent stacked spam, deduplicated)
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const addToast = useCallback((type: 'success' | 'error' | 'info', message: string, title?: string) => {
     const id = Math.random().toString(36).substring(2, 9);
-    setToasts(prev => [...prev.slice(-1), { id, type, message, title }]);
+    setToasts(prev => {
+      // Prevent identical duplicate toasts from appearing simultaneously
+      if (prev.some(t => t.message === message && t.title === title)) {
+        return prev;
+      }
+      return [...prev.slice(-1), { id, type, message, title }];
+    });
     setTimeout(() => {
       setToasts(prev => prev.filter(t => t.id !== id));
     }, 2600);
@@ -58,18 +70,16 @@ export default function App() {
   const [isFocusReadMode, setIsFocusReadMode] = useState<boolean>(false);
 
   const toggleFocusReadMode = useCallback(() => {
-    setIsFocusReadMode(prev => {
-      const next = !prev;
-      addToast(
-        'info',
-        next 
-          ? '집중 읽기 모드가 활성화되었습니다. 모든 편집 도구가 숨겨집니다. (ESC로 종료)'
-          : '집중 읽기 모드가 종료되었습니다.',
-        '화면 모드'
-      );
-      return next;
-    });
-  }, [addToast]);
+    const nextMode = !isFocusReadMode;
+    setIsFocusReadMode(nextMode);
+    addToast(
+      'info',
+      nextMode 
+        ? '집중 읽기 모드가 활성화되었습니다. 모든 편집 도구가 숨겨집니다. (ESC로 종료)'
+        : '집중 읽기 모드가 종료되었습니다.',
+      '화면 모드'
+    );
+  }, [isFocusReadMode, addToast]);
 
   // 3. Slide Deck State (Modular Hook)
   const {
@@ -251,9 +261,37 @@ export default function App() {
     setIsVaultSetupModalOpen,
     isImageGalleryOpen,
     setIsImageGalleryOpen,
+    isAgendaGeneratorOpen,
+    setIsAgendaGeneratorOpen,
     isOnboardingOpen,
     setIsOnboardingOpen
   } = useStudioModals();
+
+  // Agenda / TOC Slide Generation Handlers
+  const handleApplyGeneratedToc = useCallback((
+    tocMarkdown: string, 
+    insertionPosition: 'after-cover' | 'at-current' | 'replace-current' | 'at-start'
+  ) => {
+    const { updatedMarkdown, targetIndex } = insertOrUpdateTocSlide(
+      markdown,
+      tocMarkdown,
+      insertionPosition,
+      currentSlideIdx
+    );
+    setMarkdown(updatedMarkdown);
+    changeSlideIdx(targetIndex);
+    addToast('success', '네비게이션 링크가 내장된 에디토리얼 목차(TOC) 슬라이드가 생성되었습니다.', '목차 슬라이드 생성');
+  }, [markdown, currentSlideIdx, changeSlideIdx, setMarkdown, addToast]);
+
+  const handleQuickGenerateToc = useCallback(() => {
+    const parsedItems = parseDeckForToc(slides, { skipCover: true, skipExistingToc: true });
+    if (parsedItems.length === 0) {
+      addToast('info', '목차에 포함할 수 있는 슬라이드가 없습니다.', '생성 불가');
+      return;
+    }
+    const tocMd = generateTocMarkdown(parsedItems, DEFAULT_TOC_CONFIG, currentSlideIdx, slides.length);
+    handleApplyGeneratedToc(tocMd, 'after-cover');
+  }, [slides, currentSlideIdx, handleApplyGeneratedToc, addToast]);
 
   // 8. Vault Startup & Lock Handlers
   const isPinSetInitial = isVaultPinSet();
@@ -486,6 +524,8 @@ export default function App() {
 
         {/* 1. Main Header */}
         <Header
+          activeSlide={activeSlide}
+          onApplyLayout={handleApplyLayoutToCurrent}
           slidesCount={slides.length}
           currentSlideIdx={currentSlideIdx}
           setCurrentSlideIdx={changeSlideIdx}
@@ -524,6 +564,7 @@ export default function App() {
           onOpenImageGallery={() => setIsImageGalleryOpen(true)}
           isFocusReadMode={isFocusReadMode}
           onToggleFocusReadMode={toggleFocusReadMode}
+          onOpenAgendaGenerator={() => setIsAgendaGeneratorOpen(true)}
         />
 
         {/* 2. Workspace: Left Sidebar + Center Stage */}
@@ -570,6 +611,8 @@ export default function App() {
                 onChangeTheme={handleChangeTheme}
                 onToggleSidebar={() => setIsSidebarOpen(false)}
                 onOpenImageGallery={() => setIsImageGalleryOpen(true)}
+                onOpenAgendaGenerator={() => setIsAgendaGeneratorOpen(true)}
+                onGenerateTocSlide={handleQuickGenerateToc}
               />
             </div>
           </aside>
@@ -721,6 +764,8 @@ export default function App() {
                       <div className="absolute top-[20px] right-[28px] z-40 pointer-events-auto">
                         <SlideActionControls
                           size="canvas"
+                          activeSlide={activeSlide}
+                          onApplyLayout={handleApplyLayoutToCurrent}
                           onAdd={(e) => {
                             e.stopPropagation();
                             handleAddSlideAfter(currentSlideIdx);
@@ -757,8 +802,14 @@ export default function App() {
                         <SlideRenderer 
                           slide={activeSlide} 
                           currentTheme={currentTheme}
+                          slideIndex={currentSlideIdx}
+                          totalSlides={slides.length}
+                          allSlides={slides}
+                          masterConfig={exportConfig.masterConfig}
+                          onNavigateToSlide={changeSlideIdx}
                           transitionType="none"
                           transitionDuration={transitionDuration}
+                          fontSetId={activeFontSetId}
                         />
                         <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-end text-[14px] opacity-35 tracking-[0.25em] font-mono pointer-events-none select-none uppercase">
                           <span>{String(currentSlideIdx + 1).padStart(2, '0')} — {String(slides.length).padStart(2, '0')}</span>
@@ -817,8 +868,14 @@ export default function App() {
                           <SlideRenderer 
                             slide={activeSlide} 
                             currentTheme={currentTheme}
+                            slideIndex={currentSlideIdx}
+                            totalSlides={slides.length}
+                            allSlides={slides}
+                            masterConfig={exportConfig.masterConfig}
+                            onNavigateToSlide={changeSlideIdx}
                             transitionType={exportConfig.transition}
                             transitionDuration={transitionDuration}
+                            fontSetId={activeFontSetId}
                           />
                           <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-end text-[14px] opacity-35 tracking-[0.25em] font-mono pointer-events-none select-none uppercase">
                             <span>{String(currentSlideIdx + 1).padStart(2, '0')} — {String(slides.length).padStart(2, '0')}</span>
@@ -1047,6 +1104,9 @@ export default function App() {
           onOpenLegalNotice={() => setIsLegalModalOpen(true)}
           isVaultLockedState={isVaultLockedState}
           onUnlockVault={handleUnlockVault}
+          isAgendaGeneratorOpen={isAgendaGeneratorOpen}
+          onCloseAgendaGenerator={() => setIsAgendaGeneratorOpen(false)}
+          onApplyTocSlide={handleApplyGeneratedToc}
           toasts={toasts}
           onDismissToast={dismissToast}
         />
@@ -1084,7 +1144,14 @@ export default function App() {
                 overflow: 'hidden'
               }}
             >
-              <SlideRenderer slide={slide} currentTheme={currentTheme} />
+              <SlideRenderer 
+                slide={slide} 
+                currentTheme={currentTheme} 
+                slideIndex={sIdx}
+                totalSlides={slides.length}
+                masterConfig={exportConfig.masterConfig}
+                fontSetId={activeFontSetId}
+              />
             </div>
           ))}
         </div>
@@ -1102,7 +1169,14 @@ export default function App() {
       >
         {slides.map((slide, sIdx) => (
           <div key={sIdx} className="vector-print-slide">
-            <SlideRenderer slide={slide} currentTheme={currentTheme} />
+            <SlideRenderer 
+              slide={slide} 
+              currentTheme={currentTheme} 
+              slideIndex={sIdx}
+              totalSlides={slides.length}
+              masterConfig={exportConfig.masterConfig}
+              fontSetId={activeFontSetId}
+            />
           </div>
         ))}
       </div>

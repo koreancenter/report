@@ -293,6 +293,24 @@ export function loadCuratedFontSet(fontSetId: string) {
     fontFamilies.push('Oswald:wght@400;600;700');
   }
 
+  const needsPretendard = [
+    'precision-sans',
+    'modernist',
+    'editorial-minimal',
+    'headline-black',
+    'warm-humanist'
+  ].includes(fontSetId);
+
+  if (needsPretendard) {
+    const pretendardCdn = 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css';
+    if (!document.querySelector(`link[href="${pretendardCdn}"]`)) {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = pretendardCdn;
+      document.head.appendChild(link);
+    }
+  }
+
   fontFamilies.forEach(family => {
     const key = family.split(':')[0];
     if (loadedFonts.has(key)) return;

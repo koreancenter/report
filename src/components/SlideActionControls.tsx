@@ -1,5 +1,7 @@
 import React from 'react';
 import { Plus, Copy, Trash2, ChevronUp, ChevronDown, Image as ImageIcon } from 'lucide-react';
+import { SlideData } from '../types';
+import { ApplyLayoutDropdown } from './ApplyLayoutDropdown';
 
 export interface SlideActionControlsProps {
   onAdd: (e: React.MouseEvent) => void;
@@ -8,6 +10,8 @@ export interface SlideActionControlsProps {
   onMoveUp: (e: React.MouseEvent) => void;
   onMoveDown: (e: React.MouseEvent) => void;
   onInsertImage?: (e: React.MouseEvent) => void;
+  onApplyLayout?: (layoutId: string) => void;
+  activeSlide?: SlideData;
   canMoveUp?: boolean;
   canMoveDown?: boolean;
   canDelete?: boolean;
@@ -29,6 +33,8 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
   onMoveUp,
   onMoveDown,
   onInsertImage,
+  onApplyLayout,
+  activeSlide,
   canMoveUp = true,
   canMoveDown = true,
   canDelete = true,
@@ -43,6 +49,18 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
         className={`flex items-center gap-1 px-1.5 py-1 rounded-xl bg-[#121316]/92 backdrop-blur-2xl border border-white/[0.14] shadow-[0_12px_28px_-6px_rgba(0,0,0,0.85),0_0_0_1px_rgba(200,169,126,0.22)] select-none pointer-events-auto transition-all ${className}`}
         onClick={(e) => e.stopPropagation()}
       >
+        {/* 레이아웃 적용 드롭다운 */}
+        {onApplyLayout && (
+          <>
+            <ApplyLayoutDropdown
+              activeSlide={activeSlide}
+              onApplyLayout={onApplyLayout}
+              variant="canvas"
+            />
+            <div className="w-px h-4 bg-white/[0.14] mx-0.5" />
+          </>
+        )}
+
         {/* 1. 슬라이드 추가 */}
         <button
           type="button"

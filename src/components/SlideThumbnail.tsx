@@ -8,6 +8,7 @@ interface SlideThumbnailProps {
   themeId?: ThemeId;
   className?: string;
   isActive?: boolean;
+  fontSetId?: string;
 }
 
 // 1920x1080 슬라이드를 작은 썸네일 박스 안에 완벽한 16:9 비율로 스케일링하여 렌더링
@@ -15,7 +16,8 @@ export const SlideThumbnail: React.FC<SlideThumbnailProps> = React.memo(({
   slide,
   themeId = 'sacred-ivory',
   className = '',
-  isActive = false
+  isActive = false,
+  fontSetId
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState<number>(0.15);
@@ -69,7 +71,7 @@ export const SlideThumbnail: React.FC<SlideThumbnailProps> = React.memo(({
           height: '1080px',
         }}
       >
-        <SlideRenderer slide={slide} currentTheme={currentTheme} />
+        <SlideRenderer slide={slide} currentTheme={currentTheme} fontSetId={fontSetId} />
       </div>
     </div>
   );

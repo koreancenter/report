@@ -2,6 +2,7 @@ import { SlideData, ThemeId, SlideTheme, ExporterConfig } from './types';
 import { getSlideCategory } from './utils/slideUtils';
 import { replaceIconTokensWithSvg, getSlideIconSvgString } from './utils/slideIcons';
 import { formatMasterPageNumber, getMasterFontFamilyCss } from './utils/masterUtils';
+import { getCuratedFontSet } from './utils/typography';
 
 // 럭셔리 미니멀리즘 테마 정의 맵
 export const SLIDE_THEMES: Record<ThemeId, SlideTheme> = {
@@ -88,6 +89,86 @@ export const SLIDE_THEMES: Record<ThemeId, SlideTheme> = {
     accentBg: 'bg-[#38bdf8]/15',
     accentBorder: 'border-[#38bdf8]/50',
     categoryBadge: 'COSMIC'
+  },
+  'dawn-indigo': {
+    id: 'dawn-indigo',
+    name: '새벽 인디고 (Dawn Indigo)',
+    bg: 'bg-[#0f172a]',
+    text: 'text-[#f8fafc]',
+    accent: 'text-[#38bdf8]',
+    muted: 'text-[#94a3b8]',
+    fontFamily: '"Plus Jakarta Sans", sans-serif',
+    fontClass: 'font-sans',
+    cardBg: 'bg-[#1e293b]',
+    accentBg: 'bg-[#38bdf8]/15',
+    accentBorder: 'border-[#38bdf8]/40',
+    categoryBadge: 'DAWN',
+    previewColors: {
+      bg: '#0F172A',
+      card: '#1E293B',
+      text: '#F8FAFC',
+      accent: '#38BDF8'
+    }
+  },
+  'calm-monochrome': {
+    id: 'calm-monochrome',
+    name: '차분한 모노크롬 (Calm Monochrome)',
+    bg: 'bg-[#18181b]',
+    text: 'text-[#fafafa]',
+    accent: 'text-[#e4e4e7]',
+    muted: 'text-[#a1a1aa]',
+    fontFamily: '"Plus Jakarta Sans", sans-serif',
+    fontClass: 'font-sans',
+    cardBg: 'bg-[#27272a]',
+    accentBg: 'bg-white/10',
+    accentBorder: 'border-white/20',
+    categoryBadge: 'MONOCHROME',
+    previewColors: {
+      bg: '#18181B',
+      card: '#27272A',
+      text: '#FAFAFA',
+      accent: '#E4E4E7'
+    }
+  },
+  'modern-contemporary': {
+    id: 'modern-contemporary',
+    name: '모던 컨템포러리 (Modern Contemporary)',
+    bg: 'bg-[#fafaf9]',
+    text: 'text-[#1c1917]',
+    accent: 'text-[#0284c7]',
+    muted: 'text-[#78716c]',
+    fontFamily: '"Plus Jakarta Sans", sans-serif',
+    fontClass: 'font-sans',
+    cardBg: 'bg-[#ffffff]',
+    accentBg: 'bg-[#0284c7]/10',
+    accentBorder: 'border-[#0284c7]/30',
+    categoryBadge: 'CONTEMPORARY',
+    previewColors: {
+      bg: '#FAFAF9',
+      card: '#FFFFFF',
+      text: '#1C1917',
+      accent: '#0284C7'
+    }
+  },
+  'sacred-burgundy': {
+    id: 'sacred-burgundy',
+    name: '성스러운 버건디 (Sacred Burgundy)',
+    bg: 'bg-[#2d0b17]',
+    text: 'text-[#fef2f2]',
+    accent: 'text-[#fbbf24]',
+    muted: 'text-[#fca5a5]',
+    fontFamily: '"Playfair Display", serif',
+    fontClass: 'font-serif',
+    cardBg: 'bg-[#401221]',
+    accentBg: 'bg-[#fbbf24]/15',
+    accentBorder: 'border-[#fbbf24]/40',
+    categoryBadge: 'SACRED',
+    previewColors: {
+      bg: '#2D0B17',
+      card: '#401221',
+      text: '#FEF2F2',
+      accent: '#FBBF24'
+    }
   }
 };
 
@@ -100,9 +181,12 @@ export { getSlideCategory } from './utils/slideUtils';
 export function generateSingleHtmlCode(
   slides: SlideData[],
   config: ExporterConfig,
-  customTitle: string = "16:9 프레젠테이션"
+  customTitle: string = "16:9 프레젠테이션",
+  fontSetId?: string
 ): string {
   const currentTheme = SLIDE_THEMES[config.themeId] || SLIDE_THEMES['sacred-ivory'];
+  const activeFontId = fontSetId || config.fontSetId;
+  const activeFontSet = activeFontId ? getCuratedFontSet(activeFontId) : null;
   const slideStyles = getEmbeddedStyles();
   const slidesHtml = slides.map((slide, idx) => {
     const isActive = idx === 0 ? 'active' : '';
@@ -682,10 +766,29 @@ export function generateSingleHtmlCode(
     `;
   }).join('\n');
 
-  // 단축키 매뉴얼 등 포함
+  // 큐레이션 서체 및 마스터 폰트 오버라이드
+  const typographyOverride = activeFontSet
+    ? `
+    :root {
+      --slide-font-family: ${activeFontSet.fontFamily};
+      --slide-heading-font: ${activeFontSet.headingFont};
+      --slide-body-font: ${activeFontSet.bodyFont};
+    }
+    .slide, .slide-interior {
+      font-family: ${activeFontSet.fontFamily} !important;
+    }
+    .cover-title, .section-title, .slide h1, .slide h2, .slide h3 {
+      font-family: ${activeFontSet.headingFont} !important;
+    }
+    .slide p, .slide li, .text-p-bullet {
+      font-family: ${activeFontSet.bodyFont} !important;
+    }
+    `
+    : '';
+
   const masterFontOverride = config.masterConfig?.globalFontFamily && config.masterConfig.globalFontFamily !== 'default'
     ? `.slide, .slide-interior, .slide h1, .slide h2, .slide h3, .slide p, .slide div { font-family: ${getMasterFontFamilyCss(config.masterConfig.globalFontFamily)} !important; }`
-    : '';
+    : typographyOverride;
 
   return `<!DOCTYPE html>
 <html lang="ko">
@@ -696,7 +799,8 @@ export function generateSingleHtmlCode(
   <!-- 우아한 웹폰트 탑재 -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Noto+Serif+KR:wght@400;600;700;900&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Song+Myung&family=Nanum+Myeongjo:wght@400;700;800&family=Nanum+Gothic:wght@400;700;800&family=Black+Han+Sans&family=Jua&family=Cinzel:wght@500;700;900&family=IBM+Plex+Sans+KR:wght@300;400;500;600;700&family=IBM+Plex+Sans:wght@400;600;700&family=Montserrat:wght@400;600;700;800&family=Oswald:wght@400;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
   
   <style>
     ${slideStyles}

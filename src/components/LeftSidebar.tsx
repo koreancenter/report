@@ -86,8 +86,16 @@ export interface LeftSidebarProps {
   setMasterConfig?: React.Dispatch<React.SetStateAction<SlideMasterConfig>>;
   onOpenMasterModal?: () => void;
   onGenerateTocSlide?: () => void;
+  onOpenAgendaGenerator?: () => void;
   autoSyncToc?: boolean;
   onToggleAutoSyncToc?: (enabled: boolean) => void;
+  onAddSlideAfter?: (idx?: number) => void;
+  onDuplicateSlide?: (idx?: number) => void;
+  onDeleteSlide?: (idx?: number) => void;
+  onMoveSlideUp?: (idx?: number) => void;
+  onMoveSlideDown?: (idx?: number) => void;
+  onToggleSidebar?: () => void;
+  onOpenImageGallery?: () => void;
 }
 
 export function LeftSidebar({
@@ -107,6 +115,7 @@ export function LeftSidebar({
   setMasterConfig,
   onOpenMasterModal,
   onGenerateTocSlide,
+  onOpenAgendaGenerator,
   exportConfig,
   setExportConfig,
   autoSyncToc = true,
@@ -658,8 +667,18 @@ export function LeftSidebar({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
-                {!hasAgendaSlide && onGenerateTocSlide && (
+              <div className="flex items-center gap-1.5 shrink-0">
+                {onOpenAgendaGenerator ? (
+                  <button
+                    type="button"
+                    onClick={onOpenAgendaGenerator}
+                    className="px-2.5 py-1 rounded-md bg-[#c8a97e]/15 hover:bg-[#c8a97e]/25 border border-[#c8a97e]/35 text-[#f5ede0] text-[11px] font-medium transition-colors cursor-pointer flex items-center gap-1"
+                    title="에디토리얼 아젠다/목차 생성기 열기"
+                  >
+                    <Sparkles className="w-3 h-3 text-[#c8a97e]" />
+                    <span>{hasAgendaSlide ? '목차 설정' : '목차 생성'}</span>
+                  </button>
+                ) : onGenerateTocSlide ? (
                   <button
                     type="button"
                     onClick={onGenerateTocSlide}
@@ -668,7 +687,7 @@ export function LeftSidebar({
                   >
                     + 목차 생성
                   </button>
-                )}
+                ) : null}
                 {onToggleAutoSyncToc && (
                   <label className="relative inline-flex items-center cursor-pointer">
                     <input 
@@ -782,6 +801,7 @@ export function LeftSidebar({
                           slide={s}
                           themeId={currentThemeId as ThemeId}
                           isActive={isSelected}
+                          fontSetId={exportConfig?.fontSetId}
                         />
                         <span className="absolute top-1 left-1 px-1 py-0.2 rounded bg-black/75 backdrop-blur-sm text-[9px] font-mono font-semibold text-amber-300">
                           {String(idx + 1).padStart(2, '0')}

@@ -10,8 +10,14 @@ import { LegalNoticeModal } from './LegalNoticeModal';
 import { VaultPinSetupModal } from './VaultPinSetupModal';
 import { WelcomeOnboardingModal } from './WelcomeOnboardingModal';
 import { LocalVaultLock } from './LocalVaultLock';
+import { AgendaGeneratorModal } from './AgendaGeneratorModal';
 
 export interface ModalHubProps {
+  // Agenda / TOC Generator Modal
+  isAgendaGeneratorOpen: boolean;
+  onCloseAgendaGenerator: () => void;
+  onApplyTocSlide: (tocMarkdown: string, insertionPosition: 'after-cover' | 'at-current' | 'replace-current' | 'at-start') => void;
+
   // Simulator Modal
   showHtmlPreview: boolean;
   onCloseHtmlPreview: () => void;
@@ -227,6 +233,16 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
       <LocalVaultLock
         isLocked={props.isVaultLockedState}
         onUnlock={props.onUnlockVault}
+      />
+
+      {/* Agenda / Table of Contents Generator Modal */}
+      <AgendaGeneratorModal
+        isOpen={props.isAgendaGeneratorOpen}
+        onClose={props.onCloseAgendaGenerator}
+        slides={props.slides}
+        currentSlideIdx={props.currentSlideIdx}
+        onApplyTocSlide={props.onApplyTocSlide}
+        onToast={props.onToast}
       />
 
       {/* Toast Notification Container */}

@@ -3,6 +3,7 @@ import { SlideData, InsertImageOptions } from '../types';
 import { DEFAULT_MARKDOWN } from '../defaultMarkdown';
 import { parseMarkdownToSlides } from '../parser';
 import { optimizeSlideForMissionImage } from '../utils/missionLayoutOptimizer';
+import { reformatSlideMarkdown, PREDEFINED_SLIDE_LAYOUTS } from '../data/slideLayouts';
 
 interface UseSlideDeckOptions {
   onToast: (type: 'success' | 'error' | 'info', message: string, title?: string) => void;
@@ -199,27 +200,72 @@ export function useSlideDeck({ onToast }: UseSlideDeckOptions) {
   }, [markdown, currentSlideIdx]);
 
   const handleApplyLayoutToCurrent = useCallback((layoutId: string, sampleMarkdown?: string) => {
-    const blocks = markdown.split(/(?:\r?\n|^)\\?---(?:\r?\n|$)/).map(b => b.trim());
+    const blocks = markdown.split(/(?:\r?\n|^)\\?---(?:\r?\n|$)/);
     if (currentSlideIdx >= 0 && currentSlideIdx < blocks.length) {
-      if (sampleMarkdown) {
-        blocks[currentSlideIdx] = sampleMarkdown.trim();
-      } else {
-        let currentBlock = blocks[currentSlideIdx];
-        if (/<!--.*?-->/.test(currentBlock)) {
-          currentBlock = currentBlock.replace(/<!--(.*?)-->/, (_, inner) => {
-            if (/layout:\s*[^,>]+/i.test(inner)) {
-              return `<!--${inner.replace(/layout:\s*[^,>]+/i, `layout: ${layoutId}`)}-->`;
-            }
-            return `<!--${inner.trim()}, layout: ${layoutId}-->`;
-          });
-        } else {
-          currentBlock = `<!-- layout: ${layoutId} -->\n` + currentBlock;
-        }
-        blocks[currentSlideIdx] = currentBlock;
+      let currentBlock = blocks[currentSlideIdx];
+      const trimmed = currentBlock.trim();
+
+      // Find matching predefined layout definition
+      const targetLayout = PREDEFINED_SLIDE_LAYOUTS.find(
+        l => l.id === layoutId || l.layoutPreset === layoutId
+      );
+
+      // 1. 슬라이드가 완전히 비어있는 경우
+      if (!trimmed) {
+        const fallbackSample = targetLayout ? targetLayout.defaultSample : sampleMarkdown;
+        blocks[currentSlideIdx] = fallbackSample ? fallbackSample.trim() : `<!-- layout: ${layoutId} -->\n# 새로운 슬라이드\n## 부제목\n- 내용 1\n- 내용 2`;
+        setMarkdown(blocks.join('\n\n---\n\n'));
+        const layoutLabel = targetLayout ? targetLayout.nameKo : layoutId;
+        onToast('success', `'${layoutLabel}' 레이아웃이 적용되었습니다.`, '레이아웃 적용');
+        return;
       }
+
+      // 2. 사전 정의된 레이아웃 라이브러리(Predefined Layouts)가 선택된 경우:
+      // 기존 텍스트(제목, 부제, 본문, 글머리 기호, 이미지, 메모)를 구조화하여 해당 레이아웃 마크다운으로 깔끔하게 재서식화
+      if (targetLayout) {
+        const activeSlide = slides[currentSlideIdx];
+        const reformatted = reformatSlideMarkdown(activeSlide, targetLayout.id, currentBlock);
+        blocks[currentSlideIdx] = reformatted.trim();
+        setMarkdown(blocks.join('\n\n---\n\n'));
+        onToast('success', `'${targetLayout.nameKo}' (${targetLayout.name}) 레이아웃으로 서식화되었습니다.`, '레이아웃 재서식화');
+        return;
+      }
+
+      // 3. 기존 기타 레이아웃 주석만 변경하는 경우: 기존 텍스트/이미지를 100% 보존하고 layout 주석만 업데이트
+      const layoutCommentRegex = /<!--\s*([\s\S]*?)\s*-->/;
+      const match = currentBlock.match(layoutCommentRegex);
+      let updatedBlock = currentBlock;
+
+      if (match) {
+        const fullComment = match[0];
+        const commentBody = match[1];
+        const isNotesOnly = /^(?:notes?|대본|스크립트|메모)\s*:/i.test(commentBody.trim());
+
+        if (!isNotesOnly) {
+          if (/layout\s*:\s*[^,>]+/i.test(commentBody)) {
+            const updatedBody = commentBody.replace(/layout\s*:\s*[^,>]+/i, `layout: ${layoutId}`);
+            updatedBlock = currentBlock.replace(fullComment, `<!-- ${updatedBody.trim()} -->`);
+          } else if (/type\s*:\s*[^,>]+/i.test(commentBody)) {
+            const updatedBody = commentBody.replace(/type\s*:\s*[^,>]+/i, `layout: ${layoutId}`);
+            updatedBlock = currentBlock.replace(fullComment, `<!-- ${updatedBody.trim()} -->`);
+          } else {
+            const updatedBody = `layout: ${layoutId}, ${commentBody.trim()}`;
+            updatedBlock = currentBlock.replace(fullComment, `<!-- ${updatedBody} -->`);
+          }
+        } else {
+          // 발표자 메모 주석만 있는 경우 상단에 layout 주석 추가
+          updatedBlock = `<!-- layout: ${layoutId} -->\n` + currentBlock.trimStart();
+        }
+      } else {
+        // 주석이 없는 경우 상단에 layout 주석 추가
+        updatedBlock = `<!-- layout: ${layoutId} -->\n` + currentBlock.trimStart();
+      }
+
+      blocks[currentSlideIdx] = updatedBlock;
       setMarkdown(blocks.join('\n\n---\n\n'));
+      onToast('success', `'${layoutId}' 레이아웃이 적용되었습니다.`, '레이아웃 변경');
     }
-  }, [markdown, currentSlideIdx]);
+  }, [markdown, currentSlideIdx, slides, onToast]);
 
   const handleInsertImageToCurrentSlide = useCallback((options: InsertImageOptions) => {
     const token = `\n\n![${options.alt}](${options.url})\n`;

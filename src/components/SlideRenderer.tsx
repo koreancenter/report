@@ -6,6 +6,7 @@ import { BarChart3, LayoutGrid, Terminal as TerminalIcon, Image as ImageIcon, Ch
 import { getFontFamilyValue } from '../utils/fontUtils';
 import { SlideIconSvg, renderTextWithIcons } from '../utils/slideIcons';
 import { getMasterFontFamilyCss } from '../utils/masterUtils';
+import { getCuratedFontSet } from '../utils/typography';
 import { SlideMasterOverlay } from './SlideMasterOverlay';
 
 export interface SlideImageViewProps {
@@ -301,9 +302,12 @@ export interface SlideRendererProps {
   onCreateSlideFromTocItems?: (selectedItems: string[]) => void;
   activeSectionIndex?: number;
   onSetActiveSection?: (itemIndex: number) => void;
+  transitionType?: string;
+  transitionDuration?: number;
+  fontSetId?: string;
 }
 
-export const SlideRenderer = React.memo(function SlideRenderer({ 
+function SlideRendererComponent({ 
   slide, 
   currentTheme,
   slideIndex,
@@ -316,9 +320,9 @@ export const SlideRenderer = React.memo(function SlideRenderer({
   onDeleteTocItems,
   onCreateSlideFromTocItems,
   activeSectionIndex,
-  onSetActiveSection
+  onSetActiveSection,
+  fontSetId
 }: SlideRendererProps) {
-  const [statsViewMode, setStatsViewMode] = useState<'chart' | 'cards'>('chart');
   const [draggedTocIdx, setDraggedTocIdx] = useState<number | null>(null);
   const [dragOverTocIdx, setDragOverTocIdx] = useState<number | null>(null);
   const [selectedTocIndices, setSelectedTocIndices] = useState<number[]>([]);
@@ -374,7 +378,12 @@ export const SlideRenderer = React.memo(function SlideRenderer({
   const masterFont = masterConfig?.globalFontFamily && masterConfig.globalFontFamily !== 'default'
     ? getMasterFontFamilyCss(masterConfig.globalFontFamily)
     : null;
-  const currentFontFamily = masterFont || getFontFamilyValue(slide.fontFamily || currentTheme.fontFamily);
+  const customSlideFont = slide.fontFamily ? getFontFamilyValue(slide.fontFamily) : null;
+  const activeFontSet = fontSetId ? getCuratedFontSet(fontSetId) : undefined;
+
+  const currentFontFamily = masterFont || customSlideFont || (activeFontSet ? activeFontSet.fontFamily : 'var(--slide-font-family, sans-serif)');
+  const headingFontFamily = masterFont || customSlideFont || (activeFontSet ? activeFontSet.headingFont : 'var(--slide-heading-font, var(--slide-font-family, serif))');
+  const bodyFontFamily = masterFont || customSlideFont || (activeFontSet ? activeFontSet.bodyFont : 'var(--slide-body-font, var(--slide-font-family, sans-serif))');
 
   const renderSlideBody = () => {
     // 0-A. 에디토리얼 매니페스토 / 대형 인용문 레이아웃 (quote / statement)
@@ -402,6 +411,16 @@ export const SlideRenderer = React.memo(function SlideRenderer({
       }
       if (!author && slide.items.length > 0) {
         author = slide.items[0];
+        if (slide.items.length > 1) {
+          normalLines.push(...slide.items.slice(1));
+        }
+      } else if (slide.items.length > 0) {
+        normalLines.push(...slide.items);
+      }
+
+      if (!quoteText && author) {
+        quoteText = author;
+        author = '';
       }
 
       return (
@@ -480,6 +499,28 @@ export const SlideRenderer = React.memo(function SlideRenderer({
               title: it,
               desc: '',
               indexStr: String(i + 1).padStart(2, '0')
+            });
+          }
+        });
+      }
+
+      // 텍스트 문단만 존재하고 ### 헤더가 없던 경우에도 모든 내용을 카드 목록으로 완벽 보존
+      if (cards.length === 0 && slide.content.length > 0) {
+        slide.content.forEach((line) => {
+          const cleanLine = line.replace(/^[-*]\s*/, '').trim();
+          if (!cleanLine || cleanLine.match(/^!\[(.*?)\]\((.*?)\)$/)) return;
+          const colonIdx = cleanLine.indexOf(':');
+          if (colonIdx !== -1) {
+            cards.push({
+              title: cleanLine.slice(0, colonIdx).trim(),
+              desc: cleanLine.slice(colonIdx + 1).trim(),
+              indexStr: String(cards.length + 1).padStart(2, '0')
+            });
+          } else {
+            cards.push({
+              title: cleanLine.length > 36 ? cleanLine.slice(0, 36) + '...' : cleanLine,
+              desc: cleanLine.length > 36 ? cleanLine : '',
+              indexStr: String(cards.length + 1).padStart(2, '0')
             });
           }
         });
@@ -1130,7 +1171,7 @@ export const SlideRenderer = React.memo(function SlideRenderer({
 
 
     // 2. 2열 비교 분할 레이아웃 (two-column)
-    if (slide.type === 'two-column' || slide.layoutPreset === 'two-column' || slide.layoutPreset === '2-column') {
+    if (slide.type === 'two-column' || slide.layoutPreset === 'two-column' || slide.layoutPreset === '2-column' || slide.layoutPreset === 'compare' || slide.layoutPreset === 'comparison') {
       const h3Indices: number[] = [];
       slide.content.forEach((line, idx) => {
         if (line.startsWith('### ')) h3Indices.push(idx);
@@ -1141,15 +1182,28 @@ export const SlideRenderer = React.memo(function SlideRenderer({
       let col1Content: string[] = [];
       let col2Content: string[] = [];
 
+      const nonH3Content = slide.content.filter(l => !l.startsWith('### '));
+      const allTextEntries = [
+        ...nonH3Content.map(l => l.replace(/^[-*]\s*/, '')),
+        ...slide.items
+      ].filter(Boolean);
+
       if (h3Indices.length >= 2) {
         col1Title = slide.content[h3Indices[0]].replace(/^###\s+/, '');
         col2Title = slide.content[h3Indices[1]].replace(/^###\s+/, '');
         col1Content = slide.content.slice(h3Indices[0] + 1, h3Indices[1]);
         col2Content = slide.content.slice(h3Indices[1] + 1);
-      } else {
-        const half = Math.ceil(slide.items.length / 2) || 1;
-        col1Content = slide.items.slice(0, half).map(i => `- ${i}`);
-        col2Content = slide.items.slice(half).map(i => `- ${i}`);
+      } else if (slide.items.length > 0 && nonH3Content.length > 0) {
+        // 본문 문단(content)과 항목 목록(items)이 모두 있는 경우 1열과 2열로 자연스럽게 분할
+        col1Title = 'OVERVIEW';
+        col2Title = 'KEY POINTS';
+        col1Content = nonH3Content;
+        col2Content = slide.items.map(i => `- ${i}`);
+      } else if (allTextEntries.length > 0) {
+        // 단일 텍스트 문단들이나 항목들을 양쪽 열로 균등 배분 (내용 소실 방지)
+        const half = Math.ceil(allTextEntries.length / 2);
+        col1Content = allTextEntries.slice(0, half).map(i => `- ${i}`);
+        col2Content = allTextEntries.slice(half).map(i => `- ${i}`);
       }
 
       return (
@@ -1221,6 +1275,33 @@ export const SlideRenderer = React.memo(function SlideRenderer({
 
     // 3. 차트 레이아웃
     if (((slide.layoutPreset && ['chart', 'bar-chart', 'line-chart', 'bar', 'line'].includes(slide.layoutPreset)) || slide.type === 'chart')) {
+      let activeChart = slide.chart;
+      if (!activeChart) {
+        // 기존 텍스트나 항목에서 숫자 쌍 자동 추출 시도 (예: "매출: 120", "Q1 - 45%")
+        const candidateLines = [...slide.items, ...slide.content];
+        const parsedLabels: string[] = [];
+        const parsedValues: number[] = [];
+
+        candidateLines.forEach(line => {
+          const match = line.match(/^[-*]?\s*([^:]+)\s*[:—\-]\s*(\d+(?:\.\d+)?)/);
+          if (match) {
+            parsedLabels.push(match[1].trim());
+            parsedValues.push(parseFloat(match[2]));
+          }
+        });
+
+        if (parsedLabels.length >= 2) {
+          activeChart = {
+            type: (slide.layoutPreset?.includes('line') ? 'line' : 'bar') as 'bar' | 'line',
+            title: slide.subtitle || slide.title || '지표',
+            dataPoints: parsedLabels.map((lbl, idx) => ({
+              label: lbl,
+              value: parsedValues[idx]
+            }))
+          };
+        }
+      }
+
       return (
         <div className={`w-full h-full flex flex-col justify-start ${alignClass}`}>
           {renderBadge()}
@@ -1232,13 +1313,33 @@ export const SlideRenderer = React.memo(function SlideRenderer({
               {renderTextWithIcons(slide.subtitle, 28, `${currentTheme.accent} inline-block mr-2`)}
             </p>
           )}
-          {slide.chart ? (
+          {activeChart ? (
             <div className="flex-1 w-full flex flex-col items-center justify-center">
-              <SlideChart chart={slide.chart} currentTheme={currentTheme} getFontSize={getFontSize} />
+              <SlideChart chart={activeChart} currentTheme={currentTheme} getFontSize={getFontSize} />
             </div>
           ) : (
-            <div className="flex-1 flex items-center justify-center opacity-40 text-lg font-sans">
-              수치 데이터를 입력하면 시각화 차트가 즉시 렌더링됩니다.
+            <div className="flex-1 flex flex-col items-center justify-center gap-6">
+              <div className="p-6 rounded-xl border border-current/20 bg-current/5 max-w-xl text-center">
+                <p className="opacity-80 text-lg font-sans mb-3 font-semibold">
+                  수치 데이터 시각화 차트
+                </p>
+                <p className="opacity-60 text-sm font-sans leading-relaxed">
+                  슬라이드 본문에 <code className="px-1.5 py-0.5 rounded bg-current/10 font-mono">항목명: 85</code> 형식으로 데이터를 입력하면 실시간 차트가 생성됩니다.
+                </p>
+              </div>
+              {(slide.items.length > 0 || slide.content.length > 0) && (
+                <div className="w-full max-w-2xl space-y-2 opacity-75 text-[20px] font-sans">
+                  {slide.items.map((it, iIdx) => (
+                    <div key={iIdx} className="flex items-center gap-2">
+                      <span className="opacity-40">—</span>
+                      <span>{it}</span>
+                    </div>
+                  ))}
+                  {slide.content.map((c, cIdx) => (
+                    <p key={cIdx}>{c}</p>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -1246,9 +1347,10 @@ export const SlideRenderer = React.memo(function SlideRenderer({
     }
 
     // 4. 커버 표지 슬라이드
-    if (slide.type === 'cover') {
+    if (slide.type === 'cover' || slide.layoutPreset === 'cover' || slide.layoutPreset === 'title') {
       const coverImages = slide.images || [];
       const hasCoverImage = coverImages.length > 0;
+      const nonImageContent = slide.content.filter(p => !p.match(/^!\[(.*?)\]\((.*?)\)$/));
 
       if (hasCoverImage) {
         return (
@@ -1280,6 +1382,13 @@ export const SlideRenderer = React.memo(function SlideRenderer({
                       <span className="opacity-40">—</span>
                       <span>{it}</span>
                     </div>
+                  ))}
+                </div>
+              )}
+              {nonImageContent.length > 0 && (
+                <div className="mt-4 space-y-2 opacity-80 text-[22px] font-sans">
+                  {nonImageContent.map((c, cIdx) => (
+                    <p key={cIdx}>{renderTextWithIcons(c, 20, `${currentTheme.accent} inline-block mr-2`)}</p>
                   ))}
                 </div>
               )}
@@ -1316,7 +1425,7 @@ export const SlideRenderer = React.memo(function SlideRenderer({
           {slide.subtitle && (
             <h2 
               className="font-normal opacity-85 leading-relaxed max-w-4xl"
-              style={{ fontSize: getFontSize(36) }}
+              style={{ fontSize: getFontSize(32) }}
             >
               {renderTextWithIcons(slide.subtitle, 32, `${currentTheme.accent} inline-block mr-2`)}
             </h2>
@@ -1331,6 +1440,13 @@ export const SlideRenderer = React.memo(function SlideRenderer({
               ))}
             </div>
           )}
+          {nonImageContent.length > 0 && (
+            <div className="mt-6 space-y-2 opacity-80 text-[24px] font-sans max-w-4xl">
+              {nonImageContent.map((c, cIdx) => (
+                <p key={cIdx}>{renderTextWithIcons(c, 22, `${currentTheme.accent} inline-block mr-2`)}</p>
+              ))}
+            </div>
+          )}
           <div className="mt-14 text-[16px] tracking-[0.25em] opacity-40 uppercase font-sans">
             EDITORIAL ARCHITECTURE • PURE TYPOGRAPHY
           </div>
@@ -1339,8 +1455,11 @@ export const SlideRenderer = React.memo(function SlideRenderer({
     }
 
     // 5. 통계/지표 슬라이드 (stats)
-    if (slide.type === 'stats') {
-      const combinedItems = [...slide.items, ...slide.content];
+    if (slide.type === 'stats' || slide.layoutPreset === 'stats' || slide.layoutPreset === 'stat' || slide.layoutPreset === 'metrics' || slide.layoutPreset === 'metric' || slide.layoutPreset === 'numbers') {
+      const combinedItems = [...slide.items, ...slide.content.filter(p => !p.match(/^!\[(.*?)\]\((.*?)\)$/))];
+      // 항목이 비어있는 경우에도 제목/부제목 기반으로 표시
+      const displayCards = combinedItems.length > 0 ? combinedItems : (slide.subtitle ? [slide.subtitle] : ['100%: 완료']);
+
       return (
         <div className={`w-full h-full flex flex-col justify-start ${alignClass}`}>
           {renderBadge()}
@@ -1354,7 +1473,7 @@ export const SlideRenderer = React.memo(function SlideRenderer({
           )}
 
           <div className="flex-1 w-full grid grid-cols-2 md:grid-cols-3 gap-6 my-auto">
-            {combinedItems.map((val, idx) => {
+            {displayCards.map((val, idx) => {
               const colonIdx = val.indexOf(':');
               let num = '';
               let label = val;
@@ -1367,6 +1486,9 @@ export const SlideRenderer = React.memo(function SlideRenderer({
                 if (match) {
                   num = match[1];
                   label = val.replace(num, '').trim().replace(/^[-*:\s]+/, '');
+                } else {
+                  num = String(idx + 1).padStart(2, '0');
+                  label = val.replace(/^[-*]\s*/, '');
                 }
               }
 
@@ -1390,7 +1512,10 @@ export const SlideRenderer = React.memo(function SlideRenderer({
     }
 
     // 6. 리스트 슬라이드 (list)
-    if (slide.type === 'list') {
+    if (slide.type === 'list' || slide.layoutPreset === 'list' || slide.layoutPreset === 'bullets' || slide.layoutPreset === 'bullet') {
+      const listItems = slide.items.length > 0 ? slide.items : slide.content.filter(p => !p.match(/^!\[(.*?)\]\((.*?)\)$/));
+      const remainingContent = slide.items.length > 0 ? slide.content : [];
+
       return (
         <div className={`w-full h-full flex flex-col justify-start ${alignClass}`}>
           {renderBadge()}
@@ -1404,7 +1529,7 @@ export const SlideRenderer = React.memo(function SlideRenderer({
           )}
 
           <div className="flex-1 w-full flex flex-col justify-center space-y-6">
-            {slide.items.map((itm, iIdx) => (
+            {listItems.map((itm, iIdx) => (
               <div 
                 key={iIdx} 
                 className={`p-6 rounded-xl border flex items-center gap-6 ${currentTheme.cardBg} ${currentTheme.accentBorder}`}
@@ -1417,9 +1542,9 @@ export const SlideRenderer = React.memo(function SlideRenderer({
                 </div>
               </div>
             ))}
-            {slide.content.length > 0 && (
+            {remainingContent.length > 0 && (
               <div className="mt-4 opacity-75 text-[22px] font-sans">
-                {slide.content.map((c, cIdx) => (
+                {remainingContent.map((c, cIdx) => (
                   <p key={cIdx}>{renderContentWithLinks(c, currentTheme, onNavigateToSlide)}</p>
                 ))}
               </div>
@@ -1658,8 +1783,14 @@ export const SlideRenderer = React.memo(function SlideRenderer({
 
   return (
     <div 
+      data-slide-renderer
       className={`w-full h-full p-[80px] md:p-[100px] flex flex-col justify-center relative select-text cursor-default ${currentTheme.bg} ${currentTheme.text} transition-all duration-300 overflow-hidden`}
-      style={{ fontFamily: currentFontFamily }}
+      style={{ 
+        fontFamily: currentFontFamily,
+        ['--slide-font-family' as any]: currentFontFamily,
+        ['--slide-heading-font' as any]: headingFontFamily,
+        ['--slide-body-font' as any]: bodyFontFamily
+      }}
     >
       {/* Master Layout Elements Overlay (Logo, Page Number, Header/Footer) */}
       {masterConfig && typeof slideIndex === 'number' && (
@@ -1678,4 +1809,106 @@ export const SlideRenderer = React.memo(function SlideRenderer({
       </div>
     </div>
   );
-});
+}
+
+// 레이아웃 속성 및 내용 변경 시 불필요한 전체 재렌더링 방지 및 내용 보존 검증용 비교 함수
+function areSlidePropsEqual(prev: SlideRendererProps, next: SlideRendererProps): boolean {
+  if (
+    prev.slide === next.slide &&
+    prev.currentTheme?.id === next.currentTheme?.id &&
+    prev.slideIndex === next.slideIndex &&
+    prev.totalSlides === next.totalSlides &&
+    prev.transitionType === next.transitionType &&
+    prev.transitionDuration === next.transitionDuration &&
+    prev.activeSectionIndex === next.activeSectionIndex &&
+    prev.masterConfig === next.masterConfig &&
+    prev.fontSetId === next.fontSetId &&
+    prev.allSlides?.length === next.allSlides?.length
+  ) {
+    return true;
+  }
+
+  const ps = prev.slide;
+  const ns = next.slide;
+  if (!ps || !ns) return ps === ns;
+
+  if (
+    ps.id !== ns.id ||
+    ps.rawText !== ns.rawText ||
+    ps.type !== ns.type ||
+    ps.layoutPreset !== ns.layoutPreset ||
+    ps.title !== ns.title ||
+    ps.subtitle !== ns.subtitle ||
+    ps.align !== ns.align ||
+    ps.fontSize !== ns.fontSize ||
+    ps.fontFamily !== ns.fontFamily ||
+    ps.category !== ns.category ||
+    ps.icon !== ns.icon ||
+    ps.activeItemIndex !== ns.activeItemIndex
+  ) {
+    return false;
+  }
+
+  if (ps.content.length !== ns.content.length) return false;
+  for (let i = 0; i < ps.content.length; i++) {
+    if (ps.content[i] !== ns.content[i]) return false;
+  }
+
+  if (ps.items.length !== ns.items.length) return false;
+  for (let i = 0; i < ps.items.length; i++) {
+    if (ps.items[i] !== ns.items[i]) return false;
+  }
+
+  const pImgs = ps.images || [];
+  const nImgs = ns.images || [];
+  if (pImgs.length !== nImgs.length) return false;
+  for (let i = 0; i < pImgs.length; i++) {
+    if (pImgs[i].url !== nImgs[i].url || pImgs[i].alt !== nImgs[i].alt) return false;
+  }
+
+  if (Boolean(ps.chart) !== Boolean(ns.chart)) return false;
+  if (ps.chart && ns.chart) {
+    if (ps.chart.type !== ns.chart.type) return false;
+    if (ps.chart.title !== ns.chart.title) return false;
+    const pPts = ps.chart.dataPoints || [];
+    const nPts = ns.chart.dataPoints || [];
+    if (pPts.length !== nPts.length) return false;
+    for (let i = 0; i < pPts.length; i++) {
+      if (pPts[i].label !== nPts[i].label || pPts[i].value !== nPts[i].value) return false;
+    }
+  }
+
+  if (prev.currentTheme?.id !== next.currentTheme?.id) return false;
+  if (prev.slideIndex !== next.slideIndex) return false;
+  if (prev.totalSlides !== next.totalSlides) return false;
+  if (prev.transitionType !== next.transitionType) return false;
+  if (prev.transitionDuration !== next.transitionDuration) return false;
+  if (prev.activeSectionIndex !== next.activeSectionIndex) return false;
+  if (prev.allSlides?.length !== next.allSlides?.length) return false;
+
+  if (prev.masterConfig !== next.masterConfig) {
+    const pm = prev.masterConfig;
+    const nm = next.masterConfig;
+    if (Boolean(pm) !== Boolean(nm)) return false;
+    if (pm && nm) {
+      if (
+        pm.enabled !== nm.enabled ||
+        pm.logoType !== nm.logoType ||
+        pm.logoUrl !== nm.logoUrl ||
+        pm.logoText !== nm.logoText ||
+        pm.logoPosition !== nm.logoPosition ||
+        pm.pageNumberPosition !== nm.pageNumberPosition ||
+        pm.pageNumberFormat !== nm.pageNumberFormat ||
+        pm.headerText !== nm.headerText ||
+        pm.footerText !== nm.footerText ||
+        pm.globalFontFamily !== nm.globalFontFamily
+      ) {
+        return false;
+      }
+    }
+  }
+
+  return true;
+}
+
+export const SlideRenderer = React.memo(SlideRendererComponent, areSlidePropsEqual);
