@@ -142,24 +142,18 @@ html body .slide-title * {
 [data-slide-renderer] h1,
 [data-slide-renderer] h2,
 [data-slide-renderer] h3,
+[data-slide-renderer] h4,
 [data-slide-renderer] .slide-heading,
 [data-slide-renderer] .slide-title {
-  font-family: var(--slide-heading-font, var(--slide-font-family, serif)) !important;
+  font-family: var(--slide-heading-font, var(--slide-font-family, sans-serif)) !important;
 }
 
 [data-slide-renderer] p,
 [data-slide-renderer] li,
-[data-slide-renderer] .slide-body {
-  font-family: var(--slide-body-font, var(--slide-font-family, sans-serif));
-}
-
-/* 슬라이드 내부에서 Tailwind의 .font-sans / .font-serif 가 큐레이션 서체를 가리지 않도록 재정의 */
-[data-slide-renderer] .font-sans:not([class*="font-mono"]):not(.font-mono) {
+[data-slide-renderer] .slide-body,
+[data-slide-renderer] .slide-desc,
+[data-slide-renderer] blockquote {
   font-family: var(--slide-body-font, var(--slide-font-family, sans-serif)) !important;
-}
-
-[data-slide-renderer] .font-serif:not([class*="font-mono"]):not(.font-mono) {
-  font-family: var(--slide-heading-font, var(--slide-font-family, serif)) !important;
 }
 
 /* 고정폭 코드/숫자 뱃지는 monospace 명확히 유지 */

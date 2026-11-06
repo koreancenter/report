@@ -433,8 +433,8 @@ function SlideRendererComponent({
 
           <div className="relative border-l-2 border-current/25 pl-10 md:pl-14 py-2">
             <p 
-              className={`font-serif italic leading-[1.3] tracking-tight ${currentTheme.text}`}
-              style={{ fontSize: getFontSize(48) }}
+              className={`italic leading-[1.3] tracking-tight slide-heading ${currentTheme.text}`}
+              style={{ fontSize: getFontSize(48), fontFamily: headingFontFamily }}
             >
               “{renderTextWithIcons(quoteText || slide.title, 44, `${currentTheme.accent} inline-block mr-2`)}”
             </p>
@@ -531,11 +531,11 @@ function SlideRendererComponent({
       return (
         <div className={`w-full h-full flex flex-col justify-start ${alignClass}`}>
           {renderBadge()}
-          <h2 className={`font-bold mb-2 tracking-tight ${currentTheme.fontClass}`} style={{ fontSize: getFontSize(60) }}>
+          <h2 className="font-bold mb-2 tracking-tight slide-heading" style={{ fontSize: getFontSize(60), fontFamily: headingFontFamily }}>
             {renderTextWithIcons(slide.title, 52, `${currentTheme.accent} inline-block mr-2`)}
           </h2>
           {slide.subtitle && (
-            <p className="opacity-60 mb-8 font-normal" style={{ fontSize: getFontSize(28) }}>
+            <p className="opacity-60 mb-8 font-normal" style={{ fontSize: getFontSize(28), fontFamily: bodyFontFamily }}>
               {renderTextWithIcons(slide.subtitle, 26, `${currentTheme.accent} inline-block mr-2`)}
             </p>
           )}
@@ -553,11 +553,11 @@ function SlideRendererComponent({
                     </span>
                     <span className="text-xs opacity-40 uppercase tracking-widest font-mono">EDITION</span>
                   </div>
-                  <h3 className={`text-[28px] font-bold tracking-tight mb-4 ${currentTheme.fontClass}`}>
+                  <h3 className="text-[28px] font-bold tracking-tight mb-4 slide-heading" style={{ fontFamily: headingFontFamily }}>
                     {renderTextWithIcons(card.title, 24, `${currentTheme.accent} inline-block mr-1`)}
                   </h3>
                   {card.desc && (
-                    <p className="text-[20px] opacity-80 leading-relaxed font-sans">
+                    <p className="text-[20px] opacity-80 leading-relaxed font-sans" style={{ fontFamily: bodyFontFamily }}>
                       {renderTextWithIcons(card.desc, 18, `${currentTheme.accent} inline-block mr-1`)}
                     </p>
                   )}
@@ -582,7 +582,7 @@ function SlideRendererComponent({
           <div className="w-[42%] flex flex-col justify-between pr-8 border-r border-current/15">
             <div>
               {renderBadge()}
-              <h2 className={`font-bold leading-[1.08] tracking-tight mb-6 ${currentTheme.fontClass}`} style={{ fontSize: getFontSize(68) }}>
+              <h2 className="font-bold leading-[1.08] tracking-tight mb-6 slide-heading" style={{ fontSize: getFontSize(68), fontFamily: headingFontFamily }}>
                 {renderTextWithIcons(slide.title, 60, `${currentTheme.accent} inline-block mr-2`)}
               </h2>
               {slide.subtitle && (
@@ -766,7 +766,7 @@ function SlideRendererComponent({
                   </button>
                 )}
               </div>
-              <h2 className={`font-bold tracking-tight ${currentTheme.fontClass}`} style={{ fontSize: getFontSize(56) }}>
+              <h2 className="font-bold tracking-tight slide-heading" style={{ fontSize: getFontSize(56), fontFamily: headingFontFamily }}>
                 {renderTextWithIcons(slide.title || 'AGENDA', 50, `${currentTheme.accent} inline-block mr-2`)}
               </h2>
             </div>
@@ -1090,12 +1090,12 @@ function SlideRendererComponent({
                   >
                     <div>
                       <h3 
-                        className={`font-bold tracking-tight mb-2.5 leading-snug transition-colors ${
+                        className={`font-bold tracking-tight mb-2.5 leading-snug transition-colors slide-heading ${
                           isActive 
                             ? `${currentTheme.accent} font-extrabold` 
                             : `group-hover:${currentTheme.accent}`
-                        } ${currentTheme.fontClass}`}
-                        style={{ fontSize: getFontSize(totalAgendaCount <= 4 ? 32 : 28) }}
+                        }`}
+                        style={{ fontSize: getFontSize(totalAgendaCount <= 4 ? 32 : 28), fontFamily: headingFontFamily }}
                       >
                         {renderTextWithIcons(cleanTitle, 26, `${currentTheme.accent} inline-block mr-2`)}
                       </h3>
@@ -1209,18 +1209,18 @@ function SlideRendererComponent({
       return (
         <div className={`w-full h-full flex flex-col justify-start ${alignClass}`}>
           {renderBadge()}
-          <h2 className={`font-bold mb-3 tracking-tight ${currentTheme.fontClass}`} style={{ fontSize: getFontSize(65) }}>
+          <h2 className="font-bold mb-3 tracking-tight slide-heading" style={{ fontSize: getFontSize(65), fontFamily: headingFontFamily }}>
             {renderTextWithIcons(slide.title, 55, `${currentTheme.accent} inline-block mr-2`)}
           </h2>
           {slide.subtitle && (
-            <p className="opacity-60 mb-8 font-normal" style={{ fontSize: getFontSize(32) }}>
+            <p className="opacity-60 mb-8 font-normal" style={{ fontSize: getFontSize(32), fontFamily: bodyFontFamily }}>
               {renderTextWithIcons(slide.subtitle, 28, `${currentTheme.accent} inline-block mr-2`)}
             </p>
           )}
 
           <div className="flex-1 w-full grid grid-cols-2 gap-10 mt-2 text-left">
             <div className={`p-8 rounded-2xl border flex flex-col gap-5 ${currentTheme.cardBg} ${currentTheme.accentBorder}`}>
-              <h3 className={`text-[32px] font-semibold border-b pb-3 border-current/15 ${currentTheme.accent}`}>
+              <h3 className={`text-[32px] font-semibold border-b pb-3 border-current/15 slide-heading ${currentTheme.accent}`} style={{ fontFamily: headingFontFamily }}>
                 {col1Title}
               </h3>
               <div className="space-y-4">
@@ -1245,7 +1245,7 @@ function SlideRendererComponent({
             </div>
 
             <div className={`p-8 rounded-2xl border flex flex-col gap-5 ${currentTheme.cardBg} ${currentTheme.accentBorder}`}>
-              <h3 className={`text-[32px] font-semibold border-b pb-3 border-current/15 ${currentTheme.accent}`}>
+              <h3 className={`text-[32px] font-semibold border-b pb-3 border-current/15 slide-heading ${currentTheme.accent}`} style={{ fontFamily: headingFontFamily }}>
                 {col2Title}
               </h3>
               <div className="space-y-4">
@@ -1305,11 +1305,11 @@ function SlideRendererComponent({
       return (
         <div className={`w-full h-full flex flex-col justify-start ${alignClass}`}>
           {renderBadge()}
-          <h2 className={`font-bold mb-2 tracking-tight ${currentTheme.fontClass}`} style={{ fontSize: getFontSize(65) }}>
+          <h2 className="font-bold mb-2 tracking-tight slide-heading" style={{ fontSize: getFontSize(65), fontFamily: headingFontFamily }}>
             {renderTextWithIcons(slide.title, 55, `${currentTheme.accent} inline-block mr-2`)}
           </h2>
           {slide.subtitle && (
-            <p className="opacity-60 mb-6 font-normal" style={{ fontSize: getFontSize(32) }}>
+            <p className="opacity-60 mb-6 font-normal" style={{ fontSize: getFontSize(32), fontFamily: bodyFontFamily }}>
               {renderTextWithIcons(slide.subtitle, 28, `${currentTheme.accent} inline-block mr-2`)}
             </p>
           )}
@@ -1362,15 +1362,15 @@ function SlideRendererComponent({
                 <div className="w-[120px] h-1 rounded-full mb-8 bg-current opacity-25"></div>
               )}
               <h1 
-                className={`font-bold leading-[1.12] mb-6 tracking-tight ${currentTheme.fontClass}`}
-                style={{ fontSize: getFontSize(72) }}
+                className="font-bold leading-[1.12] mb-6 tracking-tight slide-heading"
+                style={{ fontSize: getFontSize(72), fontFamily: headingFontFamily }}
               >
                 {renderTextWithIcons(slide.title, 64, `${currentTheme.accent} inline-block mr-3`)}
               </h1>
               {slide.subtitle && (
                 <h2 
-                  className="font-normal opacity-85 leading-relaxed max-w-2xl mb-8"
-                  style={{ fontSize: getFontSize(32) }}
+                  className="font-normal opacity-85 leading-relaxed max-w-2xl mb-8 slide-desc"
+                  style={{ fontSize: getFontSize(32), fontFamily: bodyFontFamily }}
                 >
                   {renderTextWithIcons(slide.subtitle, 28, `${currentTheme.accent} inline-block mr-2`)}
                 </h2>
@@ -1417,21 +1417,21 @@ function SlideRendererComponent({
             <div className="w-[120px] h-1 rounded-full mb-8 bg-current opacity-25"></div>
           )}
           <h1 
-            className={`font-bold leading-[1.15] mb-6 tracking-tight ${currentTheme.fontClass}`}
-            style={{ fontSize: getFontSize(86) }}
+            className="font-bold leading-[1.15] mb-6 tracking-tight slide-heading"
+            style={{ fontSize: getFontSize(86), fontFamily: headingFontFamily }}
           >
             {renderTextWithIcons(slide.title, 75, `${currentTheme.accent} inline-block mr-3`)}
           </h1>
           {slide.subtitle && (
             <h2 
-              className="font-normal opacity-85 leading-relaxed max-w-4xl"
-              style={{ fontSize: getFontSize(32) }}
+              className="font-normal opacity-85 leading-relaxed max-w-4xl slide-desc"
+              style={{ fontSize: getFontSize(32), fontFamily: bodyFontFamily }}
             >
               {renderTextWithIcons(slide.subtitle, 32, `${currentTheme.accent} inline-block mr-2`)}
             </h2>
           )}
           {slide.items.length > 0 && (
-            <div className="mt-8 space-y-2 opacity-75 text-[22px] font-sans">
+            <div className="mt-8 space-y-2 opacity-75 text-[22px] font-sans" style={{ fontFamily: bodyFontFamily }}>
               {slide.items.map((it, iIdx) => (
                 <div key={iIdx} className="flex items-center gap-2">
                   <span className="opacity-40">—</span>
@@ -1441,7 +1441,7 @@ function SlideRendererComponent({
             </div>
           )}
           {nonImageContent.length > 0 && (
-            <div className="mt-6 space-y-2 opacity-80 text-[24px] font-sans max-w-4xl">
+            <div className="mt-6 space-y-2 opacity-80 text-[24px] font-sans max-w-4xl" style={{ fontFamily: bodyFontFamily }}>
               {nonImageContent.map((c, cIdx) => (
                 <p key={cIdx}>{renderTextWithIcons(c, 22, `${currentTheme.accent} inline-block mr-2`)}</p>
               ))}
@@ -1463,11 +1463,11 @@ function SlideRendererComponent({
       return (
         <div className={`w-full h-full flex flex-col justify-start ${alignClass}`}>
           {renderBadge()}
-          <h2 className={`font-bold mb-3 tracking-tight ${currentTheme.fontClass}`} style={{ fontSize: getFontSize(65) }}>
+          <h2 className="font-bold mb-3 tracking-tight slide-heading" style={{ fontSize: getFontSize(65), fontFamily: headingFontFamily }}>
             {renderTextWithIcons(slide.title, 55, `${currentTheme.accent} inline-block mr-2`)}
           </h2>
           {slide.subtitle && (
-            <p className="opacity-60 mb-8 font-normal" style={{ fontSize: getFontSize(32) }}>
+            <p className="opacity-60 mb-8 font-normal" style={{ fontSize: getFontSize(32), fontFamily: bodyFontFamily }}>
               {renderTextWithIcons(slide.subtitle, 28, `${currentTheme.accent} inline-block mr-2`)}
             </p>
           )}
@@ -1500,7 +1500,7 @@ function SlideRendererComponent({
                   <div className={`text-[62px] font-bold font-mono tabular-nums leading-none mb-3 ${currentTheme.accent}`}>
                     {num || '01'}
                   </div>
-                  <div className="text-[24px] opacity-85 leading-snug font-sans">
+                  <div className="text-[24px] opacity-85 leading-snug font-sans" style={{ fontFamily: bodyFontFamily }}>
                     {renderTextWithIcons(label, 22, `${currentTheme.accent} inline-block mr-1`)}
                   </div>
                 </div>
@@ -1519,11 +1519,11 @@ function SlideRendererComponent({
       return (
         <div className={`w-full h-full flex flex-col justify-start ${alignClass}`}>
           {renderBadge()}
-          <h2 className={`font-bold mb-3 tracking-tight ${currentTheme.fontClass}`} style={{ fontSize: getFontSize(65) }}>
+          <h2 className="font-bold mb-3 tracking-tight slide-heading" style={{ fontSize: getFontSize(65), fontFamily: headingFontFamily }}>
             {renderTextWithIcons(slide.title, 55, `${currentTheme.accent} inline-block mr-2`)}
           </h2>
           {slide.subtitle && (
-            <p className="opacity-60 mb-8 font-normal" style={{ fontSize: getFontSize(32) }}>
+            <p className="opacity-60 mb-8 font-normal" style={{ fontSize: getFontSize(32), fontFamily: bodyFontFamily }}>
               {renderTextWithIcons(slide.subtitle, 28, `${currentTheme.accent} inline-block mr-2`)}
             </p>
           )}
@@ -1568,11 +1568,11 @@ function SlideRendererComponent({
       return (
         <div className={`w-full h-full flex flex-col justify-start ${alignClass}`}>
           {renderBadge()}
-          <h2 className={`font-bold mb-2 tracking-tight ${currentTheme.fontClass}`} style={{ fontSize: getFontSize(58) }}>
+          <h2 className="font-bold mb-2 tracking-tight slide-heading" style={{ fontSize: getFontSize(58), fontFamily: headingFontFamily }}>
             {renderTextWithIcons(slide.title, 50, `${currentTheme.accent} inline-block mr-2`)}
           </h2>
           {slide.subtitle && (
-            <p className="opacity-60 mb-6 font-normal" style={{ fontSize: getFontSize(28) }}>
+            <p className="opacity-60 mb-6 font-normal" style={{ fontSize: getFontSize(28), fontFamily: bodyFontFamily }}>
               {renderTextWithIcons(slide.subtitle, 26, `${currentTheme.accent} inline-block mr-2`)}
             </p>
           )}
@@ -1591,7 +1591,7 @@ function SlideRendererComponent({
           </div>
 
           {(nonImageContent.length > 0 || slide.items.length > 0) && (
-            <div className="mt-4 pt-4 border-t border-current/10 flex flex-wrap items-center gap-6 opacity-80 text-[20px] font-sans">
+            <div className="mt-4 pt-4 border-t border-current/10 flex flex-wrap items-center gap-6 opacity-80 text-[20px] font-sans" style={{ fontFamily: bodyFontFamily }}>
               {nonImageContent.map((c, cIdx) => (
                 <span key={cIdx}>{renderTextWithIcons(c, 20, `${currentTheme.accent} inline-block mr-1`)}</span>
               ))}
@@ -1617,11 +1617,11 @@ function SlideRendererComponent({
           <div className="flex-1 flex flex-col justify-center space-y-6">
             <div>
               {renderBadge()}
-              <h2 className={`font-bold mb-3 tracking-tight ${currentTheme.fontClass}`} style={{ fontSize: getFontSize(58) }}>
+              <h2 className="font-bold mb-3 tracking-tight slide-heading" style={{ fontSize: getFontSize(58), fontFamily: headingFontFamily }}>
                 {renderTextWithIcons(slide.title, 50, `${currentTheme.accent} inline-block mr-2`)}
               </h2>
               {slide.subtitle && (
-                <p className="opacity-60 mb-4 font-normal" style={{ fontSize: getFontSize(28) }}>
+                <p className="opacity-60 mb-4 font-normal" style={{ fontSize: getFontSize(28), fontFamily: bodyFontFamily }}>
                   {renderTextWithIcons(slide.subtitle, 26, `${currentTheme.accent} inline-block mr-2`)}
                 </p>
               )}
@@ -1632,20 +1632,20 @@ function SlideRendererComponent({
                 {nonImageContent.map((p, pIdx) => {
                   if (p.startsWith('### ')) {
                     return (
-                      <h3 key={pIdx} className={`font-semibold text-[28px] tracking-tight ${currentTheme.accent}`}>
+                      <h3 key={pIdx} className={`font-semibold text-[28px] tracking-tight slide-heading ${currentTheme.accent}`} style={{ fontFamily: headingFontFamily }}>
                         {renderTextWithIcons(p.replace(/^###\s+/, ''), 26, `${currentTheme.accent} inline-block mr-2`)}
                       </h3>
                     );
                   }
                   if (p.startsWith('> ')) {
                     return (
-                      <blockquote key={pIdx} className={`p-4 border-l-2 text-[24px] italic leading-relaxed ${currentTheme.cardBg} ${currentTheme.accentBorder}`}>
+                      <blockquote key={pIdx} className={`p-4 border-l-2 text-[24px] italic leading-relaxed ${currentTheme.cardBg} ${currentTheme.accentBorder}`} style={{ fontFamily: bodyFontFamily }}>
                         {renderTextWithIcons(p.replace(/^>\s*/, ''), 22, `${currentTheme.accent} inline-block mr-2`)}
                       </blockquote>
                     );
                   }
                   return (
-                    <p key={pIdx} className="leading-relaxed opacity-90 text-[24px] font-sans">
+                    <p key={pIdx} className="leading-relaxed opacity-90 text-[24px] font-sans" style={{ fontFamily: bodyFontFamily }}>
                       {renderTextWithIcons(p, 22, `${currentTheme.accent} inline-block mr-2`)}
                     </p>
                   );
@@ -1656,7 +1656,7 @@ function SlideRendererComponent({
             {slide.items.length > 0 && (
               <div className="space-y-3">
                 {slide.items.map((itm, iIdx) => (
-                  <p key={iIdx} className="leading-relaxed opacity-85 text-[24px] pl-2 flex items-start gap-3 font-sans">
+                  <p key={iIdx} className="leading-relaxed opacity-85 text-[24px] pl-2 flex items-start gap-3 font-sans" style={{ fontFamily: bodyFontFamily }}>
                     <span className={`${currentTheme.accent} opacity-60 mt-0.5`}>—</span>
                     <span>{renderTextWithIcons(itm, 22, `${currentTheme.accent} inline-block mr-2`)}</span>
                   </p>
@@ -1683,11 +1683,11 @@ function SlideRendererComponent({
       return (
         <div className={`w-full h-full flex flex-col justify-start ${alignClass}`}>
           {renderBadge()}
-          <h2 className={`font-bold mb-2 tracking-tight ${currentTheme.fontClass}`} style={{ fontSize: getFontSize(56) }}>
+          <h2 className="font-bold mb-2 tracking-tight slide-heading" style={{ fontSize: getFontSize(56), fontFamily: headingFontFamily }}>
             {renderTextWithIcons(slide.title, 50, `${currentTheme.accent} inline-block mr-2`)}
           </h2>
           {slide.subtitle && (
-            <p className="opacity-60 mb-5 font-normal" style={{ fontSize: getFontSize(26) }}>
+            <p className="opacity-60 mb-5 font-normal" style={{ fontSize: getFontSize(26), fontFamily: bodyFontFamily }}>
               {renderTextWithIcons(slide.subtitle, 24, `${currentTheme.accent} inline-block mr-2`)}
             </p>
           )}
@@ -1702,7 +1702,7 @@ function SlideRendererComponent({
           </div>
 
           {nonImageContent.length > 0 && (
-            <p className="mt-4 text-center opacity-70 text-[20px] font-sans">
+            <p className="mt-4 text-center opacity-70 text-[20px] font-sans" style={{ fontFamily: bodyFontFamily }}>
               {renderTextWithIcons(nonImageContent[0], 20, `${currentTheme.accent} inline-block mr-1`)}
             </p>
           )}
@@ -1714,11 +1714,11 @@ function SlideRendererComponent({
     return (
       <div className={`w-full h-full flex flex-col justify-start ${alignClass}`}>
         {renderBadge()}
-        <h2 className={`font-bold mb-4 tracking-tight ${currentTheme.fontClass}`} style={{ fontSize: getFontSize(65) }}>
+        <h2 className="font-bold mb-4 tracking-tight slide-heading" style={{ fontSize: getFontSize(65), fontFamily: headingFontFamily }}>
           {renderTextWithIcons(slide.title, 55, `${currentTheme.accent} inline-block mr-2`)}
         </h2>
         {slide.subtitle && (
-          <p className="opacity-60 mb-8 font-normal" style={{ fontSize: getFontSize(32) }}>
+          <p className="opacity-60 mb-8 font-normal" style={{ fontSize: getFontSize(32), fontFamily: bodyFontFamily }}>
             {renderTextWithIcons(slide.subtitle, 28, `${currentTheme.accent} inline-block mr-2`)}
           </p>
         )}
@@ -1879,6 +1879,7 @@ function areSlidePropsEqual(prev: SlideRendererProps, next: SlideRendererProps):
   }
 
   if (prev.currentTheme?.id !== next.currentTheme?.id) return false;
+  if (prev.fontSetId !== next.fontSetId) return false;
   if (prev.slideIndex !== next.slideIndex) return false;
   if (prev.totalSlides !== next.totalSlides) return false;
   if (prev.transitionType !== next.transitionType) return false;

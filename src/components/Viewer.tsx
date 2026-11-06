@@ -196,8 +196,8 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
               {/* Fallback footer only when master overlay is not enabled */}
               {(!exportConfig?.masterConfig || !exportConfig.masterConfig.enabled) && (
                 <div className="absolute bottom-[35px] left-[100px] right-[100px] flex items-center justify-between text-[16px] opacity-35 tracking-wider uppercase pointer-events-none select-none">
-                  <span className={currentTheme.fontClass}>{currentTheme.name}</span>
-                  <span className={`font-mono font-bold ${currentTheme.fontClass}`}>
+                  <span>{currentTheme.name}</span>
+                  <span className="font-mono font-bold">
                     {String(currentSlideIdx + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
                   </span>
                 </div>

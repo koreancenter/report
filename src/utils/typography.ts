@@ -27,8 +27,8 @@ export const CURATED_FONT_SETS: Record<CuratedFontSetId, CuratedFontSet> = {
     badge: 'SERIF',
     previewSpecimen: '태초에 말씀이 계시니라',
     englishSpecimen: 'In the beginning was the Word',
-    fontFamily: '"Cormorant Garamond", "Noto Serif KR", Georgia, serif',
-    headingFont: '"Cormorant Garamond", "Noto Serif KR", serif',
+    fontFamily: '"Noto Serif KR", "Cormorant Garamond", Georgia, serif',
+    headingFont: '"Noto Serif KR", "Cormorant Garamond", serif',
     bodyFont: '"Noto Serif KR", Georgia, serif'
   },
   'delicate-batang': {
@@ -40,8 +40,8 @@ export const CURATED_FONT_SETS: Record<CuratedFontSetId, CuratedFontSet> = {
     badge: 'BATANG',
     previewSpecimen: '태초에 말씀이 계시니라',
     englishSpecimen: 'Grace and Peace in Quiet Solitude',
-    fontFamily: '"Cormorant Garamond", "Gowun Batang", Georgia, serif',
-    headingFont: '"Cormorant Garamond", "Gowun Batang", serif',
+    fontFamily: '"Gowun Batang", "Cormorant Garamond", Georgia, serif',
+    headingFont: '"Gowun Batang", "Cormorant Garamond", serif',
     bodyFont: '"Gowun Batang", Georgia, serif'
   },
   'precision-sans': {
@@ -54,7 +54,7 @@ export const CURATED_FONT_SETS: Record<CuratedFontSetId, CuratedFontSet> = {
     previewSpecimen: '태초에 말씀이 계시니라',
     englishSpecimen: 'Precision Minimalism & Clarity',
     fontFamily: '"Pretendard", "Inter", -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif',
-    headingFont: '"Inter", "Pretendard", sans-serif',
+    headingFont: '"Pretendard", "Inter", sans-serif',
     bodyFont: '"Pretendard", "Inter", sans-serif'
   },
   'bold-editorial': {
@@ -66,8 +66,8 @@ export const CURATED_FONT_SETS: Record<CuratedFontSetId, CuratedFontSet> = {
     badge: 'EDITORIAL',
     previewSpecimen: '태초에 말씀이 계시니라',
     englishSpecimen: 'Contemporary Architectural Spirit',
-    fontFamily: '"Playfair Display", "Song Myung", serif',
-    headingFont: '"Playfair Display", "Song Myung", serif',
+    fontFamily: '"Song Myung", "Playfair Display", serif',
+    headingFont: '"Song Myung", "Playfair Display", serif',
     bodyFont: '"Song Myung", serif'
   },
   'solid-dodum': {
@@ -79,8 +79,8 @@ export const CURATED_FONT_SETS: Record<CuratedFontSetId, CuratedFontSet> = {
     badge: 'DODUM',
     previewSpecimen: '태초에 말씀이 계시니라',
     englishSpecimen: 'Architectural Balance & Clarity',
-    fontFamily: '"Plus Jakarta Sans", "Gowun Dodum", -apple-system, sans-serif',
-    headingFont: '"Plus Jakarta Sans", "Gowun Dodum", sans-serif',
+    fontFamily: '"Gowun Dodum", "Plus Jakarta Sans", -apple-system, sans-serif',
+    headingFont: '"Gowun Dodum", "Plus Jakarta Sans", sans-serif',
     bodyFont: '"Gowun Dodum", "Plus Jakarta Sans", sans-serif'
   },
   'graceful-myeongjo': {
@@ -92,9 +92,9 @@ export const CURATED_FONT_SETS: Record<CuratedFontSetId, CuratedFontSet> = {
     badge: 'MYEONGJO',
     previewSpecimen: '태초에 말씀이 계시니라',
     englishSpecimen: 'Sacred Heritage & Timeless Grace',
-    fontFamily: '"Cinzel", "Nanum Myeongjo", Georgia, serif',
-    headingFont: '"Cinzel", "Nanum Myeongjo", serif',
-    bodyFont: '"Nanum Myeongjo", "Cinzel", Georgia, serif'
+    fontFamily: '"Nanum Myeongjo", "Cinzel", Georgia, serif',
+    headingFont: '"Nanum Myeongjo", "Cinzel", serif',
+    bodyFont: '"Nanum Myeongjo", Georgia, serif'
   },
   'modern-grotesque': {
     id: 'modern-grotesque',
@@ -105,8 +105,8 @@ export const CURATED_FONT_SETS: Record<CuratedFontSetId, CuratedFontSet> = {
     badge: 'GROTESQUE',
     previewSpecimen: '태초에 말씀이 계시니라',
     englishSpecimen: 'Global Strategy & Quantitative Rigor',
-    fontFamily: '"IBM Plex Sans", "IBM Plex Sans KR", sans-serif',
-    headingFont: '"IBM Plex Sans", "IBM Plex Sans KR", sans-serif',
+    fontFamily: '"IBM Plex Sans KR", "IBM Plex Sans", sans-serif',
+    headingFont: '"IBM Plex Sans KR", "IBM Plex Sans", sans-serif',
     bodyFont: '"IBM Plex Sans KR", "IBM Plex Sans", sans-serif'
   },
   'pure-gothic': {
@@ -118,9 +118,9 @@ export const CURATED_FONT_SETS: Record<CuratedFontSetId, CuratedFontSet> = {
     badge: 'GOTHIC',
     previewSpecimen: '태초에 말씀이 계시니라',
     englishSpecimen: 'Enduring Truth & Solid Conviction',
-    fontFamily: '"Montserrat", "Nanum Gothic", sans-serif',
-    headingFont: '"Montserrat", "Nanum Gothic", sans-serif',
-    bodyFont: '"Nanum Gothic", "Montserrat", sans-serif'
+    fontFamily: '"Nanum Gothic", "Montserrat", sans-serif',
+    headingFont: '"Nanum Gothic", "Montserrat", sans-serif',
+    bodyFont: '"Nanum Gothic", sans-serif'
   },
   'headline-black': {
     id: 'headline-black',
@@ -131,8 +131,8 @@ export const CURATED_FONT_SETS: Record<CuratedFontSetId, CuratedFontSet> = {
     badge: 'IMPACT',
     previewSpecimen: '태초에 말씀이 계시니라',
     englishSpecimen: 'Bold Vision & Decisive Action',
-    fontFamily: '"Oswald", "Black Han Sans", "Pretendard", sans-serif',
-    headingFont: '"Oswald", "Black Han Sans", sans-serif',
+    fontFamily: '"Black Han Sans", "Oswald", sans-serif',
+    headingFont: '"Black Han Sans", "Oswald", sans-serif',
     bodyFont: '"Pretendard", "Noto Sans KR", sans-serif'
   },
   'warm-humanist': {
@@ -144,8 +144,8 @@ export const CURATED_FONT_SETS: Record<CuratedFontSetId, CuratedFontSet> = {
     badge: 'HUMANIST',
     previewSpecimen: '태초에 말씀이 계시니라',
     englishSpecimen: 'Warm Fellowship & Living Hope',
-    fontFamily: '"Quicksand", "Jua", "Gowun Dodum", sans-serif',
-    headingFont: '"Quicksand", "Jua", sans-serif',
+    fontFamily: '"Jua", "Quicksand", "Gowun Dodum", sans-serif',
+    headingFont: '"Jua", "Quicksand", sans-serif',
     bodyFont: '"Gowun Dodum", "Pretendard", sans-serif'
   },
   'modernist': {
@@ -157,8 +157,8 @@ export const CURATED_FONT_SETS: Record<CuratedFontSetId, CuratedFontSet> = {
     badge: 'MODERNIST',
     previewSpecimen: '태초에 말씀이 계시니라',
     englishSpecimen: 'Modern Geometry & Clean Balance',
-    fontFamily: '"Plus Jakarta Sans", "Pretendard", "Inter", sans-serif',
-    headingFont: '"Plus Jakarta Sans", "Pretendard", sans-serif',
+    fontFamily: '"Pretendard", "Plus Jakarta Sans", "Inter", sans-serif',
+    headingFont: '"Pretendard", "Plus Jakarta Sans", sans-serif',
     bodyFont: '"Pretendard", "Inter", -apple-system, BlinkMacSystemFont, sans-serif'
   },
   'editorial-minimal': {
@@ -170,7 +170,7 @@ export const CURATED_FONT_SETS: Record<CuratedFontSetId, CuratedFontSet> = {
     badge: 'EDITORIAL',
     previewSpecimen: '태초에 말씀이 계시니라',
     englishSpecimen: 'Minimalist Editorial & Refined Form',
-    fontFamily: '"Cormorant Garamond", "Inter", "Pretendard", serif',
+    fontFamily: '"Cormorant Garamond", "Noto Serif KR", Georgia, serif',
     headingFont: '"Cormorant Garamond", "Noto Serif KR", Georgia, serif',
     bodyFont: '"Inter", "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif'
   },
@@ -184,7 +184,7 @@ export const CURATED_FONT_SETS: Record<CuratedFontSetId, CuratedFontSet> = {
     previewSpecimen: '태초에 말씀이 계시니라',
     englishSpecimen: 'Classic Structure & Enduring Reliability',
     fontFamily: '"Nanum Gothic", "Oswald", "Noto Sans KR", sans-serif',
-    headingFont: '"Oswald", "Nanum Gothic", sans-serif',
+    headingFont: '"Nanum Gothic", "Oswald", sans-serif',
     bodyFont: '"Nanum Gothic", "Noto Sans KR", -apple-system, sans-serif'
   }
 };
