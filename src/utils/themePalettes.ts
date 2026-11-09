@@ -204,7 +204,13 @@ export const THEME_COMPLEMENTARY_PALETTES: Record<ThemeId, ComplementaryAccent[]
   'dark-obsidian': [],
   'swiss-light': [],
   'modern-business': [],
-  'cosmic-slate': []
+  'cosmic-slate': [],
+  'forest-sage': [],
+  'warm-terracotta': [],
+  'midnight-sapphire': [],
+  'desert-sand': [],
+  'espresso-bronze': [],
+  'nordic-frost': []
 };
 
 THEME_COMPLEMENTARY_PALETTES['deep-mission'] = THEME_COMPLEMENTARY_PALETTES['sacred-ivory'];
@@ -212,6 +218,12 @@ THEME_COMPLEMENTARY_PALETTES['dark-obsidian'] = THEME_COMPLEMENTARY_PALETTES['ca
 THEME_COMPLEMENTARY_PALETTES['swiss-light'] = THEME_COMPLEMENTARY_PALETTES['sacred-ivory'];
 THEME_COMPLEMENTARY_PALETTES['modern-business'] = THEME_COMPLEMENTARY_PALETTES['modern-contemporary'];
 THEME_COMPLEMENTARY_PALETTES['cosmic-slate'] = THEME_COMPLEMENTARY_PALETTES['calm-monochrome'];
+THEME_COMPLEMENTARY_PALETTES['forest-sage'] = THEME_COMPLEMENTARY_PALETTES['dawn-indigo'];
+THEME_COMPLEMENTARY_PALETTES['warm-terracotta'] = THEME_COMPLEMENTARY_PALETTES['sacred-ivory'];
+THEME_COMPLEMENTARY_PALETTES['midnight-sapphire'] = THEME_COMPLEMENTARY_PALETTES['dawn-indigo'];
+THEME_COMPLEMENTARY_PALETTES['desert-sand'] = THEME_COMPLEMENTARY_PALETTES['sacred-ivory'];
+THEME_COMPLEMENTARY_PALETTES['espresso-bronze'] = THEME_COMPLEMENTARY_PALETTES['sacred-burgundy'];
+THEME_COMPLEMENTARY_PALETTES['nordic-frost'] = THEME_COMPLEMENTARY_PALETTES['modern-contemporary'];
 
 /**
  * Returns suggested complementary accents for a given theme id

@@ -18,77 +18,13 @@ export const SLIDE_THEMES: Record<ThemeId, SlideTheme> = {
     cardBg: 'bg-[#ffffff]',
     accentBg: 'bg-[#b45309]/10',
     accentBorder: 'border-[#b45309]/30',
-    categoryBadge: 'EDITORIAL'
-  },
-  'deep-mission': {
-    id: 'deep-mission',
-    name: '아카이브 버건디 (Deep Mission)',
-    bg: 'bg-[#1b0d14]',
-    text: 'text-[#F4EFEB]',
-    accent: 'text-[#D4AF37]',
-    muted: 'text-[#a2959d]',
-    fontFamily: '',
-    fontClass: '',
-    cardBg: 'bg-[#28151f]',
-    accentBg: 'bg-[#D4AF37]/10',
-    accentBorder: 'border-[#D4AF37]/50',
-    categoryBadge: 'CURATED'
-  },
-  'dark-obsidian': {
-    id: 'dark-obsidian',
-    name: '다크 옵시디언 (Dark Obsidian)',
-    bg: 'bg-[#090b0d]',
-    text: 'text-[#f8fafc]',
-    accent: 'text-[#f5c75d]',
-    muted: 'text-[#64748b]',
-    fontFamily: '',
-    fontClass: '',
-    cardBg: 'bg-[#14181f]',
-    accentBg: 'bg-[#f5c75d]/15',
-    accentBorder: 'border-[#f5c75d]/40',
-    categoryBadge: 'MINIMAL'
-  },
-  'swiss-light': {
-    id: 'swiss-light',
-    name: '스위스 미니멀 (Swiss Light)',
-    bg: 'bg-[#ffffff]',
-    text: 'text-[#111111]',
-    accent: 'text-[#e11d48]',
-    muted: 'text-[#666666]',
-    fontFamily: '',
-    fontClass: '',
-    cardBg: 'bg-[#f4f4f5]',
-    accentBg: 'bg-[#e11d48]/10',
-    accentBorder: 'border-[#e11d48]/40',
-    categoryBadge: 'PRECISION'
-  },
-  'modern-business': {
-    id: 'modern-business',
-    name: '모던 비즈니스 (Modern Business)',
-    bg: 'bg-[#ffffff]',
-    text: 'text-[#111827]',
-    accent: 'text-[#1e3a8a]',
-    muted: 'text-[#64748b]',
-    fontFamily: '',
-    fontClass: '',
-    cardBg: 'bg-[#f8fafc]',
-    accentBg: 'bg-[#dbeafe]/50',
-    accentBorder: 'border-[#bfdbfe]',
-    categoryBadge: 'ENTERPRISE'
-  },
-  'cosmic-slate': {
-    id: 'cosmic-slate',
-    name: '우주적 슬레이트 (Cosmic Slate)',
-    bg: 'bg-[#15191e]',
-    text: 'text-[#f1f5f9]',
-    accent: 'text-[#38bdf8]',
-    muted: 'text-[#707e94]',
-    fontFamily: '',
-    fontClass: '',
-    cardBg: 'bg-[#202730]',
-    accentBg: 'bg-[#38bdf8]/15',
-    accentBorder: 'border-[#38bdf8]/50',
-    categoryBadge: 'COSMIC'
+    categoryBadge: 'EDITORIAL',
+    previewColors: {
+      bg: '#FAF7F0',
+      card: '#FFFFFF',
+      text: '#2A2723',
+      accent: '#B45309'
+    }
   },
   'dawn-indigo': {
     id: 'dawn-indigo',
@@ -169,6 +105,226 @@ export const SLIDE_THEMES: Record<ThemeId, SlideTheme> = {
       text: '#FEF2F2',
       accent: '#FBBF24'
     }
+  },
+  'forest-sage': {
+    id: 'forest-sage',
+    name: '포레스트 세이지 (Forest Sage)',
+    bg: 'bg-[#0d1a14]',
+    text: 'text-[#f0fdf4]',
+    accent: 'text-[#34d399]',
+    muted: 'text-[#86efac]/70',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#15271f]',
+    accentBg: 'bg-[#34d399]/15',
+    accentBorder: 'border-[#34d399]/40',
+    categoryBadge: 'BOTANICAL',
+    previewColors: {
+      bg: '#0D1A14',
+      card: '#15271F',
+      text: '#F0FDF4',
+      accent: '#34D399'
+    }
+  },
+  'warm-terracotta': {
+    id: 'warm-terracotta',
+    name: '웜 테라코타 (Warm Terracotta)',
+    bg: 'bg-[#fbf6f0]',
+    text: 'text-[#2b1f1a]',
+    accent: 'text-[#c2410c]',
+    muted: 'text-[#8c6d62]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#ffffff]',
+    accentBg: 'bg-[#c2410c]/10',
+    accentBorder: 'border-[#c2410c]/30',
+    categoryBadge: 'EARTHEN',
+    previewColors: {
+      bg: '#FBF6F0',
+      card: '#FFFFFF',
+      text: '#2B1F1A',
+      accent: '#C2410C'
+    }
+  },
+  'midnight-sapphire': {
+    id: 'midnight-sapphire',
+    name: '미드나잇 사파이어 (Midnight Sapphire)',
+    bg: 'bg-[#070e24]',
+    text: 'text-[#f1f5f9]',
+    accent: 'text-[#60a5fa]',
+    muted: 'text-[#94a3b8]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#101b42]',
+    accentBg: 'bg-[#60a5fa]/15',
+    accentBorder: 'border-[#60a5fa]/40',
+    categoryBadge: 'SAPPHIRE',
+    previewColors: {
+      bg: '#070E24',
+      card: '#101B42',
+      text: '#F1F5F9',
+      accent: '#60A5FA'
+    }
+  },
+  'desert-sand': {
+    id: 'desert-sand',
+    name: '데저트 샌드 (Desert Sand)',
+    bg: 'bg-[#f5efe6]',
+    text: 'text-[#2e261f]',
+    accent: 'text-[#a16207]',
+    muted: 'text-[#7d6f61]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#ede3d3]',
+    accentBg: 'bg-[#a16207]/15',
+    accentBorder: 'border-[#a16207]/35',
+    categoryBadge: 'DESERT',
+    previewColors: {
+      bg: '#F5EFE6',
+      card: '#EDE3D3',
+      text: '#2E261F',
+      accent: '#A16207'
+    }
+  },
+  'espresso-bronze': {
+    id: 'espresso-bronze',
+    name: '에스프레소 브론즈 (Espresso Bronze)',
+    bg: 'bg-[#14100e]',
+    text: 'text-[#f7f2ee]',
+    accent: 'text-[#f59e0b]',
+    muted: 'text-[#a89c94]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#251d1a]',
+    accentBg: 'bg-[#f59e0b]/15',
+    accentBorder: 'border-[#f59e0b]/40',
+    categoryBadge: 'BRONZE',
+    previewColors: {
+      bg: '#14100E',
+      card: '#251D1A',
+      text: '#F7F2EE',
+      accent: '#F59E0B'
+    }
+  },
+  'nordic-frost': {
+    id: 'nordic-frost',
+    name: '노르딕 프로스트 (Nordic Frost)',
+    bg: 'bg-[#f8fafc]',
+    text: 'text-[#0f172a]',
+    accent: 'text-[#0284c7]',
+    muted: 'text-[#64748b]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#ffffff]',
+    accentBg: 'bg-[#0284c7]/10',
+    accentBorder: 'border-[#0284c7]/30',
+    categoryBadge: 'NORDIC',
+    previewColors: {
+      bg: '#F8FAFC',
+      card: '#FFFFFF',
+      text: '#0F172A',
+      accent: '#0284C7'
+    }
+  },
+  'dark-obsidian': {
+    id: 'dark-obsidian',
+    name: '다크 옵시디언 (Dark Obsidian)',
+    bg: 'bg-[#090b0d]',
+    text: 'text-[#f8fafc]',
+    accent: 'text-[#f5c75d]',
+    muted: 'text-[#64748b]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#14181f]',
+    accentBg: 'bg-[#f5c75d]/15',
+    accentBorder: 'border-[#f5c75d]/40',
+    categoryBadge: 'MINIMAL',
+    previewColors: {
+      bg: '#090B0D',
+      card: '#14181F',
+      text: '#F8FAFC',
+      accent: '#F5C75D'
+    }
+  },
+  'swiss-light': {
+    id: 'swiss-light',
+    name: '스위스 미니멀 (Swiss Light)',
+    bg: 'bg-[#ffffff]',
+    text: 'text-[#111111]',
+    accent: 'text-[#e11d48]',
+    muted: 'text-[#666666]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#f4f4f5]',
+    accentBg: 'bg-[#e11d48]/10',
+    accentBorder: 'border-[#e11d48]/40',
+    categoryBadge: 'PRECISION',
+    previewColors: {
+      bg: '#FFFFFF',
+      card: '#F4F4F5',
+      text: '#111111',
+      accent: '#E11D48'
+    }
+  },
+  'modern-business': {
+    id: 'modern-business',
+    name: '모던 비즈니스 (Modern Business)',
+    bg: 'bg-[#ffffff]',
+    text: 'text-[#111827]',
+    accent: 'text-[#1e3a8a]',
+    muted: 'text-[#64748b]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#f8fafc]',
+    accentBg: 'bg-[#dbeafe]/50',
+    accentBorder: 'border-[#bfdbfe]',
+    categoryBadge: 'ENTERPRISE',
+    previewColors: {
+      bg: '#FFFFFF',
+      card: '#F8FAFC',
+      text: '#111827',
+      accent: '#1E3A8A'
+    }
+  },
+  'cosmic-slate': {
+    id: 'cosmic-slate',
+    name: '우주적 슬레이트 (Cosmic Slate)',
+    bg: 'bg-[#15191e]',
+    text: 'text-[#f1f5f9]',
+    accent: 'text-[#38bdf8]',
+    muted: 'text-[#707e94]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#202730]',
+    accentBg: 'bg-[#38bdf8]/15',
+    accentBorder: 'border-[#38bdf8]/50',
+    categoryBadge: 'COSMIC',
+    previewColors: {
+      bg: '#15191E',
+      card: '#202730',
+      text: '#F1F5F9',
+      accent: '#38BDF8'
+    }
+  },
+  'deep-mission': {
+    id: 'deep-mission',
+    name: '아카이브 버건디 (Deep Mission)',
+    bg: 'bg-[#1b0d14]',
+    text: 'text-[#F4EFEB]',
+    accent: 'text-[#D4AF37]',
+    muted: 'text-[#a2959d]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#28151f]',
+    accentBg: 'bg-[#D4AF37]/10',
+    accentBorder: 'border-[#D4AF37]/50',
+    categoryBadge: 'CURATED',
+    previewColors: {
+      bg: '#1B0D14',
+      card: '#28151F',
+      text: '#F4EFEB',
+      accent: '#D4AF37'
+    }
   }
 };
 
@@ -182,9 +338,10 @@ export function generateSingleHtmlCode(
   slides: SlideData[],
   config: ExporterConfig,
   customTitle: string = "16:9 프레젠테이션",
-  fontSetId?: string
+  fontSetId?: string,
+  themeOverride?: SlideTheme
 ): string {
-  const currentTheme = SLIDE_THEMES[config.themeId] || SLIDE_THEMES['sacred-ivory'];
+  const currentTheme = themeOverride || SLIDE_THEMES[config.themeId] || SLIDE_THEMES['sacred-ivory'];
   const activeFontId = fontSetId || config.fontSetId;
   const activeFontSet = activeFontId ? getCuratedFontSet(activeFontId) : null;
   const slideStyles = getEmbeddedStyles();

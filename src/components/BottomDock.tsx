@@ -52,6 +52,7 @@ import {
   UserGalleryImage 
 } from '../utils/userGalleryStorage';
 import { detectMinistryGenre } from '../utils/missionLayoutOptimizer';
+import { CustomThemeData } from '../utils/customThemes';
 
 export type { TransitionType };
 
@@ -60,6 +61,9 @@ export interface BottomDockProps {
   onChangeFontSet?: (fontSetId: CuratedFontSetId) => void;
   currentThemeId?: ThemeId;
   onChangeTheme?: (themeId: ThemeId) => void;
+  customThemes?: CustomThemeData[];
+  onOpenCustomThemeModal?: (editingTheme?: CustomThemeData | null) => void;
+  onDeleteCustomTheme?: (id: string) => void;
   customAccentColor?: string;
   onChangeAccentColor?: (hex: string) => void;
   activeSlide?: SlideData;
@@ -467,6 +471,9 @@ export function BottomDock({
   onChangeFontSet,
   currentThemeId = 'sacred-ivory',
   onChangeTheme,
+  customThemes = [],
+  onOpenCustomThemeModal,
+  onDeleteCustomTheme,
   customAccentColor,
   onChangeAccentColor,
   activeSlide,
@@ -567,7 +574,31 @@ export function BottomDock({
     }
   }, [isImageDrawerOpen]);
 
-  const currentTheme = SLIDE_THEMES[currentThemeId] || SLIDE_THEMES['sacred-ivory'];
+  const customThemeObj = customThemes.find(ct => ct.id === currentThemeId);
+  const currentTheme = customThemeObj 
+    ? {
+        id: customThemeObj.id,
+        name: customThemeObj.name,
+        bg: `bg-[${customThemeObj.bgHex}]`,
+        text: `text-[${customThemeObj.textHex}]`,
+        accent: 'text-custom-accent',
+        muted: `text-[${customThemeObj.textHex}]/60`,
+        fontFamily: '',
+        fontClass: '',
+        cardBg: `bg-[${customThemeObj.cardHex}]`,
+        accentBg: 'bg-custom-accent-subtle',
+        accentBorder: 'border-custom-accent-subtle',
+        categoryBadge: 'CUSTOM',
+        previewColors: {
+          bg: customThemeObj.bgHex,
+          card: customThemeObj.cardHex,
+          text: customThemeObj.textHex,
+          accent: customThemeObj.accentHex
+        },
+        accentHex: customThemeObj.accentHex,
+        isCustom: true
+      }
+    : (SLIDE_THEMES[currentThemeId] || SLIDE_THEMES['sacred-ivory']);
   const complementaryAccents = getComplementaryAccentsForTheme(currentThemeId);
   const activeAccentHex = customAccentColor || currentTheme.previewColors?.accent || '#c8a97e';
   const currentAccent = complementaryAccents.find(a => a.hex.toLowerCase() === activeAccentHex.toLowerCase());
@@ -883,16 +914,121 @@ export function BottomDock({
               </HorizontalScrollShelf>
             )}
 
-            {/* Shelf Body: 2. 테마 */}
+            {/* Shelf Body: 2. 테마 (수평 스크롤 쉘프: 커스텀 테마 생성 + 사용자 저장 테마 + 16종 큐레이티드 프리셋) */}
             {activeDrawer === 'theme' && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 pt-2.5 flex-1 min-h-0">
-                {[
-                  SLIDE_THEMES['sacred-ivory'],
-                  SLIDE_THEMES['dawn-indigo'],
-                  SLIDE_THEMES['calm-monochrome'],
-                  SLIDE_THEMES['modern-contemporary'],
-                  SLIDE_THEMES['sacred-burgundy']
-                ].map((theme) => {
+              <HorizontalScrollShelf className="pt-1 pb-1">
+                {/* 1. 커스텀 테마 만들기 액션 버튼 */}
+                <button
+                  type="button"
+                  onClick={() => onOpenCustomThemeModal?.()}
+                  className="group relative h-full aspect-video shrink-0 rounded-lg overflow-hidden border border-dashed border-[#c8a97e]/40 bg-[#c8a97e]/[0.03] hover:bg-[#c8a97e]/[0.08] hover:border-[#c8a97e] p-3 text-left transition-all duration-150 cursor-pointer flex flex-col justify-between focus:outline-none focus:ring-1 focus:ring-[#c8a97e]"
+                  title="나만의 커스텀 테마 생성 및 저장"
+                >
+                  <div className="flex items-center justify-between w-full">
+                    <span className="text-[10px] text-[#c8a97e] font-mono tracking-wider font-semibold">
+                      CUSTOM STUDIO
+                    </span>
+                    <Plus className="w-3.5 h-3.5 text-[#c8a97e] shrink-0 transition-transform group-hover:rotate-90 duration-200" />
+                  </div>
+
+                  <div className="my-auto select-none py-1">
+                    <div className="text-sm font-semibold text-stone-100 tracking-tight leading-snug flex items-center gap-1.5">
+                      <Palette className="w-4 h-4 text-[#c8a97e]" />
+                      새 테마 만들기
+                    </div>
+                    <div className="text-[11px] text-stone-400 truncate mt-1">
+                      배경·카드·강조색 직접 조합
+                    </div>
+                  </div>
+
+                  <div className="text-[10px] text-[#c8a97e]/80 font-mono tracking-wider">
+                    + 저장 및 바로 적용
+                  </div>
+                </button>
+
+                {/* 2. 사용자 저장 커스텀 테마들 */}
+                {customThemes && customThemes.map((cTheme) => {
+                  const isSelected = currentThemeId === cTheme.id;
+                  return (
+                    <div
+                      key={cTheme.id}
+                      className={`group relative h-full aspect-video shrink-0 rounded-lg overflow-hidden border p-2.5 text-left transition-all duration-150 cursor-pointer flex flex-col justify-between ${
+                        isSelected
+                          ? 'border-[#c8a97e] bg-[#c8a97e]/[0.08] shadow-[0_0_16px_rgba(200,169,126,0.12)] ring-1 ring-[#c8a97e]/40'
+                          : 'border-neutral-800 bg-stone-900/90 hover:bg-stone-850 hover:border-neutral-700'
+                      }`}
+                      onClick={() => onChangeTheme?.(cTheme.id)}
+                    >
+                      <div className="flex items-center justify-between w-full mb-1">
+                        <span className="text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded bg-[#c8a97e]/20 text-[#c8a97e]">
+                          CUSTOM
+                        </span>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onOpenCustomThemeModal?.(cTheme);
+                            }}
+                            className="p-1 rounded hover:bg-white/[0.1] text-stone-400 hover:text-stone-200 transition-colors"
+                            title="테마 색상 수정"
+                          >
+                            <Palette className="w-3 h-3" />
+                          </button>
+                          {onDeleteCustomTheme && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (confirm(`'${cTheme.name}' 커스텀 테마를 삭제하시겠습니까?`)) {
+                                  onDeleteCustomTheme(cTheme.id);
+                                }
+                              }}
+                              className="p-1 rounded hover:bg-rose-500/20 text-stone-400 hover:text-rose-400 transition-colors"
+                              title="테마 삭제"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          )}
+                          {isSelected && <Check className="w-3.5 h-3.5 text-[#c8a97e] shrink-0 ml-0.5" />}
+                        </div>
+                      </div>
+
+                      <div className="text-xs font-medium text-stone-200 truncate mb-1">
+                        {cTheme.name}
+                      </div>
+
+                      <div 
+                        className="w-full h-14 rounded p-1.5 flex flex-col justify-between overflow-hidden relative shadow-sm border border-black/20 select-none my-auto"
+                        style={{ backgroundColor: cTheme.bgHex, color: cTheme.textHex }}
+                      >
+                        <div className="flex items-center justify-between">
+                          <div 
+                            className="w-2 h-2 rounded-full"
+                            style={{ backgroundColor: cTheme.accentHex }}
+                          />
+                          <div 
+                            className="w-10 h-0.5 rounded-full opacity-30"
+                            style={{ backgroundColor: cTheme.textHex }}
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <div 
+                            className="h-1.5 w-16 rounded-full"
+                            style={{ backgroundColor: cTheme.textHex, opacity: 0.85 }}
+                          />
+                          <div 
+                            className="h-1 w-20 rounded-full"
+                            style={{ backgroundColor: cTheme.textHex, opacity: 0.4 }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {/* 3. 큐레이티드 프리셋 테마 전체 16종 */}
+                {Object.values(SLIDE_THEMES).map((theme) => {
                   const isSelected = currentThemeId === theme.id;
                   const cleanName = theme.name.split('(')[0].trim();
                   const p = theme.previewColors || {
@@ -907,48 +1043,67 @@ export function BottomDock({
                       key={theme.id}
                       type="button"
                       onClick={() => onChangeTheme?.(theme.id)}
-                      className={`p-2.5 rounded-lg border text-left transition-all duration-150 cursor-pointer flex flex-col justify-between group ${
+                      className={`group relative h-full aspect-video shrink-0 rounded-lg overflow-hidden border p-2.5 text-left transition-all duration-150 cursor-pointer flex flex-col justify-between focus:outline-none focus:ring-1 focus:ring-[#c8a97e] ${
                         isSelected
-                          ? 'border-[#c8a97e] bg-[#c8a97e]/[0.08] shadow-[0_0_16px_rgba(200,169,126,0.1)]'
-                          : 'border-neutral-800 bg-white/[0.02] hover:bg-white/[0.05] hover:border-neutral-700'
+                          ? 'border-[#c8a97e] bg-[#c8a97e]/[0.08] shadow-[0_0_16px_rgba(200,169,126,0.12)] ring-1 ring-[#c8a97e]/40'
+                          : 'border-neutral-800 bg-stone-900/90 hover:bg-stone-850 hover:border-neutral-700'
                       }`}
+                      title={`${theme.name} — ${theme.categoryBadge || 'PRESET'}`}
                     >
-                      <div className="flex items-center justify-between w-full mb-1.5">
+                      <div className="flex items-center justify-between w-full mb-1">
                         <span className={`text-xs font-medium truncate ${isSelected ? 'text-[#c8a97e]' : 'text-stone-200 group-hover:text-stone-100'}`}>
                           {cleanName}
                         </span>
-                        {isSelected && <Check className="w-3.5 h-3.5 text-[#c8a97e] shrink-0" />}
+                        {isSelected && <Check className="w-3.5 h-3.5 text-[#c8a97e] shrink-0 ml-1.5" />}
                       </div>
 
                       <div 
-                        className="w-full h-16 rounded p-2 flex flex-col justify-between overflow-hidden relative shadow-sm border border-black/10 select-none my-auto"
+                        className="w-full h-14 rounded p-1.5 flex flex-col justify-between overflow-hidden relative shadow-sm border border-black/20 select-none my-auto"
                         style={{ backgroundColor: p.bg, color: p.text }}
                       >
                         <div className="flex items-center justify-between">
                           <div 
-                            className="w-2.5 h-2.5 rounded-full"
+                            className="w-2 h-2 rounded-full"
                             style={{ backgroundColor: p.accent }}
                           />
                           <div 
-                            className="w-12 h-1 rounded-full opacity-30"
+                            className="w-10 h-0.5 rounded-full opacity-30"
                             style={{ backgroundColor: p.text }}
                           />
                         </div>
                         <div className="space-y-1">
                           <div 
-                            className="h-1.5 w-20 rounded-full"
+                            className="h-1.5 w-16 rounded-full"
                             style={{ backgroundColor: p.text, opacity: 0.85 }}
                           />
                           <div 
-                            className="h-1 w-28 rounded-full"
+                            className="h-1 w-24 rounded-full"
                             style={{ backgroundColor: p.text, opacity: 0.4 }}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between w-full mt-1">
+                        <span className="text-[9px] font-mono opacity-40 uppercase">
+                          {theme.categoryBadge || 'ATELIER'}
+                        </span>
+                        <div className="flex items-center gap-1">
+                          <span 
+                            className="w-2 h-2 rounded-full border border-black/20" 
+                            style={{ backgroundColor: p.bg }} 
+                            title={`배경: ${p.bg}`} 
+                          />
+                          <span 
+                            className="w-2 h-2 rounded-full border border-black/20" 
+                            style={{ backgroundColor: p.accent }} 
+                            title={`강조: ${p.accent}`} 
                           />
                         </div>
                       </div>
                     </button>
                   );
                 })}
-              </div>
+              </HorizontalScrollShelf>
             )}
 
             {/* Shelf Body: 2-B. 동적 보완 악센트 컬러 팔레트 (Dynamic Accent Palette) */}

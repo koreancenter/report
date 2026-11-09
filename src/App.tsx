@@ -29,9 +29,17 @@ import { motion, AnimatePresence } from 'motion/react';
 import { DEFAULT_MARKDOWN } from './defaultMarkdown';
 import { parseMarkdownToSlides } from './parser';
 import { SLIDE_THEMES, generateSingleHtmlCode } from './exporter';
-import { SlideData, ExporterConfig, ThemeId, CuratedFontSetId, InsertImageOptions } from './types';
+import { SlideData, ExporterConfig, ThemeId, CuratedFontSetId, InsertImageOptions, SlideTheme } from './types';
 import { applyCuratedTypography } from './utils/typography';
 import { createThemeWithCustomAccent, hexToRgba } from './utils/themePalettes';
+import { CustomThemeModal } from './components/CustomThemeModal';
+import { 
+  loadCustomThemes, 
+  saveCustomTheme, 
+  deleteCustomTheme, 
+  customThemeToSlideTheme, 
+  CustomThemeData 
+} from './utils/customThemes';
 import { usePresentationTimer } from './hooks/usePresentationTimer';
 import { useResponsiveViewport } from './hooks/useResponsiveViewport';
 import { useSlideDeck } from './hooks/useSlideDeck';
@@ -176,6 +184,20 @@ export default function App() {
   useEffect(() => {
     applyCuratedTypography(activeFontSetId);
   }, [activeFontSetId]);
+
+  // 4-B. Custom Themes State & Storage
+  const [customThemes, setCustomThemes] = useState<CustomThemeData[]>(() => loadCustomThemes());
+  const [isCustomThemeModalOpen, setIsCustomThemeModalOpen] = useState(false);
+  const [editingCustomTheme, setEditingCustomTheme] = useState<CustomThemeData | null>(null);
+
+  // Combine predefined SLIDE_THEMES with all user-saved custom themes
+  const allThemes = useMemo<Record<string, SlideTheme>>(() => {
+    const customMap: Record<string, SlideTheme> = {};
+    customThemes.forEach(ct => {
+      customMap[ct.id] = customThemeToSlideTheme(ct);
+    });
+    return { ...SLIDE_THEMES, ...customMap };
+  }, [customThemes]);
 
   // 5. Timer & Viewport Custom Hooks
   const {
@@ -414,14 +436,37 @@ export default function App() {
     }
   }, [markdown]);
 
+  const handleOpenCustomThemeModal = useCallback((themeToEdit?: CustomThemeData | null) => {
+    setEditingCustomTheme(themeToEdit || null);
+    setIsCustomThemeModalOpen(true);
+  }, []);
+
+  const handleSaveCustomTheme = useCallback((data: { name: string; bgHex: string; cardHex: string; textHex: string; accentHex: string }, existingId?: string) => {
+    const saved = saveCustomTheme(data, existingId);
+    const updated = loadCustomThemes();
+    setCustomThemes(updated);
+    handleChangeTheme(saved.id as ThemeId);
+    addToast('success', `'${saved.name}' 커스텀 테마가 저장되고 적용되었습니다.`, '테마 저장');
+  }, [handleChangeTheme, addToast]);
+
+  const handleDeleteCustomTheme = useCallback((id: string) => {
+    deleteCustomTheme(id);
+    const updated = loadCustomThemes();
+    setCustomThemes(updated);
+    if (exportConfig.themeId === id) {
+      handleChangeTheme('sacred-ivory');
+    }
+    addToast('info', '커스텀 테마가 삭제되었습니다.', '테마 삭제');
+  }, [exportConfig.themeId, handleChangeTheme, addToast]);
+
   // 13. Standalone HTML & PDF compilation
-  const baseTheme = SLIDE_THEMES[exportConfig.themeId] || SLIDE_THEMES['sacred-ivory'];
+  const baseTheme = allThemes[exportConfig.themeId] || SLIDE_THEMES['sacred-ivory'];
   const currentTheme = useMemo(() => {
     return customAccentColor ? createThemeWithCustomAccent(baseTheme, customAccentColor) : baseTheme;
   }, [baseTheme, customAccentColor]);
   const activeAccentHex = customAccentColor || currentTheme.previewColors?.accent || '#B88646';
   const activeSlide = slides[currentSlideIdx];
-  const generatedHtml = generateSingleHtmlCode(slides, exportConfig, docTitle || "Editorial Slide Deck", activeFontSetId);
+  const generatedHtml = generateSingleHtmlCode(slides, exportConfig, docTitle || "Editorial Slide Deck", activeFontSetId, baseTheme);
 
   const handleCopyCode = useCallback(async () => {
     try {
@@ -764,8 +809,6 @@ export default function App() {
                       <div className="absolute top-[20px] right-[28px] z-40 pointer-events-auto">
                         <SlideActionControls
                           size="canvas"
-                          activeSlide={activeSlide}
-                          onApplyLayout={handleApplyLayoutToCurrent}
                           onAdd={(e) => {
                             e.stopPropagation();
                             handleAddSlideAfter(currentSlideIdx);
@@ -1026,6 +1069,9 @@ export default function App() {
                 onChangeTheme={handleChangeTheme}
                 customAccentColor={customAccentColor || undefined}
                 onChangeAccentColor={handleChangeAccentColor}
+                customThemes={customThemes}
+                onOpenCustomThemeModal={handleOpenCustomThemeModal}
+                onDeleteCustomTheme={handleDeleteCustomTheme}
                 activeSlide={activeSlide}
                 onApplyLayoutToCurrent={handleApplyLayoutToCurrent}
                 onInsertIcon={handleInsertIconToCurrentSlide}
@@ -1109,6 +1155,18 @@ export default function App() {
           onApplyTocSlide={handleApplyGeneratedToc}
           toasts={toasts}
           onDismissToast={dismissToast}
+        />
+
+        {/* Custom Theme Creation & Edit Modal */}
+        <CustomThemeModal
+          isOpen={isCustomThemeModalOpen}
+          onClose={() => {
+            setIsCustomThemeModalOpen(false);
+            setEditingCustomTheme(null);
+          }}
+          onSaveTheme={handleSaveCustomTheme}
+          onDeleteTheme={handleDeleteCustomTheme}
+          editingTheme={editingCustomTheme}
         />
 
       </div>

@@ -8,6 +8,7 @@ import { SlideIconSvg, renderTextWithIcons } from '../utils/slideIcons';
 import { getMasterFontFamilyCss } from '../utils/masterUtils';
 import { getCuratedFontSet } from '../utils/typography';
 import { SlideMasterOverlay } from './SlideMasterOverlay';
+import { hexToRgba } from '../utils/themePalettes';
 
 export interface SlideImageViewProps {
   image: SlideImage;
@@ -1781,6 +1782,8 @@ function SlideRendererComponent({
     );
   };
 
+  const themeColors = currentTheme.previewColors;
+
   return (
     <div 
       data-slide-renderer
@@ -1789,7 +1792,17 @@ function SlideRendererComponent({
         fontFamily: currentFontFamily,
         ['--slide-font-family' as any]: currentFontFamily,
         ['--slide-heading-font' as any]: headingFontFamily,
-        ['--slide-body-font' as any]: bodyFontFamily
+        ['--slide-body-font' as any]: bodyFontFamily,
+        ...(themeColors ? {
+          backgroundColor: themeColors.bg,
+          color: themeColors.text,
+          ['--slide-bg' as any]: themeColors.bg,
+          ['--slide-text' as any]: themeColors.text,
+          ['--slide-card-bg' as any]: themeColors.card,
+          ['--accent-color' as any]: themeColors.accent,
+          ['--accent-bg' as any]: hexToRgba(themeColors.accent, 0.14),
+          ['--accent-border' as any]: hexToRgba(themeColors.accent, 0.35),
+        } : {})
       }}
     >
       {/* Master Layout Elements Overlay (Logo, Page Number, Header/Footer) */}
@@ -1879,6 +1892,15 @@ function areSlidePropsEqual(prev: SlideRendererProps, next: SlideRendererProps):
   }
 
   if (prev.currentTheme?.id !== next.currentTheme?.id) return false;
+  if (prev.currentTheme?.accentHex !== next.currentTheme?.accentHex) return false;
+  if (
+    prev.currentTheme?.previewColors?.bg !== next.currentTheme?.previewColors?.bg ||
+    prev.currentTheme?.previewColors?.card !== next.currentTheme?.previewColors?.card ||
+    prev.currentTheme?.previewColors?.text !== next.currentTheme?.previewColors?.text ||
+    prev.currentTheme?.previewColors?.accent !== next.currentTheme?.previewColors?.accent
+  ) {
+    return false;
+  }
   if (prev.fontSetId !== next.fontSetId) return false;
   if (prev.slideIndex !== next.slideIndex) return false;
   if (prev.totalSlides !== next.totalSlides) return false;

@@ -2,6 +2,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { SlideData, ThemeId } from '../types';
 import { SLIDE_THEMES } from '../exporter';
 import { SlideRenderer } from './SlideRenderer';
+import { getThemeById } from '../utils/customThemes';
 
 interface SlideThumbnailProps {
   slide: SlideData;
@@ -21,7 +22,7 @@ export const SlideThumbnail: React.FC<SlideThumbnailProps> = React.memo(({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState<number>(0.15);
-  const currentTheme = SLIDE_THEMES[themeId] || SLIDE_THEMES['sacred-ivory'];
+  const currentTheme = getThemeById(themeId);
 
   useEffect(() => {
     const el = containerRef.current;

@@ -164,6 +164,20 @@ html body .slide-title * {
   font-family: var(--font-mono, monospace) !important;
 }
 
+/* 동적 악센트 및 커스텀 테마 유틸리티 */
+.text-custom-accent {
+  color: var(--accent-color, #fbbf24) !important;
+}
+.bg-custom-accent {
+  background-color: var(--accent-color, #fbbf24) !important;
+}
+.bg-custom-accent-subtle {
+  background-color: var(--accent-bg, rgba(200, 169, 126, 0.14)) !important;
+}
+.border-custom-accent-subtle {
+  border-color: var(--accent-border, rgba(200, 169, 126, 0.35)) !important;
+}
+
 /* ==========================================================================
    0초 고선명 무손실 벡터 PDF 인쇄 최적화 (Native CSS @media print)
    ========================================================================== */

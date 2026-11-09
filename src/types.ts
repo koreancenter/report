@@ -8,7 +8,14 @@ export type ThemeId =
   | 'dawn-indigo'
   | 'calm-monochrome'
   | 'modern-contemporary'
-  | 'sacred-burgundy';
+  | 'sacred-burgundy'
+  | 'forest-sage'
+  | 'warm-terracotta'
+  | 'midnight-sapphire'
+  | 'desert-sand'
+  | 'espresso-bronze'
+  | 'nordic-frost'
+  | (string & {});
 
 export type CuratedFontSetId = 
   | 'classic-serif'
@@ -64,6 +71,7 @@ export interface SlideTheme {
     accent: string;
   };
   accentHex?: string;
+  isCustom?: boolean;
 }
 
 export type SlideType = 
