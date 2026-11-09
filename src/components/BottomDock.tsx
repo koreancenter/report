@@ -53,6 +53,7 @@ import {
 } from '../utils/userGalleryStorage';
 import { detectMinistryGenre } from '../utils/missionLayoutOptimizer';
 import { CustomThemeData } from '../utils/customThemes';
+import { getRecommendedFontForTheme } from '../utils/themeFontMatcher';
 
 export type { TransitionType };
 
@@ -1037,24 +1038,47 @@ export function BottomDock({
                     text: '#1A1C1E',
                     accent: '#B88646'
                   };
+                  const recFont = getRecommendedFontForTheme(theme.id);
+                  const fontInfo = CURATED_FONT_SETS[recFont.fontSetId];
 
                   return (
-                    <button
+                    <div
                       key={theme.id}
-                      type="button"
                       onClick={() => onChangeTheme?.(theme.id)}
                       className={`group relative h-full aspect-video shrink-0 rounded-lg overflow-hidden border p-2.5 text-left transition-all duration-150 cursor-pointer flex flex-col justify-between focus:outline-none focus:ring-1 focus:ring-[#c8a97e] ${
                         isSelected
                           ? 'border-[#c8a97e] bg-[#c8a97e]/[0.08] shadow-[0_0_16px_rgba(200,169,126,0.12)] ring-1 ring-[#c8a97e]/40'
                           : 'border-neutral-800 bg-stone-900/90 hover:bg-stone-850 hover:border-neutral-700'
                       }`}
-                      title={`${theme.name} — ${theme.categoryBadge || 'PRESET'}`}
+                      title={`${theme.name} — 추천 서체: ${fontInfo?.name || recFont.fontSetId}`}
                     >
                       <div className="flex items-center justify-between w-full mb-1">
                         <span className={`text-xs font-medium truncate ${isSelected ? 'text-[#c8a97e]' : 'text-stone-200 group-hover:text-stone-100'}`}>
                           {cleanName}
                         </span>
-                        {isSelected && <Check className="w-3.5 h-3.5 text-[#c8a97e] shrink-0 ml-1.5" />}
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onOpenCustomThemeModal?.({
+                                id: `custom-from-${theme.id}`,
+                                name: `${cleanName} 커스텀`,
+                                bgHex: p.bg,
+                                cardHex: p.card,
+                                textHex: p.text,
+                                accentHex: p.accent,
+                                recommendedFontSetId: recFont.fontSetId,
+                                createdAt: Date.now()
+                              });
+                            }}
+                            className="p-1 rounded hover:bg-white/[0.12] text-stone-400 hover:text-[#c8a97e] transition-colors"
+                            title="이 테마를 기반으로 색상 & 서체 매칭 수정"
+                          >
+                            <Palette className="w-3 h-3" />
+                          </button>
+                          {isSelected && <Check className="w-3.5 h-3.5 text-[#c8a97e] ml-0.5" />}
+                        </div>
                       </div>
 
                       <div 
@@ -1083,11 +1107,12 @@ export function BottomDock({
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between w-full mt-1">
-                        <span className="text-[9px] font-mono opacity-40 uppercase">
-                          {theme.categoryBadge || 'ATELIER'}
+                      <div className="flex items-center justify-between w-full mt-1 text-[9px] font-mono">
+                        <span className="text-[#c8a97e]/90 truncate flex items-center gap-0.5" title={`추천 서체: ${fontInfo?.name}`}>
+                          <Sparkles className="w-2.5 h-2.5 shrink-0" />
+                          {fontInfo?.shortName.split('(')[0].trim() || '추천 서체'}
                         </span>
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1 shrink-0 ml-1">
                           <span 
                             className="w-2 h-2 rounded-full border border-black/20" 
                             style={{ backgroundColor: p.bg }} 
@@ -1100,7 +1125,7 @@ export function BottomDock({
                           />
                         </div>
                       </div>
-                    </button>
+                    </div>
                   );
                 })}
               </HorizontalScrollShelf>

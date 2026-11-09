@@ -30,7 +30,7 @@ import { DEFAULT_MARKDOWN } from './defaultMarkdown';
 import { parseMarkdownToSlides } from './parser';
 import { SLIDE_THEMES, generateSingleHtmlCode } from './exporter';
 import { SlideData, ExporterConfig, ThemeId, CuratedFontSetId, InsertImageOptions, SlideTheme } from './types';
-import { applyCuratedTypography } from './utils/typography';
+import { applyCuratedTypography, CURATED_FONT_SETS } from './utils/typography';
 import { createThemeWithCustomAccent, hexToRgba } from './utils/themePalettes';
 import { CustomThemeModal } from './components/CustomThemeModal';
 import { 
@@ -441,13 +441,30 @@ export default function App() {
     setIsCustomThemeModalOpen(true);
   }, []);
 
-  const handleSaveCustomTheme = useCallback((data: { name: string; bgHex: string; cardHex: string; textHex: string; accentHex: string }, existingId?: string) => {
+  const handleSaveCustomTheme = useCallback((
+    data: { 
+      name: string; 
+      bgHex: string; 
+      cardHex: string; 
+      textHex: string; 
+      accentHex: string;
+      recommendedFontSetId?: CuratedFontSetId;
+    }, 
+    existingId?: string,
+    applyFontSet?: boolean
+  ) => {
     const saved = saveCustomTheme(data, existingId);
     const updated = loadCustomThemes();
     setCustomThemes(updated);
     handleChangeTheme(saved.id as ThemeId);
-    addToast('success', `'${saved.name}' 커스텀 테마가 저장되고 적용되었습니다.`, '테마 저장');
-  }, [handleChangeTheme, addToast]);
+    if (applyFontSet && data.recommendedFontSetId) {
+      handleChangeFontSet(data.recommendedFontSetId);
+      const fontInfo = CURATED_FONT_SETS[data.recommendedFontSetId];
+      addToast('success', `'${saved.name}' 테마와 어울리는 '${fontInfo?.shortName || data.recommendedFontSetId}' 서체가 함께 적용되었습니다.`, '테마 & 서체 동시 적용');
+    } else {
+      addToast('success', `'${saved.name}' 커스텀 테마가 저장되고 적용되었습니다.`, '테마 저장');
+    }
+  }, [handleChangeTheme, handleChangeFontSet, addToast]);
 
   const handleDeleteCustomTheme = useCallback((id: string) => {
     deleteCustomTheme(id);
@@ -1167,6 +1184,8 @@ export default function App() {
           onSaveTheme={handleSaveCustomTheme}
           onDeleteTheme={handleDeleteCustomTheme}
           editingTheme={editingCustomTheme}
+          currentFontSetId={activeFontSetId}
+          onChangeFontSet={handleChangeFontSet}
         />
 
       </div>

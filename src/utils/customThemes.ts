@@ -1,4 +1,4 @@
-import { SlideTheme } from '../types';
+import { SlideTheme, CuratedFontSetId } from '../types';
 import { SLIDE_THEMES } from '../exporter';
 import { hexToRgba } from './themePalettes';
 
@@ -9,6 +9,7 @@ export interface CustomThemeData {
   cardHex: string;
   textHex: string;
   accentHex: string;
+  recommendedFontSetId?: CuratedFontSetId;
   createdAt: number;
 }
 
@@ -43,6 +44,7 @@ export function saveCustomTheme(
     cardHex: string;
     textHex: string;
     accentHex: string;
+    recommendedFontSetId?: CuratedFontSetId;
   },
   existingId?: string
 ): CustomThemeData {
@@ -56,6 +58,7 @@ export function saveCustomTheme(
     cardHex: data.cardHex.startsWith('#') ? data.cardHex : `#${data.cardHex}`,
     textHex: data.textHex.startsWith('#') ? data.textHex : `#${data.textHex}`,
     accentHex: data.accentHex.startsWith('#') ? data.accentHex : `#${data.accentHex}`,
+    recommendedFontSetId: data.recommendedFontSetId,
     createdAt: Date.now()
   };
 
@@ -151,6 +154,7 @@ export interface ThemeStarterPreset {
   cardHex: string;
   textHex: string;
   accentHex: string;
+  recommendedFontSetId: CuratedFontSetId;
 }
 
 export const THEME_STARTER_PRESETS: ThemeStarterPreset[] = [
@@ -160,7 +164,8 @@ export const THEME_STARTER_PRESETS: ThemeStarterPreset[] = [
     bgHex: '#0B0D12',
     cardHex: '#141822',
     textHex: '#F8FAFC',
-    accentHex: '#E2B714'
+    accentHex: '#E2B714',
+    recommendedFontSetId: 'bold-editorial'
   },
   {
     name: '성서 양피지 베이지',
@@ -168,7 +173,8 @@ export const THEME_STARTER_PRESETS: ThemeStarterPreset[] = [
     bgHex: '#F5EEDC',
     cardHex: '#FFFFFF',
     textHex: '#231D15',
-    accentHex: '#9B5A23'
+    accentHex: '#9B5A23',
+    recommendedFontSetId: 'classic-serif'
   },
   {
     name: '딥 모스 에메랄드',
@@ -176,7 +182,8 @@ export const THEME_STARTER_PRESETS: ThemeStarterPreset[] = [
     bgHex: '#0E1914',
     cardHex: '#182C22',
     textHex: '#ECFDF5',
-    accentHex: '#10B981'
+    accentHex: '#10B981',
+    recommendedFontSetId: 'delicate-batang'
   },
   {
     name: '로열 벨벳 플럼',
@@ -184,7 +191,8 @@ export const THEME_STARTER_PRESETS: ThemeStarterPreset[] = [
     bgHex: '#1A0E1D',
     cardHex: '#28172D',
     textHex: '#FAF5FF',
-    accentHex: '#FBBF24'
+    accentHex: '#FBBF24',
+    recommendedFontSetId: 'graceful-myeongjo'
   },
   {
     name: '세라믹 스카이 블루',
@@ -192,7 +200,8 @@ export const THEME_STARTER_PRESETS: ThemeStarterPreset[] = [
     bgHex: '#F4F6F9',
     cardHex: '#FFFFFF',
     textHex: '#111827',
-    accentHex: '#2563EB'
+    accentHex: '#2563EB',
+    recommendedFontSetId: 'precision-sans'
   },
   {
     name: '다크 에스프레소',
@@ -200,6 +209,7 @@ export const THEME_STARTER_PRESETS: ThemeStarterPreset[] = [
     bgHex: '#15110E',
     cardHex: '#261E1A',
     textHex: '#FEF7EE',
-    accentHex: '#F59E0B'
+    accentHex: '#F59E0B',
+    recommendedFontSetId: 'solid-dodum'
   }
 ];
