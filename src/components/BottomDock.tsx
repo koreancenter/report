@@ -845,41 +845,40 @@ export function BottomDock({
                 )}
               </div>
 
-              {/* Side controls (Transition has clean None toggle pill on the side) */}
-              <div className="flex items-center gap-2">
+              {/* Side controls: Text-free minimalist icon-only buttons */}
+              <div className="flex items-center gap-1.5">
                 {activeDrawer === 'slides' && (
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
                     {onAddSlide && (
                       <button
                         type="button"
                         onClick={() => onAddSlide()}
-                        className="px-2.5 py-1 rounded text-xs transition-colors cursor-pointer flex items-center gap-1 text-[#c8a97e] bg-[#c8a97e]/10 border border-[#c8a97e]/30 hover:bg-[#c8a97e]/20"
-                        title="새 슬라이드 추가"
+                        className="w-7 h-7 rounded flex items-center justify-center transition-colors cursor-pointer text-[#c8a97e] bg-[#c8a97e]/10 border border-[#c8a97e]/30 hover:bg-[#c8a97e]/20"
+                        title="슬라이드 추가"
+                        aria-label="슬라이드 추가"
                       >
-                        <Plus className="w-3 h-3" />
-                        <span className="font-medium text-[11px]">슬라이드 추가</span>
+                        <Plus className="w-3.5 h-3.5" />
                       </button>
                     )}
                     {onOpenAgendaGenerator && (
                       <button
                         type="button"
                         onClick={onOpenAgendaGenerator}
-                        className="px-2.5 py-1 rounded text-xs transition-colors cursor-pointer flex items-center gap-1 text-stone-300 hover:text-stone-100 bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.08]"
+                        className="w-7 h-7 rounded flex items-center justify-center transition-colors cursor-pointer text-stone-300 hover:text-stone-100 bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.08]"
                         title="에디토리얼 목차(TOC) 생성기 열기"
+                        aria-label="목차 생성"
                       >
-                        <Sparkles className="w-3 h-3 text-[#c8a97e]" />
-                        <span className="text-[11px]">목차 생성</span>
+                        <Sparkles className="w-3.5 h-3.5 text-[#c8a97e]" />
                       </button>
                     )}
                   </div>
                 )}
 
                 {activeDrawer === 'transition' && (
-                  <div className="flex items-center gap-2 sm:gap-3">
+                  <div className="flex items-center gap-2">
                     {/* Precision Duration Slider */}
-                    <div className="flex items-center gap-2 px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/[0.08]">
+                    <div className="flex items-center gap-2 px-2 py-1 rounded-md bg-white/[0.04] border border-white/[0.08]">
                       <Gauge className="w-3.5 h-3.5 text-[#c8a97e] shrink-0" />
-                      <span className="text-[11px] font-sans text-stone-400 select-none whitespace-nowrap hidden sm:inline">속도</span>
                       <input
                         type="range"
                         min="0.1"
@@ -887,29 +886,29 @@ export function BottomDock({
                         step="0.05"
                         value={transitionDuration}
                         onChange={(e) => onChangeTransitionDuration?.(parseFloat(e.target.value))}
-                        className="w-16 sm:w-28 h-1 bg-stone-700 rounded-lg appearance-none cursor-pointer accent-[#c8a97e]"
-                        title={`전환 애니메이션 속도: ${transitionDuration.toFixed(2)}초`}
+                        className="w-16 sm:w-24 h-1 bg-stone-700 rounded-lg appearance-none cursor-pointer accent-[#c8a97e]"
+                        title={`전환 속도: ${transitionDuration.toFixed(2)}초`}
                         aria-label="슬라이드 전환 애니메이션 속도"
-                      />
-                      <span className="text-[11px] font-mono tabular-nums text-[#c8a97e] font-semibold min-w-[32px] text-right">
+                      >
+                      </input>
+                      <span className="text-[10px] font-mono tabular-nums text-[#c8a97e] font-semibold min-w-[28px] text-right">
                         {transitionDuration.toFixed(2)}s
                       </span>
                     </div>
 
-                    {/* Single-Click Reset / None Button */}
+                    {/* Single-Click Reset / None Button (Icon-only) */}
                     <button
                       type="button"
                       onClick={() => onChangeTransitionEffect?.('none')}
-                      className={`px-2.5 py-1 rounded text-xs transition-colors cursor-pointer flex items-center gap-1.5 ${
+                      className={`w-7 h-7 rounded flex items-center justify-center transition-colors cursor-pointer ${
                         transitionEffect === 'none'
-                          ? 'bg-white/[0.14] text-stone-100 font-medium border border-white/[0.22] shadow-xs'
+                          ? 'bg-white/[0.14] text-[#c8a97e] border border-white/[0.22] shadow-xs'
                           : 'text-stone-400 hover:text-stone-100 bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.08]'
                       }`}
-                      title="클릭 한 번으로 모든 전환 애니메이션을 끄고 즉각 전환으로 초기화합니다 (Clear all animation effects)"
+                      title="효과 해제 (None - 즉각 전환)"
+                      aria-label="전환 효과 해제"
                     >
-                      <RotateCcw className={`w-3 h-3 ${transitionEffect === 'none' ? 'text-amber-400' : 'text-stone-400'}`} />
-                      <span className="text-[11px] whitespace-nowrap">효과 해제 (None)</span>
-                      {transitionEffect === 'none' && <Check className="w-3 h-3 text-[#c8a97e]" />}
+                      <RotateCcw className={`w-3.5 h-3.5 ${transitionEffect === 'none' ? 'text-amber-400' : 'text-stone-400'}`} />
                     </button>
                   </div>
                 )}
@@ -918,11 +917,11 @@ export function BottomDock({
                   <button
                     type="button"
                     onClick={() => userImageInputRef.current?.click()}
-                    className="px-2.5 py-1 rounded text-xs transition-colors cursor-pointer flex items-center gap-1.5 text-[#c8a97e] bg-[#c8a97e]/10 border border-[#c8a97e]/30 hover:bg-[#c8a97e]/20"
-                    title="고해상도 사진을 WebP 포맷으로 자동 변환하여 내 갤러리에 추가합니다"
+                    className="w-7 h-7 rounded flex items-center justify-center transition-colors cursor-pointer text-[#c8a97e] bg-[#c8a97e]/10 border border-[#c8a97e]/30 hover:bg-[#c8a97e]/20"
+                    title="고해상도 사진 등록 (WebP 변환)"
+                    aria-label="사진 등록"
                   >
                     <UploadCloud className="w-3.5 h-3.5" />
-                    <span className="font-medium">사진 등록</span>
                   </button>
                 )}
 
@@ -930,38 +929,35 @@ export function BottomDock({
                   <button
                     type="button"
                     onClick={() => onChangeAccentColor?.('')}
-                    className="px-2.5 py-1 rounded text-xs transition-colors cursor-pointer flex items-center gap-1.5 text-stone-400 hover:text-stone-200 border border-white/[0.08] hover:bg-white/[0.06]"
-                    title="선택된 테마의 고유 기본 악센트 컬러로 복원합니다"
+                    className="w-7 h-7 rounded flex items-center justify-center transition-colors cursor-pointer text-stone-400 hover:text-stone-200 border border-white/[0.08] hover:bg-white/[0.06]"
+                    title="선택된 테마의 기본 악센트 컬러로 복원"
+                    aria-label="기본색 복원"
                   >
-                    <RotateCcw className="w-3 h-3 text-[#c8a97e]" />
-                    <span>테마 기본색 복원</span>
+                    <RotateCcw className="w-3.5 h-3.5 text-[#c8a97e]" />
                   </button>
                 )}
 
-                {(activeDrawer === 'transition' || activeDrawer === 'image' || (activeDrawer === 'palette' && customAccentColor)) && <div className="w-px h-3.5 bg-neutral-800" />}
+                <div className="w-px h-3.5 bg-neutral-800" />
 
-                {/* 1. 드로워 타이틀 닫기 버튼 왼쪽 고정 버튼 */}
+                {/* 드로워 고정 토글 버튼 (아이콘 전용) */}
                 <button
                   type="button"
                   onClick={() => setIsPinned(prev => !prev)}
-                  className={`px-2 py-1 rounded text-xs flex items-center gap-1.5 transition-all cursor-pointer ${
+                  className={`w-7 h-7 rounded flex items-center justify-center transition-all cursor-pointer ${
                     isPinned
-                      ? 'text-[#c8a97e] bg-[#c8a97e]/15 border border-[#c8a97e]/40 shadow-xs font-medium'
+                      ? 'text-[#c8a97e] bg-[#c8a97e]/15 border border-[#c8a97e]/40 shadow-xs'
                       : 'text-stone-400 hover:text-stone-200 hover:bg-white/[0.06] border border-transparent'
                   }`}
                   title={isPinned ? "드로워 고정 해제 (열린 상태 유지 중)" : "드로워 고정 (자동 닫힘 방지)"}
                   aria-label="드로워 고정"
                 >
                   <Pin className={`w-3.5 h-3.5 transition-transform ${isPinned ? 'fill-current rotate-45 text-[#c8a97e]' : ''}`} />
-                  <span className="hidden sm:inline text-[11px] font-sans">{isPinned ? '고정됨' : '고정'}</span>
                 </button>
-
-                <div className="w-px h-3.5 bg-neutral-800" />
 
                 <button
                   type="button"
                   onClick={handleCloseDrawer}
-                  className="w-5 h-5 rounded flex items-center justify-center text-stone-400 hover:text-stone-200 hover:bg-white/[0.06] transition-colors cursor-pointer"
+                  className="w-7 h-7 rounded flex items-center justify-center text-stone-400 hover:text-stone-200 hover:bg-white/[0.06] transition-colors cursor-pointer"
                   title="닫기 (ESC)"
                   aria-label="서랍 닫기"
                 >
@@ -1226,7 +1222,7 @@ export function BottomDock({
                       >
                         <div className="flex items-center justify-between">
                           <div 
-                            className="w-2 h-2 rounded-full"
+                            className="w-6 h-0.5 rounded-full"
                             style={{ backgroundColor: cTheme.accentHex }}
                           />
                           <div 
@@ -1308,7 +1304,7 @@ export function BottomDock({
                       >
                         <div className="flex items-center justify-between">
                           <div 
-                            className="w-2 h-2 rounded-full"
+                            className="w-6 h-0.5 rounded-full"
                             style={{ backgroundColor: p.accent }}
                           />
                           <div 
@@ -1333,16 +1329,11 @@ export function BottomDock({
                           <Sparkles className="w-2.5 h-2.5 shrink-0" />
                           {fontInfo?.shortName.split('(')[0].trim() || '추천 서체'}
                         </span>
-                        <div className="flex items-center gap-1 shrink-0 ml-1">
-                          <span 
-                            className="w-2 h-2 rounded-full border border-black/20" 
-                            style={{ backgroundColor: p.bg }} 
-                            title={`배경: ${p.bg}`} 
-                          />
+                        <div className="flex items-center shrink-0 ml-1">
                           <span 
                             className="w-2 h-2 rounded-full border border-black/20" 
                             style={{ backgroundColor: p.accent }} 
-                            title={`강조: ${p.accent}`} 
+                            title={`테마 강조색: ${p.accent}`} 
                           />
                         </div>
                       </div>

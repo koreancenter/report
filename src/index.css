@@ -21,43 +21,42 @@ body {
 
 /* WebKit & Blink 브라우저 (Chrome, Edge, Whale, Safari 등) */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 4px;
+  height: 4px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #f4efe6;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #dcd3c4;
+  background: rgba(200, 169, 126, 0.25);
   border-radius: 9999px;
-  border: 1px solid rgba(0, 0, 0, 0.05);
   transition: background-color 0.2s ease;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #b45309; /* 호버 시 따뜻한 앰버 */
+  background: rgba(200, 169, 126, 0.65);
 }
 
 ::-webkit-scrollbar-thumb:active {
-  background: #92400e;
+  background: #c8a97e;
 }
 
 ::-webkit-scrollbar-corner {
-  background: #f4efe6;
+  background: transparent;
 }
 
 /* Firefox 표준 속성 */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #dcd3c4 #f4efe6;
+  scrollbar-color: rgba(200, 169, 126, 0.3) transparent;
 }
 
 /* 섬세한 컴팩트 투명 트랙 스크롤바 유틸리티 */
 .custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 4px;
+  height: 4px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
@@ -65,18 +64,51 @@ body {
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #ded7c8;
+  background: rgba(200, 169, 126, 0.25);
   border-radius: 9999px;
-  border: 1px solid rgba(0, 0, 0, 0.04);
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #b45309;
+  background: rgba(200, 169, 126, 0.65);
 }
 
 .custom-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: #ded7c8 transparent;
+  scrollbar-color: rgba(200, 169, 126, 0.25) transparent;
+}
+
+/* ==========================================================================
+   메인 독 전용 럭셔리 스텔스 수평 스크롤바 (Ultra-Thin 3px Luxury Scrollbar)
+   ========================================================================== */
+.luxury-stealth-scroll::-webkit-scrollbar {
+  height: 3px !important;
+  width: 3px !important;
+}
+
+.luxury-stealth-scroll::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border-radius: 9999px !important;
+  margin: 0 24px !important;
+}
+
+.luxury-stealth-scroll::-webkit-scrollbar-thumb {
+  background: rgba(200, 169, 126, 0.35) !important;
+  border-radius: 9999px !important;
+  border: none !important;
+  transition: background-color 0.2s ease, opacity 0.2s ease !important;
+}
+
+.luxury-stealth-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(200, 169, 126, 0.8) !important;
+}
+
+.luxury-stealth-scroll::-webkit-scrollbar-thumb:active {
+  background: #c8a97e !important;
+}
+
+.luxury-stealth-scroll {
+  scrollbar-width: thin !important;
+  scrollbar-color: rgba(200, 169, 126, 0.35) transparent !important;
 }
 
 /* ==========================================================================
