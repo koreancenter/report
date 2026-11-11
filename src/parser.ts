@@ -95,7 +95,11 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
               const valLower = val.toLowerCase();
               if (valLower.includes('bar')) chartType = 'bar';
               if (valLower.includes('line')) chartType = 'line';
-              if (valLower.includes('terminal') || valLower.includes('dos') || valLower.includes('cli') || valLower.includes('spec')) {
+              if (valLower.includes('content-focus') || valLower.includes('text-focus') || valLower.includes('reading') || valLower.includes('본문집중') || valLower.includes('본문-집중')) {
+                explicitType = 'content-focus';
+              } else if (valLower.includes('gallery') || valLower.includes('갤러리')) {
+                explicitType = 'gallery';
+              } else if (valLower.includes('terminal') || valLower.includes('dos') || valLower.includes('cli') || valLower.includes('spec')) {
                 explicitType = 'terminal';
               } else if (valLower.includes('quote') || valLower.includes('statement') || valLower.includes('manifesto')) {
                 explicitType = 'quote';
@@ -121,7 +125,7 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
               }
             } else if (key === 'type' || key === 'style') {
               const lowerVal = val.toLowerCase();
-              if (['cover', 'stats', 'list', 'text', 'chart', 'two-column', 'terminal', 'toc', 'quote', 'lookbook', 'split', 'agenda'].includes(lowerVal)) {
+              if (['cover', 'stats', 'list', 'text', 'content-focus', 'gallery', 'chart', 'two-column', 'terminal', 'toc', 'quote', 'lookbook', 'split', 'agenda'].includes(lowerVal)) {
                 explicitType = lowerVal as SlideType;
               }
             } else if (key === 'icon' || key === '아이콘' || key === 'svg') {

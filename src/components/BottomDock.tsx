@@ -28,7 +28,8 @@ import {
   RotateCw,
   Layers,
   Gauge,
-  Eye
+  Eye,
+  Copy
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ThemeId, SlideData, CuratedFontSetId, TransitionType, InsertImageOptions } from '../types';
@@ -54,10 +55,29 @@ import {
 import { detectMinistryGenre } from '../utils/missionLayoutOptimizer';
 import { CustomThemeData } from '../utils/customThemes';
 import { getRecommendedFontForTheme } from '../utils/themeFontMatcher';
+import { analyzeSlideContent } from '../utils/slideContentAnalyzer';
+import { SlideThumbnail } from './SlideThumbnail';
 
 export type { TransitionType };
 
 export interface BottomDockProps {
+  slides?: SlideData[];
+  onSelectSlide?: (idx: number) => void;
+  onAddSlide?: (templateId?: string) => void;
+  onAddSlideAfter?: (idx?: number) => void;
+  onDuplicateSlide?: (idx?: number, e?: React.MouseEvent) => void;
+  onDeleteSlide?: (idx?: number, e?: React.MouseEvent) => void;
+  onMoveSlideUp?: (idx?: number, e?: React.MouseEvent) => void;
+  onMoveSlideDown?: (idx?: number, e?: React.MouseEvent) => void;
+  draggedIdx?: number | null;
+  dragOverIdx?: number | null;
+  handleDragStart?: (e: React.DragEvent, idx: number) => void;
+  handleDragOver?: (e: React.DragEvent, idx: number) => void;
+  handleDragEnd?: () => void;
+  handleDrop?: (e: React.DragEvent, idx: number) => void;
+  onOpenAgendaGenerator?: () => void;
+  isSlidesDrawerOpen?: boolean;
+  onToggleSlidesDrawer?: (open: boolean) => void;
   currentFontSetId?: CuratedFontSetId;
   onChangeFontSet?: (fontSetId: CuratedFontSetId) => void;
   currentThemeId?: ThemeId;
@@ -69,6 +89,7 @@ export interface BottomDockProps {
   onChangeAccentColor?: (hex: string) => void;
   activeSlide?: SlideData;
   onApplyLayoutToCurrent: (layoutId: string, sampleMarkdown?: string) => void;
+  onAutoOptimizeAll?: () => void;
   onInsertIcon: (iconId: string) => void;
   onInsertImage?: (options: InsertImageOptions) => void;
   isImageDrawerOpen?: boolean;
@@ -95,7 +116,7 @@ export interface BottomDockProps {
   onToggleFullscreen?: () => void;
 }
 
-type DrawerType = 'typography' | 'theme' | 'palette' | 'layout' | 'transition' | 'icon' | 'image' | null;
+type DrawerType = 'slides' | 'typography' | 'theme' | 'palette' | 'layout' | 'transition' | 'icon' | 'image' | null;
 
 /**
  * Architectural wireframe miniature SVG for each editorial layout
@@ -150,6 +171,17 @@ function LayoutWireframe({ id, active }: { id: string; active?: boolean }) {
           <rect x="5" y="6" width="8" height="14" rx="1" fill={fill} />
           <rect x="16" y="6" width="8" height="14" rx="1" fill={fill} />
           <rect x="27" y="6" width="8" height="14" rx="1" fill={fill} />
+        </svg>
+      );
+    case 'content-focus':
+      return (
+        <svg viewBox="0 0 40 26" className="w-10 h-6 shrink-0" fill="none">
+          <rect x="0.5" y="0.5" width="39" height="25" rx="2" stroke={stroke} strokeWidth="1" />
+          <rect x="6" y="5" width="16" height="2.5" rx="0.5" fill={stroke} />
+          <rect x="6" y="9" width="8" height="1" rx="0.5" fill={stroke} />
+          <rect x="6" y="12" width="28" height="1.8" rx="0.5" fill={fill} />
+          <rect x="6" y="15" width="26" height="1.8" rx="0.5" fill={fill} />
+          <rect x="6" y="18" width="22" height="1.8" rx="0.5" fill={fill} />
         </svg>
       );
     case 'visual-split':
@@ -468,6 +500,23 @@ const HorizontalScrollShelf: React.FC<HorizontalScrollShelfProps> = ({
 };
 
 export function BottomDock({
+  slides = [],
+  onSelectSlide,
+  onAddSlide,
+  onAddSlideAfter: _onAddSlideAfter,
+  onDuplicateSlide,
+  onDeleteSlide,
+  onMoveSlideUp: _onMoveSlideUp,
+  onMoveSlideDown: _onMoveSlideDown,
+  draggedIdx,
+  dragOverIdx,
+  handleDragStart,
+  handleDragOver,
+  handleDragEnd,
+  handleDrop,
+  onOpenAgendaGenerator,
+  isSlidesDrawerOpen,
+  onToggleSlidesDrawer,
   currentFontSetId = 'classic-serif',
   onChangeFontSet,
   currentThemeId = 'sacred-ivory',
@@ -479,6 +528,7 @@ export function BottomDock({
   onChangeAccentColor,
   activeSlide,
   onApplyLayoutToCurrent,
+  onAutoOptimizeAll,
   onInsertIcon,
   onInsertImage,
   isImageDrawerOpen,
@@ -506,6 +556,11 @@ export function BottomDock({
 }: BottomDockProps) {
   const [activeDrawer, setActiveDrawer] = useState<DrawerType>(null);
   const [isPinned, setIsPinned] = useState(false);
+
+  // 실시간 컨텐츠 분석 (텍스트 분량 vs 이미지 밀도 ➔ 본문 집중 / 이미지 갤러리 추천)
+  const activeAnalysis = activeSlide 
+    ? analyzeSlideContent(activeSlide, currentSlideIdx, slides.length) 
+    : null;
   const [iconSearchTerm, setIconSearchTerm] = useState('');
   const [selectedIconCategory, setSelectedIconCategory] = useState<IconCategory>('faith');
   const [selectedImageCategory, setSelectedImageCategory] = useState<string>('all');
@@ -515,6 +570,17 @@ export function BottomDock({
   const [isDraggingOverShelf, setIsDraggingOverShelf] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const userImageInputRef = useRef<HTMLInputElement>(null);
+
+  // Sync isSlidesDrawerOpen prop with activeDrawer
+  useEffect(() => {
+    if (isSlidesDrawerOpen !== undefined) {
+      if (isSlidesDrawerOpen) {
+        setActiveDrawer('slides');
+      } else {
+        setActiveDrawer(prev => (prev === 'slides' ? null : prev));
+      }
+    }
+  }, [isSlidesDrawerOpen]);
 
   // Load user gallery from offline IndexedDB on mount
   useEffect(() => {
@@ -674,6 +740,9 @@ export function BottomDock({
         onToggleImageDrawer?.(false);
       }
     }
+    if (type === 'slides') {
+      onToggleSlidesDrawer?.(next === 'slides');
+    }
   };
 
   // Filtered icons: category directly defaults to 'faith', no 'all' category
@@ -744,6 +813,7 @@ export function BottomDock({
             <div className="flex items-center justify-between pb-2 border-b border-neutral-800 shrink-0">
               <div className="flex items-center gap-2">
                 <div className="w-5 h-5 rounded bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-[#c8a97e]">
+                  {activeDrawer === 'slides' && <Layers className="w-3 h-3" />}
                   {activeDrawer === 'typography' && <Type className="w-3 h-3" />}
                   {activeDrawer === 'theme' && <Palette className="w-3 h-3" />}
                   {activeDrawer === 'palette' && <Pipette className="w-3 h-3" />}
@@ -753,6 +823,7 @@ export function BottomDock({
                   {activeDrawer === 'image' && <ImageIcon className="w-3 h-3" />}
                 </div>
                 <span className="text-xs font-medium text-stone-200">
+                  {activeDrawer === 'slides' && `슬라이드 (총 ${slidesCount}개)`}
                   {activeDrawer === 'typography' && '서체'}
                   {activeDrawer === 'theme' && '테마'}
                   {activeDrawer === 'palette' && `보완 악센트 컬러 (${currentTheme.name.split('(')[0].trim()})`}
@@ -761,6 +832,11 @@ export function BottomDock({
                   {activeDrawer === 'icon' && '아이콘'}
                   {activeDrawer === 'image' && '성경 · 선교 이미지'}
                 </span>
+                {activeDrawer === 'slides' && (
+                  <span className="hidden sm:inline-block text-[11px] font-mono text-stone-400">
+                    현재 <span className="text-[#c8a97e] font-semibold">{String(currentSlideIdx + 1).padStart(2, '0')}</span>번 선택 중
+                  </span>
+                )}
                 {activeDrawer === 'transition' && (
                   <span className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-mono text-[#c8a97e] bg-[#c8a97e]/10 border border-[#c8a97e]/25">
                     <TransitionVisualIcon type={transitionEffect} className="w-2.5 h-2.5 shrink-0" />
@@ -771,6 +847,33 @@ export function BottomDock({
 
               {/* Side controls (Transition has clean None toggle pill on the side) */}
               <div className="flex items-center gap-2">
+                {activeDrawer === 'slides' && (
+                  <div className="flex items-center gap-2">
+                    {onAddSlide && (
+                      <button
+                        type="button"
+                        onClick={() => onAddSlide()}
+                        className="px-2.5 py-1 rounded text-xs transition-colors cursor-pointer flex items-center gap-1 text-[#c8a97e] bg-[#c8a97e]/10 border border-[#c8a97e]/30 hover:bg-[#c8a97e]/20"
+                        title="새 슬라이드 추가"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span className="font-medium text-[11px]">슬라이드 추가</span>
+                      </button>
+                    )}
+                    {onOpenAgendaGenerator && (
+                      <button
+                        type="button"
+                        onClick={onOpenAgendaGenerator}
+                        className="px-2.5 py-1 rounded text-xs transition-colors cursor-pointer flex items-center gap-1 text-stone-300 hover:text-stone-100 bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.08]"
+                        title="에디토리얼 목차(TOC) 생성기 열기"
+                      >
+                        <Sparkles className="w-3 h-3 text-[#c8a97e]" />
+                        <span className="text-[11px]">목차 생성</span>
+                      </button>
+                    )}
+                  </div>
+                )}
+
                 {activeDrawer === 'transition' && (
                   <div className="flex items-center gap-2 sm:gap-3">
                     {/* Precision Duration Slider */}
@@ -866,6 +969,124 @@ export function BottomDock({
                 </button>
               </div>
             </div>
+
+            {/* Shelf Body: 0. 슬라이드 썸네일 (16:9 Filmstrip Gallery Shelf) */}
+            {activeDrawer === 'slides' && (
+              <HorizontalScrollShelf className="pt-1 pb-1">
+                {slides && slides.map((s, idx) => {
+                  const isSelected = idx === currentSlideIdx;
+                  const isDragging = draggedIdx === idx;
+                  const isOver = dragOverIdx === idx;
+
+                  return (
+                    <div
+                      key={s.id || idx}
+                      draggable
+                      onDragStart={(e) => handleDragStart?.(e, idx)}
+                      onDragOver={(e) => handleDragOver?.(e, idx)}
+                      onDragEnd={handleDragEnd}
+                      onDrop={(e) => handleDrop?.(e, idx)}
+                      onClick={() => onSelectSlide?.(idx)}
+                      className={`group relative h-full aspect-video shrink-0 rounded-lg overflow-hidden border p-1 text-left transition-all duration-150 cursor-pointer flex flex-col justify-between select-none ${
+                        isSelected
+                          ? 'border-[#c8a97e] bg-[#c8a97e]/[0.12] ring-2 ring-[#c8a97e]/60 shadow-[0_0_20px_rgba(200,169,126,0.18)]'
+                          : 'border-neutral-800 bg-stone-900/90 hover:bg-stone-850 hover:border-neutral-700'
+                      } ${isDragging ? 'opacity-30' : ''} ${isOver ? 'border-sky-400 scale-[1.02]' : ''}`}
+                      title={`${idx + 1}번 슬라이드: ${s.title || '제목 없음'}`}
+                    >
+                      {/* Top: Slide Number Badge + Quick Actions */}
+                      <div className="flex items-center justify-between w-full mb-0.5">
+                        <span className={`text-[9px] font-mono font-bold px-1.5 py-0.2 rounded ${
+                          isSelected ? 'bg-[#c8a97e] text-stone-950' : 'bg-black/75 text-amber-300'
+                        }`}>
+                          {String(idx + 1).padStart(2, '0')}
+                        </span>
+
+                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                          {onDuplicateSlide && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onDuplicateSlide(idx, e);
+                              }}
+                              className="p-0.5 rounded hover:bg-white/[0.15] text-stone-300 hover:text-white transition-colors cursor-pointer"
+                              title="슬라이드 복제"
+                            >
+                              <Copy className="w-2.5 h-2.5" />
+                            </button>
+                          )}
+                          {onDeleteSlide && slides.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onDeleteSlide(idx, e);
+                              }}
+                              className="p-0.5 rounded hover:bg-rose-500/20 text-stone-300 hover:text-rose-400 transition-colors cursor-pointer"
+                              title="슬라이드 삭제"
+                            >
+                              <Trash2 className="w-2.5 h-2.5" />
+                            </button>
+                          )}
+                          {isSelected && <Check className="w-3.5 h-3.5 text-[#c8a97e] shrink-0 ml-0.5" />}
+                        </div>
+                      </div>
+
+                      {/* Center: Scaled 16:9 Thumbnail Preview */}
+                      <div className="relative w-full h-14 rounded overflow-hidden bg-[#07090e] border border-black/30 my-auto shadow-inner">
+                        <SlideThumbnail
+                          slide={s}
+                          themeId={currentThemeId as ThemeId}
+                          isActive={isSelected}
+                          fontSetId={currentFontSetId}
+                        />
+                      </div>
+
+                      {/* Bottom: Slide Title */}
+                      <div className="mt-0.5 flex items-center justify-between w-full text-[10px]">
+                        <span className={`truncate font-medium text-[10px] ${
+                          isSelected ? 'text-[#c8a97e]' : 'text-stone-300 group-hover:text-stone-100'
+                        }`}>
+                          {s.title || '제목 없음'}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {/* + 새 슬라이드 추가 액션 카드 */}
+                {onAddSlide && (
+                  <button
+                    type="button"
+                    onClick={() => onAddSlide()}
+                    className="group relative h-full aspect-video shrink-0 rounded-lg overflow-hidden border border-dashed border-[#c8a97e]/40 bg-[#c8a97e]/[0.03] hover:bg-[#c8a97e]/[0.09] hover:border-[#c8a97e] p-2.5 text-left transition-all duration-150 cursor-pointer flex flex-col justify-between focus:outline-none focus:ring-1 focus:ring-[#c8a97e]"
+                    title="새 슬라이드 추가"
+                  >
+                    <div className="flex items-center justify-between w-full">
+                      <span className="text-[10px] text-[#c8a97e] font-mono tracking-wider font-semibold">
+                        NEW SLIDE
+                      </span>
+                      <Plus className="w-3.5 h-3.5 text-[#c8a97e] shrink-0 transition-transform group-hover:rotate-90 duration-200" />
+                    </div>
+
+                    <div className="my-auto select-none py-0.5">
+                      <div className="text-xs font-semibold text-stone-100 tracking-tight leading-snug flex items-center gap-1.5">
+                        <Plus className="w-3.5 h-3.5 text-[#c8a97e]" />
+                        슬라이드 추가
+                      </div>
+                      <div className="text-[10px] text-stone-400 truncate mt-0.5">
+                        현재 슬라이드 뒤에 추가
+                      </div>
+                    </div>
+
+                    <div className="text-[9px] text-[#c8a97e]/80 font-mono tracking-wider">
+                      + 템플릿 슬라이드
+                    </div>
+                  </button>
+                )}
+              </HorizontalScrollShelf>
+            )}
 
             {/* Shelf Body: 1. 서체 (Minimalist 16:9 Aspect-Video Cards) */}
             {activeDrawer === 'typography' && (
@@ -1237,34 +1458,88 @@ export function BottomDock({
               </div>
             )}
 
-            {/* Shelf Body: 3. 레이아웃 */}
+            {/* Shelf Body: 3. 레이아웃 (컨텐츠 실시간 분석 & 자동 추천/적용) */}
             {activeDrawer === 'layout' && (
-              <HorizontalScrollShelf className="gap-2.5 pt-1.5 pb-1">
-                {EDITORIAL_LAYOUTS.map((layout) => {
-                  const isSelected = activeSlide?.type === layout.id;
-                  const cleanName = layout.name.split('(')[0].trim();
+              <div className="flex flex-col gap-1.5 pt-1 pb-1 flex-1 min-h-0 w-full">
+                {/* 실시간 컨텐츠 분석 스마트 추천 바 */}
+                {activeAnalysis && (
+                  <div className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-[#c8a97e]/[0.08] border border-[#c8a97e]/25 text-xs shrink-0">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Sparkles className="w-3.5 h-3.5 text-[#c8a97e] shrink-0 animate-pulse" />
+                      <div className="flex items-center gap-1.5 truncate">
+                        <span className="font-semibold text-stone-200">컨텐츠 분석:</span>
+                        <span className="text-[#c8a97e] font-medium truncate">{activeAnalysis.reason}</span>
+                        <span className="text-stone-400">➔</span>
+                        <span className="px-1.5 py-0.5 rounded bg-[#c8a97e]/20 text-[#c8a97e] font-semibold text-[11px] shrink-0">
+                          {activeAnalysis.recommendedLayoutName} 추천
+                        </span>
+                      </div>
+                    </div>
 
-                  return (
-                    <button
-                      key={layout.id}
-                      type="button"
-                      onClick={() => onApplyLayoutToCurrent(layout.id, layout.sample)}
-                      className={`w-[110px] shrink-0 p-2 rounded-lg border text-center transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-2 h-full group ${
-                        isSelected
-                          ? 'border-[#c8a97e] bg-[#c8a97e]/[0.08] shadow-[0_0_16px_rgba(200,169,126,0.1)]'
-                          : 'border-neutral-800 bg-white/[0.02] hover:bg-white/[0.05] hover:border-neutral-700'
-                      }`}
-                    >
-                      <LayoutWireframe id={layout.id} active={isSelected} />
-                      <span className={`text-xs font-medium truncate w-full ${
-                        isSelected ? 'text-[#c8a97e]' : 'text-stone-300 group-hover:text-stone-100'
-                      }`}>
-                        {cleanName}
-                      </span>
-                    </button>
-                  );
-                })}
-              </HorizontalScrollShelf>
+                    <div className="flex items-center gap-2 shrink-0 ml-2">
+                      {!activeAnalysis.isCurrentLayoutMatching && (
+                        <button
+                          type="button"
+                          onClick={() => onApplyLayoutToCurrent(activeAnalysis.recommendedLayout as string)}
+                          className="px-2.5 py-1 rounded bg-[#c8a97e] hover:bg-[#d8b98e] text-black text-[11px] font-semibold transition-colors flex items-center gap-1 cursor-pointer shadow-sm"
+                          title={`현재 슬라이드에 '${activeAnalysis.recommendedLayoutName}' 레이아웃 즉시 적용`}
+                        >
+                          <Sparkles className="w-3 h-3" />
+                          <span>추천 레이아웃 적용</span>
+                        </button>
+                      )}
+                      {onAutoOptimizeAll && (
+                        <button
+                          type="button"
+                          onClick={onAutoOptimizeAll}
+                          className="px-2.5 py-1 rounded bg-white/[0.08] hover:bg-white/[0.14] text-stone-200 hover:text-white text-[11px] font-medium transition-colors flex items-center gap-1 cursor-pointer border border-white/10"
+                          title="전체 슬라이드의 텍스트 분량과 이미지를 자동 분석하여 '본문 집중' 또는 '이미지 갤러리' 레이아웃으로 일괄 최적화합니다"
+                        >
+                          <Zap className="w-3 h-3 text-[#c8a97e]" />
+                          <span>전체 일괄 자동 최적화</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* 에디토리얼 레이아웃 카드 스크롤 쉘프 */}
+                <HorizontalScrollShelf className="gap-2.5 pt-0.5 pb-0.5">
+                  {EDITORIAL_LAYOUTS.map((layout) => {
+                    const isSelected = activeSlide?.type === layout.id;
+                    const isRecommended = activeAnalysis?.recommendedLayout === layout.id;
+                    const cleanName = layout.name.split('(')[0].trim();
+
+                    return (
+                      <button
+                        key={layout.id}
+                        type="button"
+                        onClick={() => onApplyLayoutToCurrent(layout.id, layout.sample)}
+                        className={`group relative w-[112px] shrink-0 p-2 rounded-lg border text-center transition-all duration-150 cursor-pointer flex flex-col items-center justify-center gap-1.5 h-full ${
+                          isSelected
+                            ? 'border-[#c8a97e] bg-[#c8a97e]/[0.12] shadow-[0_0_16px_rgba(200,169,126,0.14)] ring-1 ring-[#c8a97e]/50'
+                            : isRecommended
+                            ? 'border-[#c8a97e]/70 bg-[#c8a97e]/[0.05] hover:bg-[#c8a97e]/[0.1] hover:border-[#c8a97e]'
+                            : 'border-neutral-800 bg-white/[0.02] hover:bg-white/[0.05] hover:border-neutral-700'
+                        }`}
+                      >
+                        {isRecommended && (
+                          <span className="absolute -top-1.5 -right-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#c8a97e] text-black shadow-xs tracking-tight flex items-center gap-0.5">
+                            <Sparkles className="w-2 h-2" />
+                            추천
+                          </span>
+                        )}
+                        <LayoutWireframe id={layout.id} active={isSelected || isRecommended} />
+                        <span className={`text-[11px] font-medium truncate w-full ${
+                          isSelected ? 'text-[#c8a97e] font-semibold' : isRecommended ? 'text-stone-100 font-medium' : 'text-stone-300 group-hover:text-stone-100'
+                        }`}>
+                          {cleanName}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </HorizontalScrollShelf>
+              </div>
             )}
 
             {/* Shelf Body: 4. 전환 갤러리 (Transition Gallery with Visual Icons & Motion Miniatures) */}
@@ -1699,6 +1974,24 @@ export function BottomDock({
         {/* Unified Centered Floating Atelier Island (Minimalist Pure Icon Buttons) */}
         <div className="flex items-center gap-1 p-1 bg-[#121316]/90 backdrop-blur-2xl rounded-full border border-white/[0.08] shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
           
+          {/* Atelier Tool 0: Slide Thumbnails */}
+          <button
+            type="button"
+            onClick={() => handleToggleDrawer('slides')}
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer active:scale-95 group relative ${
+              activeDrawer === 'slides'
+                ? 'bg-white/[0.12] text-[#c8a97e] ring-1 ring-[#c8a97e]/60 shadow-xs'
+                : 'text-stone-400 hover:text-stone-200 hover:bg-white/[0.06]'
+            }`}
+            title={`슬라이드 썸네일 패널 (총 ${slidesCount}개)`}
+            aria-label="슬라이드 썸네일"
+          >
+            <Layers className={`w-4 h-4 transition-colors ${activeDrawer === 'slides' ? 'text-[#c8a97e]' : 'text-stone-400 group-hover:text-stone-200'}`} />
+            <span className="absolute -top-1 -right-1 px-1 min-w-[14px] h-3.5 rounded-full bg-[#c8a97e] text-stone-950 text-[9px] font-mono font-bold flex items-center justify-center">
+              {slidesCount}
+            </span>
+          </button>
+
           {/* Atelier Tool 1: Typography */}
           <button
             type="button"
@@ -1836,11 +2129,18 @@ export function BottomDock({
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
 
-            <span className="px-1 text-[11px] font-mono tabular-nums text-stone-400 select-none">
-              <span className="text-[#c8a97e] font-medium">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
+            <button
+              type="button"
+              onClick={() => handleToggleDrawer('slides')}
+              className="px-1 py-0.5 rounded text-[11px] font-mono tabular-nums text-stone-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer select-none group"
+              title="클릭하여 전체 슬라이드 썸네일 릴 열기"
+            >
+              <span className={`font-medium group-hover:underline ${activeDrawer === 'slides' ? 'text-[#c8a97e]' : 'text-[#c8a97e]'}`}>
+                {String(currentSlideIdx + 1).padStart(2, '0')}
+              </span>
               <span className="text-stone-600 mx-0.5">/</span>
               <span>{String(slidesCount).padStart(2, '0')}</span>
-            </span>
+            </button>
 
             <button
               type="button"

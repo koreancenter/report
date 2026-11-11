@@ -96,6 +96,7 @@ export interface LeftSidebarProps {
   onMoveSlideDown?: (idx?: number) => void;
   onToggleSidebar?: () => void;
   onOpenImageGallery?: () => void;
+  onOpenBottomSlideDrawer?: () => void;
 }
 
 export function LeftSidebar({
@@ -119,7 +120,8 @@ export function LeftSidebar({
   exportConfig,
   setExportConfig,
   autoSyncToc = true,
-  onToggleAutoSyncToc
+  onToggleAutoSyncToc,
+  onOpenBottomSlideDrawer
 }: LeftSidebarProps) {
 
   const editorRef = useRef<HTMLTextAreaElement>(null);
@@ -615,16 +617,18 @@ export function LeftSidebar({
 
                 <button
                   type="button"
-                  onClick={() => setTimelineViewMode('thumbnail')}
-                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium transition-all cursor-pointer ${
-                    timelineViewMode === 'thumbnail'
-                      ? 'bg-[#1b2332] text-stone-100 shadow-sm border border-[#2e3b52]'
-                      : 'text-stone-400 hover:text-stone-200 hover:bg-[#151b26]'
-                  }`}
-                  title="16:9 슬라이드 썸네일 그리드 뷰"
+                  onClick={() => {
+                    if (onOpenBottomSlideDrawer) {
+                      onOpenBottomSlideDrawer();
+                    } else {
+                      setTimelineViewMode('thumbnail');
+                    }
+                  }}
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium transition-all cursor-pointer text-stone-400 hover:text-[#c8a97e] hover:bg-[#151b26]"
+                  title="하단 메인 독에서 16:9 슬라이드 썸네일 릴 열기"
                 >
-                  <Layers className="w-3.5 h-3.5 text-stone-400" />
-                  <span>썸네일</span>
+                  <Layers className="w-3.5 h-3.5 text-[#c8a97e]" />
+                  <span>썸네일 (메인 독)</span>
                 </button>
               </div>
 
@@ -773,67 +777,37 @@ export function LeftSidebar({
               </div>
             )}
 
-            {/* Slides List - Mode 2: 16:9 Thumbnail Gallery Grid */}
+            {/* Slides List - Mode 2: 16:9 Thumbnail Gallery moved to Main Dock */}
             {timelineViewMode === 'thumbnail' && (
-              <div className="flex-1 overflow-y-auto pr-0.5 custom-scrollbar grid grid-cols-2 gap-2 content-start">
-                {slides.map((s, idx) => {
-                  const isSelected = idx === currentSlideIdx;
-                  const isDragging = draggedIdx === idx;
-                  const isOver = dragOverIdx === idx;
-
-                  return (
-                    <div
-                      key={s.id || idx}
-                      draggable
-                      onDragStart={(e) => handleDragStart(e, idx)}
-                      onDragOver={(e) => handleDragOver(e, idx)}
-                      onDragEnd={handleDragEnd}
-                      onDrop={(e) => handleDrop(e, idx)}
-                      onClick={() => setCurrentSlideIdx(idx)}
-                      className={`relative rounded-lg overflow-hidden border p-1 transition-all cursor-pointer group ${
-                        isSelected
-                          ? 'bg-[#131823] border-[#3a4861] ring-1 ring-amber-400/50 shadow-md'
-                          : 'bg-[#0e121a] border-[#1a212e] hover:border-[#2d394d] hover:bg-[#121722]'
-                      } ${isDragging ? 'opacity-30' : ''} ${isOver ? 'border-sky-400 scale-[1.02]' : ''}`}
-                    >
-                      <div className="relative aspect-video rounded overflow-hidden bg-[#07090e]">
-                        <SlideThumbnail
-                          slide={s}
-                          themeId={currentThemeId as ThemeId}
-                          isActive={isSelected}
-                          fontSetId={exportConfig?.fontSetId}
-                        />
-                        <span className="absolute top-1 left-1 px-1 py-0.2 rounded bg-black/75 backdrop-blur-sm text-[9px] font-mono font-semibold text-amber-300">
-                          {String(idx + 1).padStart(2, '0')}
-                        </span>
-                      </div>
-
-                      <div className="mt-1 px-0.5 flex items-center justify-between text-[11px]">
-                        <span className="truncate text-stone-200 font-medium text-[10px]">
-                          {s.title || '제목 없음'}
-                        </span>
-                        <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
-                          <button
-                            type="button"
-                            onClick={(e) => handleDuplicateSlide(idx, e)}
-                            className="p-0.5 hover:text-stone-100 text-stone-400 cursor-pointer"
-                            title="슬라이드 복제"
-                          >
-                            <Copy className="w-2.5 h-2.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => handleDeleteSlide(idx, e)}
-                            className="p-0.5 hover:text-rose-400 text-stone-400 cursor-pointer"
-                            title="슬라이드 삭제"
-                          >
-                            <Trash2 className="w-2.5 h-2.5" />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
+              <div className="flex-1 flex flex-col justify-center items-center p-6 text-center border border-dashed border-[#c8a97e]/30 rounded-xl bg-[#c8a97e]/[0.03] space-y-3.5 my-auto">
+                <div className="w-12 h-12 rounded-2xl bg-[#c8a97e]/15 border border-[#c8a97e]/35 flex items-center justify-center text-[#c8a97e] shadow-sm">
+                  <Layers className="w-6 h-6" />
+                </div>
+                <div className="space-y-1.5 max-w-xs">
+                  <div className="text-sm font-semibold text-stone-100 tracking-tight">
+                    슬라이드 썸네일이 메인 독으로 이동되었습니다
+                  </div>
+                  <p className="text-xs text-stone-400 leading-relaxed font-sans">
+                    화면 하단 메인 독의 <span className="text-[#c8a97e] font-medium">슬라이드(Layers)</span> 아이콘 또는 페이지 번호({String(currentSlideIdx + 1).padStart(2, '0')}/{String(slides.length).padStart(2, '0')})를 클릭하여 16:9 필름스트립으로 모든 슬라이드를 확인하실 수 있습니다.
+                  </p>
+                </div>
+                <div className="flex flex-col sm:flex-row items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => onOpenBottomSlideDrawer?.()}
+                    className="px-4 py-2 rounded-xl bg-[#c8a97e] text-stone-950 font-semibold text-xs hover:bg-[#d6ba93] active:scale-95 transition-all flex items-center gap-2 cursor-pointer shadow-[0_4px_16px_rgba(200,169,126,0.25)]"
+                  >
+                    <Layers className="w-4 h-4" />
+                    메인 독에서 썸네일 열기
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTimelineViewMode('outline')}
+                    className="px-3.5 py-2 rounded-xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] text-stone-300 text-xs transition-colors cursor-pointer"
+                  >
+                    아웃라인 보기
+                  </button>
+                </div>
               </div>
             )}
 

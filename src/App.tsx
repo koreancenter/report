@@ -51,6 +51,10 @@ import {
   generateTocMarkdown, 
   DEFAULT_TOC_CONFIG 
 } from './utils/tocGenerator';
+import { 
+  analyzeSlideContent, 
+  autoOptimizeAllSlides 
+} from './utils/slideContentAnalyzer';
 
 export default function App() {
   // 1. Toast notifications (capped to prevent stacked spam, deduplicated)
@@ -289,6 +293,8 @@ export default function App() {
     setIsOnboardingOpen
   } = useStudioModals();
 
+  const [isSlidesDrawerOpen, setIsSlidesDrawerOpen] = useState(false);
+
   // Agenda / TOC Slide Generation Handlers
   const handleApplyGeneratedToc = useCallback((
     tocMarkdown: string, 
@@ -314,6 +320,32 @@ export default function App() {
     const tocMd = generateTocMarkdown(parsedItems, DEFAULT_TOC_CONFIG, currentSlideIdx, slides.length);
     handleApplyGeneratedToc(tocMd, 'after-cover');
   }, [slides, currentSlideIdx, handleApplyGeneratedToc, addToast]);
+
+  // 슬라이드 컨텐츠 실시간 분석 (텍스트 분량 vs 이미지 밀도 ➔ 본문 집중 / 이미지 갤러리 레이아웃 추천)
+  const activeSlideAnalysis = useMemo(() => {
+    const current = slides[currentSlideIdx];
+    if (!current) return null;
+    return analyzeSlideContent(current, currentSlideIdx, slides.length);
+  }, [slides, currentSlideIdx]);
+
+  // 전체 슬라이드 덱 일괄 자동 최적화 (텍스트 과다 ➔ 본문 집중, 이미지 중심 ➔ 이미지 갤러리)
+  const handleAutoOptimizeAllSlides = useCallback(() => {
+    const result = autoOptimizeAllSlides(slides, markdown);
+    if (result.optimizedCount > 0) {
+      setMarkdown(result.updatedMarkdown);
+      addToast(
+        'success',
+        `총 ${result.optimizedCount}개 슬라이드가 컨텐츠 특성(본문 집중 / 이미지 갤러리)에 맞춰 자동 최적화되었습니다.`,
+        '컨텐츠 기반 자동 최적화 완료'
+      );
+    } else {
+      addToast(
+        'info',
+        '모든 슬라이드가 이미 컨텐츠에 최적화된 레이아웃을 사용하고 있습니다.',
+        '최적화 상태 유지'
+      );
+    }
+  }, [slides, markdown, setMarkdown, addToast]);
 
   // 8. Vault Startup & Lock Handlers
   const isPinSetInitial = isVaultPinSet();
@@ -675,6 +707,7 @@ export default function App() {
                 onOpenImageGallery={() => setIsImageGalleryOpen(true)}
                 onOpenAgendaGenerator={() => setIsAgendaGeneratorOpen(true)}
                 onGenerateTocSlide={handleQuickGenerateToc}
+                onOpenBottomSlideDrawer={() => setIsSlidesDrawerOpen(true)}
               />
             </div>
           </aside>
@@ -823,7 +856,24 @@ export default function App() {
                     }}
                   >
                     {!isFullscreen && !isFocusReadMode && (
-                      <div className="absolute top-[20px] right-[28px] z-40 pointer-events-auto">
+                      <div className="absolute top-[20px] right-[28px] z-40 pointer-events-auto flex items-center gap-2">
+                        {activeSlideAnalysis?.shouldRecommendSwitch && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleApplyLayoutToCurrent(activeSlideAnalysis.recommendedLayout as string);
+                            }}
+                            className="px-3.5 py-1.5 rounded-full bg-[#121316]/95 hover:bg-[#1a1c22] border border-[#c8a97e]/60 hover:border-[#c8a97e] text-[#c8a97e] text-xs font-semibold backdrop-blur-md shadow-xl flex items-center gap-1.5 transition-all cursor-pointer hover:scale-[1.03] active:scale-[0.98] group"
+                            title={`컨텐츠 분석: ${activeSlideAnalysis.reason}\n클릭 시 '${activeSlideAnalysis.recommendedLayoutName}' 레이아웃이 즉시 적용됩니다`}
+                          >
+                            <Sparkles className="w-3.5 h-3.5 text-[#c8a97e] shrink-0 animate-pulse" />
+                            <span>{activeSlideAnalysis.recommendedLayoutName} 추천</span>
+                            <span className="px-1.5 py-0.5 rounded bg-[#c8a97e]/20 text-[10px] font-bold group-hover:bg-[#c8a97e] group-hover:text-black transition-colors ml-0.5">
+                              적용
+                            </span>
+                          </button>
+                        )}
                         <SlideActionControls
                           size="canvas"
                           onAdd={(e) => {
@@ -1080,6 +1130,23 @@ export default function App() {
             {/* Persistent Bottom Control Dock */}
             {!isFullscreen && !isFocusReadMode && (
               <BottomDock
+                slides={slides}
+                onSelectSlide={changeSlideIdx}
+                onAddSlide={handleAddSlide}
+                onAddSlideAfter={handleAddSlideAfter}
+                onDuplicateSlide={handleDuplicateSlide}
+                onDeleteSlide={handleDeleteSlide}
+                onMoveSlideUp={handleMoveSlideUp}
+                onMoveSlideDown={handleMoveSlideDown}
+                draggedIdx={draggedIdx}
+                dragOverIdx={dragOverIdx}
+                handleDragStart={handleDragStart}
+                handleDragOver={handleDragOver}
+                handleDragEnd={handleDragEnd}
+                handleDrop={handleDrop}
+                onOpenAgendaGenerator={() => setIsAgendaGeneratorOpen(true)}
+                isSlidesDrawerOpen={isSlidesDrawerOpen}
+                onToggleSlidesDrawer={setIsSlidesDrawerOpen}
                 currentFontSetId={activeFontSetId}
                 onChangeFontSet={handleChangeFontSet}
                 currentThemeId={exportConfig.themeId}
@@ -1091,6 +1158,7 @@ export default function App() {
                 onDeleteCustomTheme={handleDeleteCustomTheme}
                 activeSlide={activeSlide}
                 onApplyLayoutToCurrent={handleApplyLayoutToCurrent}
+                onAutoOptimizeAll={handleAutoOptimizeAllSlides}
                 onInsertIcon={handleInsertIconToCurrentSlide}
                 onInsertImage={handleInsertImageToCurrentSlide}
                 isImageDrawerOpen={isImageGalleryOpen}

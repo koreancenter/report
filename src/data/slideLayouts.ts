@@ -111,6 +111,30 @@ export const PREDEFINED_SLIDE_LAYOUTS: SlideLayoutDefinition[] = [
 - SPIRITUAL DEPTH : 깊이 있는 말씀 중심의 제자 훈련과 복음 전파
 - GRASSROOTS EMPOWERMENT : 현지인 리더십 중심의 자립적 사역 생태계 구축
 - SUSTAINABLE IMPACT : 지속 가능한 교육 및 의료 돌봄 선교 인프라 확충`
+  },
+  {
+    id: 'content-focus',
+    name: 'Content Focus',
+    nameKo: '본문 집중',
+    badge: 'Reading',
+    category: 'quote',
+    layoutPreset: 'content-focus',
+    align: 'left',
+    iconType: 'quote',
+    description: '긴 호흡의 글, 설교, 묵상, 칼럼 등을 읽기 편하게 배치하는 에디토리얼 가독성 중심 레이아웃',
+    defaultSample: `<!-- layout: content-focus -->\n# 신앙과 사역의 본질에 대한 고찰\n## 긴 호흡의 글을 위한 에디토리얼 가독성 중심 레이아웃\n\n우리가 마주하는 수많은 사역의 현장 속에서 가장 중요한 것은 숫자가 아닌 본질입니다. 묵상과 설교, 심도 있는 간증 문단이 자연스럽게 눈에 들어오도록 설계되었습니다.\n\n줄 간격과 폰트 크기가 최적의 비례로 조절되어 장문의 글도 피로감 없이 편안하게 전달됩니다.`
+  },
+  {
+    id: 'gallery',
+    name: 'Image Gallery',
+    nameKo: '이미지 갤러리',
+    badge: 'Gallery',
+    category: 'lookbook',
+    layoutPreset: 'gallery',
+    align: 'left',
+    iconType: 'grid',
+    description: '여러 장의 시각 자료를 조화롭게 배치하는 멀티 이미지 에디토리얼 갤러리 그리드',
+    defaultSample: `<!-- layout: gallery -->\n# EDITORIAL GALLERY\n## 멀티 이미지 자동 반응형 그리드\n\n![컬렉션 01 - 미니멀 인테리어](https://images.unsplash.com/photo-1598928506311-c55ded91a20c?w=800&auto=format&fit=crop&q=80)\n![컬렉션 02 - 건축 조형미](https://images.unsplash.com/photo-1513694203232-719a280e022f?w=800&auto=format&fit=crop&q=80)`
   }
 ];
 
@@ -318,6 +342,42 @@ export function reformatSlideMarkdown(
         sections.push(`\n${regularParagraphs.map((p, idx) => `- POINT 0${idx + 1} : ${p}`).join('\n')}`);
       } else {
         sections.push(`\n- STRATEGIC PILLAR 01 : 핵심 가치 및 비전\n- STRATEGIC PILLAR 02 : 현장 제자 훈련\n- STRATEGIC PILLAR 03 : 자립형 공동체 육성`);
+      }
+      break;
+    }
+
+    case 'content-focus': {
+      if (images.length > 0) {
+        images.forEach(img => {
+          sections.push(`\n![${img.alt || title}](${img.url})`);
+        });
+      }
+      if (existingQuotes.length > 0) {
+        sections.push(`\n> "${existingQuotes[0]}"`);
+      }
+      if (regularParagraphs.length > 0) {
+        sections.push(`\n${regularParagraphs.join('\n\n')}`);
+      }
+      if (items.length > 0) {
+        sections.push(`\n${items.map(it => `- ${it}`).join('\n')}`);
+      }
+      break;
+    }
+
+    case 'gallery': {
+      if (images.length > 0) {
+        images.forEach(img => {
+          sections.push(`\n![${img.alt || title}](${img.url})`);
+        });
+      } else {
+        sections.push(`\n![컬렉션 01](https://images.unsplash.com/photo-1598928506311-c55ded91a20c?w=800&auto=format&fit=crop&q=80)`);
+        sections.push(`![컬렉션 02](https://images.unsplash.com/photo-1513694203232-719a280e022f?w=800&auto=format&fit=crop&q=80)`);
+      }
+      if (regularParagraphs.length > 0) {
+        sections.push(`\n${regularParagraphs.join('\n\n')}`);
+      }
+      if (items.length > 0) {
+        sections.push(`\n${items.map(it => `- ${it}`).join('\n')}`);
       }
       break;
     }

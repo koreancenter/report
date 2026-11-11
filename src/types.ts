@@ -79,6 +79,8 @@ export type SlideType =
   | 'stats' 
   | 'list' 
   | 'text' 
+  | 'content-focus'
+  | 'gallery'
   | 'chart' 
   | 'two-column' 
   | 'terminal' 

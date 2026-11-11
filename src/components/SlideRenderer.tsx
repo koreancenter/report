@@ -1555,13 +1555,144 @@ function SlideRendererComponent({
       );
     }
 
-    // 7. 이미지 감지 및 자동 반응형 레이아웃 배치
+    // 6-B. 본문 집중 레이아웃 (content-focus) - 긴 호흡의 글, 설교, 묵상, 칼럼을 위한 에디토리얼 가독성 중심 레이아웃
+    if (slide.type === 'content-focus' || slide.layoutPreset === 'content-focus' || slide.layoutPreset === 'reading' || slide.layoutPreset === 'text-focus') {
+      const readingImages = slide.images || [];
+      const nonImageContent = slide.content.filter(p => !p.match(/^!\[(.*?)\]\((.*?)\)$/));
+      const hasImage = readingImages.length > 0;
+
+      return (
+        <div className={`w-full h-full flex flex-col justify-between ${alignClass} py-2 max-w-5xl mx-auto`}>
+          {/* Header */}
+          <div>
+            {renderBadge()}
+            <h2 className="font-bold mb-3 tracking-tight slide-heading leading-tight" style={{ fontSize: getFontSize(56), fontFamily: headingFontFamily }}>
+              {renderTextWithIcons(slide.title, 48, `${currentTheme.accent} inline-block mr-2`)}
+            </h2>
+            {slide.subtitle && (
+              <p className="opacity-70 mb-4 font-normal" style={{ fontSize: getFontSize(28), fontFamily: bodyFontFamily }}>
+                {renderTextWithIcons(slide.subtitle, 24, `${currentTheme.accent} inline-block mr-2`)}
+              </p>
+            )}
+            <div 
+              className="w-16 h-0.5 rounded-full mb-6 opacity-60"
+              style={{ backgroundColor: currentTheme.accentHex || '#c8a97e' }}
+            />
+          </div>
+
+          {/* Reading Column & Optional Inset Illustration */}
+          <div className="flex-1 w-full flex items-start gap-8 my-auto overflow-hidden">
+            <div className={`flex-1 flex flex-col justify-center space-y-4 text-left ${hasImage ? 'max-w-[62%]' : 'w-full'}`}>
+              {nonImageContent.map((para, pIdx) => {
+                if (para.startsWith('### ')) {
+                  return (
+                    <h3 
+                      key={pIdx} 
+                      className={`font-semibold text-[28px] tracking-tight slide-heading mt-2 ${currentTheme.accent}`}
+                      style={{ fontFamily: headingFontFamily }}
+                    >
+                      {renderTextWithIcons(para.replace(/^###\s+/, ''), 26, `${currentTheme.accent} inline-block mr-2`)}
+                    </h3>
+                  );
+                }
+                if (para.startsWith('> ')) {
+                  return (
+                    <blockquote 
+                      key={pIdx}
+                      className={`p-5 rounded-r-xl border-l-4 my-2 text-[24px] leading-relaxed italic ${currentTheme.cardBg} ${currentTheme.accentBorder}`}
+                      style={{ fontFamily: bodyFontFamily }}
+                    >
+                      {renderTextWithIcons(para.replace(/^>\s*/, ''), 22, `${currentTheme.accent} inline-block mr-2`)}
+                    </blockquote>
+                  );
+                }
+                // First paragraph gets slight emphasis
+                const isFirst = pIdx === 0;
+                return (
+                  <p 
+                    key={pIdx} 
+                    className={`leading-[1.75] font-sans ${isFirst ? 'opacity-95 text-[26px] font-medium' : 'opacity-85 text-[24px]'}`}
+                    style={{ fontFamily: bodyFontFamily }}
+                  >
+                    {renderContentWithLinks(para, currentTheme, onNavigateToSlide)}
+                  </p>
+                );
+              })}
+
+              {slide.items.length > 0 && (
+                <div className="space-y-3 pt-2">
+                  {slide.items.map((it, iIdx) => (
+                    <div 
+                      key={iIdx} 
+                      className="leading-relaxed opacity-85 text-[23px] flex items-start gap-3 font-sans"
+                      style={{ fontFamily: bodyFontFamily }}
+                    >
+                      <span className={`${currentTheme.accent} opacity-70 mt-1 select-none`}>—</span>
+                      <span className="flex-1">{renderContentWithLinks(it, currentTheme, onNavigateToSlide)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Optional elegant editorial inset image */}
+            {hasImage && (
+              <div className="w-[38%] h-full max-h-[440px] flex items-center justify-center my-auto">
+                <SlideImageView
+                  image={readingImages[0]}
+                  currentTheme={currentTheme}
+                  maxHeight="max-h-[420px]"
+                  imageClassName="object-cover rounded-xl shadow-lg border border-white/10"
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Minimalist Reader Footer Rule */}
+          <div className="mt-4 pt-3 border-t border-current/10 flex items-center justify-between opacity-50 text-[13px] font-mono tracking-widest uppercase">
+            <span>CONTENT FOCUS • 가독성 최적화 본문</span>
+            <span>{nonImageContent.length} PARAGRAPHS</span>
+          </div>
+        </div>
+      );
+    }
+
+    // 7. 이미지 갤러리 및 자동 반응형 레이아웃 배치
+    const isExplicitGallery = slide.type === 'gallery' || slide.layoutPreset === 'gallery' || slide.layoutPreset === 'image-gallery';
     const slideImages = slide.images || [];
     const nonImageContent = slide.content.filter(p => !p.match(/^!\[(.*?)\]\((.*?)\)$/));
 
-    // 7-A. 다중 이미지 슬라이드 (2장 이상) -> 반응형 에디토리얼 갤러리 그리드
-    if (slideImages.length >= 2) {
+    // 7-A. 갤러리 레이아웃 (명시적 gallery 또는 2장 이상의 이미지 감지)
+    if (isExplicitGallery || slideImages.length >= 2) {
+      if (slideImages.length === 0) {
+        return (
+          <div className={`w-full h-full flex flex-col justify-start ${alignClass}`}>
+            {renderBadge()}
+            <h2 className="font-bold mb-2 tracking-tight slide-heading" style={{ fontSize: getFontSize(58), fontFamily: headingFontFamily }}>
+              {renderTextWithIcons(slide.title, 50, `${currentTheme.accent} inline-block mr-2`)}
+            </h2>
+            {slide.subtitle && (
+              <p className="opacity-60 mb-6 font-normal" style={{ fontSize: getFontSize(28), fontFamily: bodyFontFamily }}>
+                {renderTextWithIcons(slide.subtitle, 26, `${currentTheme.accent} inline-block mr-2`)}
+              </p>
+            )}
+            <div className={`flex-1 w-full rounded-2xl border border-dashed border-current/25 ${currentTheme.cardBg} flex flex-col items-center justify-center p-8 my-auto`}>
+              <div className={`w-16 h-16 rounded-full mb-4 flex items-center justify-center ${currentTheme.accentBg} ${currentTheme.accent}`}>
+                <ImageIcon className="w-8 h-8" />
+              </div>
+              <h3 className="text-[26px] font-semibold mb-2" style={{ fontFamily: headingFontFamily }}>
+                이미지 갤러리 레이아웃
+              </h3>
+              <p className="opacity-70 text-[18px] max-w-md text-center font-sans mb-4">
+                마크다운 이미지(![설명](URL))를 추가하면 감각적인 반응형 에디토리얼 그리드로 자동 정렬됩니다.
+              </p>
+            </div>
+          </div>
+        );
+      }
+
       const gridCols = 
+        slideImages.length === 1 ? 'grid-cols-1 max-w-3xl mx-auto' :
         slideImages.length === 2 ? 'grid-cols-1 md:grid-cols-2' :
         slideImages.length === 3 ? 'grid-cols-1 md:grid-cols-3' :
         'grid-cols-2 md:grid-cols-4';
@@ -1585,8 +1716,8 @@ function SlideRendererComponent({
                 key={idx}
                 image={img}
                 currentTheme={currentTheme}
-                maxHeight="max-h-[460px]"
-                imageClassName="object-cover"
+                maxHeight={slideImages.length === 1 ? 'max-h-[500px]' : 'max-h-[460px]'}
+                imageClassName="object-cover rounded-xl"
               />
             ))}
           </div>
