@@ -44,10 +44,10 @@ export const SlideImageView = React.memo(function SlideImageView({
 
   if (hasError) {
     return (
-      <div className={`w-full ${maxHeight} min-h-[160px] rounded-2xl border ${currentTheme.accentBorder} ${currentTheme.cardBg} flex flex-col items-center justify-center p-6 text-center ${className}`}>
-        <ImageIcon className={`w-10 h-10 mb-2 opacity-40 ${currentTheme.accent}`} />
-        <p className="text-base font-medium opacity-75 mb-1">{image.alt || '이미지 로드 불가'}</p>
-        <p className="text-xs font-mono opacity-40 truncate max-w-xs">{image.url}</p>
+      <div className={`w-full ${maxHeight} min-h-[160px] rounded-lg ${currentTheme.cardBg} flex flex-col items-center justify-center p-8 text-center ${className}`}>
+        <ImageIcon className={`w-9 h-9 mb-3 opacity-35 ${currentTheme.accent}`} />
+        <p className="text-base font-medium opacity-75 mb-1 leading-relaxed">{image.alt || '이미지를 불러올 수 없습니다'}</p>
+        <p className="text-xs opacity-40 truncate max-w-xs">{image.url}</p>
       </div>
     );
   }
@@ -56,14 +56,14 @@ export const SlideImageView = React.memo(function SlideImageView({
 
   return (
     <figure className={`flex flex-col items-center justify-center w-full h-full relative group ${className}`}>
-      {/* Frame Container with Luxury Edge Blur & Vignette Backdrop */}
+      {/* Borderless Editorial Frame Container */}
       <div 
-        className={`w-full h-full ${maxHeight} rounded-2xl border ${currentTheme.accentBorder} ${currentTheme.cardBg} overflow-hidden flex items-center justify-center relative shadow-sm transition-all duration-300`}
+        className={`w-full h-full ${maxHeight} rounded-md ${currentTheme.cardBg} overflow-hidden flex items-center justify-center relative shadow-[0_18px_48px_rgba(0,0,0,0.45)] transition-all duration-300`}
       >
         {/* 1. Loading Skeleton */}
         {isLoading && (
           <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/15 dark:bg-white/5 backdrop-blur-xs">
-            <ImageIcon className="w-8 h-8 opacity-25 text-slate-400" />
+            <ImageIcon className="w-8 h-8 opacity-25 text-[#9E9A92]" />
           </div>
         )}
 
@@ -74,13 +74,11 @@ export const SlideImageView = React.memo(function SlideImageView({
               src={image.url}
               alt=""
               aria-hidden="true"
-              className={`absolute -inset-6 w-[calc(100%+48px)] h-[calc(100%+48px)] object-cover pointer-events-none transform-gpu scale-135 filter blur-3xl saturate-150 opacity-40 dark:opacity-35 transition-opacity duration-700 select-none ${
-                isLoading ? 'opacity-0' : 'opacity-40'
+              className={`absolute -inset-6 w-[calc(100%+48px)] h-[calc(100%+48px)] object-cover pointer-events-none transform-gpu scale-135 filter blur-3xl saturate-125 opacity-35 transition-opacity duration-700 select-none ${
+                isLoading ? 'opacity-0' : 'opacity-35'
               }`}
             />
-            {/* Scrim Overlay */}
             <div className="absolute inset-0 bg-black/25 dark:bg-black/40 backdrop-blur-[1px] pointer-events-none z-1" />
-            {/* Inner Vignette Feathering */}
             <div className="absolute inset-0 shadow-[inset_0_0_60px_rgba(0,0,0,0.55)] pointer-events-none z-2" />
           </>
         )}
@@ -97,19 +95,19 @@ export const SlideImageView = React.memo(function SlideImageView({
             className={`transition-all duration-500 ease-out group-hover:scale-[1.015] ${
               isCoverMode
                 ? 'w-full h-full object-cover'
-                : 'max-w-full max-h-full object-contain rounded-xl drop-shadow-[0_16px_36px_rgba(0,0,0,0.45)]'
+                : 'max-w-full max-h-full object-contain rounded-[4px] drop-shadow-[0_16px_36px_rgba(0,0,0,0.45)]'
             } ${imageClassName} ${isLoading ? 'opacity-0 scale-95' : 'opacity-100 scale-100'}`}
           />
         </div>
 
-        {/* 4. Luxury Aspect Ratio & Lens Metadata Tag (Subtle Floating Badge) */}
+        {/* 4. Subtle Aspect Ratio Tag on Hover */}
         {aspectAnalysis && (showAspectBadge || aspectAnalysis.isPortrait || aspectAnalysis.isSquare) && (
           <div className="absolute bottom-3 left-3 z-20 pointer-events-none select-none opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#08090C]/80 backdrop-blur-md border border-[#1E2634] text-[11px] font-mono text-slate-300 shadow-lg">
-              <Sparkles className="w-3 h-3 text-[#8EC5FC]" />
-              <span className="text-[#BAE6FD] font-medium">{aspectAnalysis.label}</span>
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#121215]/85 backdrop-blur-md text-[11px] text-[#F2EFE9] shadow-lg">
+              <Sparkles className="w-3 h-3 text-[#DFD6C7]" />
+              <span className="text-[#DFD6C7] font-medium">{aspectAnalysis.label}</span>
               <span className="opacity-40">·</span>
-              <span className="text-slate-400">엣지 블러 최적화</span>
+              <span className="text-[#9E9A92]">에지 최적화</span>
             </div>
           </div>
         )}
@@ -117,7 +115,7 @@ export const SlideImageView = React.memo(function SlideImageView({
 
       {/* Caption in Refined Editorial Style */}
       {showCaption && image.alt && (
-        <figcaption className="mt-2.5 text-[13px] font-mono tracking-wider opacity-60 text-center uppercase truncate max-w-full">
+        <figcaption className="mt-3.5 text-[14px] tracking-[0.06em] opacity-60 text-center leading-relaxed truncate max-w-full">
           {image.alt}
         </figcaption>
       )}

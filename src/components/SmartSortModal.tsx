@@ -201,27 +201,27 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-150">
-      <div 
-        className="w-full max-w-2xl bg-[#0D1017] border border-[#1E2634] rounded-xl shadow-2xl flex flex-col max-h-[88vh] overflow-hidden text-slate-200 font-sans"
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-150">
+      <div
+        className="w-full max-w-2xl bg-[#111114] rounded-2xl shadow-[0_32px_96px_rgba(0,0,0,0.92)] flex flex-col max-h-[88vh] overflow-hidden text-[#F2EFE9] font-sans"
         role="dialog"
         aria-modal="true"
         aria-labelledby="smart-sort-title"
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#1E2634] bg-[#10141D] shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#161C28] border border-[#232D3F] flex items-center justify-center text-[#8EC5FC]">
+        <div className="flex items-center justify-between px-7 py-5 bg-[#151519] shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-xl bg-[#1C1C22] flex items-center justify-center text-[#DFD6C7]">
               <Sparkles className="w-4 h-4" />
             </div>
             <div>
-              <h2 id="smart-sort-title" className="text-sm font-semibold text-slate-100 flex items-center gap-2">
+              <h2 id="smart-sort-title" className="text-sm font-medium text-[#F2EFE9] tracking-tight flex items-center gap-2">
                 <span>슬라이드 스마트 정렬</span>
-                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#161C28] text-[#8EC5FC] font-normal border border-[#232D3F]">
-                  총 {slides.length}장
+                <span className="text-xs font-normal text-[#9E9A92] font-mono tabular-nums">
+                  · {slides.length}장
                 </span>
               </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-[#9E9A92] mt-0.5">
                 제목 길이, 핵심 키워드, 프레젠테이션 스토리텔링 흐름에 맞춰 슬라이드 순서를 재배치합니다.
               </p>
             </div>
@@ -229,7 +229,7 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-[#182030] transition-colors"
+            className="p-2 rounded-lg text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-[#1E1E24] transition-colors cursor-pointer"
             title="닫기 (ESC)"
             aria-label="닫기"
           >
@@ -237,117 +237,105 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
           </button>
         </div>
 
-        {/* Modal Body: Left controls & Right Preview */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-5 custom-scrollbar">
-          
+        {/* Modal Body */}
+        <div className="flex-1 overflow-y-auto p-7 space-y-6 custom-scrollbar">
+
           {/* 1. Sorting Criteria Tabs */}
           <div>
-            <label className="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-2 font-medium">
-              정렬 기준 선택 (Sorting Mode)
+            <label className="block text-xs font-medium tracking-wide text-[#DFD6C7] mb-3">
+              정렬 기준 선택
             </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {/* Option 1: Title Length */}
               <button
                 type="button"
                 onClick={() => setSortMode('title-length')}
-                className={`p-3 rounded-lg border text-left transition-all cursor-pointer flex flex-col gap-1 ${
+                className={`p-3.5 rounded-xl text-left transition-colors cursor-pointer flex flex-col gap-1.5 ${
                   sortMode === 'title-length'
-                    ? 'bg-[#141C2B] border-[#8EC5FC]/60 text-white shadow-xs'
-                    : 'bg-[#0F131B] border-[#1E2634] text-slate-400 hover:text-slate-200 hover:bg-[#141A25]'
+                    ? 'bg-[#24242B] text-[#F2EFE9]'
+                    : 'bg-[#17171B] text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-[#1D1D23]'
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <AlignLeft className={`w-4 h-4 ${sortMode === 'title-length' ? 'text-[#8EC5FC]' : 'text-slate-500'}`} />
-                  {sortMode === 'title-length' && <div className="w-1.5 h-1.5 rounded-full bg-[#8EC5FC]" />}
-                </div>
-                <div className="text-xs font-semibold text-slate-200 mt-1">제목 길이 순</div>
-                <div className="text-[11px] text-slate-400 leading-tight">글자수 기준 오름/내림차순</div>
+                <AlignLeft className={`w-4 h-4 ${sortMode === 'title-length' ? 'text-[#DFD6C7]' : 'text-[#6A665F]'}`} />
+                <div className="text-xs font-medium text-[#F2EFE9] mt-0.5">제목 길이 순</div>
+                <div className="text-[11px] text-[#9E9A92] leading-snug">글자수 기준 오름/내림차순</div>
               </button>
 
               {/* Option 2: Content Keywords */}
               <button
                 type="button"
                 onClick={() => setSortMode('keyword')}
-                className={`p-3 rounded-lg border text-left transition-all cursor-pointer flex flex-col gap-1 ${
+                className={`p-3.5 rounded-xl text-left transition-colors cursor-pointer flex flex-col gap-1.5 ${
                   sortMode === 'keyword'
-                    ? 'bg-[#141C2B] border-[#8EC5FC]/60 text-white shadow-xs'
-                    : 'bg-[#0F131B] border-[#1E2634] text-slate-400 hover:text-slate-200 hover:bg-[#141A25]'
+                    ? 'bg-[#24242B] text-[#F2EFE9]'
+                    : 'bg-[#17171B] text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-[#1D1D23]'
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <Search className={`w-4 h-4 ${sortMode === 'keyword' ? 'text-[#8EC5FC]' : 'text-slate-500'}`} />
-                  {sortMode === 'keyword' && <div className="w-1.5 h-1.5 rounded-full bg-[#8EC5FC]" />}
-                </div>
-                <div className="text-xs font-semibold text-slate-200 mt-1">콘텐츠 키워드</div>
-                <div className="text-[11px] text-slate-400 leading-tight">지정 단어 매칭 및 빈도순</div>
+                <Search className={`w-4 h-4 ${sortMode === 'keyword' ? 'text-[#DFD6C7]' : 'text-[#6A665F]'}`} />
+                <div className="text-xs font-medium text-[#F2EFE9] mt-0.5">콘텐츠 키워드</div>
+                <div className="text-[11px] text-[#9E9A92] leading-snug">지정 단어 매칭 및 빈도순</div>
               </button>
 
               {/* Option 3: Presentation Flow */}
               <button
                 type="button"
                 onClick={() => setSortMode('flow')}
-                className={`p-3 rounded-lg border text-left transition-all cursor-pointer flex flex-col gap-1 ${
+                className={`p-3.5 rounded-xl text-left transition-colors cursor-pointer flex flex-col gap-1.5 ${
                   sortMode === 'flow'
-                    ? 'bg-[#141C2B] border-[#8EC5FC]/60 text-white shadow-xs'
-                    : 'bg-[#0F131B] border-[#1E2634] text-slate-400 hover:text-slate-200 hover:bg-[#141A25]'
+                    ? 'bg-[#24242B] text-[#F2EFE9]'
+                    : 'bg-[#17171B] text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-[#1D1D23]'
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <Layers className={`w-4 h-4 ${sortMode === 'flow' ? 'text-[#8EC5FC]' : 'text-slate-500'}`} />
-                  {sortMode === 'flow' && <div className="w-1.5 h-1.5 rounded-full bg-[#8EC5FC]" />}
-                </div>
-                <div className="text-xs font-semibold text-slate-200 mt-1">스토리텔링 흐름</div>
-                <div className="text-[11px] text-slate-400 leading-tight">표지 → 비전 → 본문 → 결론</div>
+                <Layers className={`w-4 h-4 ${sortMode === 'flow' ? 'text-[#DFD6C7]' : 'text-[#6A665F]'}`} />
+                <div className="text-xs font-medium text-[#F2EFE9] mt-0.5">스토리텔링 흐름</div>
+                <div className="text-[11px] text-[#9E9A92] leading-snug">표지 → 비전 → 본문 → 결론</div>
               </button>
 
               {/* Option 4: Alphabetical */}
               <button
                 type="button"
                 onClick={() => setSortMode('alphabetical')}
-                className={`p-3 rounded-lg border text-left transition-all cursor-pointer flex flex-col gap-1 ${
+                className={`p-3.5 rounded-xl text-left transition-colors cursor-pointer flex flex-col gap-1.5 ${
                   sortMode === 'alphabetical'
-                    ? 'bg-[#141C2B] border-[#8EC5FC]/60 text-white shadow-xs'
-                    : 'bg-[#0F131B] border-[#1E2634] text-slate-400 hover:text-slate-200 hover:bg-[#141A25]'
+                    ? 'bg-[#24242B] text-[#F2EFE9]'
+                    : 'bg-[#17171B] text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-[#1D1D23]'
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <BookOpen className={`w-4 h-4 ${sortMode === 'alphabetical' ? 'text-[#8EC5FC]' : 'text-slate-500'}`} />
-                  {sortMode === 'alphabetical' && <div className="w-1.5 h-1.5 rounded-full bg-[#8EC5FC]" />}
-                </div>
-                <div className="text-xs font-semibold text-slate-200 mt-1">가나다 / A-Z</div>
-                <div className="text-[11px] text-slate-400 leading-tight">제목 기준 사전식 정렬</div>
+                <BookOpen className={`w-4 h-4 ${sortMode === 'alphabetical' ? 'text-[#DFD6C7]' : 'text-[#6A665F]'}`} />
+                <div className="text-xs font-medium text-[#F2EFE9] mt-0.5">가나다 / A-Z</div>
+                <div className="text-[11px] text-[#9E9A92] leading-snug">제목 기준 사전식 정렬</div>
               </button>
             </div>
           </div>
 
           {/* 2. Detailed Options for Selected Mode */}
-          <div className="p-3.5 bg-[#10141D] rounded-lg border border-[#1E2634] space-y-3">
-            
+          <div className="p-4 bg-[#17171B] rounded-xl space-y-4">
+
             {/* Title Length Details */}
             {sortMode === 'title-length' && (
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-3">
                 <div>
-                  <span className="text-xs font-medium text-slate-300">정렬 방향</span>
-                  <p className="text-[11px] text-slate-400">제목 텍스트의 글자수를 기준으로 정렬합니다.</p>
+                  <span className="text-xs font-medium text-[#F2EFE9]">정렬 방향</span>
+                  <p className="text-[11px] text-[#9E9A92] mt-0.5">제목 텍스트의 글자수를 기준으로 정렬합니다.</p>
                 </div>
-                <div className="flex items-center gap-1 bg-[#0B0E14] p-0.5 rounded-md border border-[#1E2634]">
+                <div className="flex items-center gap-1 bg-[#121215] p-1 rounded-lg shrink-0">
                   <button
                     type="button"
                     onClick={() => setDirection('asc')}
-                    className={`px-2.5 py-1 text-xs rounded transition-colors ${
-                      direction === 'asc' ? 'bg-[#8EC5FC] text-[#08090C] font-semibold' : 'text-slate-300 hover:text-white'
+                    className={`px-3 py-1 text-xs rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                      direction === 'asc' ? 'bg-[#F2EFE9] text-[#09090A] font-medium' : 'text-[#9E9A92] hover:text-[#F2EFE9]'
                     }`}
                   >
-                    짧은 순 (오름차순)
+                    짧은 순
                   </button>
                   <button
                     type="button"
                     onClick={() => setDirection('desc')}
-                    className={`px-2.5 py-1 text-xs rounded transition-colors ${
-                      direction === 'desc' ? 'bg-[#8EC5FC] text-[#08090C] font-semibold' : 'text-slate-300 hover:text-white'
+                    className={`px-3 py-1 text-xs rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                      direction === 'desc' ? 'bg-[#F2EFE9] text-[#09090A] font-medium' : 'text-[#9E9A92] hover:text-[#F2EFE9]'
                     }`}
                   >
-                    긴 순 (내림차순)
+                    긴 순
                   </button>
                 </div>
               </div>
@@ -355,37 +343,35 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
 
             {/* Keyword Details */}
             {sortMode === 'keyword' && (
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-xs font-medium text-slate-300">검색할 핵심 키워드</span>
-                    <span className="text-[11px] text-slate-400 font-mono">
-                      매칭 슬라이드: {reorderPlan.filter(p => p.keywordCount > 0).length}장
+                    <span className="text-xs font-medium text-[#F2EFE9]">검색할 핵심 키워드</span>
+                    <span className="text-[11px] text-[#9E9A92] font-mono tabular-nums">
+                      매칭 슬라이드 {reorderPlan.filter(p => p.keywordCount > 0).length}장
                     </span>
                   </div>
-                  <div className="relative">
-                    <input
-                      type="text"
-                      value={keyword}
-                      onChange={(e) => setKeyword(e.target.value)}
-                      placeholder="슬라이드 본문이나 제목에서 찾을 단어를 입력하세요 (예: 선교, 사역, 통계...)"
-                      className="w-full bg-[#090B10] border border-[#232D3F] rounded-lg px-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-[#8EC5FC]"
-                    />
-                  </div>
+                  <input
+                    type="text"
+                    value={keyword}
+                    onChange={(e) => setKeyword(e.target.value)}
+                    placeholder="슬라이드 본문이나 제목에서 찾을 단어를 입력하세요 (예: 선교, 사역, 통계...)"
+                    className="w-full bg-[#121215] rounded-lg px-3.5 py-2 text-xs text-[#F2EFE9] placeholder:text-[#6A665F] focus:outline-none focus:bg-[#1A1A20] transition-colors"
+                  />
                 </div>
 
-                {/* Preset Keyword Pills */}
+                {/* Preset Keywords */}
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-[10px] text-slate-400 font-mono mr-1">추천 태그:</span>
+                  <span className="text-[11px] text-[#6A665F] mr-1">추천어:</span>
                   {PRESET_KEYWORDS.map(tag => (
                     <button
                       key={tag}
                       type="button"
                       onClick={() => setKeyword(tag)}
-                      className={`text-[11px] px-2 py-0.5 rounded border transition-colors cursor-pointer ${
-                        keyword === tag 
-                          ? 'bg-[#8EC5FC]/15 text-[#BAE6FD] border-[#8EC5FC]/45 font-medium'
-                          : 'bg-[#161C28] text-slate-300 border-[#232D3F] hover:bg-[#1D2536] hover:text-white'
+                      className={`text-[11px] px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                        keyword === tag
+                          ? 'bg-[#F2EFE9] text-[#09090A] font-medium'
+                          : 'bg-[#1E1E24] text-[#9E9A92] hover:bg-[#26262E] hover:text-[#F2EFE9]'
                       }`}
                     >
                       {tag}
@@ -394,23 +380,23 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
                 </div>
 
                 {/* Keyword Match Strategy */}
-                <div className="flex items-center justify-between pt-1 border-t border-[#1E2634]">
-                  <span className="text-xs text-slate-300">배치 방식</span>
-                  <div className="flex items-center gap-1 bg-[#0B0E14] p-0.5 rounded-md border border-[#1E2634]">
+                <div className="flex items-center justify-between pt-2">
+                  <span className="text-xs text-[#9E9A92]">배치 방식</span>
+                  <div className="flex items-center gap-1 bg-[#121215] p-1 rounded-lg">
                     <button
                       type="button"
                       onClick={() => setKeywordStrategy('presence')}
-                      className={`px-2.5 py-1 text-xs rounded transition-colors ${
-                        keywordStrategy === 'presence' ? 'bg-[#8EC5FC] text-[#08090C] font-semibold' : 'text-slate-300 hover:text-white'
+                      className={`px-3 py-1 text-xs rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                        keywordStrategy === 'presence' ? 'bg-[#F2EFE9] text-[#09090A] font-medium' : 'text-[#9E9A92] hover:text-[#F2EFE9]'
                       }`}
                     >
-                      포함된 슬라이드 우선 배치
+                      포함된 슬라이드 우선
                     </button>
                     <button
                       type="button"
                       onClick={() => setKeywordStrategy('frequency')}
-                      className={`px-2.5 py-1 text-xs rounded transition-colors ${
-                        keywordStrategy === 'frequency' ? 'bg-[#8EC5FC] text-[#08090C] font-semibold' : 'text-slate-300 hover:text-white'
+                      className={`px-3 py-1 text-xs rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                        keywordStrategy === 'frequency' ? 'bg-[#F2EFE9] text-[#09090A] font-medium' : 'text-[#9E9A92] hover:text-[#F2EFE9]'
                       }`}
                     >
                       출현 빈도 높은 순
@@ -422,32 +408,32 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
 
             {/* Presentation Flow Details */}
             {sortMode === 'flow' && (
-              <div className="flex items-center justify-between text-xs text-slate-300">
+              <div className="flex items-center justify-between text-xs text-[#9E9A92] gap-3">
                 <div>
-                  <span className="font-medium text-slate-200">표준 발표 시퀀스</span>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
+                  <span className="font-medium text-[#F2EFE9]">표준 발표 시퀀스</span>
+                  <p className="text-[11px] text-[#9E9A92] mt-1 leading-relaxed">
                     도입(표지) → 말씀/비전 → 사역 본문 → 통계/현황 지표 → 결론 및 기도로 자동 정렬됩니다.
                   </p>
                 </div>
-                <div className="px-2 py-1 rounded bg-[#8EC5FC]/12 text-[#BAE6FD] border border-[#8EC5FC]/30 text-[11px] font-mono shrink-0">
+                <span className="text-[11px] text-[#DFD6C7] shrink-0">
                   표준 발표 흐름
-                </div>
+                </span>
               </div>
             )}
 
             {/* Alphabetical Details */}
             {sortMode === 'alphabetical' && (
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-3">
                 <div>
-                  <span className="text-xs font-medium text-slate-300">정렬 방향</span>
-                  <p className="text-[11px] text-slate-400">제목 텍스트를 기준으로 사전순 정렬합니다.</p>
+                  <span className="text-xs font-medium text-[#F2EFE9]">정렬 방향</span>
+                  <p className="text-[11px] text-[#9E9A92] mt-0.5">제목 텍스트를 기준으로 사전순 정렬합니다.</p>
                 </div>
-                <div className="flex items-center gap-1 bg-[#0B0E14] p-0.5 rounded-md border border-[#1E2634]">
+                <div className="flex items-center gap-1 bg-[#121215] p-1 rounded-lg shrink-0">
                   <button
                     type="button"
                     onClick={() => setDirection('asc')}
-                    className={`px-2.5 py-1 text-xs rounded transition-colors ${
-                      direction === 'asc' ? 'bg-[#8EC5FC] text-[#08090C] font-semibold' : 'text-slate-300 hover:text-white'
+                    className={`px-3 py-1 text-xs rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                      direction === 'asc' ? 'bg-[#F2EFE9] text-[#09090A] font-medium' : 'text-[#9E9A92] hover:text-[#F2EFE9]'
                     }`}
                   >
                     가나다 순 (ㄱ → ㅎ)
@@ -455,8 +441,8 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setDirection('desc')}
-                    className={`px-2.5 py-1 text-xs rounded transition-colors ${
-                      direction === 'desc' ? 'bg-[#8EC5FC] text-[#08090C] font-semibold' : 'text-slate-300 hover:text-white'
+                    className={`px-3 py-1 text-xs rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                      direction === 'desc' ? 'bg-[#F2EFE9] text-[#09090A] font-medium' : 'text-[#9E9A92] hover:text-[#F2EFE9]'
                     }`}
                   >
                     역순 (ㅎ → ㄱ)
@@ -465,14 +451,14 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
               </div>
             )}
 
-            {/* Common Option: Preserve First Slide (Title Cover) */}
-            <div className="pt-2 border-t border-[#1E2634] flex items-center justify-between">
-              <label 
-                htmlFor="preserve-cover-toggle" 
-                className="flex items-center gap-2 cursor-pointer select-none"
+            {/* Common Option: Preserve First Slide */}
+            <div className="pt-2 flex items-center justify-between">
+              <label
+                htmlFor="preserve-cover-toggle"
+                className="flex items-center gap-2.5 cursor-pointer select-none"
               >
-                <div className={`w-4 h-4 rounded border flex items-center justify-center transition-colors ${
-                  preserveFirstSlide ? 'bg-[#8EC5FC] border-[#8EC5FC] text-[#08090C]' : 'bg-[#161C28] border-[#2A3548]'
+                <div className={`w-4 h-4 rounded flex items-center justify-center transition-colors ${
+                  preserveFirstSlide ? 'bg-[#F2EFE9] text-[#09090A]' : 'bg-[#222228]'
                 }`}>
                   {preserveFirstSlide && <Check className="w-3 h-3 stroke-[3]" />}
                 </div>
@@ -483,12 +469,12 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
                   onChange={(e) => setPreserveFirstSlide(e.target.checked)}
                   className="sr-only"
                 />
-                <span className="text-xs text-slate-300 font-medium flex items-center gap-1.5">
-                  <Pin className="w-3 h-3 text-[#8EC5FC]" />
+                <span className="text-xs text-[#D6D2CA] font-medium flex items-center gap-1.5">
+                  <Pin className="w-3 h-3 text-[#DFD6C7]" />
                   첫 번째 슬라이드(표지) 위치 고정
                 </span>
               </label>
-              <span className="text-[11px] text-slate-400 font-mono">
+              <span className="text-[11px] text-[#6A665F]">
                 {preserveFirstSlide ? '1번 슬라이드 유지' : '전체 슬라이드 재배치'}
               </span>
             </div>
@@ -497,21 +483,20 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
 
           {/* 3. Reorder Plan Live Preview List */}
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-medium">
-                  순서 변경 미리보기 (Order Preview)
-                </span>
-                <span className="text-[11px] font-mono px-1.5 py-0.2 rounded bg-[#161C28] text-slate-300 border border-[#232D3F]">
+            <div className="flex items-center justify-between mb-2.5">
+              <div className="flex items-center gap-2 text-xs">
+                <span className="font-medium text-[#DFD6C7]">순서 변경 미리보기</span>
+                <span aria-hidden="true" className="text-[#6A665F]">·</span>
+                <span className="text-[#9E9A92] font-mono tabular-nums">
                   {changedCount > 0 ? `${changedCount}장 위치 변경` : '순서 변동 없음'}
                 </span>
               </div>
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-[#6A665F]">
                 현재 순서 → 예상 순서
               </span>
             </div>
 
-            <div className="bg-[#090B10] border border-[#1E2634] rounded-lg overflow-hidden divide-y divide-[#171D28] max-h-56 overflow-y-auto custom-scrollbar">
+            <div className="bg-[#121215] rounded-xl p-1.5 space-y-0.5 max-h-56 overflow-y-auto custom-scrollbar">
               {reorderPlan.map((item) => {
                 const isSelected = item.originalIdx === currentSlideIdx;
                 const isPinned = preserveFirstSlide && item.originalIdx === 0 && item.newIdx === 0;
@@ -519,71 +504,54 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
                 return (
                   <div
                     key={`${item.slide.id}-${item.originalIdx}`}
-                    className={`px-3 py-2 flex items-center justify-between text-xs transition-colors ${
-                      isSelected ? 'bg-[#161E2E]' : 'hover:bg-[#111622]'
+                    className={`px-3 py-2 rounded-lg flex items-center justify-between text-xs transition-colors ${
+                      isSelected ? 'bg-[#1D1D24]' : 'hover:bg-[#18181D]'
                     }`}
                   >
-                    {/* Left: Original -> Target position */}
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div className="flex items-center gap-1 font-mono text-[11px] tabular-nums shrink-0">
-                        <span className="text-slate-400">
+                        <span className="text-[#6A665F]">
                           #{String(item.originalIdx + 1).padStart(2, '0')}
                         </span>
-                        <ArrowRight className="w-3 h-3 text-slate-600" />
-                        <span className={`font-semibold ${
-                          item.isMoved 
-                            ? 'text-[#8EC5FC] bg-[#8EC5FC]/15 px-1 rounded border border-[#8EC5FC]/30' 
-                            : 'text-slate-300'
+                        <ArrowRight className="w-3 h-3 text-[#6A665F]" />
+                        <span className={`font-medium ${
+                          item.isMoved ? 'text-[#DFD6C7]' : 'text-[#9E9A92]'
                         }`}>
                           #{String(item.newIdx + 1).padStart(2, '0')}
                         </span>
                       </div>
 
-                      {/* Title */}
-                      <span className="truncate text-slate-200 font-medium max-w-[260px] sm:max-w-[340px]">
+                      <span className="truncate text-[#F2EFE9] font-normal max-w-[260px] sm:max-w-[340px]">
                         {item.slide.title || '제목 없는 슬라이드'}
                       </span>
                     </div>
 
-                    {/* Right: Mode Badge & Move Delta */}
-                    <div className="flex items-center gap-2 shrink-0">
-                      {/* Metric Tag depending on mode */}
+                    <div className="flex items-center gap-3 shrink-0 font-mono tabular-nums text-[11px]">
                       {sortMode === 'title-length' && (
-                        <span className="text-[10px] font-mono text-slate-400 bg-[#161C28] px-1.5 py-0.5 rounded border border-[#232D3F]">
-                          {item.titleLength}자
-                        </span>
+                        <span className="text-[#6A665F]">{item.titleLength}자</span>
                       )}
 
                       {sortMode === 'keyword' && (
-                        <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${
-                          item.keywordCount > 0
-                            ? 'bg-[#8EC5FC]/15 text-[#BAE6FD] border-[#8EC5FC]/35 font-semibold'
-                            : 'bg-[#161C28] text-slate-400 border-[#232D3F]'
-                        }`}>
+                        <span className={item.keywordCount > 0 ? 'text-[#DFD6C7]' : 'text-[#6A665F]'}>
                           {item.keywordCount > 0 ? `${item.keywordCount}회 일치` : '미포함'}
                         </span>
                       )}
 
                       {sortMode === 'flow' && (
-                        <span className="text-[10px] font-mono text-slate-300 bg-[#161C28] px-1.5 py-0.5 rounded border border-[#232D3F]">
-                          {item.flow.label}
-                        </span>
+                        <span className="text-[#9E9A92] font-sans">{item.flow.label}</span>
                       )}
 
-                      {/* Pinned Tag or Delta Tag */}
                       {isPinned ? (
-                        <span className="text-[10px] font-mono text-[#8EC5FC] bg-[#8EC5FC]/10 px-1.5 py-0.5 rounded border border-[#8EC5FC]/30 flex items-center gap-1">
+                        <span className="text-[#DFD6C7] flex items-center gap-1 font-sans">
                           <Pin className="w-2.5 h-2.5" />
                           고정
                         </span>
                       ) : item.isMoved ? (
-                        <span className="text-[10px] font-mono text-[#BAE6FD] bg-[#8EC5FC]/15 px-1.5 py-0.5 rounded font-medium">
+                        <span className="text-[#DFD6C7]">
                           {item.newIdx < item.originalIdx ? `↑ ${item.originalIdx - item.newIdx}` : `↓ ${item.newIdx - item.originalIdx}`}
                         </span>
                       ) : (
-                        <span className="text-[10px] font-mono text-slate-500">
-                          유지
-                        </span>
+                        <span className="text-[#6A665F] font-sans">유지</span>
                       )}
                     </div>
                   </div>
@@ -595,30 +563,28 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
         </div>
 
         {/* Modal Footer Actions */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-t border-[#1E2634] bg-[#10141D] shrink-0">
+        <div className="flex items-center justify-between px-7 py-4 bg-[#151519] shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-[#182030] transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-lg text-xs font-medium text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-[#1E1E24] transition-colors cursor-pointer"
           >
             취소
           </button>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleApply}
-              disabled={changedCount === 0}
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer shadow-sm ${
-                changedCount > 0
-                  ? 'bg-[#8EC5FC] hover:bg-[#A8D4FE] text-[#08090C] font-bold active:scale-[0.98]'
-                  : 'bg-[#161C28] text-slate-500 cursor-not-allowed border border-[#232D3F]'
-              }`}
-            >
-              <ArrowUpDown className="w-3.5 h-3.5" />
-              <span>정렬 적용하기 ({changedCount}장 재배치)</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleApply}
+            disabled={changedCount === 0}
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              changedCount > 0
+                ? 'bg-[#F2EFE9] hover:bg-white text-[#09090A]'
+                : 'bg-[#1D1D24] text-[#6A665F] cursor-not-allowed'
+            }`}
+          >
+            <ArrowUpDown className="w-3.5 h-3.5" />
+            <span>정렬 적용하기 ({changedCount}장 재배치)</span>
+          </button>
         </div>
 
       </div>

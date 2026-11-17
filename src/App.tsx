@@ -143,11 +143,11 @@ export default function App() {
 
   // 4. Export & Theme config
   const [exportConfig, setExportConfig] = useState<ExporterConfig>(() => {
-    let savedTheme: ThemeId = 'sumi-azure';
+    let savedTheme: ThemeId = 'calm-monochrome';
     let savedAccent: string | undefined = undefined;
     let savedDuration = 0.3;
     try {
-      savedTheme = (localStorage.getItem('atelier_slide_theme_id') as ThemeId) || 'sumi-azure';
+      savedTheme = (localStorage.getItem('atelier_slide_theme_id') as ThemeId) || 'calm-monochrome';
       savedAccent = localStorage.getItem('atelier_slide_accent_color') || undefined;
       const d = localStorage.getItem('atelier_slide_transition_duration');
       if (d) savedDuration = parseFloat(d);
@@ -155,7 +155,7 @@ export default function App() {
     return {
       themeId: savedTheme,
       customAccentColor: savedAccent,
-      fontSetId: 'classic-serif',
+      fontSetId: 'editorial-minimal',
       transition: 'none',
       transitionDuration: savedDuration,
       animationSpeed: 'normal',
@@ -167,7 +167,7 @@ export default function App() {
 
   // Active Typography Font Set (Curated Pairs)
   const [activeFontSetId, setActiveFontSetId] = useState<CuratedFontSetId>(() => {
-    return (localStorage.getItem('atelier_slide_font_set') as CuratedFontSetId) || 'classic-serif';
+    return (localStorage.getItem('atelier_slide_font_set') as CuratedFontSetId) || 'editorial-minimal';
   });
 
   useEffect(() => {
@@ -459,17 +459,17 @@ export default function App() {
     const updated = loadCustomThemes();
     setCustomThemes(updated);
     if (exportConfig.themeId === id) {
-      handleChangeTheme('sumi-azure');
+      handleChangeTheme('calm-monochrome');
     }
     addToast('info', '커스텀 테마가 삭제되었습니다.', '테마 삭제');
   }, [exportConfig.themeId, handleChangeTheme, addToast]);
 
   // 13. Standalone HTML & PDF compilation
-  const baseTheme = allThemes[exportConfig.themeId] || SLIDE_THEMES['sumi-azure'];
+  const baseTheme = allThemes[exportConfig.themeId] || SLIDE_THEMES['calm-monochrome'];
   const currentTheme = useMemo(() => {
     return customAccentColor ? createThemeWithCustomAccent(baseTheme, customAccentColor) : baseTheme;
   }, [baseTheme, customAccentColor]);
-  const activeAccentHex = customAccentColor || currentTheme.previewColors?.accent || '#8EC5FC';
+  const activeAccentHex = customAccentColor || currentTheme.previewColors?.accent || '#DFD6C7';
   const activeSlide = slides[currentSlideIdx];
   const generatedHtml = generateSingleHtmlCode(slides, exportConfig, docTitle || "Editorial Slide Deck", activeFontSetId, baseTheme);
 
@@ -561,7 +561,7 @@ export default function App() {
 
   return (
     <>
-      <div className="app-workspace-layout flex flex-col h-screen w-full bg-[#08090C] text-[#F1F5F9] overflow-hidden font-sans">
+      <div className="app-workspace-layout flex flex-col h-screen w-full bg-[#09090A] text-[#F2EFE9] overflow-hidden font-sans">
         
         {/* Hidden File Input */}
         <input
@@ -617,13 +617,13 @@ export default function App() {
         />
 
         {/* 2. Workspace: Left Sidebar + Center Stage */}
-        <main className="flex flex-1 overflow-hidden relative bg-[#08090C] select-none">
+        <main className="flex flex-1 overflow-hidden relative bg-[#09090A] select-none">
           
-          {/* Left Sidebar with Smooth CSS Width Transition */}
-          <aside className={`h-full shrink-0 border-r border-[#1A202C] bg-[#0B0D12] z-20 flex flex-col overflow-hidden transition-all duration-300 ease-in-out ${
-            (isSidebarOpen && !isFocusReadMode) ? 'w-80 md:w-[350px] lg:w-[380px] opacity-100' : 'w-0 border-r-0 opacity-0 pointer-events-none'
+          {/* Left Sidebar with Tone-on-Tone Depth (Borderless) */}
+          <aside className={`h-full shrink-0 bg-[#0E0E11] z-20 flex flex-col overflow-hidden transition-all duration-300 ease-in-out ${
+            (isSidebarOpen && !isFocusReadMode) ? 'w-80 md:w-[360px] lg:w-[400px] opacity-100' : 'w-0 opacity-0 pointer-events-none'
           }`}>
-            <div className="w-80 md:w-[350px] lg:w-[380px] h-full flex flex-col overflow-hidden shrink-0">
+            <div className="w-80 md:w-[360px] lg:w-[400px] h-full flex flex-col overflow-hidden shrink-0">
               <LeftSidebar
                 markdown={markdown}
                 setMarkdown={setMarkdown}
@@ -635,12 +635,12 @@ export default function App() {
             </div>
           </aside>
 
-          {/* Subtle Boundary Toggle Trigger */}
+          {/* Quiet Minimal Boundary Toggle Trigger */}
           {!isFullscreen && !isFocusReadMode && (
             <button
               onClick={() => setIsSidebarOpen(prev => !prev)}
-              className={`absolute top-1/2 -translate-y-1/2 z-30 w-4.5 h-14 bg-[#0D1017]/95 hover:bg-[#141C2B] border border-l-0 border-[#1E2634] text-slate-400 hover:text-[#8EC5FC] flex items-center justify-center rounded-r-lg transition-all duration-300 shadow-xl cursor-pointer group backdrop-blur-md ${
-                isSidebarOpen ? 'left-80 md:left-[350px] lg:left-[380px]' : 'left-0'
+              className={`absolute top-1/2 -translate-y-1/2 z-30 w-5 h-14 bg-[#141418]/90 hover:bg-[#1E1E23] text-[#9E9A92] hover:text-[#F2EFE9] flex items-center justify-center rounded-r-xl transition-all duration-300 shadow-[0_8px_24px_rgba(0,0,0,0.45)] cursor-pointer group backdrop-blur-md ${
+                isSidebarOpen ? 'left-80 md:left-[360px] lg:left-[400px]' : 'left-0'
               }`}
               title={isSidebarOpen ? "사이드바 접기 (Ctrl+\\ / Cmd+\\)" : "사이드바 열기 (Ctrl+\\ / Cmd+\\)"}
               aria-label="사이드바 토글"
@@ -653,33 +653,33 @@ export default function App() {
             </button>
           )}
 
-          {/* Center / Right Slide Stage */}
-          <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden relative bg-[#08090C]">
+          {/* Center / Right Editorial Slide Stage */}
+          <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden relative bg-[#09090A]">
 
-            {/* 16:9 Presentation Stage */}
+            {/* 16:9 Presentation Stage with Subtle Gallery Spotlight */}
             <div 
               ref={previewContainerRef}
               className={`flex-1 flex items-center justify-center relative select-none overflow-hidden ${
-                isFullscreen ? 'fixed inset-0 z-50 bg-black p-0 m-0 w-screen h-screen' : 'bg-[#08090C] p-4 sm:p-6 lg:p-8'
+                isFullscreen ? 'fixed inset-0 z-50 bg-[#050506] p-0 m-0 w-screen h-screen' : 'bg-[radial-gradient(ellipse_at_50%_42%,rgba(255,255,255,0.032)_0%,rgba(9,9,10,0)_72%)] bg-[#09090A] p-6 sm:p-8 lg:p-12'
               }`} 
               id="slide-stage-preview"
               onMouseMove={handleStageMouseMove}
             >
-              {/* Fullscreen Interactive HUD */}
+              {/* Fullscreen Interactive HUD (Borderless Editorial Console) */}
               {isFullscreen && (
                 <div 
                   className={`absolute bottom-8 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 pointer-events-auto ${
                     showFullscreenHud ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'
                   }`}
                 >
-                  <div className="flex items-center gap-3 px-5 py-2.5 bg-[#0D1017]/95 backdrop-blur-md border border-[#1E2634] rounded-xl shadow-2xl text-white font-mono">
-                    <div className="flex items-center gap-2 pr-3 border-r border-white/10 text-xs font-medium">
-                      <span className="text-[#8EC5FC]">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
-                      <span className="text-white/40">/</span>
+                  <div className="flex items-center gap-4 px-6 py-2.5 bg-[#121215]/92 backdrop-blur-2xl rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.8)] text-[#F2EFE9] font-sans">
+                    <div className="flex items-center gap-2.5 pr-2 text-xs font-mono tracking-wider text-[#9E9A92]">
+                      <span className="text-[#F2EFE9] font-medium">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
+                      <span className="opacity-40">/</span>
                       <span>{String(slides.length).padStart(2, '0')}</span>
-                      <span className="text-white/20">|</span>
-                      <span className="text-slate-300 text-[11px] flex items-center gap-1">
-                        <Clock className="w-3 h-3 text-[#8EC5FC]" />
+                      <span className="opacity-25 mx-1">·</span>
+                      <span className="text-[11px] flex items-center gap-1.5">
+                        <Clock className="w-3 h-3 text-[#DFD6C7]" />
                         {formatTimer(timerSeconds)}
                       </span>
                     </div>
@@ -688,47 +688,47 @@ export default function App() {
                       <button
                         onClick={() => changeSlideIdx(prev => Math.max(0, prev - 1))}
                         disabled={currentSlideIdx === 0}
-                        className="w-8 h-8 rounded bg-white/10 hover:bg-white/20 disabled:opacity-30 flex items-center justify-center cursor-pointer"
+                        className="w-8 h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] disabled:opacity-25 flex items-center justify-center cursor-pointer transition-colors"
                       >
                         <ChevronLeft className="w-4 h-4" />
                       </button>
 
                       <button
                         onClick={togglePlay}
-                        className={`flex items-center gap-1.5 px-3 h-8 rounded text-xs font-medium cursor-pointer ${
-                          isPlaying ? 'bg-rose-600/90' : 'bg-[#8EC5FC] text-[#08090C] font-semibold'
+                        className={`flex items-center gap-1.5 px-3.5 h-8 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
+                          isPlaying ? 'bg-rose-900/70 text-[#F2EFE9]' : 'bg-[#F2EFE9] text-[#09090A]'
                         }`}
                       >
-                        {isPlaying ? <Square className="w-3 h-3 fill-white" /> : <Play className="w-3 h-3 fill-current" />}
+                        {isPlaying ? <Square className="w-3 h-3 fill-current" /> : <Play className="w-3 h-3 fill-current" />}
                         <span>{isPlaying ? '정지' : '재생'}</span>
                       </button>
 
                       <button
                         onClick={() => changeSlideIdx(prev => Math.min(slides.length - 1, prev + 1))}
                         disabled={currentSlideIdx === slides.length - 1}
-                        className="w-8 h-8 rounded bg-white/10 hover:bg-white/20 disabled:opacity-30 flex items-center justify-center cursor-pointer"
+                        className="w-8 h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] disabled:opacity-25 flex items-center justify-center cursor-pointer transition-colors"
                       >
                         <ChevronRight className="w-4 h-4" />
                       </button>
                     </div>
 
-                    <div className="pl-3 border-l border-white/10 flex items-center gap-1.5">
+                    <div className="flex items-center gap-1.5 pl-1">
                       <button
                         onClick={toggleEdgeToEdge}
-                        className={`flex items-center gap-1.5 px-3 h-8 rounded text-xs font-medium cursor-pointer transition-colors ${
+                        className={`flex items-center gap-1.5 px-3 h-8 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
                           isEdgeToEdge
-                            ? 'bg-[#8EC5FC]/15 text-[#8EC5FC] border border-[#8EC5FC]/40 hover:bg-[#8EC5FC]/25'
-                            : 'bg-white/10 hover:bg-white/20 text-slate-200'
+                            ? 'bg-white/[0.14] text-[#F2EFE9]'
+                            : 'bg-white/[0.06] hover:bg-white/[0.12] text-[#9E9A92] hover:text-[#F2EFE9]'
                         }`}
-                        title={isEdgeToEdge ? "현재: 엣지 투 엣지 영사판 모드 (T)" : "현재: 카드 프레임 모드 (T)"}
+                        title={isEdgeToEdge ? "현재: 엣지 투 엣지 영사판 모드 (T)" : "현재: 포스터 프레임 모드 (T)"}
                       >
                         <Scan className="w-3.5 h-3.5" />
-                        <span>{isEdgeToEdge ? '엣지 투 엣지' : '카드 프레임'}</span>
+                        <span>{isEdgeToEdge ? '엣지 투 엣지' : '포스터 프레임'}</span>
                       </button>
 
                       <button
                         onClick={toggleFullscreen}
-                        className="flex items-center gap-1.5 px-3 h-8 rounded bg-white/10 hover:bg-white/20 text-xs font-medium text-slate-200 cursor-pointer"
+                        className="flex items-center gap-1.5 px-3 h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-xs font-medium text-[#9E9A92] hover:text-[#F2EFE9] cursor-pointer transition-colors"
                       >
                         <Minimize2 className="w-3.5 h-3.5" />
                         <span>복귀</span>
@@ -738,16 +738,16 @@ export default function App() {
                 </div>
               )}
 
-              {/* Slide Viewport: Dynamic 16:9 Screen-Maximizing Canvas Plate */}
+              {/* Slide Viewport: Dynamic 16:9 Editorial Poster Canvas */}
               {activeSlide ? (
                 <div 
                   id="slide-presentation-canvas"
                   className={`relative flex items-center justify-center pointer-events-auto select-text overflow-hidden transition-[border-radius,box-shadow] duration-200 ${
                     isFullscreen
                       ? (isEdgeToEdge 
-                          ? 'rounded-none shadow-none ring-0 border-0' 
-                          : 'rounded-2xl shadow-[0_40px_100px_-20px_rgba(0,0,0,0.9),0_20px_40px_-15px_rgba(0,0,0,0.7)] ring-1 ring-white/10 border ' + (currentTheme.accentBorder || 'border-[#1E2634]'))
-                      : `rounded-xl shadow-[0_40px_100px_-20px_rgba(0,0,0,0.85),0_20px_50px_-15px_rgba(0,0,0,0.7)] ring-1 ring-black/[0.08] border ${currentTheme.accentBorder || 'border-[#1E2634]'}`
+                          ? 'rounded-none shadow-none' 
+                          : 'rounded-[6px] shadow-[0_50px_130px_-20px_rgba(0,0,0,0.95),0_20px_50px_-15px_rgba(0,0,0,0.85)]')
+                      : 'rounded-[4px] shadow-[0_45px_120px_-24px_rgba(0,0,0,0.92),0_18px_48px_-14px_rgba(0,0,0,0.75)]'
                   } ${currentTheme.bg} ${currentTheme.text}`}
                   style={{
                     width: isFullscreen 
@@ -761,7 +761,7 @@ export default function App() {
                     fontFamily: 'var(--slide-font-family)',
                     ['--accent-color' as any]: activeAccentHex,
                     ['--accent-bg' as any]: hexToRgba(activeAccentHex, 0.12),
-                    ['--accent-border' as any]: hexToRgba(activeAccentHex, 0.32),
+                    ['--accent-border' as any]: hexToRgba(activeAccentHex, 0.24),
                   }}
                 >
                   {/* 1920x1080 Design Canvas scaled seamlessly into the 16:9 plate */}
@@ -779,7 +779,7 @@ export default function App() {
                     }}
                   >
                     {!isFullscreen && !isFocusReadMode && (
-                      <div className="absolute top-[20px] right-[28px] z-40 pointer-events-auto flex items-center gap-2">
+                      <div className="absolute top-[24px] right-[32px] z-40 pointer-events-auto flex items-center gap-2.5">
                         {activeSlideAnalysis?.shouldRecommendSwitch && (
                           <button
                             type="button"
@@ -787,12 +787,12 @@ export default function App() {
                               e.stopPropagation();
                               handleApplyLayoutToCurrent(activeSlideAnalysis.recommendedLayout as string);
                             }}
-                            className="px-3.5 py-1.5 rounded-full bg-[#0D1017]/95 hover:bg-[#141C2B] border border-[#8EC5FC]/50 hover:border-[#8EC5FC] text-[#8EC5FC] text-xs font-semibold backdrop-blur-md shadow-xl flex items-center gap-1.5 transition-all cursor-pointer hover:scale-[1.03] active:scale-[0.98] group"
+                            className="px-3.5 py-1.5 rounded-lg bg-[#141418]/92 hover:bg-[#1E1E24] text-[#DFD6C7] text-xs font-medium backdrop-blur-xl shadow-[0_12px_32px_rgba(0,0,0,0.65)] flex items-center gap-2 transition-all cursor-pointer group"
                             title={`컨텐츠 분석: ${activeSlideAnalysis.reason}\n클릭 시 '${activeSlideAnalysis.recommendedLayoutName}' 레이아웃이 즉시 적용됩니다`}
                           >
-                            <Sparkles className="w-3.5 h-3.5 text-[#8EC5FC] shrink-0" />
+                            <Sparkles className="w-3.5 h-3.5 text-[#DFD6C7] shrink-0" />
                             <span>{activeSlideAnalysis.recommendedLayoutName} 추천</span>
-                            <span className="px-1.5 py-0.5 rounded bg-[#8EC5FC]/15 text-[10px] font-bold group-hover:bg-[#8EC5FC] group-hover:text-[#08090C] transition-colors ml-0.5">
+                            <span className="text-[11px] text-[#9E9A92] group-hover:text-[#F2EFE9] transition-colors">
                               적용
                             </span>
                           </button>
@@ -928,59 +928,11 @@ export default function App() {
                           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
                           className="absolute bottom-[54px] left-1/2 -translate-x-1/2 z-40 pointer-events-none select-none"
                         >
-                          <div className="flex items-center gap-3 px-5 py-2 rounded-full bg-[#0A0C10]/90 backdrop-blur-2xl border border-[#1E2634] shadow-[0_12px_36px_rgba(0,0,0,0.7),0_1px_2px_rgba(142,197,252,0.08)] font-mono text-[16px] text-slate-200">
-                            <TransitionVisualIcon type={exportConfig.transition} className="w-5 h-5 text-[#8EC5FC] shrink-0" />
-                            {exportConfig.transition === 'fade' && (
-                              <>
-                                <span className="font-semibold tracking-[0.2em] text-[#BAE6FD]">FADE</span>
-                                <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
-                                <span className="text-slate-400 text-[14px] tracking-wider">{transitionDuration.toFixed(2)}s DISSOLVE</span>
-                              </>
-                            )}
-                            {exportConfig.transition === 'slide' && (
-                              <>
-                                <span className="font-semibold tracking-[0.2em] text-[#BAE6FD]">SLIDE</span>
-                                <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
-                                <span className="text-slate-400 text-[14px] tracking-wider">
-                                  {slideDirection > 0 ? 'NEXT →' : '← PREV'} {transitionDuration.toFixed(2)}s SQUARE MOTION
-                                </span>
-                              </>
-                            )}
-                            {exportConfig.transition === 'zoom' && (
-                              <>
-                                <span className="font-semibold tracking-[0.2em] text-[#BAE6FD]">ZOOM</span>
-                                <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
-                                <span className="text-slate-400 text-[14px] tracking-wider">{transitionDuration.toFixed(2)}s CIRCLE SCALE</span>
-                              </>
-                            )}
-                            {exportConfig.transition === 'rise' && (
-                              <>
-                                <span className="font-semibold tracking-[0.2em] text-[#BAE6FD]">RISE</span>
-                                <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
-                                <span className="text-slate-400 text-[14px] tracking-wider">{transitionDuration.toFixed(2)}s ELEVATION</span>
-                              </>
-                            )}
-                            {exportConfig.transition === 'flip' && (
-                              <>
-                                <span className="font-semibold tracking-[0.2em] text-[#BAE6FD]">3D FLIP</span>
-                                <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
-                                <span className="text-slate-400 text-[14px] tracking-wider">{transitionDuration.toFixed(2)}s 3D REVOLVE</span>
-                              </>
-                            )}
-                            {exportConfig.transition === 'blur' && (
-                              <>
-                                <span className="font-semibold tracking-[0.2em] text-[#BAE6FD]">BLUR</span>
-                                <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
-                                <span className="text-slate-400 text-[14px] tracking-wider">{transitionDuration.toFixed(2)}s APERTURE FOCUS</span>
-                              </>
-                            )}
-                            {exportConfig.transition === 'stack' && (
-                              <>
-                                <span className="font-semibold tracking-[0.2em] text-[#BAE6FD]">STACK</span>
-                                <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
-                                <span className="text-slate-400 text-[14px] tracking-wider">{transitionDuration.toFixed(2)}s CARD DECK</span>
-                              </>
-                            )}
+                          <div className="flex items-center gap-3 px-5 py-2 rounded-xl bg-[#121215]/92 backdrop-blur-2xl shadow-[0_12px_36px_rgba(0,0,0,0.75)] font-mono text-[14px] text-[#F2EFE9]">
+                            <TransitionVisualIcon type={exportConfig.transition} className="w-4 h-4 text-[#DFD6C7] shrink-0" />
+                            <span className="tracking-[0.2em] uppercase text-[#F2EFE9]">{exportConfig.transition}</span>
+                            <span className="text-[#6A665F]">·</span>
+                            <span className="text-[#9E9A92] tracking-wider">{transitionDuration.toFixed(2)}s</span>
                           </div>
                         </motion.div>
                       )}
@@ -988,30 +940,28 @@ export default function App() {
                   </div>
                 </div>
               ) : (
-                <div className="text-center text-slate-500 text-sm font-sans">
-                  [슬라이드가 없습니다. 새 슬라이드를 추가해 주세요.]
+                <div className="text-center text-[#9E9A92] text-sm font-sans">
+                  슬라이드가 없습니다. 새 슬라이드를 추가해 주세요.
                 </div>
               )}
 
               {/* Focus Read Mode Minimal Floating Bar */}
               {isFocusReadMode && !isFullscreen && (
-                <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-40 pointer-events-auto flex items-center gap-2.5 px-4 py-2 rounded-full bg-[#0D1017]/95 backdrop-blur-xl border border-[#1E2634] shadow-[0_12px_36px_rgba(0,0,0,0.6)] text-xs text-slate-200 animate-in fade-in slide-in-from-bottom-2 duration-200">
-                  <span className="flex items-center gap-1.5 text-[#8EC5FC] font-medium mr-1 pl-1 select-none">
+                <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-40 pointer-events-auto flex items-center gap-3 px-5 py-2 rounded-2xl bg-[#141418]/94 backdrop-blur-2xl shadow-[0_18px_48px_rgba(0,0,0,0.7)] text-xs text-[#F2EFE9] animate-in fade-in slide-in-from-bottom-2 duration-200">
+                  <span className="flex items-center gap-1.5 text-[#DFD6C7] font-medium pl-0.5 select-none">
                     <BookOpen className="w-3.5 h-3.5" />
                     <span>집중 읽기</span>
                   </span>
-                  <div className="h-3.5 w-px bg-white/15" />
-                  <div className="flex items-center gap-1 font-mono text-[11px] px-1 text-slate-400 select-none">
-                    <span className="text-slate-200 font-semibold">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
+                  <div className="flex items-center gap-1.5 font-mono text-[11px] px-2 text-[#9E9A92] select-none">
+                    <span className="text-[#F2EFE9] font-medium">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
                     <span>/</span>
                     <span>{String(slides.length).padStart(2, '0')}</span>
                   </div>
-                  <div className="h-3.5 w-px bg-white/15" />
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => changeSlideIdx(prev => Math.max(0, prev - 1))}
                       disabled={currentSlideIdx === 0}
-                      className="w-7 h-7 rounded-full bg-white/5 hover:bg-white/15 disabled:opacity-25 flex items-center justify-center transition-colors cursor-pointer"
+                      className="w-7 h-7 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] disabled:opacity-25 flex items-center justify-center transition-colors cursor-pointer"
                       title="이전 슬라이드 (←)"
                       aria-label="이전 슬라이드"
                     >
@@ -1020,31 +970,30 @@ export default function App() {
                     <button
                       onClick={() => changeSlideIdx(prev => Math.min(slides.length - 1, prev + 1))}
                       disabled={currentSlideIdx === slides.length - 1}
-                      className="w-7 h-7 rounded-full bg-white/5 hover:bg-white/15 disabled:opacity-25 flex items-center justify-center transition-colors cursor-pointer"
+                      className="w-7 h-7 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] disabled:opacity-25 flex items-center justify-center transition-colors cursor-pointer"
                       title="다음 슬라이드 (→)"
                       aria-label="다음 슬라이드"
                     >
                       <ChevronRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                  <div className="h-3.5 w-px bg-white/15" />
                   <button
                     onClick={toggleFocusReadMode}
-                    className="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-medium text-slate-300 hover:text-white transition-colors cursor-pointer"
+                    className="px-3 py-1 rounded-lg bg-white/[0.08] hover:bg-white/[0.16] text-[11px] font-medium text-[#F2EFE9] transition-colors cursor-pointer"
                     title="집중 읽기 모드 종료 (ESC 또는 R)"
                   >
-                    종료 (ESC)
+                    종료
                   </button>
                 </div>
               )}
 
             </div>
 
-            {/* Progress bar */}
+            {/* Subtle Progress Line */}
             {!isFocusReadMode && (
-              <div className="w-full h-0.5 bg-white/[0.04] relative overflow-hidden shrink-0">
+              <div className="w-full h-[2px] bg-white/[0.03] relative overflow-hidden shrink-0">
                 <div 
-                  className="h-full bg-[#8EC5FC] transition-all duration-200 ease-out"
+                  className="h-full bg-[#DFD6C7]/75 transition-all duration-300 ease-out"
                   style={{ width: `${slides.length > 0 ? ((currentSlideIdx + 1) / slides.length) * 100 : 0}%` }}
                 />
               </div>

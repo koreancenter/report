@@ -66,12 +66,12 @@ export const SlideMasterOverlay = React.memo(function SlideMasterOverlay({
     <div className="absolute inset-0 pointer-events-none select-none z-20 overflow-hidden font-sans">
       {/* 1. Master Header Line / Text */}
       {canShowHeader && (
-        <div className="absolute top-[36px] left-[80px] right-[80px] flex items-center justify-between">
-          <div className="text-[13px] font-mono tracking-widest uppercase opacity-40 truncate max-w-[70%]">
+        <div className="absolute top-[36px] left-[80px] right-[80px] flex items-center justify-between pb-2">
+          <div className="text-[13px] tracking-[0.18em] opacity-40 truncate max-w-[70%]">
             {masterConfig.headerText}
           </div>
           {masterConfig.showHeaderLine && (
-            <div className="absolute bottom-0 left-0 right-0 h-px bg-current opacity-15" />
+            <div className="absolute bottom-0 left-0 right-0 h-px bg-current opacity-10" />
           )}
         </div>
       )}
@@ -91,7 +91,7 @@ export const SlideMasterOverlay = React.memo(function SlideMasterOverlay({
             />
           ) : masterConfig.logoType === 'text' && masterConfig.logoText ? (
             <span 
-              className="font-bold tracking-[0.25em] text-[15px] uppercase font-mono"
+              className="font-medium tracking-[0.2em] text-[15px]"
               style={{ fontSize: `${Math.max(12, Math.round(masterConfig.logoHeight * 0.65))}px` }}
             >
               {masterConfig.logoText}
@@ -103,7 +103,7 @@ export const SlideMasterOverlay = React.memo(function SlideMasterOverlay({
       {/* 3. Page Number Indicator */}
       {canShowPageNumber && (
         <div 
-          className={`absolute text-[15px] font-mono font-medium tracking-widest opacity-45 transition-opacity ${getPageNumberPositionClass()}`}
+          className={`absolute text-[14px] font-medium tracking-[0.18em] tabular-nums opacity-40 transition-opacity ${getPageNumberPositionClass()}`}
         >
           <span>{formattedPageNum}</span>
         </div>
@@ -113,10 +113,10 @@ export const SlideMasterOverlay = React.memo(function SlideMasterOverlay({
       {canShowFooter && (
         <div className="absolute bottom-[28px] left-[80px] right-[80px]">
           {masterConfig.showFooterLine && (
-            <div className="w-full h-px bg-current opacity-15 mb-2.5" />
+            <div className="w-full h-px bg-current opacity-10 mb-2.5" />
           )}
           {masterConfig.footerText && (
-            <div className="text-[12px] font-mono tracking-wider opacity-35 text-center truncate">
+            <div className="text-[12px] tracking-[0.08em] opacity-35 text-center truncate">
               {masterConfig.footerText}
             </div>
           )}

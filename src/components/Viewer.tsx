@@ -25,7 +25,7 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
   const [scaleFactor, setScaleFactor] = useState<number>(0.5);
   const containerRef = useRef<HTMLDivElement>(null);
   
-  const currentTheme = SLIDE_THEMES[themeId] || SLIDE_THEMES['sumi-azure'];
+  const currentTheme = SLIDE_THEMES[themeId] || SLIDE_THEMES['calm-monochrome'];
   
   const transitionType = exportConfig?.transition || 'slide';
   const animationSpeed = exportConfig?.animationSpeed || 'normal';
@@ -139,9 +139,9 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
 
   if (slides.length === 0) {
     return (
-      <div className="w-screen h-screen flex flex-col items-center justify-center bg-[#08090C] text-white">
-        <div className="w-8 h-8 rounded-full border-2 border-[#8EC5FC] border-t-transparent animate-spin mb-4" />
-        <p className="text-sm text-slate-400">슬라이드를 불러오는 중입니다...</p>
+      <div className="w-screen h-screen flex flex-col items-center justify-center bg-[#09090A] text-[#F2EFE9]">
+        <div className="w-7 h-7 rounded-full border-2 border-[#DFD6C7] border-t-transparent animate-spin mb-4" />
+        <p className="text-sm text-[#9E9A92]">슬라이드를 불러오는 중입니다...</p>
       </div>
     );
   }
@@ -150,10 +150,10 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
   const progressPercent = slides.length > 1 ? (currentSlideIdx / (slides.length - 1)) * 100 : 100;
 
   return (
-    <div className="w-screen h-screen flex flex-col bg-[#08090C] overflow-hidden">
+    <div className="w-screen h-screen flex flex-col bg-[#09090A] overflow-hidden">
       <div 
         ref={containerRef}
-        className="flex-1 flex items-center justify-center relative p-0 md:p-4 overflow-hidden"
+        className="flex-1 flex items-center justify-center relative p-0 md:p-6 overflow-hidden bg-[radial-gradient(ellipse_at_50%_42%,rgba(255,255,255,0.032)_0%,rgba(9,9,10,0)_72%)]"
       >
         <div 
           className="absolute shadow-[0_45px_120px_rgba(0,0,0,0.85)] pointer-events-auto select-none overflow-hidden transition-all duration-300"
@@ -206,44 +206,46 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
           </AnimatePresence>
         </div>
       </div>
-      <div className={`h-16 shrink-0 bg-[#0D1017] border-t border-[#1E2634] flex flex-col relative z-20 transition-all duration-500 ${isFullscreen ? 'h-0 overflow-hidden border-t-0 opacity-0' : ''}`}>
-        {/* Progress bar */}
-        <div className="absolute top-0 left-0 right-0 h-1 bg-[#141C2B]">
+      <div className={`h-16 shrink-0 bg-[#0E0E11] flex flex-col relative z-20 transition-all duration-500 ${isFullscreen ? 'h-0 overflow-hidden opacity-0' : ''}`}>
+        {/* Progress hairline */}
+        <div className="absolute top-0 left-0 right-0 h-[2px] bg-white/[0.04]">
           <div 
-            className="h-full bg-[#8EC5FC] transition-all duration-300 ease-out"
+            className="h-full bg-[#DFD6C7]/75 transition-all duration-300 ease-out"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
         
         <div className="flex-1 flex items-center justify-between px-6 pt-1">
-          <div className="text-xs text-[#94a3b8] font-mono">
-            <span className="text-white font-bold">{currentSlideIdx + 1}</span> / {slides.length}
+          <div className="text-xs text-[#9E9A92] font-mono">
+            <span className="text-[#F2EFE9] font-medium">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
+            <span className="opacity-40 mx-1">/</span>
+            <span>{String(slides.length).padStart(2, '0')}</span>
           </div>
           
           <div className="flex items-center gap-4">
             <button
               onClick={() => changeSlide(prev => Math.max(0, prev - 1))}
               disabled={currentSlideIdx === 0}
-              className="p-2 text-[#94a3b8] hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              className="p-2 text-[#9E9A92] hover:text-[#F2EFE9] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
-              <ChevronLeft className="w-6 h-6" />
+              <ChevronLeft className="w-5 h-5" />
             </button>
             <button
               onClick={() => changeSlide(prev => Math.min(slides.length - 1, prev + 1))}
               disabled={currentSlideIdx === slides.length - 1}
-              className="p-2 text-[#94a3b8] hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              className="p-2 text-[#9E9A92] hover:text-[#F2EFE9] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
-              <ChevronRight className="w-6 h-6" />
+              <ChevronRight className="w-5 h-5" />
             </button>
           </div>
 
           <div>
             <button
               onClick={toggleFullscreen}
-              className="p-2 text-[#94a3b8] hover:text-white transition-colors"
+              className="p-2 text-[#9E9A92] hover:text-[#F2EFE9] transition-colors cursor-pointer"
               title="전체화면 (F)"
             >
-              <Maximize2 className="w-5 h-5" />
+              <Maximize2 className="w-4 h-4" />
             </button>
           </div>
         </div>

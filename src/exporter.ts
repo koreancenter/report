@@ -68,22 +68,22 @@ export const SLIDE_THEMES: Record<ThemeId, SlideTheme> = {
   },
   'calm-monochrome': {
     id: 'calm-monochrome',
-    name: '차분한 모노크롬 (Calm Monochrome)',
-    bg: 'bg-[#18181b]',
-    text: 'text-[#fafafa]',
-    accent: 'text-[#e4e4e7]',
-    muted: 'text-[#a1a1aa]',
+    name: '세종 모노크롬 (Sejong Monochrome)',
+    bg: 'bg-[#0C0C0E]',
+    text: 'text-[#F2EFE9]',
+    accent: 'text-[#DFD6C7]',
+    muted: 'text-[#9E9A92]',
     fontFamily: '',
     fontClass: '',
-    cardBg: 'bg-[#27272a]',
-    accentBg: 'bg-white/10',
-    accentBorder: 'border-white/20',
+    cardBg: 'bg-[#151518]',
+    accentBg: 'bg-[#F2EFE9]/8',
+    accentBorder: 'border-transparent',
     categoryBadge: 'MONOCHROME',
     previewColors: {
-      bg: '#18181B',
-      card: '#27272A',
-      text: '#FAFAFA',
-      accent: '#E4E4E7'
+      bg: '#0C0C0E',
+      card: '#151518',
+      text: '#F2EFE9',
+      accent: '#DFD6C7'
     }
   },
   'modern-contemporary': {

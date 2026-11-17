@@ -84,74 +84,86 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
       {/* Standalone Live Simulator Modal */}
       <AnimatePresence>
         {props.showHtmlPreview && (
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 md:p-8"
           >
-            <motion.div 
+            <motion.div
               initial={{ scale: 0.96, y: 12, opacity: 0 }}
               animate={{ scale: 1, y: 0, opacity: 1 }}
               exit={{ scale: 0.96, y: 12, opacity: 0 }}
-              className="w-full max-w-5xl bg-[#0D1017] rounded-xl border border-[#1E2634] shadow-2xl flex flex-col overflow-hidden max-h-[92vh] font-sans"
+              className="w-full max-w-5xl bg-[#111114] rounded-2xl shadow-[0_32px_96px_rgba(0,0,0,0.9)] flex flex-col overflow-hidden max-h-[92vh] font-sans"
             >
-              <div className="flex items-center justify-between px-5 py-3.5 bg-[#10141D] border-b border-[#1E2634] shrink-0">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded bg-[#161C28] border border-[#232D3F] flex items-center justify-center">
-                    <Eye className="w-3.5 h-3.5 text-[#8EC5FC]" />
+              <div className="flex items-center justify-between px-6 py-4 bg-[#151519] shrink-0">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-xl bg-[#1C1C22] flex items-center justify-center">
+                    <Eye className="w-4 h-4 text-[#DFD6C7]" />
                   </div>
                   <div>
-                    <h2 className="text-xs font-semibold text-slate-100 flex items-center gap-2">
-                      <span>단일 HTML 실시간 시뮬레이터</span>
-                      <span className="text-[10px] text-slate-400 font-mono tracking-widest uppercase">
-                        · STANDALONE
-                      </span>
+                    <h2 className="text-sm font-medium text-[#F2EFE9] tracking-tight">
+                      단일 HTML 실시간 시뮬레이터
                     </h2>
-                    <p className="text-[10px] text-slate-400 mt-0.5">외부 서버 없이 브라우저 단독으로 구동되는 독립형 배포 빌드입니다.</p>
+                    <p className="text-[11px] text-[#9E9A92] mt-0.5">
+                      외부 서버 없이 브라우저 단독으로 구동되는 독립형 배포 빌드입니다.
+                    </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2">
                   <button
+                    type="button"
                     onClick={() => {
                       try {
                         const blob = new Blob([props.generatedHtml], { type: 'text/html;charset=utf-8' });
                         const url = URL.createObjectURL(blob);
-                        window.open(url, '_blank');
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.target = '_blank';
+                        a.rel = 'noopener noreferrer';
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        setTimeout(() => URL.revokeObjectURL(url), 10000);
                       } catch (_) {}
                     }}
-                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#161C28] hover:bg-[#1C2434] border border-[#242E40] text-slate-200 hover:text-white text-xs font-medium transition-all cursor-pointer"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1C1C22] hover:bg-[#24242B] text-[#F2EFE9] text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    <ExternalLink className="w-3.5 h-3.5 text-[#8EC5FC]" />
+                    <ExternalLink className="w-3.5 h-3.5 text-[#DFD6C7]" />
                     <span>새 탭에서 열기</span>
                   </button>
 
-                  <button 
+                  <button
+                    type="button"
                     onClick={props.onCloseHtmlPreview}
-                    className="p-1.5 rounded-md bg-[#161C28] hover:bg-[#1C2434] border border-[#242E40] text-slate-400 hover:text-white transition-all cursor-pointer"
+                    className="p-2 rounded-lg bg-[#1C1C22] hover:bg-[#24242B] text-[#9E9A92] hover:text-[#F2EFE9] transition-colors cursor-pointer"
+                    aria-label="닫기"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
               </div>
 
-              <div className="flex-1 min-h-[340px] bg-[#08090C] flex items-center justify-center p-4 overflow-auto">
-                <div className="w-full max-w-[960px] aspect-video rounded-lg overflow-hidden shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85)] border border-[#1E2634] bg-black">
-                  <iframe 
-                    srcDoc={props.generatedHtml} 
-                    className="w-full h-full border-0 select-none" 
+              <div className="flex-1 min-h-[340px] bg-[#09090A] flex items-center justify-center p-5 overflow-auto">
+                <div className="w-full max-w-[960px] aspect-video rounded-xl overflow-hidden shadow-[0_28px_70px_rgba(0,0,0,0.85)] bg-black">
+                  <iframe
+                    srcDoc={props.generatedHtml}
+                    className="w-full h-full border-0 select-none"
                     sandbox="allow-scripts allow-same-origin"
                     title="Live Presentation Simulator"
                   />
                 </div>
               </div>
 
-              <div className="px-5 py-2.5 bg-[#10141D] border-t border-[#1E2634] flex items-center justify-between text-[11px] text-slate-400 shrink-0 font-mono">
-                <span>파일 크기: <strong className="text-[#8EC5FC] font-semibold">{htmlSizeKb.toFixed(1)} KB</strong></span>
+              <div className="px-6 py-3.5 bg-[#151519] flex items-center justify-between text-xs text-[#9E9A92] shrink-0">
+                <span className="font-mono tabular-nums">
+                  파일 크기: <strong className="text-[#DFD6C7] font-medium">{htmlSizeKb.toFixed(1)} KB</strong>
+                </span>
                 <button
+                  type="button"
                   onClick={props.onDownloadHtmlFile}
-                  className="px-3.5 py-1.5 rounded-md bg-[#8EC5FC] hover:bg-[#A8D4FE] text-[#08090C] font-semibold text-xs tracking-wide shadow-[0_2px_12px_rgba(142,197,252,0.2)] transition-all cursor-pointer font-sans"
+                  className="px-4 py-2 rounded-lg bg-[#F2EFE9] hover:bg-white text-[#09090A] font-medium text-xs tracking-wide transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   지금 다운로드
                 </button>

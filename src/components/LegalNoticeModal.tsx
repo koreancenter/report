@@ -46,7 +46,7 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({ isOpen, onCl
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          className="fixed inset-0 z-50 bg-[#08090C]/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 select-none font-sans"
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 select-none font-sans"
           onClick={onClose}
         >
           <motion.div
@@ -54,24 +54,21 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({ isOpen, onCl
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.96, opacity: 0, y: 12 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="w-full max-w-3xl bg-[#0D1017]/95 border border-[#1E2634] rounded-2xl shadow-[0_30px_90px_rgba(0,0,0,0.92)] overflow-hidden flex flex-col max-h-[90vh] text-slate-100"
+            className="w-full max-w-3xl bg-[#111114] rounded-2xl shadow-[0_32px_96px_rgba(0,0,0,0.92)] overflow-hidden flex flex-col max-h-[90vh] text-[#F2EFE9]"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="flex items-center justify-between px-6 py-4.5 border-b border-[#1E2634] bg-[#10141D] shrink-0">
+            <div className="flex items-center justify-between px-7 py-5 bg-[#151519] shrink-0">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-[#8EC5FC]/15 border border-[#8EC5FC]/30 flex items-center justify-center text-[#8EC5FC] shadow-xs">
-                  <ShieldCheck className="w-5 h-5 stroke-[2]" />
+                <div className="w-9 h-9 rounded-xl bg-[#1C1C22] flex items-center justify-center text-[#DFD6C7]">
+                  <ShieldCheck className="w-4.5 h-4.5 stroke-[1.8]" />
                 </div>
                 <div>
-                  <h3 className="text-sm sm:text-base font-semibold text-slate-100 flex items-center gap-2">
+                  <h3 className="text-sm sm:text-base font-medium text-[#F2EFE9] tracking-tight">
                     스튜디오 정보 및 법적 고지
-                    <span className="text-[10px] font-mono text-[#BAE6FD] uppercase tracking-wider bg-[#8EC5FC]/12 px-2 py-0.5 rounded border border-[#8EC5FC]/25">
-                      LOCAL-FIRST TRUST
-                    </span>
                   </h3>
-                  <p className="text-[11px] text-slate-400 mt-0.5 font-sans">
-                    데이터 주권 보장, 면책 고지 및 오픈소스 라이선스 명시
+                  <p className="text-[11px] text-[#9E9A92] mt-0.5 font-sans">
+                    데이터 주권 보장, 면책 고지 및 오픈소스 라이선스 안내
                   </p>
                 </div>
               </div>
@@ -79,7 +76,7 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({ isOpen, onCl
               <button
                 type="button"
                 onClick={onClose}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#141C2B] transition-colors cursor-pointer"
+                className="p-2 rounded-lg text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-[#1E1E24] transition-colors cursor-pointer"
                 title="닫기 (ESC)"
                 aria-label="닫기"
               >
@@ -88,7 +85,7 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({ isOpen, onCl
             </div>
 
             {/* Tab Navigation Rail */}
-            <div className="flex items-center px-6 border-b border-[#1E2634] bg-[#0B0D12] gap-1 overflow-x-auto scrollbar-none shrink-0 py-1.5">
+            <div className="flex items-center px-7 bg-[#141418] gap-1.5 overflow-x-auto scrollbar-none shrink-0 py-2.5">
               {[
                 { key: 'privacy', label: '로컬 우선 프라이버시', icon: Lock },
                 { key: 'disclaimer', label: '법적 면책 고지', icon: AlertTriangle },
@@ -98,11 +95,12 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({ isOpen, onCl
               ].map(({ key, label, icon: TabIcon }) => (
                 <button
                   key={key}
+                  type="button"
                   onClick={() => setActiveTab(key as TabKey)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     activeTab === key
-                      ? 'bg-[#8EC5FC]/15 text-[#BAE6FD] border border-[#8EC5FC]/35 shadow-xs'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-[#141C2B] border border-transparent'
+                      ? 'bg-[#F2EFE9] text-[#09090A]'
+                      : 'text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-[#1C1C22]'
                   }`}
                 >
                   <TabIcon className="w-3.5 h-3.5" />
@@ -112,96 +110,96 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({ isOpen, onCl
             </div>
 
             {/* Scrollable Tab Content Container */}
-            <div className="p-6 overflow-y-auto space-y-6 text-slate-300 text-xs sm:text-sm leading-relaxed max-h-[64vh]">
+            <div className="p-7 overflow-y-auto space-y-6 text-[#D6D2CA] text-xs sm:text-sm leading-relaxed max-h-[64vh] custom-scrollbar">
               {/* Tab 1: Local-First Privacy Guarantee */}
               {activeTab === 'privacy' && (
                 <div className="space-y-4 animate-in fade-in duration-150">
-                  <div className="p-4 rounded-xl bg-[#8EC5FC]/10 border border-[#8EC5FC]/25 flex items-start gap-3">
-                    <Sparkles className="w-5 h-5 text-[#8EC5FC] shrink-0 mt-0.5" />
+                  <div className="p-5 rounded-xl bg-[#17171B] flex items-start gap-3.5">
+                    <Sparkles className="w-5 h-5 text-[#DFD6C7] shrink-0 mt-0.5" />
                     <div>
-                      <h4 className="text-slate-100 font-semibold text-sm">
-                        100% 로컬 브라우저 완결형 (Local-First Guarantee)
+                      <h4 className="text-[#F2EFE9] font-medium text-sm">
+                        로컬 브라우저 완결형 저장 구조
                       </h4>
-                      <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                        본 스튜디오에서 작성되는 모든 설교문, 강연 대본, 프리젠테이션 슬라이드 및 업로드 이미지는 
-                        <strong> 사용자의 기기(브라우저 메모리 및 로컬 스토리지)에만 안전하게 보관</strong>되며, 
+                      <p className="text-xs text-[#9E9A92] mt-1.5 leading-relaxed">
+                        본 스튜디오에서 작성되는 모든 설교문, 강연 대본, 프레젠테이션 슬라이드 및 업로드 이미지는
+                        <strong className="text-[#F2EFE9] font-medium"> 사용자의 기기(브라우저 메모리 및 로컬 저장소)에만 안전하게 보관</strong>되며,
                         외부 원격 서버나 클라우드로 일체 전송되지 않습니다.
                       </p>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                    <div className="p-3.5 rounded-xl bg-[#10141D] border border-[#1E2634]">
-                      <div className="flex items-center gap-2 text-slate-100 font-semibold mb-1.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+                    <div className="p-4 rounded-xl bg-[#16161B]">
+                      <div className="flex items-center gap-2 text-[#F2EFE9] font-medium mb-1.5">
                         <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                        <span>무원격 추적 & 무텔레메트리</span>
+                        <span>원격 추적 및 텔레메트리 없음</span>
                       </div>
-                      <p className="text-slate-400 leading-normal">
-                        사용자의 타이핑 내용, 마우스 이동, 슬라이드 구성 데이터를 수집하는 트래커나 백도어 로깅 코드가 존재하지 않습니다.
+                      <p className="text-[#9E9A92] leading-relaxed">
+                        사용자의 타이핑 내용, 마우스 이동, 슬라이드 구성 데이터를 수집하는 트래커나 로깅 코드가 존재하지 않습니다.
                       </p>
                     </div>
 
-                    <div className="p-3.5 rounded-xl bg-[#10141D] border border-[#1E2634]">
-                      <div className="flex items-center gap-2 text-slate-100 font-semibold mb-1.5">
+                    <div className="p-4 rounded-xl bg-[#16161B]">
+                      <div className="flex items-center gap-2 text-[#F2EFE9] font-medium mb-1.5">
                         <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                         <span>오프라인 독립 구동</span>
                       </div>
-                      <p className="text-slate-400 leading-normal">
-                        인터넷 연결이 불안정한 해외 선교지나 강연장에서도 브라우저 단독으로 100% 안정적으로 프레젠테이션할 수 있습니다.
+                      <p className="text-[#9E9A92] leading-relaxed">
+                        인터넷 연결이 불안정한 해외 선교지나 강연장에서도 브라우저 단독으로 안정적인 프레젠테이션이 가능합니다.
                       </p>
                     </div>
 
-                    <div className="p-3.5 rounded-xl bg-[#10141D] border border-[#1E2634]">
-                      <div className="flex items-center gap-2 text-slate-100 font-semibold mb-1.5">
+                    <div className="p-4 rounded-xl bg-[#16161B]">
+                      <div className="flex items-center gap-2 text-[#F2EFE9] font-medium mb-1.5">
                         <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                         <span>단일 영구 보존 HTML</span>
                       </div>
-                      <p className="text-slate-400 leading-normal">
-                        '단일 파일 내보내기'를 통해 CSS와 JS가 자체 포함된 독립형 HTML 파일을 내려받으면, 플랫폼 종속 없이 영구 보존 가능합니다.
+                      <p className="text-[#9E9A92] leading-relaxed">
+                        단일 파일 내보내기를 통해 스타일과 스크립트가 자체 포함된 독립형 HTML 파일을 내려받으면 플랫폼 종속 없이 영구 보존할 수 있습니다.
                       </p>
                     </div>
 
-                    <div className="p-3.5 rounded-xl bg-[#10141D] border border-[#1E2634]">
-                      <div className="flex items-center gap-2 text-slate-100 font-semibold mb-1.5">
+                    <div className="p-4 rounded-xl bg-[#16161B]">
+                      <div className="flex items-center gap-2 text-[#F2EFE9] font-medium mb-1.5">
                         <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                        <span>로컬 세션 잠금(PIN) 지원</span>
+                        <span>로컬 세션 PIN 잠금 지원</span>
                       </div>
-                      <p className="text-slate-400 leading-normal">
-                        공용 강연대나 교회 방송실 PC에서 타인이 원고를 임의 열람하지 못하도록 4자리 로컬 PIN 잠금 기능을 제공합니다.
+                      <p className="text-[#9E9A92] leading-relaxed">
+                        공용 강연대나 방송실 PC에서 타인이 원고를 임의로 열람하지 못하도록 4자리 로컬 PIN 잠금 기능을 제공합니다.
                       </p>
                     </div>
                   </div>
                 </div>
               )}
 
-              {/* Tab 2: Disclaimers (면책 고지) */}
+              {/* Tab 2: Disclaimers */}
               {activeTab === 'disclaimer' && (
                 <div className="space-y-4 animate-in fade-in duration-150">
-                  <div className="p-4 rounded-xl bg-[#8EC5FC]/10 border border-[#8EC5FC]/25 flex items-start gap-3">
-                    <AlertTriangle className="w-5 h-5 text-[#8EC5FC] shrink-0 mt-0.5" />
+                  <div className="p-5 rounded-xl bg-[#17171B] flex items-start gap-3.5">
+                    <AlertTriangle className="w-5 h-5 text-[#DFD6C7] shrink-0 mt-0.5" />
                     <div>
-                      <h4 className="text-[#BAE6FD] font-semibold text-sm">
+                      <h4 className="text-[#F2EFE9] font-medium text-sm">
                         브라우저 로컬 저장소 및 캐시 데이터 주의사항
                       </h4>
-                      <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                        로컬 우선 아키텍처 특성상, 브라우저의 '방문 기록 및 캐시 삭제'를 실행하거나 시크릿 모드(Incognito)를 닫으면 로컬에 보관된 작업 내역이 초기화될 수 있습니다. 
-                        <strong> 정기적으로 '마크다운 다운로드' 또는 '독립형 HTML 내보내기'를 통해 외부에 백업</strong>하시기 바랍니다.
+                      <p className="text-xs text-[#9E9A92] mt-1.5 leading-relaxed">
+                        로컬 우선 아키텍처 특성상 브라우저의 방문 기록 및 캐시 삭제를 실행하거나 시크릿 모드를 닫으면 로컬에 보관된 작업 내역이 초기화될 수 있습니다.
+                        <strong className="text-[#F2EFE9] font-medium"> 정기적으로 마크다운 다운로드 또는 독립형 HTML 내보내기를 통해 외부에 백업</strong>하시기 바랍니다.
                       </p>
                     </div>
                   </div>
 
-                  <div className="space-y-3 text-xs text-slate-300 leading-relaxed">
-                    <div className="p-3.5 rounded-xl bg-[#10141D] border border-[#1E2634]">
-                      <h5 className="font-semibold text-slate-100 mb-1">성경 본문 및 인용문 저작권 안내</h5>
-                      <p className="text-slate-400">
-                        기본 예제 대본에 수록된 성경 구절 및 고전 문헌 인용구는 비영리 복음 전파 및 강연 연구 지원 목적의 공정 이용(Fair Use) 가이드라인을 따릅니다. 사용자가 작성한 독자적인 강의 원고 및 설교문의 저작권은 100% 사용자 본인에게 있습니다.
+                  <div className="space-y-3.5 text-xs text-[#9E9A92] leading-relaxed">
+                    <div className="p-4 rounded-xl bg-[#16161B]">
+                      <h5 className="font-medium text-[#F2EFE9] mb-1.5">성경 본문 및 인용문 저작권 안내</h5>
+                      <p>
+                        기본 예제 대본에 수록된 성경 구절 및 고전 문헌 인용구는 비영리 복음 전파 및 강연 연구 지원 목적의 공정 이용 가이드라인을 따릅니다. 사용자가 작성한 독자적인 강의 원고 및 설교문의 저작권은 전적으로 사용자 본인에게 있습니다.
                       </p>
                     </div>
 
-                    <div className="p-3.5 rounded-xl bg-[#10141D] border border-[#1E2634]">
-                      <h5 className="font-semibold text-slate-100 mb-1">서비스 제공 및 보증의 한계</h5>
-                      <p className="text-slate-400">
-                        본 스튜디오는 전 세계 사역자와 강연자를 위해 무상 제공되는 오픈 소프트웨어 스위트입니다. 사용자의 기기 고장, 브라우저 업데이트 충돌, 사용자 실수로 인한 데이터 손실에 대해 법적 책임을 지지 않으므로 파일 백업을 권장합니다.
+                    <div className="p-4 rounded-xl bg-[#16161B]">
+                      <h5 className="font-medium text-[#F2EFE9] mb-1.5">서비스 제공 및 보증의 한계</h5>
+                      <p>
+                        본 스튜디오는 사역자와 강연자를 위해 무상 제공되는 오픈 소프트웨어입니다. 사용자의 기기 고장, 브라우저 업데이트 충돌, 사용자 실수로 인한 데이터 손실에 대해 법적 책임을 지지 않으므로 정기적인 파일 백업을 권장합니다.
                       </p>
                     </div>
                   </div>
@@ -211,53 +209,48 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({ isOpen, onCl
               {/* Tab 3: Developer & Ministry Information */}
               {activeTab === 'developer' && (
                 <div className="space-y-4 animate-in fade-in duration-150">
-                  <div className="p-4 rounded-xl bg-[#10141D] border border-[#1E2634] space-y-3">
-                    <div className="flex items-center justify-between pb-3 border-b border-[#1E2634]">
-                      <div className="flex items-center gap-2.5">
-                        <Building2 className="w-4 h-4 text-[#8EC5FC]" />
-                        <span className="text-xs text-slate-400 font-mono uppercase tracking-wider">DEVELOPER & MINISTRY</span>
-                      </div>
-                      <span className="text-[11px] font-mono text-[#BAE6FD] bg-[#8EC5FC]/10 px-2 py-0.5 rounded border border-[#8EC5FC]/25">
-                        v2.5.0 Sumi Editorial
-                      </span>
+                  <div className="p-5 rounded-xl bg-[#16161B] space-y-4">
+                    <div className="flex items-center gap-2 text-xs text-[#DFD6C7]">
+                      <Building2 className="w-4 h-4" />
+                      <span>개발 및 사역 지원</span>
                     </div>
 
                     <div>
-                      <h4 className="text-base font-bold text-slate-100 flex items-center gap-2">
-                        케이웨이브 미션 사역지원팀
-                        <span className="text-xs font-normal text-slate-400">K-Wave Mission Support Team</span>
+                      <h4 className="text-base font-medium text-[#F2EFE9] flex items-center gap-2">
+                        <span>케이웨이브 미션 사역지원팀</span>
+                        <span className="text-xs font-normal text-[#9E9A92]">K-Wave Mission Support Team</span>
                       </h4>
-                      <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                        전 세계 크리스천 사역자, 목회자, 문화 선교사 및 강연자를 위한 텍스트 중심 미니멀리즘 프레젠테이션 저작 환경과 독립형 배포 생태계를 지원합니다.
+                      <p className="text-xs text-[#9E9A92] mt-1.5 leading-relaxed">
+                        크리스천 사역자, 목회자, 문화 선교사 및 강연자를 위한 텍스트 중심 미니멀리즘 프레젠테이션 저작 환경과 독립형 배포 생태계를 지원합니다.
                       </p>
                     </div>
 
-                    <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                    <div className="pt-1 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                       <a
                         href="https://www.kwavemission.org"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-2 p-2.5 rounded-lg bg-[#141C2B] hover:bg-[#1A2436] text-slate-200 hover:text-white transition-colors border border-[#242E40] group cursor-pointer"
+                        className="flex items-center gap-2.5 p-3 rounded-xl bg-[#1D1D24] hover:bg-[#25252E] text-[#F2EFE9] transition-colors group cursor-pointer"
                       >
-                        <Globe className="w-4 h-4 text-[#8EC5FC]" />
+                        <Globe className="w-4 h-4 text-[#DFD6C7]" />
                         <span className="font-mono">www.kwavemission.org</span>
-                        <ExternalLink className="w-3 h-3 text-slate-400 ml-auto group-hover:text-slate-200" />
+                        <ExternalLink className="w-3.5 h-3.5 text-[#6A665F] ml-auto group-hover:text-[#F2EFE9]" />
                       </a>
 
                       <a
                         href="mailto:admin@kwavemission.org"
-                        className="flex items-center gap-2 p-2.5 rounded-lg bg-[#141C2B] hover:bg-[#1A2436] text-slate-200 hover:text-white transition-colors border border-[#242E40] group cursor-pointer"
+                        className="flex items-center gap-2.5 p-3 rounded-xl bg-[#1D1D24] hover:bg-[#25252E] text-[#F2EFE9] transition-colors group cursor-pointer"
                       >
-                        <Mail className="w-4 h-4 text-[#8EC5FC]" />
+                        <Mail className="w-4 h-4 text-[#DFD6C7]" />
                         <span className="font-mono">admin@kwavemission.org</span>
-                        <ExternalLink className="w-3 h-3 text-slate-400 ml-auto group-hover:text-slate-200" />
+                        <ExternalLink className="w-3.5 h-3.5 text-[#6A665F] ml-auto group-hover:text-[#F2EFE9]" />
                       </a>
                     </div>
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-[#8EC5FC]/[0.06] border border-[#8EC5FC]/20 flex items-center gap-3">
-                    <HeartHandshake className="w-5 h-5 text-[#8EC5FC] shrink-0" />
-                    <p className="text-xs text-slate-300">
+                  <div className="p-4 rounded-xl bg-[#17171B] flex items-center gap-3.5">
+                    <HeartHandshake className="w-5 h-5 text-[#DFD6C7] shrink-0" />
+                    <p className="text-xs text-[#9E9A92] leading-relaxed">
                       기술적 오류 제보, 사역 협력, 폰트 및 템플릿 기증 문의는 공식 사역 이메일로 연락주시면 신속히 지원해 드립니다.
                     </p>
                   </div>
@@ -266,75 +259,73 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({ isOpen, onCl
 
               {/* Tab 4: Open-Source & Font Licenses */}
               {activeTab === 'licenses' && (
-                <div className="space-y-4 animate-in fade-in duration-150">
-                  <div className="space-y-3 text-xs">
-                    <div className="p-3.5 rounded-xl bg-[#10141D] border border-[#1E2634]">
-                      <div className="flex items-center justify-between mb-1.5">
-                        <span className="font-semibold text-slate-100">Cormorant Garamond & Noto Serif KR</span>
-                        <span className="font-mono text-[10px] text-slate-400 bg-[#141C2B] px-1.5 py-0.5 rounded border border-[#242E40]">SIL OFL 1.1</span>
-                      </div>
-                      <p className="text-slate-400 leading-normal">
-                        클래식 세리프 및 단아한 에디토리얼 테마를 위한 구글 폰트(Google Fonts) 오픈 폰트 라이선스 규정을 준수합니다.
-                      </p>
+                <div className="space-y-3.5 animate-in fade-in duration-150 text-xs">
+                  <div className="p-4 rounded-xl bg-[#16161B]">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="font-medium text-[#F2EFE9]">Cormorant Garamond & Noto Serif KR</span>
+                      <span className="font-mono text-[11px] text-[#6A665F]">SIL OFL 1.1</span>
                     </div>
+                    <p className="text-[#9E9A92] leading-relaxed">
+                      클래식 세리프 및 단아한 에디토리얼 테마를 위한 구글 폰트 오픈 폰트 라이선스 규정을 준수합니다.
+                    </p>
+                  </div>
 
-                    <div className="p-3.5 rounded-xl bg-[#10141D] border border-[#1E2634]">
-                      <div className="flex items-center justify-between mb-1.5">
-                        <span className="font-semibold text-slate-100">Gowun Batang & Song Myung (고운바탕 / 송명)</span>
-                        <span className="font-mono text-[10px] text-slate-400 bg-[#141C2B] px-1.5 py-0.5 rounded border border-[#242E40]">SIL OFL 1.1</span>
-                      </div>
-                      <p className="text-slate-400 leading-normal">
-                        단아한 에디토리얼 조판과 명조체 미학을 구현하는 오픈소스 한글 활자 서체입니다.
-                      </p>
+                  <div className="p-4 rounded-xl bg-[#16161B]">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="font-medium text-[#F2EFE9]">Gowun Batang & Song Myung (고운바탕 / 송명)</span>
+                      <span className="font-mono text-[11px] text-[#6A665F]">SIL OFL 1.1</span>
                     </div>
+                    <p className="text-[#9E9A92] leading-relaxed">
+                      단아한 에디토리얼 조판과 명조체 미학을 구현하는 오픈소스 한글 활자 서체입니다.
+                    </p>
+                  </div>
 
-                    <div className="p-3.5 rounded-xl bg-[#10141D] border border-[#1E2634]">
-                      <div className="flex items-center justify-between mb-1.5">
-                        <span className="font-semibold text-slate-100">Pretendard, Inter & JetBrains Mono</span>
-                        <span className="font-mono text-[10px] text-slate-400 bg-[#141C2B] px-1.5 py-0.5 rounded border border-[#242E40]">OFL / Apache 2.0</span>
-                      </div>
-                      <p className="text-slate-400 leading-normal">
-                        높은 가독성과 현대적 모던 산세리프 및 프로그래밍 고정폭 서체 라이선스를 정식 반영하고 있습니다.
-                      </p>
+                  <div className="p-4 rounded-xl bg-[#16161B]">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="font-medium text-[#F2EFE9]">Pretendard, Plus Jakarta Sans & JetBrains Mono</span>
+                      <span className="font-mono text-[11px] text-[#6A665F]">OFL / Apache 2.0</span>
                     </div>
+                    <p className="text-[#9E9A92] leading-relaxed">
+                      높은 가독성과 현대적 모던 산세리프 및 고정폭 서체 라이선스를 정식 반영하고 있습니다.
+                    </p>
+                  </div>
 
-                    <div className="p-3.5 rounded-xl bg-[#10141D] border border-[#1E2634]">
-                      <div className="flex items-center justify-between mb-1.5">
-                        <span className="font-semibold text-slate-100">React, Lucide Icons, Tailwind CSS & Motion</span>
-                        <span className="font-mono text-[10px] text-slate-400 bg-[#141C2B] px-1.5 py-0.5 rounded border border-[#242E40]">MIT / ISC License</span>
-                      </div>
-                      <p className="text-slate-400 leading-normal">
-                        전 세계 오픈소스 커뮤니티의 훌륭한 라이브러리 및 아이콘 컴포넌트를 기반으로 구축되었습니다.
-                      </p>
+                  <div className="p-4 rounded-xl bg-[#16161B]">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="font-medium text-[#F2EFE9]">React, Lucide Icons, Tailwind CSS & Motion</span>
+                      <span className="font-mono text-[11px] text-[#6A665F]">MIT / ISC License</span>
                     </div>
+                    <p className="text-[#9E9A92] leading-relaxed">
+                      오픈소스 커뮤니티의 라이브러리 및 아이콘 컴포넌트를 기반으로 구축되었습니다.
+                    </p>
                   </div>
                 </div>
               )}
 
-              {/* Tab 5: Bot & Infrastructure Security Note */}
+              {/* Tab 5: Infrastructure Security Note */}
               {activeTab === 'security' && (
                 <div className="space-y-4 animate-in fade-in duration-150">
-                  <div className="p-4 rounded-xl bg-[#10141D] border border-[#1E2634] space-y-2">
-                    <h4 className="text-sm font-semibold text-slate-100 flex items-center gap-2">
+                  <div className="p-5 rounded-xl bg-[#16161B] space-y-2">
+                    <h4 className="text-sm font-medium text-[#F2EFE9] flex items-center gap-2">
                       <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                      비침해적 클라이언트 보안 (Non-Intrusive Security)
+                      비침해적 클라이언트 보안
                     </h4>
-                    <p className="text-xs text-slate-300 leading-relaxed">
-                      본 스튜디오는 사용자의 저작 자유와 프라이버시를 침해하지 않는 클라이언트 보안 설계를 채택하고 있습니다. 
-                      Cloudflare Turnstile 등 엣지 보안 인프라와 완벽히 호환되면서도 사용자의 대본 내용 분석이나 무단 추적을 일체 수행하지 않습니다.
+                    <p className="text-xs text-[#9E9A92] leading-relaxed">
+                      본 스튜디오는 사용자의 저작 자유와 프라이버시를 침해하지 않는 클라이언트 보안 설계를 채택하고 있습니다.
+                      사용자의 대본 내용 분석이나 무단 추적을 일체 수행하지 않습니다.
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                    <div className="p-3.5 rounded-xl bg-[#10141D] border border-[#1E2634]">
-                      <span className="font-semibold text-slate-100 block mb-1">인증 없는 0ms 즉시 작업</span>
-                      <p className="text-slate-400">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+                    <div className="p-4 rounded-xl bg-[#16161B]">
+                      <span className="font-medium text-[#F2EFE9] block mb-1.5">별도 인증 없는 즉시 작업</span>
+                      <p className="text-[#9E9A92] leading-relaxed">
                         회원가입이나 외부 로그인 요구 없이 브라우저를 여는 즉시 저작을 시작할 수 있습니다.
                       </p>
                     </div>
-                    <div className="p-3.5 rounded-xl bg-[#10141D] border border-[#1E2634]">
-                      <span className="font-semibold text-slate-100 block mb-1">로컬 Web Crypto API</span>
-                      <p className="text-slate-400">
+                    <div className="p-4 rounded-xl bg-[#16161B]">
+                      <span className="font-medium text-[#F2EFE9] block mb-1.5">로컬 Web Crypto API</span>
+                      <p className="text-[#9E9A92] leading-relaxed">
                         PIN 잠금은 브라우저 표준 Web Crypto API(SHA-256)를 통해 암호화 처리됩니다.
                       </p>
                     </div>
@@ -344,17 +335,17 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({ isOpen, onCl
             </div>
 
             {/* Modal Footer */}
-            <div className="px-6 py-3.5 border-t border-[#1E2634] bg-[#10141D] flex items-center justify-between shrink-0">
-              <div className="text-[11px] text-slate-400 font-mono flex items-center gap-2">
+            <div className="px-7 py-4 bg-[#151519] flex items-center justify-between shrink-0">
+              <div className="text-[11px] text-[#9E9A92] flex items-center gap-2">
                 <span>케이웨이브 미션 사역지원팀</span>
-                <span className="text-slate-600">·</span>
-                <span className="text-[#8EC5FC]">admin@kwavemission.org</span>
+                <span aria-hidden="true" className="text-[#6A665F]">·</span>
+                <span className="font-mono text-[#DFD6C7]">admin@kwavemission.org</span>
               </div>
 
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-1.5 rounded-lg bg-[#141C2B] hover:bg-[#1A2436] border border-[#242E40] text-slate-200 hover:text-white text-xs font-medium transition-colors cursor-pointer"
+                className="px-4 py-1.5 rounded-lg bg-[#F2EFE9] hover:bg-white text-[#09090A] text-xs font-medium transition-colors cursor-pointer"
               >
                 닫기
               </button>

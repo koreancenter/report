@@ -1,24 +1,25 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", Roboto, "Pretendard", "Plus Jakarta Sans", sans-serif;
-  --font-serif: ui-serif, Georgia, "AppleMyungjo", "Batang", "Playfair Display", "Cormorant Garamond", "Noto Serif KR", serif;
-  --font-display: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", "Outfit", "Plus Jakarta Sans", sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", "JetBrains Mono", monospace;
-  --font-nanum: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Nanum Gothic", sans-serif;
+  --font-sans: "Pretendard", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-serif: "Cormorant Garamond", "Noto Serif KR", "Playfair Display", ui-serif, Georgia, "AppleMyungjo", "Batang", serif;
+  --font-display: "Cormorant Garamond", "Noto Serif KR", "Playfair Display", ui-serif, Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-nanum: "Nanum Gothic", "Pretendard", ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
-  background-color: #08090C;
-  color: #F1F5F9;
+  background-color: #09090A;
+  color: #F2EFE9;
   font-family: var(--font-sans);
+  letter-spacing: 0.01em;
+  line-height: 1.65;
 }
 
 /* ==========================================================================
-   글로벌 수미 블랙 & 럭셔리 라이트 블루 스크롤바
+   세종 에디토리얼 모노크롬 스크롤바
    ========================================================================== */
 
-/* WebKit & Blink 브라우저 (Chrome, Edge, Whale, Safari 등) */
 ::-webkit-scrollbar {
   width: 4px;
   height: 4px;
@@ -29,30 +30,28 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(142, 197, 252, 0.22);
+  background: rgba(242, 239, 233, 0.14);
   border-radius: 9999px;
-  transition: background-color 0.2s ease;
+  transition: background-color 0.25s ease;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(142, 197, 252, 0.55);
+  background: rgba(242, 239, 233, 0.34);
 }
 
 ::-webkit-scrollbar-thumb:active {
-  background: #8EC5FC;
+  background: rgba(242, 239, 233, 0.52);
 }
 
 ::-webkit-scrollbar-corner {
   background: transparent;
 }
 
-/* Firefox 표준 속성 */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(142, 197, 252, 0.25) transparent;
+  scrollbar-color: rgba(242, 239, 233, 0.16) transparent;
 }
 
-/* 섬세한 컴팩트 투명 트랙 스크롤바 유틸리티 */
 .custom-scrollbar::-webkit-scrollbar {
   width: 4px;
   height: 4px;
@@ -63,21 +62,21 @@ body {
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(142, 197, 252, 0.22);
+  background: rgba(242, 239, 233, 0.14);
   border-radius: 9999px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(142, 197, 252, 0.55);
+  background: rgba(242, 239, 233, 0.34);
 }
 
 .custom-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: rgba(142, 197, 252, 0.22) transparent;
+  scrollbar-color: rgba(242, 239, 233, 0.16) transparent;
 }
 
 /* ==========================================================================
-   메인 독 전용 럭셔리 스텔스 수평 스크롤바 (Ultra-Thin 3px Luxury Scrollbar)
+   스텔스 수평 스크롤바 (Ultra-Thin 3px Monochrome Scrollbar)
    ========================================================================== */
 .luxury-stealth-scroll::-webkit-scrollbar {
   height: 3px !important;
@@ -85,89 +84,61 @@ body {
 }
 
 .luxury-stealth-scroll::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.03) !important;
+  background: rgba(242, 239, 233, 0.03) !important;
   border-radius: 9999px !important;
   margin: 0 24px !important;
 }
 
 .luxury-stealth-scroll::-webkit-scrollbar-thumb {
-  background: rgba(142, 197, 252, 0.3) !important;
+  background: rgba(242, 239, 233, 0.2) !important;
   border-radius: 9999px !important;
   border: none !important;
   transition: background-color 0.2s ease, opacity 0.2s ease !important;
 }
 
 .luxury-stealth-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(142, 197, 252, 0.72) !important;
+  background: rgba(242, 239, 233, 0.48) !important;
 }
 
 .luxury-stealth-scroll::-webkit-scrollbar-thumb:active {
-  background: #8EC5FC !important;
+  background: #F2EFE9 !important;
 }
 
 .luxury-stealth-scroll {
   scrollbar-width: thin !important;
-  scrollbar-color: rgba(142, 197, 252, 0.3) transparent !important;
+  scrollbar-color: rgba(242, 239, 233, 0.2) transparent !important;
 }
 
 /* ==========================================================================
-   전체 프론트엔드 텍스트 일반 폰트 적용 (타이틀 H1, H2 및 .slide-title 제외)
-   Remove all bold font styles across the entire frontend except for slide titles
+   에디토리얼 타이포그래피 위계 (정제된 명조·산세리프 호흡 및 굵기)
    ========================================================================== */
-
-/* 1. strong, b, th, h3, h4, h5, h6 등 브라우저 기본 볼드 태그 초기화 */
-strong:not(h1 *):not(h2 *):not(.slide-title *),
-b:not(h1 *):not(h2 *):not(.slide-title *),
-th:not(h1 *):not(h2 *):not(.slide-title *),
-h3:not(.slide-title),
-h4:not(.slide-title),
-h5:not(.slide-title),
-h6:not(.slide-title) {
-  font-weight: 400 !important;
+[data-slide-renderer] h1,
+[data-slide-renderer] h2,
+[data-slide-renderer] .slide-title,
+[data-slide-renderer] .slide-heading {
+  letter-spacing: -0.015em;
+  line-height: 1.24;
 }
 
-/* 2. Tailwind의 볼드 유틸리티 클래스가 H1, H2, .slide-title 외부의 모든 요소에 적용될 때 400으로 오버라이드 */
-:not(h1):not(h2):not(.slide-title):not(h1 *):not(h2 *):not(.slide-title *).font-semibold,
-:not(h1):not(h2):not(.slide-title):not(h1 *):not(h2 *):not(.slide-title *).font-bold,
-:not(h1):not(h2):not(.slide-title):not(h1 *):not(h2 *):not(.slide-title *).font-extrabold,
-:not(h1):not(h2):not(.slide-title):not(h1 *):not(h2 *):not(.slide-title *).font-black {
-  font-weight: 400 !important;
-}
-
-/* 3. 복합 클래스 및 중첩 요소에 대한 안전한 볼드 제거 */
-*:not(h1):not(h2):not(.slide-title):not(h1 *):not(h2 *):not(.slide-title *) > .font-semibold,
-*:not(h1):not(h2):not(.slide-title):not(h1 *):not(h2 *):not(.slide-title *) > .font-bold,
-*:not(h1):not(h2):not(.slide-title):not(h1 *):not(h2 *):not(.slide-title *) > .font-extrabold,
-*:not(h1):not(h2):not(.slide-title):not(h1 *):not(h2 *):not(.slide-title *) > .font-black {
-  font-weight: 400 !important;
-}
-
-/* 4. inline style 속성으로 font-weight가 지정된 경우 (타이틀 제외) */
-*:not(h1):not(h2):not(.slide-title):not(h1 *):not(h2 *):not(.slide-title *)[style*="font-weight"] {
-  font-weight: 400 !important;
-}
-
-/* 5. 타이틀 (H1, H2, .slide-title)은 시인성을 위해 볼드체 유지 */
-html body h1,
-html body h2,
-html body .slide-title,
-html body h1 *,
-html body h2 *,
-html body .slide-title * {
-  font-weight: 700 !important;
+[data-slide-renderer] p,
+[data-slide-renderer] li,
+[data-slide-renderer] .slide-body,
+[data-slide-renderer] .slide-desc {
+  line-height: 1.82;
+  letter-spacing: 0.012em;
 }
 
 /* ==========================================================================
    큐레이션 서체 (Curated Typography) 보장 및 전역 오버라이드 방지
    ========================================================================== */
 :root {
-  --slide-font-family: ui-serif, Georgia, "AppleMyungjo", "Batang", "Cormorant Garamond", "Noto Serif KR", serif;
-  --slide-heading-font: ui-serif, Georgia, "AppleMyungjo", "Batang", "Cormorant Garamond", "Noto Serif KR", serif;
-  --slide-body-font: ui-serif, Georgia, "AppleMyungjo", "Batang", "Noto Serif KR", serif;
+  --slide-font-family: "Cormorant Garamond", "Noto Serif KR", ui-serif, Georgia, serif;
+  --slide-heading-font: "Cormorant Garamond", "Noto Serif KR", ui-serif, Georgia, serif;
+  --slide-body-font: "Pretendard", "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
 [data-slide-renderer] {
-  font-family: var(--slide-font-family, sans-serif);
+  font-family: var(--slide-font-family, serif);
 }
 
 [data-slide-renderer] h1,
@@ -176,7 +147,7 @@ html body .slide-title * {
 [data-slide-renderer] h4,
 [data-slide-renderer] .slide-heading,
 [data-slide-renderer] .slide-title {
-  font-family: var(--slide-heading-font, var(--slide-font-family, sans-serif)) !important;
+  font-family: var(--slide-heading-font, var(--slide-font-family, serif)) !important;
 }
 
 [data-slide-renderer] p,
@@ -196,16 +167,16 @@ html body .slide-title * {
 
 /* 동적 악센트 및 커스텀 테마 유틸리티 */
 .text-custom-accent {
-  color: var(--accent-color, #8EC5FC) !important;
+  color: var(--accent-color, #DFD6C7) !important;
 }
 .bg-custom-accent {
-  background-color: var(--accent-color, #8EC5FC) !important;
+  background-color: var(--accent-color, #DFD6C7) !important;
 }
 .bg-custom-accent-subtle {
-  background-color: var(--accent-bg, rgba(142, 197, 252, 0.14)) !important;
+  background-color: var(--accent-bg, rgba(223, 214, 199, 0.12)) !important;
 }
 .border-custom-accent-subtle {
-  border-color: var(--accent-border, rgba(142, 197, 252, 0.35)) !important;
+  border-color: var(--accent-border, rgba(223, 214, 199, 0.18)) !important;
 }
 
 /* ==========================================================================

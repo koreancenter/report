@@ -91,28 +91,22 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({ isLocked, onUnlo
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.2 }}
-        className="fixed inset-0 z-[100] bg-[#08090C] flex items-center justify-center p-4 select-none font-sans"
+        className="fixed inset-0 z-[100] bg-[#09090A] flex items-center justify-center p-4 select-none font-sans"
       >
-        {/* Subtle Luxury Light Blue Background Glow */}
-        <div className="absolute inset-0 bg-radial from-[#8EC5FC]/[0.05] via-transparent to-transparent pointer-events-none" />
-
         <motion.div
           animate={shake ? { x: [-10, 10, -8, 8, -4, 4, 0] } : {}}
           transition={{ duration: 0.5 }}
-          className="relative w-full max-w-sm bg-[#0D1017]/95 border border-[#1E2634] rounded-3xl shadow-[0_30px_100px_rgba(0,0,0,0.95)] p-6 sm:p-8 flex flex-col items-center text-center text-slate-100"
+          className="relative w-full max-w-sm bg-[#121215] rounded-3xl shadow-[0_32px_100px_rgba(0,0,0,0.95)] p-7 sm:p-9 flex flex-col items-center text-center text-[#F2EFE9]"
         >
           {/* Lock Icon Emblem */}
-          <div className="w-14 h-14 rounded-2xl bg-[#8EC5FC]/15 border border-[#8EC5FC]/30 flex items-center justify-center text-[#8EC5FC] shadow-[0_4px_24px_rgba(142,197,252,0.2)] mb-4">
-            <Lock className="w-7 h-7 stroke-[1.8]" />
+          <div className="w-14 h-14 rounded-2xl bg-[#1C1C22] flex items-center justify-center text-[#DFD6C7] mb-5">
+            <Lock className="w-6 h-6 stroke-[1.6]" />
           </div>
 
-          <h2 className="text-lg font-bold tracking-tight text-slate-100 flex items-center gap-2">
-            <span>스튜디오 세션 잠금</span>
-            <span className="text-[10px] font-mono text-[#BAE6FD] bg-[#8EC5FC]/12 px-2 py-0.5 rounded border border-[#8EC5FC]/25">
-              VAULT
-            </span>
+          <h2 className="text-lg font-medium tracking-tight text-[#F2EFE9]">
+            스튜디오 세션 잠금
           </h2>
-          <p className="text-xs text-slate-400 mt-1.5 leading-relaxed max-w-[280px]">
+          <p className="text-xs text-[#9E9A92] mt-2 leading-relaxed max-w-[260px]">
             공용 강연대 및 방송실 보호를 위해 4자리 보안 PIN 번호를 입력해 주세요.
           </p>
 
@@ -123,10 +117,10 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({ isLocked, onUnlo
               return (
                 <div
                   key={index}
-                  className={`w-4 h-4 rounded-full transition-all duration-200 ${
+                  className={`w-3.5 h-3.5 rounded-full transition-all duration-200 ${
                     filled
-                      ? 'bg-[#8EC5FC] ring-4 ring-[#8EC5FC]/25 scale-110 shadow-[0_0_12px_rgba(142,197,252,0.55)]'
-                      : 'bg-[#10141D] border border-[#242E40]'
+                      ? 'bg-[#DFD6C7] scale-110'
+                      : 'bg-[#222228]'
                   }`}
                 />
               );
@@ -141,7 +135,7 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({ isLocked, onUnlo
                 <span>{errorMsg}</span>
               </p>
             ) : (
-              <span className="text-[11px] text-slate-500 font-mono">숫자 키패드 또는 키보드 입력</span>
+              <span className="text-[11px] text-[#6A665F]">숫자 키패드 또는 키보드 입력</span>
             )}
           </div>
 
@@ -152,7 +146,7 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({ isLocked, onUnlo
                 key={digit}
                 type="button"
                 onClick={() => handleDigit(digit)}
-                className="h-12 rounded-xl bg-[#10141D] hover:bg-[#141C2B] active:bg-[#8EC5FC]/20 active:text-[#BAE6FD] border border-[#1E2634] text-lg font-semibold text-slate-200 transition-all cursor-pointer font-mono shadow-xs"
+                className="h-12 rounded-xl bg-[#18181D] hover:bg-[#22222A] active:bg-[#2A2A34] text-lg font-medium text-[#F2EFE9] transition-colors cursor-pointer font-mono tabular-nums"
               >
                 {digit}
               </button>
@@ -161,7 +155,7 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({ isLocked, onUnlo
             <button
               type="button"
               onClick={handleClear}
-              className="h-12 rounded-xl bg-[#090B10] hover:bg-[#141C2B] border border-[#1E2634] text-xs font-medium text-slate-400 hover:text-slate-200 transition-all cursor-pointer"
+              className="h-12 rounded-xl bg-[#151519] hover:bg-[#1E1E24] text-xs font-medium text-[#9E9A92] hover:text-[#F2EFE9] transition-colors cursor-pointer"
               title="초기화 (ESC)"
             >
               초기화
@@ -170,7 +164,7 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({ isLocked, onUnlo
             <button
               type="button"
               onClick={() => handleDigit('0')}
-              className="h-12 rounded-xl bg-[#10141D] hover:bg-[#141C2B] active:bg-[#8EC5FC]/20 active:text-[#BAE6FD] border border-[#1E2634] text-lg font-semibold text-slate-200 transition-all cursor-pointer font-mono shadow-xs"
+              className="h-12 rounded-xl bg-[#18181D] hover:bg-[#22222A] active:bg-[#2A2A34] text-lg font-medium text-[#F2EFE9] transition-colors cursor-pointer font-mono tabular-nums"
             >
               0
             </button>
@@ -178,17 +172,18 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({ isLocked, onUnlo
             <button
               type="button"
               onClick={handleDelete}
-              className="h-12 rounded-xl bg-[#090B10] hover:bg-[#141C2B] border border-[#1E2634] text-slate-400 hover:text-slate-200 flex items-center justify-center transition-all cursor-pointer"
+              className="h-12 rounded-xl bg-[#151519] hover:bg-[#1E1E24] text-[#9E9A92] hover:text-[#F2EFE9] flex items-center justify-center transition-colors cursor-pointer"
               title="지우기 (Backspace)"
+              aria-label="지우기"
             >
               <Delete className="w-5 h-5" />
             </button>
           </div>
 
           {/* Security Note Footer */}
-          <div className="mt-5 pt-4 border-t border-[#1E2634] w-full flex items-center justify-center gap-1.5 text-[11px] text-slate-500 font-mono">
-            <KeyRound className="w-3.5 h-3.5 text-[#8EC5FC]/70" />
-            <span>로컬 브라우저 암호화 보호 (Web Crypto SHA-256)</span>
+          <div className="mt-6 pt-2 w-full flex items-center justify-center gap-1.5 text-[11px] text-[#6A665F]">
+            <KeyRound className="w-3.5 h-3.5 text-[#9E9A92]" />
+            <span>로컬 브라우저 암호화 보호 (SHA-256)</span>
           </div>
         </motion.div>
       </motion.div>

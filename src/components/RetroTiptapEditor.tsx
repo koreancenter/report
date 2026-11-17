@@ -191,7 +191,7 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
     content: '<p></p>',
     editorProps: {
       attributes: {
-        class: 'tiptap prose prose-invert focus:outline-none min-h-[220px] px-3.5 py-3 font-sans text-xs leading-relaxed select-text text-slate-200',
+        class: 'tiptap prose prose-invert focus:outline-none min-h-[240px] px-4 py-3 font-sans text-[14px] leading-[1.85] tracking-[0.01em] select-text text-[#F2EFE9]',
       },
     },
     onUpdate: ({ editor }) => {
@@ -239,17 +239,17 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
   const isButtonActive = (name: string, opts?: any) => editor.isActive(name, opts);
 
   return (
-    <div className="flex flex-col h-full bg-[#090B10] border border-[#1C2331] rounded-lg overflow-hidden font-sans">
-      {/* Sleek Hairline Formatting Toolbar (Single Source of Formatting) */}
-      <div className="h-8 px-2 bg-[#0E121A] border-b border-[#1C2331] flex items-center justify-between select-none shrink-0">
+    <div className="flex flex-col h-full bg-[#121215] rounded-xl overflow-hidden font-sans">
+      {/* Minimal Borderless Formatting Toolbar */}
+      <div className="h-10 px-3 bg-[#16161A] flex items-center justify-between select-none shrink-0">
         <div className="flex items-center gap-0.5">
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleBold().run()}
-            className={`w-6 h-6 flex items-center justify-center rounded transition-colors cursor-pointer ${
+            className={`w-6 h-6 flex items-center justify-center rounded-md transition-colors cursor-pointer ${
               isButtonActive('bold')
-                ? 'bg-[#162133] text-[#8EC5FC] border border-[#8EC5FC]/40 shadow-sm'
-                : 'text-slate-400 hover:text-slate-100 hover:bg-white/5 border border-transparent'
+                ? 'bg-white/[0.12] text-[#F2EFE9]'
+                : 'text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
             }`}
             title="Bold (Ctrl+B)"
           >
@@ -259,10 +259,10 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleItalic().run()}
-            className={`w-6 h-6 flex items-center justify-center rounded transition-colors cursor-pointer ${
+            className={`w-6 h-6 flex items-center justify-center rounded-md transition-colors cursor-pointer ${
               isButtonActive('italic')
-                ? 'bg-[#162133] text-[#8EC5FC] border border-[#8EC5FC]/40 shadow-sm'
-                : 'text-slate-400 hover:text-slate-100 hover:bg-white/5 border border-transparent'
+                ? 'bg-white/[0.12] text-[#F2EFE9]'
+                : 'text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
             }`}
             title="Italic (Ctrl+I)"
           >
@@ -272,10 +272,10 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleStrike().run()}
-            className={`w-6 h-6 flex items-center justify-center rounded transition-colors cursor-pointer ${
+            className={`w-6 h-6 flex items-center justify-center rounded-md transition-colors cursor-pointer ${
               isButtonActive('strike')
-                ? 'bg-[#162133] text-[#8EC5FC] border border-[#8EC5FC]/40 shadow-sm'
-                : 'text-slate-400 hover:text-slate-100 hover:bg-white/5 border border-transparent'
+                ? 'bg-white/[0.12] text-[#F2EFE9]'
+                : 'text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
             }`}
             title="Strikethrough"
           >
@@ -285,25 +285,23 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleCode().run()}
-            className={`w-6 h-6 flex items-center justify-center rounded transition-colors cursor-pointer ${
+            className={`w-6 h-6 flex items-center justify-center rounded-md transition-colors cursor-pointer ${
               isButtonActive('code')
-                ? 'bg-[#162133] text-[#8EC5FC] border border-[#8EC5FC]/40 shadow-sm'
-                : 'text-slate-400 hover:text-slate-100 hover:bg-white/5 border border-transparent'
+                ? 'bg-white/[0.12] text-[#F2EFE9]'
+                : 'text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
             }`}
             title="Inline Code (`)"
           >
             <Code className="w-3 h-3" />
           </button>
 
-          <div className="w-px h-3 bg-white/10 mx-0.5" />
-
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
-            className={`w-6 h-6 flex items-center justify-center rounded text-[11px] font-bold transition-colors cursor-pointer ${
+            className={`w-6 h-6 flex items-center justify-center rounded-md text-[11px] font-medium transition-colors cursor-pointer ml-1.5 ${
               isButtonActive('heading', { level: 1 })
-                ? 'bg-[#162133] text-[#8EC5FC] border border-[#8EC5FC]/40 shadow-sm'
-                : 'text-slate-400 hover:text-slate-100 hover:bg-white/5 border border-transparent'
+                ? 'bg-white/[0.12] text-[#F2EFE9]'
+                : 'text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
             }`}
             title="Heading 1 (# Title)"
           >
@@ -313,10 +311,10 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-            className={`w-6 h-6 flex items-center justify-center rounded text-[11px] font-bold transition-colors cursor-pointer ${
+            className={`w-6 h-6 flex items-center justify-center rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
               isButtonActive('heading', { level: 2 })
-                ? 'bg-[#162133] text-[#8EC5FC] border border-[#8EC5FC]/40 shadow-sm'
-                : 'text-slate-400 hover:text-slate-100 hover:bg-white/5 border border-transparent'
+                ? 'bg-white/[0.12] text-[#F2EFE9]'
+                : 'text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
             }`}
             title="Heading 2 (## Subtitle)"
           >
@@ -326,25 +324,23 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
-            className={`w-6 h-6 flex items-center justify-center rounded text-[11px] font-bold transition-colors cursor-pointer ${
+            className={`w-6 h-6 flex items-center justify-center rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
               isButtonActive('heading', { level: 3 })
-                ? 'bg-[#162133] text-[#8EC5FC] border border-[#8EC5FC]/40 shadow-sm'
-                : 'text-slate-400 hover:text-slate-100 hover:bg-white/5 border border-transparent'
+                ? 'bg-white/[0.12] text-[#F2EFE9]'
+                : 'text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
             }`}
             title="Heading 3 (### Section)"
           >
             H3
           </button>
 
-          <div className="w-px h-3 bg-white/10 mx-0.5" />
-
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleBulletList().run()}
-            className={`w-6 h-6 flex items-center justify-center rounded transition-colors cursor-pointer ${
+            className={`w-6 h-6 flex items-center justify-center rounded-md transition-colors cursor-pointer ml-1.5 ${
               isButtonActive('bulletList')
-                ? 'bg-[#162133] text-[#8EC5FC] border border-[#8EC5FC]/40 shadow-sm'
-                : 'text-slate-400 hover:text-slate-100 hover:bg-white/5 border border-transparent'
+                ? 'bg-white/[0.12] text-[#F2EFE9]'
+                : 'text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
             }`}
             title="Bullet List (-)"
           >
@@ -354,10 +350,10 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleOrderedList().run()}
-            className={`w-6 h-6 flex items-center justify-center rounded transition-colors cursor-pointer ${
+            className={`w-6 h-6 flex items-center justify-center rounded-md transition-colors cursor-pointer ${
               isButtonActive('orderedList')
-                ? 'bg-[#162133] text-[#8EC5FC] border border-[#8EC5FC]/40 shadow-sm'
-                : 'text-slate-400 hover:text-slate-100 hover:bg-white/5 border border-transparent'
+                ? 'bg-white/[0.12] text-[#F2EFE9]'
+                : 'text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
             }`}
             title="Numbered List (1.)"
           >
@@ -367,23 +363,21 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleBlockquote().run()}
-            className={`w-6 h-6 flex items-center justify-center rounded transition-colors cursor-pointer ${
+            className={`w-6 h-6 flex items-center justify-center rounded-md transition-colors cursor-pointer ${
               isButtonActive('blockquote')
-                ? 'bg-[#162133] text-[#8EC5FC] border border-[#8EC5FC]/40 shadow-sm'
-                : 'text-slate-400 hover:text-slate-100 hover:bg-white/5 border border-transparent'
+                ? 'bg-white/[0.12] text-[#F2EFE9]'
+                : 'text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
             }`}
             title="Quote Block (>)"
           >
             <Quote className="w-3 h-3" />
           </button>
 
-          <div className="w-px h-3 bg-white/10 mx-0.5" />
-
           <button
             type="button"
             onClick={() => editor.chain().focus().undo().run()}
             disabled={!editor.can().undo()}
-            className="w-6 h-6 flex items-center justify-center rounded text-slate-400 hover:text-slate-100 hover:bg-white/5 disabled:opacity-20 disabled:hover:bg-transparent transition-colors cursor-pointer border border-transparent"
+            className="w-6 h-6 flex items-center justify-center rounded-md text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.05] disabled:opacity-20 disabled:hover:bg-transparent transition-colors cursor-pointer ml-1.5"
             title="Undo (Ctrl+Z)"
           >
             <Undo className="w-3 h-3" />
@@ -393,29 +387,23 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
             type="button"
             onClick={() => editor.chain().focus().redo().run()}
             disabled={!editor.can().redo()}
-            className="w-6 h-6 flex items-center justify-center rounded text-slate-400 hover:text-slate-100 hover:bg-white/5 disabled:opacity-20 disabled:hover:bg-transparent transition-colors cursor-pointer border border-transparent"
+            className="w-6 h-6 flex items-center justify-center rounded-md text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.05] disabled:opacity-20 disabled:hover:bg-transparent transition-colors cursor-pointer"
             title="Redo (Ctrl+Y)"
           >
             <Redo className="w-3 h-3" />
           </button>
         </div>
-
-        {/* Quiet Auto-Sync Label */}
-        <div className="flex items-center gap-1.5 px-1.5 text-[10px] text-slate-400 font-mono">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#8EC5FC]" />
-          <span className="hidden sm:inline">동기화</span>
-        </div>
       </div>
 
       {/* Editor Content Area */}
-      <div className="flex-1 overflow-y-auto bg-[#080A0F] p-3 custom-scrollbar text-slate-200">
+      <div className="flex-1 overflow-y-auto bg-[#121215] p-3 custom-scrollbar text-[#F2EFE9]">
         <EditorContent editor={editor} />
       </div>
 
       {/* Speaker Notes Drawer if any */}
       {metaRef.current.speakerNotes && (
-        <div className="px-3 py-1.5 bg-[#0E121A] border-t border-[#1C2331] text-[10px] text-slate-400 font-mono flex items-center gap-2">
-          <span className="font-semibold text-[#8EC5FC] shrink-0">발표자 메모:</span>
+        <div className="px-4 py-2.5 bg-[#16161A] text-xs text-[#9E9A92] font-sans flex items-center gap-2">
+          <span className="font-medium text-[#DFD6C7] shrink-0">발표자 메모</span>
           <span className="truncate">{metaRef.current.speakerNotes}</span>
         </div>
       )}

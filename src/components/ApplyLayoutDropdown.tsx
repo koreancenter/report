@@ -24,12 +24,12 @@ export interface ApplyLayoutDropdownProps {
  * Miniature Wireframe representation for each predefined layout
  */
 function LayoutMiniaturePreview({ iconType, active }: { iconType: string; active: boolean }) {
-  const stroke = active ? '#8EC5FC' : 'rgba(255,255,255,0.45)';
-  const fill = active ? 'rgba(142,197,252,0.32)' : 'rgba(255,255,255,0.15)';
-  const bg = active ? 'bg-[#8EC5FC]/10 border-[#8EC5FC]/40' : 'bg-black/30 border-white/10';
+  const stroke = active ? '#DFD6C7' : 'rgba(242,239,233,0.42)';
+  const fill = active ? 'rgba(223,214,199,0.28)' : 'rgba(242,239,233,0.12)';
+  const bg = active ? 'bg-[#222228]' : 'bg-[#0E0E11]';
 
   return (
-    <div className={`w-11 h-8 rounded-md border flex items-center justify-center shrink-0 p-0.5 overflow-hidden transition-colors ${bg}`}>
+    <div className={`w-11 h-8 rounded-md flex items-center justify-center shrink-0 p-1 overflow-hidden transition-colors ${bg}`}>
       {iconType === 'title' && (
         <svg viewBox="0 0 36 24" className="w-full h-full" fill="none">
           <rect x="0.5" y="0.5" width="35" height="23" rx="2" stroke={stroke} strokeWidth="1" />
@@ -50,7 +50,7 @@ function LayoutMiniaturePreview({ iconType, active }: { iconType: string; active
       {iconType === 'quote' && (
         <svg viewBox="0 0 36 24" className="w-full h-full" fill="none">
           <rect x="0.5" y="0.5" width="35" height="23" rx="2" stroke={stroke} strokeWidth="1" />
-          <line x1="6" y1="5" x2="6" y2="19" stroke={stroke} strokeWidth="1.5" strokeLinecap="round" />
+          <line x1="6" y1="6" x2="6" y2="18" stroke={stroke} strokeWidth="1" strokeLinecap="round" />
           <rect x="10" y="7" width="20" height="2" rx="0.5" fill={stroke} />
           <rect x="10" y="11" width="17" height="2" rx="0.5" fill={stroke} />
           <rect x="12" y="16" width="10" height="1.5" rx="0.5" fill={fill} />
@@ -86,7 +86,6 @@ export const ApplyLayoutDropdown: React.FC<ApplyLayoutDropdownProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Close when clicking outside
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
@@ -101,7 +100,6 @@ export const ApplyLayoutDropdown: React.FC<ApplyLayoutDropdownProps> = ({
     };
   }, [isOpen]);
 
-  // Close on Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
@@ -112,7 +110,6 @@ export const ApplyLayoutDropdown: React.FC<ApplyLayoutDropdownProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen]);
 
-  // Determine current active layout match
   const currentMatchedLayout = activeSlide ? PREDEFINED_SLIDE_LAYOUTS.find(layout => {
     if (layout.layoutPreset === activeSlide.layoutPreset) return true;
     if (layout.category === activeSlide.type) return true;
@@ -129,18 +126,20 @@ export const ApplyLayoutDropdown: React.FC<ApplyLayoutDropdownProps> = ({
     setIsOpen(false);
   }, [onApplyLayout]);
 
-  // Styling by variant
   const buttonStyle = variant === 'canvas'
-    ? `flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-[#0D1017]/90 hover:bg-[#141C2B] text-slate-200 hover:text-white border border-white/10 hover:border-[#8EC5FC]/40 transition-all cursor-pointer shadow-sm ${isOpen ? 'ring-1 ring-[#8EC5FC] border-[#8EC5FC] text-[#8EC5FC]' : ''}`
-    : `flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-all duration-200 cursor-pointer ${
+    ? `flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-all cursor-pointer ${
         isOpen
-          ? 'bg-[#8EC5FC]/15 text-[#BAE6FD] border-[#8EC5FC] shadow-[0_0_14px_rgba(142,197,252,0.22)] ring-1 ring-[#8EC5FC]/40'
-          : 'bg-[#10141D] hover:bg-[#161E2E] border-[#1E2634] text-slate-300 hover:text-white'
+          ? 'bg-[#24242B] text-[#F2EFE9]'
+          : 'bg-[#141418]/92 hover:bg-[#1E1E24] text-[#9E9A92] hover:text-[#F2EFE9]'
+      }`
+    : `flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-all duration-200 cursor-pointer ${
+        isOpen
+          ? 'bg-[#222228] text-[#F2EFE9]'
+          : 'bg-[#141418] hover:bg-[#1C1C22] text-[#9E9A92] hover:text-[#F2EFE9]'
       }`;
 
   return (
     <div className={`relative inline-block ${className}`} ref={containerRef}>
-      {/* Dropdown Trigger */}
       <button
         type="button"
         onClick={() => setIsOpen(prev => !prev)}
@@ -149,34 +148,28 @@ export const ApplyLayoutDropdown: React.FC<ApplyLayoutDropdownProps> = ({
         aria-haspopup="listbox"
         aria-expanded={isOpen}
       >
-        <LayoutTemplate className={`w-3.5 h-3.5 ${isOpen || currentMatchedLayout ? 'text-[#8EC5FC]' : 'text-slate-400'}`} />
+        <LayoutTemplate className={`w-3.5 h-3.5 ${isOpen || currentMatchedLayout ? 'text-[#DFD6C7]' : 'text-[#6A665F]'}`} />
         <span className="font-sans">
           {currentMatchedLayout ? currentMatchedLayout.nameKo : '레이아웃 적용'}
         </span>
-        <ChevronDown className={`w-3 h-3 text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180 text-[#8EC5FC]' : ''}`} />
+        <ChevronDown className={`w-3 h-3 text-[#6A665F] transition-transform duration-200 ${isOpen ? 'rotate-180 text-[#DFD6C7]' : ''}`} />
       </button>
 
-      {/* Floating Menu Modal */}
       {isOpen && (
-        <div 
-          className="absolute right-0 top-full mt-2 w-80 bg-[#0D1017]/98 backdrop-blur-2xl border border-[#1E2634] rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.85),0_0_0_1px_rgba(142,197,252,0.2)] p-2 z-50 animate-in fade-in zoom-in-95 duration-150 select-none"
+        <div
+          className="absolute right-0 top-full mt-2 w-80 bg-[#141418]/98 backdrop-blur-2xl rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.85)] p-2.5 z-50 animate-in fade-in zoom-in-95 duration-150 select-none"
           role="listbox"
           aria-label="사전 정의된 슬라이드 레이아웃 라이브러리"
         >
-          {/* Menu Header */}
-          <div className="flex items-center justify-between px-3 py-2 border-b border-white/[0.08] mb-1.5">
-            <div className="flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#8EC5FC]" />
-              <span className="text-[11px] font-mono tracking-widest text-[#8EC5FC] font-semibold uppercase">
-                레이아웃 라이브러리 (Layouts)
-              </span>
-            </div>
-            <span className="text-[10px] text-slate-500 font-mono">
+          <div className="flex items-center justify-between px-3 py-2.5 mb-1">
+            <span className="text-[11px] tracking-wider text-[#DFD6C7] font-medium">
+              레이아웃 라이브러리
+            </span>
+            <span className="text-[11px] text-[#6A665F]">
               내용 보존 재서식화
             </span>
           </div>
 
-          {/* Layout List */}
           <div className="space-y-1 max-h-[380px] overflow-y-auto pr-0.5 custom-scrollbar">
             {PREDEFINED_SLIDE_LAYOUTS.map((layout) => {
               const isSelected = currentMatchedLayout?.id === layout.id;
@@ -190,29 +183,27 @@ export const ApplyLayoutDropdown: React.FC<ApplyLayoutDropdownProps> = ({
                   aria-selected={isSelected}
                   className={`w-full text-left p-2.5 rounded-xl flex items-start gap-3 transition-all duration-150 cursor-pointer group ${
                     isSelected
-                      ? 'bg-[#8EC5FC]/12 border border-[#8EC5FC]/45 shadow-[0_0_12px_rgba(142,197,252,0.14)]'
-                      : 'hover:bg-white/[0.06] border border-transparent hover:border-white/10'
+                      ? 'bg-[#222228]'
+                      : 'hover:bg-[#1B1B20]'
                   }`}
                 >
-                  {/* Miniature Architectural Wireframe */}
                   <LayoutMiniaturePreview iconType={layout.iconType} active={isSelected} />
 
-                  {/* Info Column */}
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-1 mb-0.5">
+                    <div className="flex items-center justify-between gap-2 mb-0.5">
                       <div className="flex items-center gap-1.5 truncate">
-                        <span className={`text-xs font-semibold tracking-tight ${isSelected ? 'text-[#BAE6FD]' : 'text-slate-200 group-hover:text-white'}`}>
+                        <span className={`text-xs font-medium tracking-tight ${isSelected ? 'text-[#F2EFE9]' : 'text-[#D6D2CA] group-hover:text-[#F2EFE9]'}`}>
                           {layout.name}
                         </span>
-                        <span className="text-[10px] font-mono px-1 py-0.2 rounded bg-white/[0.08] text-slate-400 group-hover:text-slate-300">
-                          {layout.badge}
+                        <span className="text-[10px] text-[#6A665F]">
+                          · {layout.badge}
                         </span>
                       </div>
                       {isSelected && (
-                        <Check className="w-3.5 h-3.5 text-[#8EC5FC] shrink-0" strokeWidth={2.5} />
+                        <Check className="w-3.5 h-3.5 text-[#DFD6C7] shrink-0" strokeWidth={2.5} />
                       )}
                     </div>
-                    <p className="text-[11px] text-slate-400 leading-tight font-sans line-clamp-1">
+                    <p className="text-[11px] text-[#9E9A92] leading-relaxed font-sans line-clamp-1">
                       {layout.nameKo} — {layout.description}
                     </p>
                   </div>
@@ -221,9 +212,8 @@ export const ApplyLayoutDropdown: React.FC<ApplyLayoutDropdownProps> = ({
             })}
           </div>
 
-          {/* Footer Guide */}
-          <div className="mt-2 pt-2 border-t border-white/[0.08] px-3 py-1 flex items-center justify-between text-[10px] text-slate-500 font-sans">
-            <span>선택 즉시 슬라이드 마크다운이 해당 구조로 자동 재배치됩니다.</span>
+          <div className="mt-2 pt-2 px-3 py-1.5 text-[10px] text-[#6A665F] font-sans">
+            선택 즉시 슬라이드 마크다운이 해당 구조로 자동 재배치됩니다.
           </div>
         </div>
       )}

@@ -211,20 +211,20 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="relative w-full max-w-xl bg-[#0D1017] border border-[#1E2634] rounded-2xl shadow-[0_30px_90px_rgba(0,0,0,0.92)] overflow-hidden z-10 text-slate-100"
+            className="relative w-full max-w-xl bg-[#111114] rounded-2xl shadow-[0_32px_96px_rgba(0,0,0,0.92)] overflow-hidden z-10 text-[#F2EFE9]"
           >
             {/* Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-[#1E2634] bg-[#10141D]">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-[#8EC5FC]/15 border border-[#8EC5FC]/30 flex items-center justify-center text-[#8EC5FC]">
+            <div className="flex items-center justify-between px-7 py-5 bg-[#151519]">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#1C1C22] flex items-center justify-center text-[#DFD6C7]">
                   <Share2 className="w-4 h-4" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-semibold tracking-wide text-white">
-                    슬라이드 내보내기 & 1-Click 웹 배포
+                  <h2 className="text-sm font-medium tracking-tight text-[#F2EFE9]">
+                    슬라이드 내보내기 및 웹 공유
                   </h2>
-                  <p className="text-[11px] text-slate-400 font-normal">
-                    전세계 후원자 공유용 웹 링크 생성 및 오프라인 파일 추출
+                  <p className="text-[11px] text-[#9E9A92] mt-0.5 font-normal">
+                    고유 웹 링크 생성 및 오프라인 독립 파일 추출
                   </p>
                 </div>
               </div>
@@ -232,7 +232,7 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
               <button
                 type="button"
                 onClick={onClose}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#141C2B] transition-colors cursor-pointer"
+                className="p-2 rounded-lg text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-[#1E1E24] transition-colors cursor-pointer"
                 title="닫기 (ESC)"
                 aria-label="닫기"
               >
@@ -241,39 +241,32 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
             </div>
 
             {/* Modal Body */}
-            <div className="p-6 space-y-5 max-h-[78vh] overflow-y-auto custom-scrollbar">
-              
-              {/* ======================================================== */}
-              {/* HERO SECTION: 1-Click Cloudflare URL Publishing */}
-              {/* ======================================================== */}
-              <div className="p-5 rounded-2xl bg-gradient-to-b from-[#141C2B] to-[#0D1017] border border-[#8EC5FC]/35 shadow-[0_4px_24px_rgba(0,0,0,0.5)] relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-44 h-44 bg-[#8EC5FC]/10 rounded-full blur-3xl pointer-events-none" />
+            <div className="p-7 space-y-6 max-h-[78vh] overflow-y-auto custom-scrollbar">
 
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <span className="p-1 rounded-md bg-[#8EC5FC]/15 text-[#8EC5FC]">
-                      <Globe className="w-4 h-4" />
-                    </span>
-                    <h3 className="text-sm font-bold text-white tracking-tight">
-                      나만의 웹 링크로 바로 공유 (1-Click Publish)
+              {/* HERO SECTION: 1-Click URL Publishing */}
+              <div className="p-5 rounded-2xl bg-[#17171D] shadow-[0_12px_32px_rgba(0,0,0,0.45)] space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <Globe className="w-4 h-4 text-[#DFD6C7]" />
+                    <h3 className="text-sm font-medium text-[#F2EFE9] tracking-tight">
+                      웹 링크로 바로 공유
                     </h3>
                   </div>
-                  <span className="text-[10px] font-mono tracking-widest text-[#BAE6FD] bg-[#8EC5FC]/12 px-2 py-0.5 rounded-md border border-[#8EC5FC]/30">
-                    CLOUDFLARE HOSTING
+                  <span className="text-[11px] text-[#9E9A92]">
+                    즉시 배포
                   </span>
                 </div>
 
-                <p className="text-[11.5px] text-slate-300 leading-relaxed font-normal mb-4">
-                  복잡한 파일 전송이나 서버 설정 없이, 성도님들과 후원 교회에 보낼 수 있는 고유 웹 링크를 단 한 번의 클릭으로 생성합니다.
+                <p className="text-xs text-[#9E9A92] leading-relaxed font-normal">
+                  별도의 파일 전송 없이 성도님들과 후원 교회에 보낼 수 있는 고유 웹 링크를 한 번에 생성합니다.
                 </p>
 
-                {/* Slug Input Group */}
                 {!publishedUrl ? (
                   <div className="space-y-3">
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center rounded-xl bg-[#090B10] border border-[#1E2634] focus-within:border-[#8EC5FC] transition-all overflow-hidden shadow-inner">
-                      <div className="flex items-center gap-1.5 px-3.5 py-2.5 bg-[#10141D] text-slate-400 text-xs font-mono font-medium border-b sm:border-b-0 sm:border-r border-[#1E2634] shrink-0">
-                        <LinkIcon className="w-3.5 h-3.5 text-[#8EC5FC]" />
-                        <span className="text-[#8EC5FC] font-semibold">kwavemission.org/</span>
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center rounded-xl bg-[#121215] overflow-hidden">
+                      <div className="flex items-center gap-1.5 px-3.5 py-2.5 bg-[#16161B] text-[#DFD6C7] text-xs font-mono shrink-0">
+                        <LinkIcon className="w-3.5 h-3.5 text-[#DFD6C7]" />
+                        <span>kwavemission.org/</span>
                       </div>
                       <input
                         type="text"
@@ -285,61 +278,59 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                         }}
                         placeholder="custom-slug"
                         maxLength={40}
-                        className="flex-1 px-3 py-2.5 bg-transparent text-xs text-white placeholder-slate-600 focus:outline-none font-mono tracking-wide"
+                        className="flex-1 px-3.5 py-2.5 bg-transparent text-xs text-[#F2EFE9] placeholder-[#6A665F] focus:outline-none font-mono tracking-wide"
                       />
                     </div>
 
                     {publishError && (
-                      <p className="text-[11px] text-rose-400 flex items-center gap-1.5">
-                        <span>•</span> {publishError}
+                      <p className="text-[11px] text-rose-400 leading-relaxed">
+                        {publishError}
                       </p>
                     )}
 
-                    {/* Publish Submit Button */}
                     <button
                       type="button"
                       onClick={handlePublish}
                       disabled={isPublishing || !slug.trim()}
-                      className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gradient-to-r from-[#8EC5FC] to-[#A8D4FE] hover:from-[#A8D4FE] hover:to-[#BAE6FD] text-[#08090C] font-bold text-xs tracking-wide transition-all shadow-[0_4px_20px_rgba(142,197,252,0.28)] disabled:opacity-50 cursor-pointer"
+                      className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#F2EFE9] hover:bg-white text-[#09090A] font-medium text-xs tracking-wide transition-colors disabled:opacity-40 cursor-pointer"
                     >
                       {isPublishing ? (
                         <>
-                          <Loader2 className="w-4 h-4 animate-spin text-[#08090C]" />
+                          <Loader2 className="w-4 h-4 animate-spin text-[#09090A]" />
                           <span>웹 링크 생성 및 배포 중...</span>
                         </>
                       ) : (
                         <>
-                          <LinkIcon className="w-4 h-4 text-[#08090C]" />
+                          <LinkIcon className="w-4 h-4 text-[#09090A]" />
                           <span>웹 링크 생성 및 배포</span>
                         </>
                       )}
                     </button>
                   </div>
                 ) : (
-                  /* Published Success Card */
                   <div className="space-y-3.5 pt-1">
-                    <div className="p-3.5 rounded-xl bg-[#090B10] border border-emerald-500/30 flex flex-col gap-2">
+                    <div className="p-4 rounded-xl bg-[#121215] flex flex-col gap-2.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-semibold text-emerald-400 flex items-center gap-1.5">
+                        <span className="text-xs font-medium text-emerald-400 flex items-center gap-1.5">
                           <Check className="w-3.5 h-3.5 text-emerald-400" />
                           웹 링크 배포 완료
                         </span>
                         <button
+                          type="button"
                           onClick={() => {
                             setPublishedUrl(null);
                             setPublishedLocalUrl(null);
                           }}
-                          className="text-[10px] text-slate-500 hover:text-slate-300 underline font-mono cursor-pointer flex items-center gap-1"
+                          className="text-[11px] text-[#9E9A92] hover:text-[#F2EFE9] cursor-pointer flex items-center gap-1"
                           title="다른 주소로 다시 배포"
                         >
                           <RefreshCw className="w-3 h-3" />
-                          주소 재설정
+                          <span>주소 재설정</span>
                         </button>
                       </div>
 
-                      {/* Complete URL Display */}
-                      <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[#0D1017] border border-[#1E2634]">
-                        <span className="font-mono text-xs text-[#BAE6FD] font-semibold truncate select-all">
+                      <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[#16161B]">
+                        <span className="font-mono text-xs text-[#DFD6C7] truncate select-all">
                           {publishedUrl}
                         </span>
                         {publishedLocalUrl && (
@@ -347,53 +338,49 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                             href={publishedLocalUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-[10px] text-slate-400 hover:text-white flex items-center gap-1 px-2 py-1 rounded bg-[#141C2B] shrink-0 font-sans"
-                            title="로컬 브라우저에서 바로 열기"
+                            className="text-[11px] text-[#9E9A92] hover:text-[#F2EFE9] flex items-center gap-1 px-2.5 py-1 rounded bg-[#1E1E24] shrink-0 font-sans"
+                            title="브라우저에서 바로 열기"
                           >
                             <span>열기</span>
-                            <ExternalLink className="w-3 h-3 text-slate-400" />
+                            <ExternalLink className="w-3 h-3" />
                           </a>
                         )}
                       </div>
                     </div>
 
-                    {/* Instant Share Actions Grid */}
                     <div className="grid grid-cols-3 gap-2">
-                      {/* Copy Link Button */}
                       <button
                         type="button"
                         onClick={handleCopyPublishedLink}
-                        className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                          isCopiedPublishedUrl 
-                            ? 'bg-emerald-500 text-black shadow-md' 
-                            : 'bg-[#8EC5FC] hover:bg-[#A8D4FE] text-[#08090C] shadow-[0_2px_12px_rgba(142,197,252,0.25)]'
+                        className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                          isCopiedPublishedUrl
+                            ? 'bg-emerald-500 text-[#09090A]'
+                            : 'bg-[#F2EFE9] hover:bg-white text-[#09090A]'
                         }`}
                       >
                         {isCopiedPublishedUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                        <span>{isCopiedPublishedUrl ? '복사 완료!' : '링크 복사'}</span>
+                        <span>{isCopiedPublishedUrl ? '복사 완료' : '링크 복사'}</span>
                       </button>
 
-                      {/* Kakao Talk Share Button */}
                       <button
                         type="button"
                         onClick={handleKakaoShare}
-                        className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
+                        className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                           kakaoShareCopied
-                            ? 'bg-[#8EC5FC]/20 border-[#8EC5FC] text-[#BAE6FD]'
-                            : 'bg-[#fee500]/15 hover:bg-[#fee500]/25 border-[#fee500]/30 text-[#ffe812]'
+                            ? 'bg-[#24242B] text-[#F2EFE9]'
+                            : 'bg-[#222228] hover:bg-[#2C2C34] text-[#DFD6C7]'
                         }`}
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
-                        <span>{kakaoShareCopied ? '메시지 복사됨!' : '카카오톡 공유'}</span>
+                        <span>{kakaoShareCopied ? '메시지 복사됨' : '카카오톡 공유'}</span>
                       </button>
 
-                      {/* QR Code Button */}
                       <button
                         type="button"
                         onClick={() => setShowQrModal(true)}
-                        className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg bg-[#141C2B] hover:bg-[#1A2436] border border-[#242E40] text-xs font-medium text-slate-200 hover:text-white transition-all cursor-pointer"
+                        className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg bg-[#1E1E24] hover:bg-[#26262E] text-xs font-medium text-[#F2EFE9] transition-colors cursor-pointer whitespace-nowrap"
                       >
-                        <QrCode className="w-3.5 h-3.5 text-[#8EC5FC]" />
+                        <QrCode className="w-3.5 h-3.5 text-[#DFD6C7]" />
                         <span>QR코드 보기</span>
                       </button>
                     </div>
@@ -401,37 +388,30 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                 )}
               </div>
 
-              {/* ======================================================== */}
-              {/* Secondary Choices: Preserve Local-First Integrity */}
-              {/* ======================================================== */}
-              <div className="space-y-3.5 pt-1">
-                <div className="flex items-center gap-2 px-1">
-                  <div className="h-px bg-[#1E2634] flex-1" />
-                  <span className="text-[10px] font-mono tracking-widest text-slate-500 uppercase">
-                    오프라인 로컬 저장 옵션
-                  </span>
-                  <div className="h-px bg-[#1E2634] flex-1" />
+              {/* Secondary Choices: Offline Local Storage */}
+              <div className="space-y-3.5">
+                <div className="text-xs font-medium text-[#9E9A92] px-1">
+                  오프라인 로컬 저장 옵션
                 </div>
 
                 {/* Option 1: Standalone HTML */}
-                <div className="p-4 rounded-xl bg-[#10141D] border border-[#1E2634] space-y-3">
+                <div className="p-4 rounded-xl bg-[#16161B] space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <FileCode className="w-4 h-4 text-[#8EC5FC]" />
-                      <span className="text-xs font-semibold text-slate-100">
+                      <FileCode className="w-4 h-4 text-[#DFD6C7]" />
+                      <span className="text-xs font-medium text-[#F2EFE9]">
                         단일 HTML 파일 다운로드
                       </span>
                     </div>
-                    <span className="text-[10px] text-[#8EC5FC] font-mono tracking-widest uppercase">
-                      100% OFFLINE · 0MS
-                    </span>
+                    {htmlSizeKb > 0 && (
+                      <span className="text-[11px] text-[#6A665F] font-mono tabular-nums">
+                        {htmlSizeKb.toFixed(1)} KB
+                      </span>
+                    )}
                   </div>
 
-                  <p className="text-[11px] text-slate-400 leading-relaxed font-normal">
+                  <p className="text-xs text-[#9E9A92] leading-relaxed font-normal">
                     외부 라이브러리나 인터넷 없이 브라우저에서 영구 보존 가능한 독립 실행형 파일입니다.
-                    {htmlSizeKb > 0 && (
-                      <span className="ml-1.5 font-mono text-slate-500">({htmlSizeKb.toFixed(1)} KB)</span>
-                    )}
                   </p>
 
                   <div className="grid grid-cols-3 gap-2">
@@ -441,38 +421,45 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                         onDownloadHtml();
                         onClose();
                       }}
-                      className="col-span-2 flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-[#141C2B] hover:bg-[#1A2436] border border-[#242E40] text-slate-100 hover:text-white font-medium text-xs tracking-wide transition-all cursor-pointer"
+                      className="col-span-2 flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg bg-[#1F1F26] hover:bg-[#282830] text-[#F2EFE9] font-medium text-xs tracking-wide transition-colors cursor-pointer"
                     >
-                      <Download className="w-3.5 h-3.5 text-[#8EC5FC]" />
+                      <Download className="w-3.5 h-3.5 text-[#DFD6C7]" />
                       <span>index.html 다운로드</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={onCopyHtml}
-                      className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-[#0D1017] hover:bg-[#141C2B] border border-[#1E2634] text-xs text-slate-200 hover:text-white transition-all cursor-pointer font-medium"
+                      className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg bg-[#1A1A20] hover:bg-[#22222A] text-xs text-[#D6D2CA] hover:text-[#F2EFE9] transition-colors cursor-pointer font-medium"
                     >
                       {isCopiedHtml ? (
                         <Check className="w-3.5 h-3.5 text-emerald-400" />
                       ) : (
-                        <Copy className="w-3.5 h-3.5 text-slate-400" />
+                        <Copy className="w-3.5 h-3.5 text-[#9E9A92]" />
                       )}
                       <span>{isCopiedHtml ? '복사됨' : 'HTML 복사'}</span>
                     </button>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onOpenSimulator();
+                      onClose();
+                    }}
+                    className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-[#121215] hover:bg-[#1A1A20] text-[11px] text-[#9E9A92] hover:text-[#F2EFE9] transition-colors cursor-pointer"
+                  >
+                    <Eye className="w-3.5 h-3.5 text-[#DFD6C7]" />
+                    <span>단일 HTML 시뮬레이터로 미리보기</span>
+                  </button>
                 </div>
 
                 {/* Option 2: 16:9 Wide PDF */}
-                <div className="p-4 rounded-xl bg-[#10141D] border border-[#1E2634] space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <FileSpreadsheet className="w-4 h-4 text-slate-400" />
-                      <span className="text-xs font-semibold text-slate-100">
-                        16:9 와이드 PDF 문서
-                      </span>
-                    </div>
-                    <span className="text-[10px] text-slate-400 font-mono tracking-widest uppercase">
-                      PRINT READY
+                <div className="p-4 rounded-xl bg-[#16161B] space-y-3">
+                  <div className="flex items-center gap-2">
+                    <FileSpreadsheet className="w-4 h-4 text-[#DFD6C7]" />
+                    <span className="text-xs font-medium text-[#F2EFE9]">
+                      16:9 와이드 PDF 문서
                     </span>
                   </div>
 
@@ -484,10 +471,10 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                           onPrintVectorPdf();
                           onClose();
                         }}
-                        className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-md bg-[#0D1017] hover:bg-[#141C2B] border border-[#1E2634] text-xs text-slate-200 hover:text-white transition-all cursor-pointer font-medium"
+                        className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg bg-[#1F1F26] hover:bg-[#282830] text-xs text-[#F2EFE9] transition-colors cursor-pointer font-medium"
                         title="브라우저 네이티브 무손실 벡터 인쇄"
                       >
-                        <Printer className="w-3.5 h-3.5 text-[#8EC5FC]" />
+                        <Printer className="w-3.5 h-3.5 text-[#DFD6C7]" />
                         <span>무손실 벡터 인쇄</span>
                       </button>
                     )}
@@ -496,27 +483,22 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                       type="button"
                       onClick={onExportPdf}
                       disabled={isExportingPdf}
-                      className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-md bg-[#0D1017] hover:bg-[#141C2B] border border-[#1E2634] text-xs text-slate-200 hover:text-white transition-all disabled:opacity-40 cursor-pointer font-medium ${
+                      className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg bg-[#1F1F26] hover:bg-[#282830] text-xs text-[#F2EFE9] transition-colors disabled:opacity-40 cursor-pointer font-medium ${
                         !onPrintVectorPdf ? 'col-span-2' : ''
                       }`}
                     >
-                      <Download className={`w-3.5 h-3.5 text-slate-400 ${isExportingPdf ? 'animate-spin' : ''}`} />
+                      <Download className={`w-3.5 h-3.5 text-[#DFD6C7] ${isExportingPdf ? 'animate-spin' : ''}`} />
                       <span>{isExportingPdf ? (pdfProgress || '생성 중...') : '발표용 PDF 추출'}</span>
                     </button>
                   </div>
                 </div>
 
                 {/* Option 3: Markdown Source File */}
-                <div className="p-4 rounded-xl bg-[#10141D] border border-[#1E2634] space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <FileText className="w-4 h-4 text-slate-400" />
-                      <span className="text-xs font-semibold text-slate-100">
-                        마크다운 원본 대본 (.md)
-                      </span>
-                    </div>
-                    <span className="text-[10px] text-slate-500 font-mono tracking-widest uppercase">
-                      RAW SOURCE
+                <div className="p-4 rounded-xl bg-[#16161B] space-y-3">
+                  <div className="flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-[#DFD6C7]" />
+                    <span className="text-xs font-medium text-[#F2EFE9]">
+                      마크다운 원본 대본 (.md)
                     </span>
                   </div>
 
@@ -526,48 +508,41 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                       onDownloadMarkdown();
                       onClose();
                     }}
-                    className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-md bg-[#0D1017] hover:bg-[#141C2B] border border-[#1E2634] text-xs text-slate-200 hover:text-white transition-all cursor-pointer font-medium"
+                    className="w-full flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg bg-[#1F1F26] hover:bg-[#282830] text-xs text-[#F2EFE9] transition-colors cursor-pointer font-medium"
                   >
-                    <Download className="w-3.5 h-3.5 text-slate-400" />
+                    <Download className="w-3.5 h-3.5 text-[#DFD6C7]" />
                     <span>마크다운 대본 다운로드</span>
                   </button>
                 </div>
               </div>
 
             </div>
-
-            {/* Footer Notice */}
-            <div className="px-6 py-3 border-t border-[#1E2634] bg-[#0B0D12] flex items-center justify-between text-[11px] text-slate-500 font-mono">
-              <span>KWAVE MISSION URL ENGINE</span>
-              <span>1-CLICK CLOUDFLARE ROUTER</span>
-            </div>
           </motion.div>
 
-          {/* ======================================================== */}
           {/* QR Code Presentation Modal */}
-          {/* ======================================================== */}
           {showQrModal && (
-            <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-[#08090C]/85 backdrop-blur-md animate-in fade-in duration-150">
-              <div className="relative w-full max-w-sm bg-[#0D1017] border border-[#8EC5FC]/40 rounded-2xl p-6 text-center shadow-2xl space-y-4">
-                <div className="flex items-center justify-between pb-2 border-b border-[#1E2634]">
+            <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-150">
+              <div className="relative w-full max-w-sm bg-[#111114] rounded-2xl p-6 text-center shadow-[0_32px_96px_rgba(0,0,0,0.92)] space-y-4">
+                <div className="flex items-center justify-between pb-1">
                   <div className="flex items-center gap-2">
-                    <QrCode className="w-4 h-4 text-[#8EC5FC]" />
-                    <span className="text-xs font-bold text-white font-mono">선교 보고서 모바일 QR코드</span>
+                    <QrCode className="w-4 h-4 text-[#DFD6C7]" />
+                    <span className="text-xs font-medium text-[#F2EFE9]">모바일 QR코드 공유</span>
                   </div>
                   <button
+                    type="button"
                     onClick={() => setShowQrModal(false)}
-                    className="p-1 rounded-md text-slate-400 hover:text-white cursor-pointer"
+                    className="p-1.5 rounded-lg text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-[#1E1E24] cursor-pointer"
+                    aria-label="닫기"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
 
-                <p className="text-[11px] text-slate-300 leading-relaxed font-sans">
-                  스마트폰 카메라로 스캔하거나 주보 및 예배 스크린에 넣어 성도들과 즉시 공유하세요.
+                <p className="text-xs text-[#9E9A92] leading-relaxed font-sans">
+                  스마트폰 카메라로 스캔하거나 주보 및 예배 스크린에 넣어 즉시 공유하세요.
                 </p>
 
-                {/* QR Code Image */}
-                <div className="p-4 bg-white rounded-xl mx-auto w-fit shadow-md">
+                <div className="p-4 bg-white rounded-xl mx-auto w-fit">
                   <img
                     src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=4&data=${encodeURIComponent(publishedUrl || `https://kwavemission.org/${slug}`)}`}
                     alt="Mission Report QR Code"
@@ -575,7 +550,7 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                   />
                 </div>
 
-                <div className="text-[11px] font-mono text-[#BAE6FD] bg-[#090B10] border border-[#1E2634] p-2 rounded-lg truncate">
+                <div className="text-[11px] font-mono text-[#DFD6C7] bg-[#16161B] p-2.5 rounded-lg truncate">
                   {publishedUrl || `https://kwavemission.org/${slug}`}
                 </div>
 
@@ -583,14 +558,14 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                   <button
                     type="button"
                     onClick={handleCopyPublishedLink}
-                    className="flex-1 py-2 px-3 rounded-lg bg-[#8EC5FC] text-[#08090C] font-semibold text-xs hover:bg-[#A8D4FE] cursor-pointer"
+                    className="flex-1 py-2.5 px-3 rounded-lg bg-[#F2EFE9] hover:bg-white text-[#09090A] font-medium text-xs cursor-pointer"
                   >
                     {isCopiedPublishedUrl ? '링크 복사됨' : '웹 주소 복사'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowQrModal(false)}
-                    className="py-2 px-4 rounded-lg bg-[#141C2B] hover:bg-[#1A2436] text-slate-200 font-medium text-xs cursor-pointer border border-[#242E40]"
+                    className="py-2.5 px-4 rounded-lg bg-[#1E1E24] hover:bg-[#26262E] text-[#F2EFE9] font-medium text-xs cursor-pointer"
                   >
                     닫기
                   </button>

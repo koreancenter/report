@@ -78,32 +78,29 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 select-none"
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 select-none"
           onClick={onClose}
         >
           <motion.div
-            initial={{ scale: 0.95, opacity: 0, y: 10 }}
+            initial={{ scale: 0.96, opacity: 0, y: 10 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 0.95, opacity: 0, y: 10 }}
+            exit={{ scale: 0.96, opacity: 0, y: 10 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="w-full max-w-xl bg-[#0D1017] border border-[#1E2634] rounded-2xl shadow-[0_25px_70px_-15px_rgba(0,0,0,0.9)] overflow-hidden"
+            className="w-full max-w-xl bg-[#111114] rounded-2xl shadow-[0_32px_96px_rgba(0,0,0,0.9)] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-[#1E2634] bg-[#10141D]/95">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-[#8EC5FC]/12 border border-[#8EC5FC]/30 flex items-center justify-center text-[#8EC5FC]">
+            <div className="flex items-center justify-between px-7 py-5 bg-[#151519]">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-xl bg-[#1C1C22] flex items-center justify-center text-[#DFD6C7]">
                   <Keyboard className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-100 flex items-center gap-2">
+                  <h3 className="text-sm font-medium text-[#F2EFE9] tracking-tight">
                     키보드 단축키 가이드
-                    <span className="text-[10px] font-mono text-[#8EC5FC] uppercase tracking-wider bg-[#8EC5FC]/10 px-2 py-0.5 rounded border border-[#8EC5FC]/25">
-                      CHEATSHEET
-                    </span>
                   </h3>
-                  <p className="text-[11px] text-slate-400 mt-0.5 font-sans">
-                    작업 효율을 극대화하는 슬라이드 스튜디오 핵심 단축키 목록입니다.
+                  <p className="text-[11px] text-[#9E9A92] mt-0.5 font-sans">
+                    작업 효율을 높이는 슬라이드 스튜디오 핵심 단축키 목록입니다.
                   </p>
                 </div>
               </div>
@@ -111,34 +108,34 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
               <button
                 type="button"
                 onClick={onClose}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-[#161C28] transition-colors cursor-pointer"
+                className="p-2 rounded-lg text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-[#1E1E24] transition-colors cursor-pointer"
                 title="닫기 (ESC)"
+                aria-label="닫기"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Modal Body */}
-            <div className="p-6 max-h-[70vh] overflow-y-auto custom-scrollbar space-y-6">
+            <div className="p-7 max-h-[70vh] overflow-y-auto custom-scrollbar space-y-6">
               {SHORTCUT_GROUPS.map((group, groupIdx) => (
-                <div key={groupIdx} className="space-y-2">
-                  <div className="flex items-center gap-2 text-[11px] font-mono font-medium tracking-wider text-slate-400 uppercase">
-                    <Sparkles className="w-3 h-3 text-[#8EC5FC]" />
-                    <span>{group.category}</span>
+                <div key={groupIdx} className="space-y-2.5">
+                  <div className="text-xs font-medium tracking-wide text-[#DFD6C7] px-1">
+                    {group.category}
                   </div>
 
-                  <div className="bg-[#090B10] border border-[#1E2634] rounded-xl divide-y divide-[#1A202C] overflow-hidden">
+                  <div className="bg-[#16161B] rounded-xl p-1.5 space-y-0.5">
                     {group.items.map((item, itemIdx) => (
                       <div
                         key={itemIdx}
-                        className="flex items-center justify-between px-3.5 py-2.5 hover:bg-white/[0.02] transition-colors"
+                        className="flex items-center justify-between px-3.5 py-2.5 rounded-lg hover:bg-[#1C1C22] transition-colors"
                       >
-                        <span className="text-xs text-slate-300 font-sans">{item.desc}</span>
-                        <div className="flex items-center gap-1.5">
+                        <span className="text-xs text-[#D6D2CA] font-sans leading-relaxed">{item.desc}</span>
+                        <div className="flex items-center gap-1.5 shrink-0 ml-3">
                           {item.keys.map((k, kIdx) => (
                             <kbd
                               key={kIdx}
-                              className="font-mono text-[11px] text-[#BAE6FD] bg-[#141C2B] px-2 py-0.5 rounded border border-[#242E40] shadow-xs tracking-tight"
+                              className="font-mono text-[11px] text-[#DFD6C7] bg-[#1E1E24] px-2.5 py-0.5 rounded-md tracking-tight"
                             >
                               {k}
                             </kbd>
@@ -152,12 +149,14 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
             </div>
 
             {/* Modal Footer */}
-            <div className="px-6 py-3 border-t border-[#1E2634] bg-[#10141D]/80 flex items-center justify-between text-xs text-slate-400">
-              <span className="text-[11px] font-mono">Tip: 어디서든 <kbd className="text-[#8EC5FC] bg-[#141C2B] px-1.5 py-0.5 rounded border border-[#242E40]">?</kbd> 키를 누르면 이 창이 열립니다.</span>
+            <div className="px-7 py-4 bg-[#151519] flex items-center justify-between text-xs text-[#9E9A92]">
+              <span className="text-[11px]">
+                어디서든 <kbd className="font-mono text-[#DFD6C7] bg-[#1E1E24] px-1.5 py-0.5 rounded mx-0.5">?</kbd> 키를 누르면 이 창이 열립니다.
+              </span>
               <button
                 type="button"
                 onClick={onClose}
-                className="px-3.5 py-1.5 rounded-lg bg-[#161C28] hover:bg-[#1E2638] border border-[#242E40] text-slate-200 text-xs font-medium transition-colors cursor-pointer"
+                className="px-4 py-1.5 rounded-lg bg-[#F2EFE9] hover:bg-white text-[#09090A] text-xs font-medium transition-colors cursor-pointer"
               >
                 확인
               </button>

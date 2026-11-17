@@ -61,44 +61,34 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-50 bg-[#08090C]/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 select-none font-sans overflow-y-auto"
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 select-none font-sans overflow-y-auto"
           onClick={handleStart}
         >
-          {/* Subtle Luxury Light Blue Ambient Vignette */}
-          <div className="absolute inset-0 bg-radial from-[#8EC5FC]/[0.05] via-transparent to-transparent pointer-events-none" />
-
           <motion.div
             initial={{ scale: 0.96, opacity: 0, y: 12 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.96, opacity: 0, y: 12 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="w-full max-w-2xl bg-[#0D1017] border border-[#1E2634] rounded-2xl shadow-[0_24px_80px_rgba(0,0,0,0.9)] overflow-hidden flex flex-col text-slate-100 relative my-auto"
+            className="w-full max-w-2xl bg-[#111114] rounded-2xl shadow-[0_32px_96px_rgba(0,0,0,0.92)] overflow-hidden flex flex-col text-[#F2EFE9] relative my-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Subtle Editorial Top Border */}
-            <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-[#8EC5FC]/45 to-transparent" />
-
             {/* Modal Header */}
-            <div className="px-6 pt-6 pb-4 flex items-start justify-between">
+            <div className="px-7 pt-7 pb-5 flex items-start justify-between">
               <div>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#10141D] border border-[#1E2634] text-slate-300 text-[11px] font-mono tracking-wider mb-2.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#8EC5FC]" />
-                  <span>선교 사역 보고 & 설교 슬라이드 스튜디오</span>
-                </div>
-                <h1 className="text-2xl sm:text-[25px] font-semibold tracking-tight text-slate-100 flex items-center gap-2.5 font-serif">
-                  <span>SlideOS</span>
-                  <span className="text-[11px] font-mono font-normal text-slate-400 bg-[#10141D] px-2 py-0.5 rounded border border-[#1E2634]">
-                    v2.5 오프라인 코어
-                  </span>
+                <p className="text-[11px] text-[#DFD6C7] tracking-wider mb-2">
+                  선교 사역 보고 · 설교 슬라이드 스튜디오
+                </p>
+                <h1 className="text-2xl sm:text-[26px] font-medium tracking-tight text-[#F2EFE9] font-serif">
+                  SlideOS
                 </h1>
-                <p className="text-xs sm:text-sm text-slate-400 mt-1.5 leading-relaxed">
-                  인터넷 접속이 제한된 선교지와 강단에서도 0ms 지연으로 작동하는 텍스트 중심 럭셔리 프레젠테이션 스튜디오에 오신 것을 환영합니다.
+                <p className="text-xs sm:text-sm text-[#9E9A92] mt-2 leading-relaxed">
+                  인터넷 접속이 제한된 현장과 강단에서도 즉각적으로 작동하는 텍스트 중심 에디토리얼 프레젠테이션 스튜디오입니다.
                 </p>
               </div>
 
               <button
                 onClick={handleStart}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#141C2B] transition-colors cursor-pointer shrink-0 ml-3"
+                className="p-2 rounded-lg text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-[#1E1E24] transition-colors cursor-pointer shrink-0 ml-3"
                 title="닫기 (ESC)"
                 aria-label="닫기"
               >
@@ -107,85 +97,71 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
             </div>
 
             {/* 3 Key Features & Quick Guide */}
-            <div className="px-6 py-2 space-y-2.5">
+            <div className="px-7 py-2 space-y-3">
               {/* Feature 1 */}
-              <div className="flex items-start gap-3.5 p-3.5 rounded-xl bg-[#10141D] border border-[#1E2634] hover:border-[#242E40] transition-colors group">
-                <div className="w-9 h-9 rounded-xl bg-[#090B10] border border-[#1E2634] flex items-center justify-center text-[#8EC5FC] shrink-0 mt-0.5 group-hover:border-[#8EC5FC]/35 transition-colors">
+              <div className="flex items-start gap-4 p-4 rounded-xl bg-[#17171B] transition-colors">
+                <div className="w-9 h-9 rounded-xl bg-[#202026] flex items-center justify-center text-[#DFD6C7] shrink-0 mt-0.5">
                   <WifiOff className="w-4 h-4" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-medium text-slate-200">0ms 로컬 퍼스트 (완전 오프라인)</h3>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#090B10] text-slate-300 border border-[#1E2634]">
-                      인터넷 무관
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                    선교 현장이나 오지에서도 브라우저만 켜면 즉시 동작합니다. 모든 대본과 슬라이드는 입력 즉시 사용자 기기 로컬 스토리지에 0ms로 실시간 안전 저장됩니다.
+                  <h3 className="text-sm font-medium text-[#F2EFE9]">
+                    로컬 우선 저장 · 완전 오프라인
+                  </h3>
+                  <p className="text-xs text-[#9E9A92] mt-1 leading-relaxed">
+                    네트워크 환경과 무관하게 브라우저만 열면 즉시 작동하며, 모든 대본과 슬라이드는 사용자 기기에 실시간 안전 보관됩니다.
                   </p>
                 </div>
               </div>
 
               {/* Feature 2 */}
-              <div className="flex items-start gap-3.5 p-3.5 rounded-xl bg-[#10141D] border border-[#1E2634] hover:border-[#242E40] transition-colors group">
-                <div className="w-9 h-9 rounded-xl bg-[#090B10] border border-[#1E2634] flex items-center justify-center text-[#8EC5FC] shrink-0 mt-0.5 group-hover:border-[#8EC5FC]/35 transition-colors">
+              <div className="flex items-start gap-4 p-4 rounded-xl bg-[#17171B] transition-colors">
+                <div className="w-9 h-9 rounded-xl bg-[#202026] flex items-center justify-center text-[#DFD6C7] shrink-0 mt-0.5">
                   <Type className="w-4 h-4" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-medium text-slate-200">에디토리얼 타이포그래피 & 16:9 반응형</h3>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#090B10] text-slate-300 border border-[#1E2634]">
-                      큐레이션 명품 테마
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                    성경 구절 인용문, 사역 통계, 현장 사진을 큐레이션된 한글 서체(명조·바탕·고딕)와 16:9 프로젝터 규격으로 품격 있게 표현합니다.
+                  <h3 className="text-sm font-medium text-[#F2EFE9]">
+                    에디토리얼 타이포그래피 · 16:9 포스터 프레임
+                  </h3>
+                  <p className="text-xs text-[#9E9A92] mt-1 leading-relaxed">
+                    인용문, 사역 통계, 현장 기록 사진을 큐레이션된 한글 서체와 16:9 와이드 규격으로 차분하고 품격 있게 표현합니다.
                   </p>
                 </div>
               </div>
 
               {/* Feature 3 */}
-              <div className="flex items-start gap-3.5 p-3.5 rounded-xl bg-[#10141D] border border-[#1E2634] hover:border-[#242E40] transition-colors group">
-                <div className="w-9 h-9 rounded-xl bg-[#090B10] border border-[#1E2634] flex items-center justify-center text-[#8EC5FC] shrink-0 mt-0.5 group-hover:border-[#8EC5FC]/35 transition-colors">
+              <div className="flex items-start gap-4 p-4 rounded-xl bg-[#17171B] transition-colors">
+                <div className="w-9 h-9 rounded-xl bg-[#202026] flex items-center justify-center text-[#DFD6C7] shrink-0 mt-0.5">
                   <Globe className="w-4 h-4" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-medium text-slate-200">1-Click 웹 배포 & 단일 HTML 추출</h3>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#090B10] text-slate-300 border border-[#1E2634]">
-                      선교 보고 최적화
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                    복잡한 계정 로그인 없이 <code className="text-[#BAE6FD] bg-[#090B10] px-1.5 py-0.5 rounded font-mono text-[11px] border border-[#1E2634]">kwavemission.org/[원하는슬러그]</code> 링크로 성도와 후원자에게 즉시 공유하거나, 파일 하나로 동작하는 독립 HTML로 다운로드할 수 있습니다.
+                  <h3 className="text-sm font-medium text-[#F2EFE9]">
+                    웹 링크 즉시 공유 · 단일 HTML 추출
+                  </h3>
+                  <p className="text-xs text-[#9E9A92] mt-1 leading-relaxed">
+                    복잡한 로그인 없이 <code className="text-[#DFD6C7] bg-[#202026] px-1.5 py-0.5 rounded font-mono text-[11px]">kwavemission.org/[슬러그]</code> 주소로 공유하거나, 독립 실행형 HTML 파일로 내려받을 수 있습니다.
                   </p>
                 </div>
               </div>
             </div>
 
             {/* Privacy & Legal Guarantee Box */}
-            <div className="mx-6 my-3 p-3.5 rounded-xl bg-[#10141D] border border-[#1E2634] flex items-start gap-3">
-              <div className="w-8 h-8 rounded-lg bg-[#090B10] border border-[#1E2634] flex items-center justify-center text-[#8EC5FC] shrink-0 mt-0.5">
+            <div className="mx-7 my-4 p-4 rounded-xl bg-[#17171B] flex items-start gap-3.5">
+              <div className="w-8 h-8 rounded-lg bg-[#202026] flex items-center justify-center text-[#DFD6C7] shrink-0 mt-0.5">
                 <ShieldCheck className="w-4 h-4" />
               </div>
-              <div className="flex-1 text-xs text-slate-300 leading-relaxed">
-                <div className="flex items-center gap-2 mb-0.5">
-                  <span className="font-semibold text-slate-100">
-                    100% 프라이버시 및 무추적 보증
-                  </span>
-                  <span className="text-[10px] font-mono text-slate-400 bg-[#141C2B] px-1.5 py-0.2 rounded border border-[#242E40]">
-                    로컬 암호화
-                  </span>
+              <div className="flex-1 text-xs text-[#9E9A92] leading-relaxed">
+                <div className="font-medium text-[#F2EFE9] mb-1">
+                  프라이버시 보호 · 로컬 암호화 보관
                 </div>
-                <p className="text-slate-400 text-xs">
-                  목사님과 선교사님의 설교문 및 사역 원고는 외부 서버나 클라우드로 절대 무단 전송되지 않으며, 사용자 로컬 브라우저에만 암호화 보관됩니다. 광고 및 추적 쿠키를 일절 사용하지 않습니다.
+                <p className="text-xs text-[#9E9A92]">
+                  설교문과 사역 원고는 외부 서버로 무단 전송되지 않으며, 사용자 로컬 브라우저에만 보관됩니다.
                   {onOpenLegalNotice && (
                     <button
                       onClick={() => {
                         handleStart();
                         onOpenLegalNotice();
                       }}
-                      className="inline-flex items-center gap-1 text-[#8EC5FC] hover:text-[#BAE6FD] hover:underline ml-2 font-medium cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[#DFD6C7] hover:text-[#F2EFE9] hover:underline ml-2 font-medium cursor-pointer"
                     >
                       <FileText className="w-3 h-3" />
                       <span>법적 고지 전문 보기</span>
@@ -196,20 +172,20 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
             </div>
 
             {/* Actions Footer */}
-            <div className="px-6 py-4 bg-[#090B10] border-t border-[#1E2634] flex flex-col-reverse sm:flex-row items-center justify-between gap-3">
+            <div className="px-7 py-5 bg-[#151519] flex flex-col-reverse sm:flex-row items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={handleConfigurePin}
-                className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#141C2B] hover:bg-[#1A2436] text-slate-300 hover:text-white border border-[#242E40] transition-colors text-xs font-medium flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#1E1E24] hover:bg-[#26262E] text-[#D6D2CA] hover:text-[#F2EFE9] transition-colors text-xs font-medium flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
               >
-                <Lock className="w-3.5 h-3.5 text-[#8EC5FC]" />
+                <Lock className="w-3.5 h-3.5 text-[#DFD6C7]" />
                 <span>공용 PC용 PIN 설정</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleStart}
-                className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#8EC5FC] hover:bg-[#A8D4FE] text-[#08090C] font-semibold text-xs tracking-wide transition-all shadow-sm hover:shadow flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#F2EFE9] hover:bg-white text-[#09090A] font-medium text-xs tracking-wide transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
               >
                 <span>스튜디오 시작하기</span>
                 <ArrowRight className="w-4 h-4" />

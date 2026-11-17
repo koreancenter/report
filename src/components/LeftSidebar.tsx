@@ -24,7 +24,7 @@ export function LeftSidebar({
   slides,
   currentSlideIdx,
   setCurrentSlideIdx,
-  currentThemeId = 'sumi-azure',
+  currentThemeId = 'calm-monochrome',
 }: LeftSidebarProps) {
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const [editorMode, setEditorMode] = useState<'tiptap' | 'markdown' | 'split'>('tiptap');
@@ -113,27 +113,27 @@ export function LeftSidebar({
   };
 
   return (
-    <div className="relative flex-1 flex flex-col min-h-0 bg-[#0B0D12] text-slate-200 font-mono select-none">
+    <div className="relative flex-1 flex flex-col min-h-0 bg-[#0E0E11] text-[#F2EFE9] font-sans select-none">
       {/* Floating Micro-Toast */}
       {toastMsg && (
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#10141D]/95 border border-[#8EC5FC]/35 text-slate-100 text-xs font-sans shadow-2xl backdrop-blur-md animate-in fade-in zoom-in-95 duration-150">
-          <CheckCircle2 className="w-3.5 h-3.5 text-[#8EC5FC] shrink-0" />
+        <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex items-center gap-2 px-4 py-2 rounded-xl bg-[#18181D]/95 text-[#F2EFE9] text-xs font-sans shadow-2xl backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150">
+          <CheckCircle2 className="w-3.5 h-3.5 text-[#DFD6C7] shrink-0" />
           <span>{toastMsg}</span>
         </div>
       )}
 
-      {/* Clean Single-Panel Editor Workspace (No Sidebar Tabs) */}
-      <div className="flex-1 flex flex-col min-h-0 p-2.5 gap-2 overflow-hidden bg-[#0B0D12]">
+      {/* Spacious Borderless Editor Workspace */}
+      <div className="flex-1 flex flex-col min-h-0 px-4 pt-3 pb-4 gap-3 overflow-hidden bg-[#0E0E11]">
         {/* Editor Sub-mode Switcher */}
-        <div className="flex items-center justify-between p-1 bg-[#0E121A] border border-[#1A202C] rounded-lg text-xs select-none shrink-0">
-          <div className="flex items-center gap-1">
+        <div className="flex items-center justify-between px-1 py-1 rounded-xl bg-[#141418] text-xs select-none shrink-0">
+          <div className="flex items-center gap-1 p-0.5">
             <button
               type="button"
               onClick={() => setEditorMode('tiptap')}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-all cursor-pointer font-sans ${
+              className={`px-3 py-1.5 rounded-lg text-xs transition-all cursor-pointer font-sans ${
                 editorMode === 'tiptap'
-                  ? 'bg-[#141C2B] text-[#F1F5F9] font-semibold shadow-sm border border-[#8EC5FC]/35'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-[#121722] border border-transparent'
+                  ? 'bg-[#222228] text-[#F2EFE9] font-medium'
+                  : 'text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.04]'
               }`}
               title="비주얼 위지윅 에디터"
             >
@@ -143,24 +143,24 @@ export function LeftSidebar({
             <button
               type="button"
               onClick={() => setEditorMode('markdown')}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium transition-all cursor-pointer font-sans ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-all cursor-pointer font-sans ${
                 editorMode === 'markdown'
-                  ? 'bg-[#141C2B] text-[#F1F5F9] font-semibold shadow-sm border border-[#8EC5FC]/35'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-[#121722] border border-transparent'
+                  ? 'bg-[#222228] text-[#F2EFE9] font-medium'
+                  : 'text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.04]'
               }`}
-              title="초고속 원시 마크다운 텍스트 에디터"
+              title="원시 마크다운 텍스트 에디터"
             >
-              <FileCode className="w-3 h-3 text-[#8EC5FC]" />
+              <FileCode className="w-3.5 h-3.5 text-[#DFD6C7]" />
               <span>마크다운 소스</span>
             </button>
 
             <button
               type="button"
               onClick={() => setEditorMode('split')}
-              className={`p-1.5 rounded-md text-[11px] font-medium transition-all cursor-pointer ${
+              className={`p-1.5 rounded-lg transition-all cursor-pointer ${
                 editorMode === 'split'
-                  ? 'bg-[#141C2B] text-[#8EC5FC] font-semibold shadow-sm border border-[#8EC5FC]/35'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-[#121722] border border-transparent'
+                  ? 'bg-[#222228] text-[#DFD6C7]'
+                  : 'text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.04]'
               }`}
               title="위지윅 & 마크다운 동시 분할 뷰"
               aria-label="분할 뷰"
@@ -170,10 +170,10 @@ export function LeftSidebar({
           </div>
 
           {/* Current Slide Indicator */}
-          <div className="flex items-center gap-1.5 px-2 text-[10px] text-slate-400 font-mono">
-            <span className="font-semibold text-[#8EC5FC]">#{currentSlideIdx + 1}</span>
-            <span className="text-slate-600">/</span>
-            <span>{slides.length}</span>
+          <div className="flex items-center gap-1 px-2.5 text-[11px] text-[#9E9A92] font-mono">
+            <span className="font-medium text-[#F2EFE9]">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
+            <span className="opacity-35">/</span>
+            <span>{String(slides.length).padStart(2, '0')}</span>
           </div>
         </div>
 
@@ -193,15 +193,15 @@ export function LeftSidebar({
           <div
             className={`flex flex-col min-h-0 ${
               editorMode === 'split' ? 'h-1/2' : 'flex-1'
-            } bg-[#090B10] border border-[#1A202C] rounded-lg overflow-hidden`}
+            } bg-[#121215] rounded-xl overflow-hidden`}
           >
-            {/* Fast Syntax Quick Bar */}
-            <div className="h-8 px-2 bg-[#0E121A] border-b border-[#1A202C] flex items-center justify-between text-[11px] select-none shrink-0">
-              <div className="flex items-center gap-0.5">
+            {/* Minimal Syntax Quick Bar */}
+            <div className="h-10 px-3 bg-[#16161A] flex items-center justify-between text-xs select-none shrink-0">
+              <div className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={() => applyMarkdownFormat('**', '**', '강조')}
-                  className="w-6 h-6 flex items-center justify-center rounded hover:bg-[#141C2B] text-slate-400 hover:text-[#8EC5FC] font-bold cursor-pointer transition-colors"
+                  className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.06] text-[#9E9A92] hover:text-[#F2EFE9] font-medium cursor-pointer transition-colors"
                   title="Bold (**)"
                 >
                   B
@@ -209,7 +209,7 @@ export function LeftSidebar({
                 <button
                   type="button"
                   onClick={() => applyMarkdownFormat('*', '*', '기울임')}
-                  className="w-6 h-6 flex items-center justify-center rounded hover:bg-[#141C2B] text-slate-400 hover:text-[#8EC5FC] italic cursor-pointer transition-colors"
+                  className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.06] text-[#9E9A92] hover:text-[#F2EFE9] italic cursor-pointer transition-colors"
                   title="Italic (*)"
                 >
                   I
@@ -217,7 +217,7 @@ export function LeftSidebar({
                 <button
                   type="button"
                   onClick={() => applyMarkdownFormat('# ', '', '제목')}
-                  className="w-6 h-6 flex items-center justify-center rounded hover:bg-[#141C2B] text-slate-400 hover:text-[#8EC5FC] font-bold text-[11px] cursor-pointer transition-colors"
+                  className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.06] text-[#9E9A92] hover:text-[#F2EFE9] font-medium text-[11px] cursor-pointer transition-colors"
                   title="H1 Title"
                 >
                   H1
@@ -225,7 +225,7 @@ export function LeftSidebar({
                 <button
                   type="button"
                   onClick={() => applyMarkdownFormat('## ', '', '부제목')}
-                  className="w-6 h-6 flex items-center justify-center rounded hover:bg-[#141C2B] text-slate-400 hover:text-[#8EC5FC] font-bold text-[11px] cursor-pointer transition-colors"
+                  className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.06] text-[#9E9A92] hover:text-[#F2EFE9] font-medium text-[11px] cursor-pointer transition-colors"
                   title="H2 Subtitle"
                 >
                   H2
@@ -233,27 +233,25 @@ export function LeftSidebar({
                 <button
                   type="button"
                   onClick={() => applyMarkdownFormat('- ', '', '리스트 항목')}
-                  className="w-6 h-6 flex items-center justify-center rounded hover:bg-[#141C2B] text-slate-400 hover:text-[#8EC5FC] cursor-pointer transition-colors"
+                  className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.06] text-[#9E9A92] hover:text-[#F2EFE9] cursor-pointer transition-colors"
                   title="List (-)"
                 >
                   •
                 </button>
-
-                <div className="w-px h-3 bg-[#1E2634] mx-0.5" />
 
                 <button
                   type="button"
                   onClick={() =>
                     applyMarkdownFormat('\n---\n# 새로운 슬라이드\n## 부제목\n- 내용 1\n- 내용 2\n', '')
                   }
-                  className="px-2 py-0.5 rounded bg-[#141C2B] hover:bg-[#1B263B] text-[#BAE6FD] text-[10px] font-mono border border-[#8EC5FC]/20 cursor-pointer transition-colors"
+                  className="ml-1.5 px-2.5 py-1 rounded-md bg-white/[0.05] hover:bg-white/[0.1] text-[#DFD6C7] text-[11px] font-sans cursor-pointer transition-colors"
                   title="새 슬라이드 분할 구분자 (---)"
                 >
-                  + 구분자 (---)
+                  + 슬라이드 분할
                 </button>
               </div>
 
-              <span className="text-[10px] text-slate-500 font-mono tabular-nums">
+              <span className="text-[11px] text-[#6A665F] font-mono tabular-nums">
                 {markdown.length}자
               </span>
             </div>
@@ -269,7 +267,7 @@ export function LeftSidebar({
               onClick={handleEditorCursorMove}
               onPaste={handlePaste}
               placeholder="마크다운 대본을 작성하세요. '---' 로 슬라이드가 분할됩니다."
-              className="flex-1 w-full bg-[#080A0F] text-slate-200 p-3.5 font-mono text-xs leading-relaxed resize-none focus:outline-none custom-scrollbar select-text selection:bg-[#8EC5FC]/25 selection:text-slate-100"
+              className="flex-1 w-full bg-[#121215] text-[#F2EFE9] p-5 font-mono text-[13px] leading-[1.85] tracking-[0.012em] resize-none focus:outline-none custom-scrollbar select-text selection:bg-[#DFD6C7]/25 selection:text-[#F2EFE9] placeholder:text-[#6A665F]"
               spellCheck={false}
             />
           </div>

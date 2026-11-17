@@ -44,22 +44,21 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
   onSaveTheme,
   onDeleteTheme,
   editingTheme,
-  currentFontSetId = 'classic-serif',
+  currentFontSetId = 'editorial-minimal',
   onChangeFontSet
 }) => {
   const [name, setName] = useState('');
-  const [bgHex, setBgHex] = useState('#0B0D12');
-  const [cardHex, setCardHex] = useState('#141822');
-  const [textHex, setTextHex] = useState('#F8FAFC');
-  const [accentHex, setAccentHex] = useState('#8EC5FC');
-  
-  // Font matching states
+  const [bgHex, setBgHex] = useState('#0C0C0E');
+  const [cardHex, setCardHex] = useState('#151518');
+  const [textHex, setTextHex] = useState('#F2EFE9');
+  const [accentHex, setAccentHex] = useState('#DFD6C7');
+
   const [selectedFontSetId, setSelectedFontSetId] = useState<CuratedFontSetId>(currentFontSetId);
   const [autoSwitchFont, setAutoSwitchFont] = useState<boolean>(true);
   const [presetCategory, setPresetCategory] = useState<'starter' | 'curated'>('starter');
   const [showAllFonts, setShowAllFonts] = useState<boolean>(false);
+  const [confirmingDelete, setConfirmingDelete] = useState<boolean>(false);
 
-  // Compute recommended font dynamically based on current color combination or theme ID
   const fontRecommendation = useMemo(() => {
     return getRecommendedFontForTheme(editingTheme?.id, {
       bgHex,
@@ -69,8 +68,8 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
     });
   }, [editingTheme?.id, bgHex, cardHex, textHex, accentHex]);
 
-  // When modal opens or editingTheme changes, initialize states
   useEffect(() => {
+    setConfirmingDelete(false);
     if (editingTheme) {
       setName(editingTheme.name);
       setBgHex(editingTheme.bgHex);
@@ -90,33 +89,30 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
       }
     } else {
       setName('');
-      setBgHex('#0B0D12');
-      setCardHex('#141822');
-      setTextHex('#F8FAFC');
-      setAccentHex('#8EC5FC');
+      setBgHex('#0C0C0E');
+      setCardHex('#151518');
+      setTextHex('#F2EFE9');
+      setAccentHex('#DFD6C7');
       const rec = getRecommendedFontForTheme(undefined, {
-        bgHex: '#0B0D12',
-        cardHex: '#141822',
-        textHex: '#F8FAFC',
-        accentHex: '#8EC5FC'
+        bgHex: '#0C0C0E',
+        cardHex: '#151518',
+        textHex: '#F2EFE9',
+        accentHex: '#DFD6C7'
       });
       setSelectedFontSetId(rec.fontSetId);
     }
   }, [editingTheme, isOpen]);
 
-  // Selected Font Set metadata
   const currentFontSet = useMemo(() => {
     return getCuratedFontSet(selectedFontSetId);
   }, [selectedFontSetId]);
 
-  // Recommended Font Set metadata
   const recFontSet = useMemo(() => {
     return getCuratedFontSet(fontRecommendation.fontSetId);
   }, [fontRecommendation.fontSetId]);
 
   if (!isOpen) return null;
 
-  // Apply a starter preset
   const handleApplyStarterPreset = (preset: ThemeStarterPreset) => {
     setName(preset.name);
     setBgHex(preset.bgHex);
@@ -128,7 +124,6 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
     }
   };
 
-  // Apply a 16 curated theme preset
   const handleApplyCuratedTheme = (themeId: string) => {
     const theme = SLIDE_THEMES[themeId as keyof typeof SLIDE_THEMES];
     if (!theme) return;
@@ -145,15 +140,14 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
   };
 
   const handleInvertLightDark = () => {
-    const isDark = bgHex === '#0B0D12';
-    const nextBg = isDark ? '#FAF7F0' : '#0B0D12';
-    const nextCard = isDark ? '#FFFFFF' : '#141822';
-    const nextText = isDark ? '#2A2723' : '#F8FAFC';
+    const isDark = bgHex.toLowerCase() === '#0c0c0e' || bgHex.toLowerCase() === '#0b0d12';
+    const nextBg = isDark ? '#FAF7F0' : '#0C0C0E';
+    const nextCard = isDark ? '#FFFFFF' : '#151518';
+    const nextText = isDark ? '#2A2723' : '#F2EFE9';
     setBgHex(nextBg);
     setCardHex(nextCard);
     setTextHex(nextText);
 
-    // Auto-update font if auto switch is on
     const nextRec = getRecommendedFontForTheme(undefined, {
       bgHex: nextBg,
       cardHex: nextCard,
@@ -176,115 +170,112 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
       accentHex,
       recommendedFontSetId: selectedFontSetId
     }, editingTheme?.id, autoSwitchFont);
+    if (!autoSwitchFont && onChangeFontSet) {
+      // Keep parent font unchanged unless autoSwitchFont is enabled
+    }
     onClose();
   };
 
   return (
-    <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#08090C]/80 backdrop-blur-md animate-in fade-in duration-200"
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
       onClick={onClose}
     >
-      <div 
-        className="relative w-full max-w-3xl bg-[#0D1017] border border-[#1E2634] rounded-2xl shadow-[0_24px_70px_-12px_rgba(0,0,0,0.95)] overflow-hidden flex flex-col max-h-[92vh]"
+      <div
+        className="relative w-full max-w-3xl bg-[#111114] rounded-2xl shadow-[0_32px_96px_rgba(0,0,0,0.95)] overflow-hidden flex flex-col max-h-[92vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* 1. Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#1E2634] bg-[#10141D]">
+        <div className="flex items-center justify-between px-7 py-5 bg-[#151519]">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#8EC5FC]/15 border border-[#8EC5FC]/30 flex items-center justify-center text-[#8EC5FC]">
+            <div className="w-9 h-9 rounded-xl bg-[#1C1C22] flex items-center justify-center text-[#DFD6C7]">
               <Palette className="w-4.5 h-4.5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-base font-semibold text-slate-100">
-                  {editingTheme ? '커스텀 테마 수정 & 서체 매칭' : '새 커스텀 테마 & 서체 추천'}
-                </h3>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-[#8EC5FC]/15 text-[#BAE6FD] font-semibold border border-[#8EC5FC]/30">
-                  SMART TYPOGRAPHY
-                </span>
-              </div>
-              <p className="text-xs text-slate-400 mt-0.5">
-                테마 색상 분위기에 최적화된 폰트 세트를 자동으로 추천하고 함께 전환합니다.
+              <h3 className="text-base font-medium text-[#F2EFE9] tracking-tight">
+                {editingTheme ? '커스텀 테마 수정 및 서체 매칭' : '새 커스텀 테마 만들기'}
+              </h3>
+              <p className="text-xs text-[#9E9A92] mt-0.5">
+                테마 색상 분위기에 어울리는 서체 세트를 자동으로 추천하고 함께 전환합니다.
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-100 hover:bg-[#141C2B] transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-[#1E1E24] transition-colors cursor-pointer"
             title="닫기"
+            aria-label="닫기"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* 2. Scrollable Content Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        <div className="flex-1 overflow-y-auto p-7 space-y-6 custom-scrollbar">
           {/* Section A: Theme Name & Invert */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-1.5">
+              <label className="block text-xs font-medium text-[#9E9A92] mb-2">
                 테마 이름
               </label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="예: 2026 선교보고 수미 블루, 에디토리얼 라이트"
+                placeholder="예: 2026 선교보고 세종 모노크롬, 에디토리얼 라이트"
                 maxLength={40}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#090B10] border border-[#1E2634] text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-[#8EC5FC] focus:ring-1 focus:ring-[#8EC5FC] transition-all"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#121215] text-sm text-[#F2EFE9] placeholder-[#6A665F] focus:outline-none focus:bg-[#18181D] transition-colors"
               />
             </div>
             <div className="flex flex-col justify-end">
               <button
                 type="button"
                 onClick={handleInvertLightDark}
-                className="w-full h-[42px] px-3 rounded-xl border border-[#1E2634] bg-[#10141D] hover:bg-[#141C2B] text-xs font-medium text-slate-300 hover:text-slate-100 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="w-full h-[42px] px-3 rounded-xl bg-[#18181D] hover:bg-[#22222A] text-xs font-medium text-[#F2EFE9] flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
                 title="라이트 / 다크 배경 반전 및 어울리는 서체 재분석"
               >
-                <RefreshCw className="w-3.5 h-3.5 text-[#8EC5FC]" />
-                라이트 / 다크 반전
+                <RefreshCw className="w-3.5 h-3.5 text-[#DFD6C7]" />
+                <span>라이트 / 다크 반전</span>
               </button>
             </div>
           </div>
 
           {/* Section B: Theme Selection Presets */}
           <div>
-            <div className="flex items-center justify-between mb-2.5">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-[#8EC5FC]" />
-                  테마 프리셋 선택
-                </span>
-                <div className="flex items-center rounded-lg bg-[#090B10] border border-[#1E2634] p-0.5 text-[11px]">
-                  <button
-                    type="button"
-                    onClick={() => setPresetCategory('starter')}
-                    className={`px-2.5 py-0.5 rounded-md transition-all cursor-pointer ${
-                      presetCategory === 'starter'
-                        ? 'bg-[#8EC5FC] text-[#08090C] font-semibold'
-                        : 'text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    디자이너 팔레트 ({THEME_STARTER_PRESETS.length}종)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPresetCategory('curated')}
-                    className={`px-2.5 py-0.5 rounded-md transition-all cursor-pointer ${
-                      presetCategory === 'curated'
-                        ? 'bg-[#8EC5FC] text-[#08090C] font-semibold'
-                        : 'text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    큐레이티드 테마 ({Object.keys(SLIDE_THEMES).length}종)
-                  </button>
-                </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span className="text-xs font-medium text-[#DFD6C7] flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-[#DFD6C7]" />
+                <span>테마 프리셋 불러오기</span>
+              </span>
+              <div className="flex items-center rounded-lg bg-[#16161B] p-1 text-[11px] gap-1">
+                <button
+                  type="button"
+                  onClick={() => setPresetCategory('starter')}
+                  className={`px-3 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                    presetCategory === 'starter'
+                      ? 'bg-[#F2EFE9] text-[#09090A] font-medium'
+                      : 'text-[#9E9A92] hover:text-[#F2EFE9]'
+                  }`}
+                >
+                  디자이너 팔레트 ({THEME_STARTER_PRESETS.length}종)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPresetCategory('curated')}
+                  className={`px-3 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                    presetCategory === 'curated'
+                      ? 'bg-[#F2EFE9] text-[#09090A] font-medium'
+                      : 'text-[#9E9A92] hover:text-[#F2EFE9]'
+                  }`}
+                >
+                  큐레이티드 테마 ({Object.keys(SLIDE_THEMES).length}종)
+                </button>
               </div>
             </div>
 
             {presetCategory === 'starter' ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                 {THEME_STARTER_PRESETS.map((preset, idx) => {
                   const fontMatch = CURATED_FONT_SETS[preset.recommendedFontSetId];
                   return (
@@ -292,30 +283,21 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
                       key={idx}
                       type="button"
                       onClick={() => handleApplyStarterPreset(preset)}
-                      className="p-2.5 rounded-xl border border-[#1E2634] bg-[#10141D] hover:bg-[#141C2B] hover:border-[#8EC5FC]/45 text-left transition-all group flex flex-col justify-between gap-1.5 cursor-pointer"
+                      className="p-3 rounded-xl bg-[#17171B] hover:bg-[#1F1F26] text-left transition-colors group flex flex-col justify-between gap-2 cursor-pointer"
                     >
-                      <div className="flex items-center justify-between w-full">
-                        <span className="text-xs font-medium text-slate-200 group-hover:text-slate-100 truncate">
+                      <div className="flex items-center justify-between w-full gap-2">
+                        <span className="text-xs font-medium text-[#F2EFE9] truncate">
                           {preset.name}
                         </span>
                         <div className="flex -space-x-1 shrink-0">
-                          <span 
-                            className="w-3 h-3 rounded-full border border-black/40 shadow-xs" 
-                            style={{ backgroundColor: preset.bgHex }} 
-                          />
-                          <span 
-                            className="w-3 h-3 rounded-full border border-black/40 shadow-xs" 
-                            style={{ backgroundColor: preset.cardHex }} 
-                          />
-                          <span 
-                            className="w-3 h-3 rounded-full border border-black/40 shadow-xs" 
-                            style={{ backgroundColor: preset.accentHex }} 
-                          />
+                          <span className="w-3 h-3 rounded-full" style={{ backgroundColor: preset.bgHex }} />
+                          <span className="w-3 h-3 rounded-full" style={{ backgroundColor: preset.cardHex }} />
+                          <span className="w-3 h-3 rounded-full" style={{ backgroundColor: preset.accentHex }} />
                         </div>
                       </div>
-                      <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono">
+                      <div className="flex items-center justify-between text-[11px] text-[#9E9A92]">
                         <span className="truncate">{preset.desc}</span>
-                        <span className="text-[#8EC5FC] shrink-0 font-semibold ml-1">
+                        <span className="text-[#DFD6C7] shrink-0 ml-1.5 font-mono text-[10px]">
                           {fontMatch?.badge || 'FONT'}
                         </span>
                       </div>
@@ -324,7 +306,7 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
                 })}
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-48 overflow-y-auto pr-1">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-h-48 overflow-y-auto pr-1 custom-scrollbar">
                 {Object.values(SLIDE_THEMES).map((theme) => {
                   const cleanName = theme.name.split('(')[0].trim();
                   const p = theme.previewColors || { bg: '#18181B', card: '#27272A', text: '#FAFAFA', accent: '#E4E4E7' };
@@ -336,20 +318,20 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
                       key={theme.id}
                       type="button"
                       onClick={() => handleApplyCuratedTheme(theme.id)}
-                      className="p-2 rounded-xl border border-[#1E2634] bg-[#10141D] hover:bg-[#141C2B] hover:border-[#8EC5FC]/45 text-left transition-all group cursor-pointer flex flex-col justify-between"
+                      className="p-2.5 rounded-xl bg-[#17171B] hover:bg-[#1F1F26] text-left transition-colors group cursor-pointer flex flex-col justify-between gap-1.5"
                     >
-                      <div className="flex items-center justify-between w-full mb-1">
-                        <span className="text-xs font-medium text-slate-200 group-hover:text-slate-100 truncate">
+                      <div className="flex items-center justify-between w-full gap-2">
+                        <span className="text-xs font-medium text-[#F2EFE9] truncate">
                           {cleanName}
                         </span>
-                        <span 
-                          className="w-2.5 h-2.5 rounded-full shrink-0" 
-                          style={{ backgroundColor: p.accent }} 
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: p.accent }}
                         />
                       </div>
-                      <div className="flex items-center justify-between text-[9px] text-slate-400 font-mono">
-                        <span className="text-[#8EC5FC]">{fontInfo?.badge || 'SERIF'}</span>
-                        <span className="opacity-60">{theme.categoryBadge || 'PRESET'}</span>
+                      <div className="flex items-center justify-between text-[10px] text-[#6A665F] font-mono">
+                        <span className="text-[#DFD6C7]">{fontInfo?.badge || 'SERIF'}</span>
+                        <span>{theme.categoryBadge || 'PRESET'}</span>
                       </div>
                     </button>
                   );
@@ -360,166 +342,96 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
 
           {/* Section C: 4 Color Palette Editor */}
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                <Sliders className="w-3.5 h-3.5 text-[#8EC5FC]" />
-                상세 색상 구성
+            <div className="flex items-center justify-between mb-2.5">
+              <span className="text-xs font-medium text-[#DFD6C7] flex items-center gap-1.5">
+                <Sliders className="w-3.5 h-3.5 text-[#DFD6C7]" />
+                <span>상세 색상 구성</span>
               </span>
-              <span className="text-[11px] text-slate-500 font-mono">
+              <span className="text-[11px] text-[#6A665F]">
                 색상 변경 시 추천 서체가 실시간 재계산됩니다
               </span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              {/* Background Color */}
-              <div className="p-2.5 rounded-xl border border-[#1E2634] bg-[#10141D] space-y-1.5">
-                <div className="flex items-center justify-between text-[11px] text-slate-400">
-                  <span>배경색</span>
-                  <span className="font-mono uppercase text-[10px] text-slate-500">{bgHex}</span>
+              {[
+                { label: '배경색', value: bgHex, setter: setBgHex },
+                { label: '카드/박스', value: cardHex, setter: setCardHex },
+                { label: '텍스트 본문', value: textHex, setter: setTextHex },
+                { label: '포인트 강조', value: accentHex, setter: setAccentHex }
+              ].map((item) => (
+                <div key={item.label} className="p-3 rounded-xl bg-[#16161B] space-y-2">
+                  <div className="flex items-center justify-between text-[11px] text-[#9E9A92]">
+                    <span>{item.label}</span>
+                    <span className="font-mono uppercase text-[10px] text-[#6A665F]">{item.value}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={item.value}
+                      onChange={(e) => item.setter(e.target.value)}
+                      className="w-7 h-7 rounded-lg bg-transparent cursor-pointer p-0 border-0"
+                    />
+                    <input
+                      type="text"
+                      value={item.value}
+                      onChange={(e) => item.setter(e.target.value)}
+                      maxLength={7}
+                      className="flex-1 min-w-0 px-2 py-1 rounded-md bg-[#111114] text-[11px] font-mono text-[#F2EFE9] uppercase focus:outline-none focus:bg-[#1C1C22]"
+                    />
+                  </div>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="color"
-                    value={bgHex}
-                    onChange={(e) => setBgHex(e.target.value)}
-                    className="w-7 h-7 rounded-lg border border-white/20 bg-transparent cursor-pointer p-0.5"
-                  />
-                  <input
-                    type="text"
-                    value={bgHex}
-                    onChange={(e) => setBgHex(e.target.value)}
-                    maxLength={7}
-                    className="flex-1 px-2 py-1 rounded bg-[#090B10] border border-[#1E2634] text-[11px] font-mono text-slate-200 uppercase focus:outline-none focus:border-[#8EC5FC]"
-                  />
-                </div>
-              </div>
-
-              {/* Card Color */}
-              <div className="p-2.5 rounded-xl border border-[#1E2634] bg-[#10141D] space-y-1.5">
-                <div className="flex items-center justify-between text-[11px] text-slate-400">
-                  <span>카드/박스</span>
-                  <span className="font-mono uppercase text-[10px] text-slate-500">{cardHex}</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="color"
-                    value={cardHex}
-                    onChange={(e) => setCardHex(e.target.value)}
-                    className="w-7 h-7 rounded-lg border border-white/20 bg-transparent cursor-pointer p-0.5"
-                  />
-                  <input
-                    type="text"
-                    value={cardHex}
-                    onChange={(e) => setCardHex(e.target.value)}
-                    maxLength={7}
-                    className="flex-1 px-2 py-1 rounded bg-[#090B10] border border-[#1E2634] text-[11px] font-mono text-slate-200 uppercase focus:outline-none focus:border-[#8EC5FC]"
-                  />
-                </div>
-              </div>
-
-              {/* Text Color */}
-              <div className="p-2.5 rounded-xl border border-[#1E2634] bg-[#10141D] space-y-1.5">
-                <div className="flex items-center justify-between text-[11px] text-slate-400">
-                  <span>텍스트 본문</span>
-                  <span className="font-mono uppercase text-[10px] text-slate-500">{textHex}</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="color"
-                    value={textHex}
-                    onChange={(e) => setTextHex(e.target.value)}
-                    className="w-7 h-7 rounded-lg border border-white/20 bg-transparent cursor-pointer p-0.5"
-                  />
-                  <input
-                    type="text"
-                    value={textHex}
-                    onChange={(e) => setTextHex(e.target.value)}
-                    maxLength={7}
-                    className="flex-1 px-2 py-1 rounded bg-[#090B10] border border-[#1E2634] text-[11px] font-mono text-slate-200 uppercase focus:outline-none focus:border-[#8EC5FC]"
-                  />
-                </div>
-              </div>
-
-              {/* Accent Color */}
-              <div className="p-2.5 rounded-xl border border-[#1E2634] bg-[#10141D] space-y-1.5">
-                <div className="flex items-center justify-between text-[11px] text-slate-400">
-                  <span>포인트 강조</span>
-                  <span className="font-mono uppercase text-[10px] text-slate-500">{accentHex}</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="color"
-                    value={accentHex}
-                    onChange={(e) => setAccentHex(e.target.value)}
-                    className="w-7 h-7 rounded-lg border border-white/20 bg-transparent cursor-pointer p-0.5"
-                  />
-                  <input
-                    type="text"
-                    value={accentHex}
-                    onChange={(e) => setAccentHex(e.target.value)}
-                    maxLength={7}
-                    className="flex-1 px-2 py-1 rounded bg-[#090B10] border border-[#1E2634] text-[11px] font-mono text-slate-200 uppercase focus:outline-none focus:border-[#8EC5FC]"
-                  />
-                </div>
-              </div>
+              ))}
             </div>
           </div>
 
-          {/* Section D: Smart Typography Matching & Recommendation */}
-          <div className="rounded-2xl border border-[#8EC5FC]/35 bg-[#8EC5FC]/[0.04] p-4.5 space-y-3.5 shadow-[0_8px_24px_rgba(142,197,252,0.06)]">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#1E2634] pb-3">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-[#8EC5FC]/15 flex items-center justify-center text-[#8EC5FC]">
+          {/* Section D: Typography Recommendation */}
+          <div className="rounded-2xl bg-[#17171B] p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-[#202026] flex items-center justify-center text-[#DFD6C7]">
                   <Type className="w-4 h-4" />
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-slate-100">
-                      테마 분위기 매칭 추천 서체
-                    </span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-[#8EC5FC] text-[#08090C] font-bold">
-                      MATCHING AI
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
+                  <span className="text-xs font-medium text-[#F2EFE9]">
+                    테마 분위기 추천 서체
+                  </span>
+                  <p className="text-[11px] text-[#9E9A92] mt-0.5">
                     {fontRecommendation.reason}
                   </p>
                 </div>
               </div>
 
-              {/* Auto-switch Toggle Switch */}
-              <label className="flex items-center gap-2 cursor-pointer select-none shrink-0 self-start sm:self-center">
+              <label className="relative flex items-center gap-2 cursor-pointer select-none shrink-0 self-start sm:self-center">
                 <input
                   type="checkbox"
                   checked={autoSwitchFont}
                   onChange={(e) => setAutoSwitchFont(e.target.checked)}
                   className="sr-only peer"
                 />
-                <div className="w-8 h-4.5 bg-[#1E2634] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-[#8EC5FC]" />
-                <span className="text-xs font-medium text-slate-300 peer-checked:text-[#BAE6FD]">
-                  테마 적용 시 서체 자동 전환
+                <div className="relative w-8 h-4.5 bg-[#24242B] rounded-full peer peer-checked:bg-[#DFD6C7] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-[#09090A] after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:after:translate-x-full" />
+                <span className="text-xs font-medium text-[#D6D2CA]">
+                  서체 자동 전환
                 </span>
               </label>
             </div>
 
-            {/* Recommended Font Highlight Card */}
-            <div className="p-3.5 rounded-xl border border-[#8EC5FC]/40 bg-[#090B10] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="p-4 rounded-xl bg-[#121215] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-mono font-bold text-[#8EC5FC]">
-                    [추천] {recFontSet.name}
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="font-medium text-[#DFD6C7]">
+                    추천 · {recFontSet.name}
                   </span>
-                  <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#141C2B] text-slate-300">
+                  <span className="text-[11px] text-[#6A665F] font-mono">
                     {recFontSet.badge}
                   </span>
                 </div>
-                <div 
-                  className="text-base text-slate-100 font-medium tracking-tight"
+                <div
+                  className="text-base text-[#F2EFE9] font-medium tracking-tight"
                   style={{ fontFamily: recFontSet.fontFamily }}
                 >
                   {recFontSet.previewSpecimen}
                 </div>
-                <div 
-                  className="text-xs text-[#8EC5FC]/80 italic"
+                <div
+                  className="text-xs text-[#9E9A92] italic"
                   style={{ fontFamily: recFontSet.headingFont }}
                 >
                   {recFontSet.englishSpecimen}
@@ -531,36 +443,35 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setSelectedFontSetId(fontRecommendation.fontSetId)}
-                    className="px-3 py-1.5 rounded-lg bg-[#8EC5FC] text-[#08090C] font-semibold text-xs hover:bg-[#A8D4FE] transition-colors flex items-center gap-1 cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-lg bg-[#F2EFE9] hover:bg-white text-[#09090A] font-medium text-xs transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
-                    추천 서체로 선택
+                    <span>추천 서체 선택</span>
                   </button>
                 ) : (
-                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#8EC5FC]/15 border border-[#8EC5FC]/40 text-[#BAE6FD] text-xs font-semibold">
+                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#222228] text-[#DFD6C7] text-xs font-medium whitespace-nowrap">
                     <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                    현재 선택됨
+                    <span>현재 선택됨</span>
                   </div>
                 )}
-                
+
                 <button
                   type="button"
                   onClick={() => setShowAllFonts(prev => !prev)}
-                  className="px-2.5 py-1.5 rounded-lg border border-[#242E40] bg-[#141C2B] hover:bg-[#1A2436] text-xs text-slate-300 transition-colors cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-[#1C1C22] hover:bg-[#24242B] text-xs text-[#D6D2CA] transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  {showAllFonts ? '서체 목록 닫기' : '다른 서체 둘러보기'}
+                  {showAllFonts ? '목록 닫기' : '다른 서체 보기'}
                 </button>
               </div>
             </div>
 
-            {/* Optional Collapsible List of Curated Font Sets */}
             {showAllFonts && (
-              <div className="space-y-2 pt-2 border-t border-[#1E2634]">
-                <div className="text-[11px] font-mono text-slate-400 flex items-center justify-between">
-                  <span>전체 {Object.keys(CURATED_FONT_SETS).length}종 큐레이션 서체 중 선택</span>
+              <div className="space-y-2.5 pt-1">
+                <div className="text-[11px] text-[#9E9A92] flex items-center justify-between">
+                  <span>전체 {Object.keys(CURATED_FONT_SETS).length}종 큐레이션 서체</span>
                   <span>클릭 시 미리보기에 즉시 적용됩니다</span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-1 custom-scrollbar">
                   {Object.values(CURATED_FONT_SETS).map((font) => {
                     const isSelected = selectedFontSetId === font.id;
                     const isRecommended = fontRecommendation.fontSetId === font.id;
@@ -569,28 +480,25 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
                         key={font.id}
                         type="button"
                         onClick={() => setSelectedFontSetId(font.id)}
-                        className={`p-2 rounded-lg border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                        className={`p-2.5 rounded-xl text-left transition-colors cursor-pointer flex flex-col justify-between gap-1 ${
                           isSelected
-                            ? 'border-[#8EC5FC] bg-[#8EC5FC]/15 shadow-sm'
-                            : 'border-[#1E2634] bg-[#090B10] hover:bg-[#141C2B] hover:border-[#242E40]'
+                            ? 'bg-[#24242B]'
+                            : 'bg-[#121215] hover:bg-[#1B1B20]'
                         }`}
                       >
-                        <div className="flex items-center justify-between w-full mb-1">
-                          <span className="text-xs font-medium text-slate-200 truncate">
+                        <div className="flex items-center justify-between w-full">
+                          <span className="text-xs font-medium text-[#F2EFE9] truncate">
                             {font.shortName}
                           </span>
                           {isRecommended && (
-                            <span className="text-[9px] font-mono font-bold text-[#8EC5FC] flex items-center gap-0.5">
-                              <Sparkles className="w-2.5 h-2.5" />
-                              추천
-                            </span>
+                            <span className="text-[10px] text-[#DFD6C7] shrink-0">추천</span>
                           )}
                           {isSelected && !isRecommended && (
-                            <Check className="w-3 h-3 text-[#8EC5FC]" />
+                            <Check className="w-3 h-3 text-[#DFD6C7] shrink-0" />
                           )}
                         </div>
-                        <div 
-                          className="text-[11px] text-slate-300 truncate"
+                        <div
+                          className="text-[11px] text-[#9E9A92] truncate"
                           style={{ fontFamily: font.fontFamily }}
                         >
                           태초에 말씀이 계시니라
@@ -603,126 +511,121 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
             )}
           </div>
 
-          {/* Section E: Live 16:9 Real-time Preview with Colors + Selected Font */}
+          {/* Section E: Live 16:9 Real-time Preview */}
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                <BookOpen className="w-3.5 h-3.5 text-[#8EC5FC]" />
-                실시간 16:9 슬라이드 프리뷰 (색상 + 서체 조화)
+            <div className="flex items-center justify-between mb-2.5">
+              <span className="text-xs font-medium text-[#DFD6C7] flex items-center gap-1.5">
+                <BookOpen className="w-3.5 h-3.5 text-[#DFD6C7]" />
+                <span>실시간 16:9 슬라이드 프리뷰</span>
               </span>
-              <div className="flex items-center gap-2 text-[11px] font-mono text-[#8EC5FC]">
-                <span>적용 서체: {currentFontSet.shortName}</span>
-                <span className="opacity-40">|</span>
-                <span className="text-slate-400">{name || '에디토리얼 테마'}</span>
+              <div className="flex items-center gap-2 text-[11px] text-[#9E9A92]">
+                <span className="text-[#DFD6C7]">{currentFontSet.shortName}</span>
+                <span aria-hidden="true">·</span>
+                <span>{name || '에디토리얼 테마'}</span>
               </div>
             </div>
 
-            <div 
-              className="w-full aspect-[16/9] rounded-xl p-6 sm:p-8 flex flex-col justify-between overflow-hidden shadow-2xl border transition-all duration-300 relative select-none"
+            <div
+              className="w-full aspect-[16/9] rounded-xl p-7 sm:p-9 flex flex-col justify-between overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.65)] transition-all duration-300 relative select-none"
               style={{
                 backgroundColor: bgHex,
                 color: textHex,
-                borderColor: `${accentHex}40`,
                 fontFamily: currentFontSet.bodyFont
               }}
             >
-              {/* Header Badge */}
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span 
-                    className="w-2.5 h-2.5 rounded-full"
-                    style={{ backgroundColor: accentHex }}
-                  />
-                  <span 
-                    className="text-[11px] font-mono uppercase tracking-widest font-semibold"
-                    style={{ color: accentHex }}
-                  >
-                    EDITORIAL // {currentFontSet.badge}
-                  </span>
-                </div>
-                <span className="text-[11px] font-mono opacity-40">01 / 08</span>
+                <span
+                  className="text-[11px] tracking-[0.16em] uppercase font-medium"
+                  style={{ color: accentHex }}
+                >
+                  {currentFontSet.badge}
+                </span>
+                <span className="text-[11px] font-mono tabular-nums opacity-45">01 / 08</span>
               </div>
 
-              {/* Center Typography & Sample Card */}
               <div className="my-auto space-y-3.5">
-                <h4 
-                  className="text-lg sm:text-2xl font-bold tracking-tight leading-snug"
+                <h4
+                  className="text-lg sm:text-2xl font-medium tracking-tight leading-snug"
                   style={{ fontFamily: currentFontSet.headingFont }}
                 >
                   {name || '우리의 비전과 2026 사역 결산'}
                 </h4>
-                <p 
+                <p
                   className="text-xs sm:text-sm opacity-80 max-w-lg leading-relaxed line-clamp-2"
                   style={{ fontFamily: currentFontSet.bodyFont }}
                 >
                   어둠을 밝히고 땅 끝까지 나아가는 생명의 사역 결산 보고서. 단아한 서체와 테마 컬러가 조화를 이룹니다.
                 </p>
 
-                {/* Sample Card */}
-                <div 
-                  className="p-3 sm:p-3.5 rounded-lg border flex items-center justify-between mt-2 max-w-md"
-                  style={{
-                    backgroundColor: cardHex,
-                    borderColor: `${accentHex}35`
-                  }}
+                <div
+                  className="p-3.5 rounded-xl flex items-center justify-between mt-2 max-w-md"
+                  style={{ backgroundColor: cardHex }}
                 >
                   <div className="flex items-center gap-2.5">
-                    <span style={{ color: accentHex }} className="font-bold">—</span>
+                    <span style={{ color: accentHex }} className="font-medium">—</span>
                     <span className="text-xs font-medium">현장 선교지 동역 결실 보고</span>
                   </div>
-                  <span 
-                    className="text-[10px] font-mono px-2 py-0.5 rounded font-semibold"
-                    style={{
-                      backgroundColor: `${accentHex}20`,
-                      color: accentHex
-                    }}
-                  >
-                    COMPLETE
-                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 opacity-60" style={{ color: accentHex }} />
                 </div>
               </div>
 
-              {/* Footer */}
-              <div className="pt-2 border-t border-current/10 flex items-center justify-between text-[10px] opacity-40 font-mono">
-                <span>ATELIER PRESENTATION SUITE</span>
-                <span className="uppercase">{currentFontSet.englishPair}</span>
+              <div className="pt-2 flex items-center justify-between text-[10px] opacity-40 tracking-wider uppercase">
+                <span>Editorial Presentation</span>
+                <span>{currentFontSet.englishPair}</span>
               </div>
             </div>
           </div>
         </div>
 
         {/* 3. Modal Footer Actions */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-[#1E2634] bg-[#10141D]">
+        <div className="flex items-center justify-between px-7 py-4 bg-[#151519]">
           <div>
             {editingTheme && onDeleteTheme && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (confirm(`'${editingTheme.name}' 커스텀 테마를 삭제하시겠습니까?`)) {
-                    onDeleteTheme(editingTheme.id);
-                    onClose();
-                  }
-                }}
-                className="px-3.5 py-2 rounded-xl text-xs font-medium text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 flex items-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                테마 삭제
-              </button>
+              confirmingDelete ? (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onDeleteTheme(editingTheme.id);
+                      onClose();
+                    }}
+                    className="px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-600 hover:bg-rose-500 text-white transition-colors cursor-pointer"
+                  >
+                    삭제 확인
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingDelete(false)}
+                    className="px-3 py-1.5 rounded-lg text-xs text-[#9E9A92] hover:text-[#F2EFE9] bg-[#1E1E24] transition-colors cursor-pointer"
+                  >
+                    취소
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmingDelete(true)}
+                  className="px-3.5 py-2 rounded-xl text-xs font-medium text-rose-400 hover:text-rose-300 hover:bg-rose-950/35 flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>테마 삭제</span>
+                </button>
+              )
             )}
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-[#141C2B] transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-xl text-xs font-medium text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-[#1E1E24] transition-colors cursor-pointer"
             >
               취소
             </button>
             <button
               type="button"
               onClick={() => handleSubmit()}
-              className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-[#8EC5FC] text-[#08090C] hover:bg-[#A8D4FE] active:scale-95 transition-all shadow-[0_4px_16px_rgba(142,197,252,0.28)] flex items-center gap-2 cursor-pointer"
+              className="px-5 py-2.5 rounded-xl text-xs font-medium bg-[#F2EFE9] hover:bg-white text-[#09090A] transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap"
             >
               <Check className="w-3.5 h-3.5 stroke-[2.5]" />
               <span>
