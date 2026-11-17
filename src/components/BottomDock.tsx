@@ -113,6 +113,7 @@ export interface BottomDockProps {
   onTogglePlay?: () => void;
   onOpenExporter?: () => void;
   onToggleFullscreen?: () => void;
+  isDimmed?: boolean;
 }
 
 type DrawerType = 'slides' | 'typography' | 'theme' | 'palette' | 'layout' | 'transition' | 'icon' | 'image' | null;
@@ -250,7 +251,7 @@ function LayoutWireframe({ id, active }: { id: string; active?: boolean }) {
 export function TransitionVisualIcon({ 
   type, 
   className = "w-4 h-4", 
-  strokeWidth = 1.8 
+  strokeWidth = 1.4 
 }: { 
   type: TransitionType; 
   className?: string; 
@@ -471,10 +472,10 @@ const HorizontalScrollShelf: React.FC<HorizontalScrollShelfProps> = ({
     <div className="relative flex-1 min-h-0 w-full overflow-hidden flex flex-col justify-center">
       {/* Edge gradient vignette masks for effortless seamless infinity look */}
       {enableVignette && canScrollLeft && (
-        <div className="absolute left-0 top-0 bottom-0 w-10 bg-gradient-to-r from-[#101013] via-[#101013]/85 to-transparent z-20 pointer-events-none transition-opacity duration-200" />
+        <div className="absolute left-0 top-0 bottom-0 w-10 bg-gradient-to-r from-[#0B0B0D] via-[#0B0B0D]/85 to-transparent z-20 pointer-events-none transition-opacity duration-200" />
       )}
       {enableVignette && canScrollRight && (
-        <div className="absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-[#101013] via-[#101013]/85 to-transparent z-20 pointer-events-none transition-opacity duration-200" />
+        <div className="absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-[#0B0B0D] via-[#0B0B0D]/85 to-transparent z-20 pointer-events-none transition-opacity duration-200" />
       )}
 
       <div
@@ -492,7 +493,7 @@ export function BottomDock({
   slides = [],
   onSelectSlide,
   onAddSlide,
-  onAddSlideAfter: _onAddSlideAfter,
+  onAddSlideAfter,
   onDuplicateSlide,
   onDeleteSlide,
   onMoveSlideUp: _onMoveSlideUp,
@@ -540,7 +541,8 @@ export function BottomDock({
   isPlaying = false,
   onTogglePlay,
   onOpenExporter,
-  onToggleFullscreen
+  onToggleFullscreen,
+  isDimmed = false
 }: BottomDockProps) {
   const [activeDrawer, setActiveDrawer] = useState<DrawerType>(null);
   const [isPinned, setIsPinned] = useState(false);
@@ -785,30 +787,30 @@ export function BottomDock({
   ];
 
   return (
-    <div ref={containerRef} className="relative w-full shrink-0 select-none">
+    <div ref={containerRef} className="relative w-full shrink-0 select-none pointer-events-none">
       
-      {/* ================= Full-Width Edge-to-Edge Bottom Shelf Atelier ================= */}
+      {/* ================= Centered Floating Editorial Shelf ================= */}
       <AnimatePresence>
         {activeDrawer && (
           <motion.div
-            initial={{ y: '100%', opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: '100%', opacity: 0 }}
-            transition={{ type: 'spring', damping: 28, stiffness: 280, mass: 0.7 }}
-            className="absolute bottom-14 left-0 right-0 w-full z-40 bg-[#101013]/96 backdrop-blur-2xl shadow-[0_-18px_48px_rgba(0,0,0,0.6)] px-7 py-4 flex flex-col h-[220px] overflow-hidden"
+            initial={{ y: 16, opacity: 0, scale: 0.98 }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            exit={{ y: 16, opacity: 0, scale: 0.98 }}
+            transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            className="pointer-events-auto absolute bottom-16 left-4 right-4 max-w-5xl mx-auto z-40 rounded-2xl bg-[#0D0D10]/94 backdrop-blur-2xl shadow-[0_24px_70px_rgba(0,0,0,0.72)] ring-1 ring-white/[0.06] px-6 py-4 flex flex-col h-[206px] overflow-hidden"
           >
             {/* Shelf Header: Borderless quiet Korean label + minimal side controls */}
-            <div className="flex items-center justify-between pb-3 shrink-0">
+            <div className="flex items-center justify-between pb-2.5 shrink-0">
               <div className="flex items-center gap-2.5">
-                <div className="w-6 h-6 rounded-lg bg-[#1A1A1F] flex items-center justify-center text-[#DFD6C7]">
-                  {activeDrawer === 'slides' && <Layers className="w-3.5 h-3.5" />}
-                  {activeDrawer === 'typography' && <Type className="w-3.5 h-3.5" />}
-                  {activeDrawer === 'theme' && <Palette className="w-3.5 h-3.5" />}
-                  {activeDrawer === 'palette' && <Pipette className="w-3.5 h-3.5" />}
-                  {activeDrawer === 'layout' && <Columns className="w-3.5 h-3.5" />}
-                  {activeDrawer === 'transition' && <TransitionVisualIcon type={transitionEffect} className="w-3.5 h-3.5 text-[#DFD6C7]" />}
-                  {activeDrawer === 'icon' && <Shapes className="w-3.5 h-3.5" />}
-                  {activeDrawer === 'image' && <ImageIcon className="w-3.5 h-3.5" />}
+                <div className="w-6 h-6 rounded-lg bg-white/[0.04] flex items-center justify-center text-[#DFD6C7]">
+                  {activeDrawer === 'slides' && <Layers className="w-3.5 h-3.5" strokeWidth={1.4} />}
+                  {activeDrawer === 'typography' && <Type className="w-3.5 h-3.5" strokeWidth={1.4} />}
+                  {activeDrawer === 'theme' && <Palette className="w-3.5 h-3.5" strokeWidth={1.4} />}
+                  {activeDrawer === 'palette' && <Pipette className="w-3.5 h-3.5" strokeWidth={1.4} />}
+                  {activeDrawer === 'layout' && <Columns className="w-3.5 h-3.5" strokeWidth={1.4} />}
+                  {activeDrawer === 'transition' && <TransitionVisualIcon type={transitionEffect} className="w-3.5 h-3.5 text-[#DFD6C7]" strokeWidth={1.4} />}
+                  {activeDrawer === 'icon' && <Shapes className="w-3.5 h-3.5" strokeWidth={1.4} />}
+                  {activeDrawer === 'image' && <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.4} />}
                 </div>
                 <span className="text-[13px] font-medium text-[#F2EFE9] tracking-[0.01em]">
                   {activeDrawer === 'slides' && `슬라이드 · ${slidesCount}장`}
@@ -938,9 +940,9 @@ export function BottomDock({
               </div>
             </div>
 
-            {/* Shelf Body: 0. 슬라이드 썸네일 */}
+            {/* Shelf Body: 0. 슬라이드 썸네일 (Unboxed Minimalist Poster Strip) */}
             {activeDrawer === 'slides' && (
-              <HorizontalScrollShelf className="pt-1 pb-1">
+              <HorizontalScrollShelf className="pt-1 pb-1 gap-4">
                 {slides && slides.map((s, idx) => {
                   const isSelected = idx === currentSlideIdx;
                   const isDragging = draggedIdx === idx;
@@ -955,22 +957,28 @@ export function BottomDock({
                       onDragEnd={handleDragEnd}
                       onDrop={(e) => handleDrop?.(e, idx)}
                       onClick={() => onSelectSlide?.(idx)}
-                      className={`group relative h-full aspect-video shrink-0 rounded-lg overflow-hidden p-2 text-left transition-all duration-150 cursor-pointer flex flex-col justify-between select-none ${
-                        isSelected
-                          ? 'bg-[#222229] shadow-[0_12px_32px_rgba(0,0,0,0.55)]'
-                          : 'bg-[#16161B] hover:bg-[#1D1D23]'
-                      } ${isDragging ? 'opacity-30' : ''} ${isOver ? 'scale-[1.02] bg-[#27272F]' : ''}`}
+                      className={`group relative w-[168px] shrink-0 text-left transition-all duration-200 cursor-pointer flex flex-col gap-2 select-none ${
+                        isDragging ? 'opacity-25' : ''
+                      } ${isOver ? 'scale-[1.03]' : ''}`}
                       title={`${idx + 1}번 슬라이드: ${s.title || '제목 없음'}`}
                     >
-                      {/* Top: Slide Number + Quick Actions */}
-                      <div className="flex items-center justify-between w-full mb-1">
-                        <span className={`text-[10px] font-mono tabular-nums ${
-                          isSelected ? 'text-[#DFD6C7] font-semibold' : 'text-[#9E9A92]'
-                        }`}>
-                          {String(idx + 1).padStart(2, '0')}
-                        </span>
+                      {/* Clean 16:9 Poster Tile */}
+                      <div
+                        className={`relative w-full aspect-video rounded-[4px] overflow-hidden bg-[#09090A] transition-all duration-200 ${
+                          isSelected
+                            ? 'opacity-100 ring-1 ring-[#DFD6C7]/55 shadow-[0_12px_32px_rgba(0,0,0,0.65)]'
+                            : 'opacity-50 group-hover:opacity-95'
+                        }`}
+                      >
+                        <SlideThumbnail
+                          slide={s}
+                          themeId={currentThemeId as ThemeId}
+                          isActive={isSelected}
+                          fontSetId={currentFontSetId}
+                        />
 
-                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        {/* Hover-only Quick Actions */}
+                        <div className="absolute top-1.5 right-1.5 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-150 bg-[#09090A]/80 backdrop-blur-md rounded-md p-0.5">
                           {onDuplicateSlide && (
                             <button
                               type="button"
@@ -978,7 +986,7 @@ export function BottomDock({
                                 e.stopPropagation();
                                 onDuplicateSlide(idx, e);
                               }}
-                              className="p-0.5 rounded hover:bg-white/[0.12] text-[#9E9A92] hover:text-[#F2EFE9] transition-colors cursor-pointer"
+                              className="p-1 rounded hover:bg-white/[0.12] text-[#9E9A92] hover:text-[#F2EFE9] transition-colors cursor-pointer"
                               title="슬라이드 복제"
                             >
                               <Copy className="w-2.5 h-2.5" />
@@ -991,31 +999,29 @@ export function BottomDock({
                                 e.stopPropagation();
                                 onDeleteSlide(idx, e);
                               }}
-                              className="p-0.5 rounded hover:bg-rose-500/20 text-[#9E9A92] hover:text-rose-300 transition-colors cursor-pointer"
+                              className="p-1 rounded hover:bg-white/[0.12] text-[#9E9A92] hover:text-[#F2EFE9] transition-colors cursor-pointer"
                               title="슬라이드 삭제"
                             >
-                              <Trash2 className="w-2.5 h-2.5" />
+                              <Trash2 className="w-2.5 h-2.5" strokeWidth={1.4} />
                             </button>
                           )}
-                          {isSelected && <Check className="w-3 h-3 text-[#DFD6C7] shrink-0 ml-0.5" />}
                         </div>
                       </div>
 
-                      {/* Center: Scaled 16:9 Thumbnail Preview */}
-                      <div className="relative w-full h-14 rounded-[4px] overflow-hidden bg-[#09090A] my-auto">
-                        <SlideThumbnail
-                          slide={s}
-                          themeId={currentThemeId as ThemeId}
-                          isActive={isSelected}
-                          fontSetId={currentFontSetId}
-                        />
-                      </div>
-
-                      {/* Bottom: Slide Title */}
-                      <div className="mt-1 flex items-center justify-between w-full text-[10px]">
-                        <span className={`truncate font-medium ${
-                          isSelected ? 'text-[#F2EFE9]' : 'text-[#9E9A92] group-hover:text-[#F2EFE9]'
-                        }`}>
+                      {/* Quiet Editorial Caption: Tabular Number + Title */}
+                      <div className="flex items-center gap-2 px-0.5 text-[11px] leading-none">
+                        <span
+                          className={`font-mono tabular-nums shrink-0 transition-colors ${
+                            isSelected ? 'text-[#DFD6C7]' : 'text-[#5E5A54] group-hover:text-[#9E9A92]'
+                          }`}
+                        >
+                          {String(idx + 1).padStart(2, '0')}
+                        </span>
+                        <span
+                          className={`truncate transition-colors ${
+                            isSelected ? 'text-[#F2EFE9] font-medium' : 'text-[#7D786F] group-hover:text-[#D5D1C8]'
+                          }`}
+                        >
                           {s.title || '제목 없음'}
                         </span>
                       </div>
@@ -1023,32 +1029,19 @@ export function BottomDock({
                   );
                 })}
 
-                {/* + 새 슬라이드 추가 액션 카드 */}
+                {/* + 새 슬라이드 추가 (Subtle Ghost Frame) */}
                 {onAddSlide && (
                   <button
                     type="button"
                     onClick={() => onAddSlide()}
-                    className="group relative h-full aspect-video shrink-0 rounded-lg overflow-hidden bg-[#16161B] hover:bg-[#1E1E25] p-3 text-left transition-all duration-150 cursor-pointer flex flex-col justify-between focus:outline-none"
+                    className="group w-[148px] shrink-0 text-left transition-all duration-200 cursor-pointer flex flex-col gap-2 focus:outline-none"
                     title="새 슬라이드 추가"
                   >
-                    <div className="flex items-center justify-between w-full">
-                      <span className="text-[10px] text-[#DFD6C7] tracking-[0.12em]">
-                        새 장면
-                      </span>
-                      <Plus className="w-3.5 h-3.5 text-[#DFD6C7] shrink-0 transition-transform group-hover:rotate-90 duration-200" />
+                    <div className="w-full aspect-video rounded-[4px] bg-white/[0.025] group-hover:bg-white/[0.055] flex items-center justify-center transition-colors">
+                      <Plus className="w-4 h-4 text-[#6A665F] group-hover:text-[#DFD6C7] transition-all duration-200 group-hover:scale-110" />
                     </div>
-
-                    <div className="my-auto select-none py-0.5">
-                      <div className="text-xs font-medium text-[#F2EFE9] tracking-tight leading-snug">
-                        슬라이드 추가
-                      </div>
-                      <div className="text-[10px] text-[#9E9A92] truncate mt-0.5">
-                        현재 슬라이드 뒤에 추가
-                      </div>
-                    </div>
-
-                    <div className="text-[10px] text-[#9E9A92]">
-                      템플릿 삽입
+                    <div className="px-0.5 text-[11px] leading-none text-[#6A665F] group-hover:text-[#DFD6C7] transition-colors">
+                      새 장면 추가
                     </div>
                   </button>
                 )}
@@ -1169,10 +1162,10 @@ export function BottomDock({
                                 e.stopPropagation();
                                 onDeleteCustomTheme(cTheme.id);
                               }}
-                              className="p-1 rounded hover:bg-rose-500/20 text-[#9E9A92] hover:text-rose-300 transition-colors"
+                              className="p-1 rounded hover:bg-white/[0.1] text-[#9E9A92] hover:text-[#F2EFE9] transition-colors"
                               title="테마 삭제"
                             >
-                              <Trash2 className="w-3 h-3" />
+                              <Trash2 className="w-3 h-3" strokeWidth={1.4} />
                             </button>
                           )}
                           {isSelected && <Check className="w-3.5 h-3.5 text-[#DFD6C7] shrink-0 ml-0.5" />}
@@ -1428,10 +1421,10 @@ export function BottomDock({
                         <button
                           type="button"
                           onClick={() => onApplyLayoutToCurrent(activeAnalysis.recommendedLayout as string)}
-                          className="px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors flex items-center gap-1 cursor-pointer text-[#09090A] bg-[#F2EFE9] hover:bg-white"
+                          className="px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors flex items-center gap-1 cursor-pointer text-[#F2EFE9] bg-white/[0.1] hover:bg-white/[0.16]"
                           title={`현재 슬라이드에 '${activeAnalysis.recommendedLayoutName}' 레이아웃 즉시 적용`}
                         >
-                          <Sparkles className="w-2.5 h-2.5" />
+                          <Sparkles className="w-2.5 h-2.5" strokeWidth={1.4} />
                           <span>제안 적용</span>
                         </button>
                       )}
@@ -1638,8 +1631,8 @@ export function BottomDock({
                         onClick={() => setSelectedIconCategory(cat.id)}
                         className={`px-3 py-1 rounded-lg transition-colors shrink-0 cursor-pointer ${
                           selectedIconCategory === cat.id
-                            ? 'text-[#09090A] font-medium bg-[#F2EFE9]'
-                            : 'text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
+                            ? 'text-[#F2EFE9] font-medium bg-white/[0.1]'
+                            : 'text-[#8C877E] hover:text-[#F2EFE9] hover:bg-white/[0.04]'
                         }`}
                       >
                         {cat.name}
@@ -1736,8 +1729,8 @@ export function BottomDock({
                       onClick={() => setSelectedImageCategory(cat.id)}
                       className={`px-3 py-1 rounded-lg transition-colors shrink-0 cursor-pointer ${
                         selectedImageCategory === cat.id
-                          ? 'text-[#09090A] font-medium bg-[#F2EFE9]'
-                          : 'text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
+                          ? 'text-[#F2EFE9] font-medium bg-white/[0.1]'
+                          : 'text-[#8C877E] hover:text-[#F2EFE9] hover:bg-white/[0.04]'
                       }`}
                     >
                       {cat.label}
@@ -1745,7 +1738,7 @@ export function BottomDock({
                   ))}
                   {ministryContext && (
                     <div className="ml-auto hidden sm:flex items-center gap-1.5 text-[11px] text-[#9E9A92] shrink-0 select-none">
-                      <Sparkles className="w-3 h-3 text-[#DFD6C7]" />
+                      <Sparkles className="w-3 h-3 text-[#DFD6C7]" strokeWidth={1.4} />
                       <span className="text-[#F2EFE9]">{ministryContext.label}</span>
                       <span className="opacity-40">·</span>
                       <span className="text-[#DFD6C7]">{ministryContext.badge}</span>
@@ -1756,7 +1749,7 @@ export function BottomDock({
                 <HorizontalScrollShelf className="pt-1 pb-1">
                   {isOptimizingImages && (
                     <div className="h-full aspect-video shrink-0 rounded-lg bg-[#1A1A20] flex flex-col items-center justify-center gap-1.5 p-3 text-center select-none">
-                      <Loader2 className="w-5 h-5 text-[#DFD6C7] animate-spin" />
+                      <Loader2 className="w-5 h-5 text-[#DFD6C7] animate-spin" strokeWidth={1.4} />
                       <span className="text-xs font-medium text-[#F2EFE9]">
                         WebP 최적화 중 ({optimizationProgress?.current}/{optimizationProgress?.total})
                       </span>
@@ -1781,11 +1774,11 @@ export function BottomDock({
                         <button
                           type="button"
                           onClick={(e) => handleDeleteUserImage(e, img.id)}
-                          className="absolute top-2 right-2 z-20 w-6 h-6 rounded-md flex items-center justify-center bg-black/75 hover:bg-rose-950/90 text-[#9E9A92] hover:text-rose-300 opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
+                          className="absolute top-2 right-2 z-20 w-6 h-6 rounded-md flex items-center justify-center bg-black/75 hover:bg-black/90 text-[#9E9A92] hover:text-[#F2EFE9] opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
                           title="내 갤러리에서 삭제"
                           aria-label="사진 삭제"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-3.5 h-3.5" strokeWidth={1.4} />
                         </button>
 
                         <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/55 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-2.5 flex flex-col justify-end text-left z-15">
@@ -1885,25 +1878,71 @@ export function BottomDock({
         )}
       </AnimatePresence>
 
-      {/* ================= Persistent Centered Monolithic Dock Bar (h-14) ================= */}
-      <div className="h-14 px-4 sm:px-6 bg-[#0E0E11] flex items-center justify-center select-none text-xs text-[#9E9A92]">
+      {/* ================= Unified Floating Minimal Editorial Toolbar ================= */}
+      <div className="group/dock h-14 px-4 sm:px-6 bg-transparent flex items-center justify-center select-none text-xs text-[#8C877E]">
         
-        {/* Unified Centered Floating Atelier Island (Borderless Tonal Depth) */}
-        <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-[#16161B]/95 backdrop-blur-2xl rounded-2xl shadow-[0_16px_48px_rgba(0,0,0,0.75)]">
-          
+        {/* Sleek Floating Monochrome Bar — fades in softly when interacting with canvas */}
+        <div
+          className={`pointer-events-auto flex items-center gap-0.5 px-2.5 py-1.5 bg-[#111114]/78 group-hover/stage:bg-[#141418]/92 group-hover/dock:bg-[#141418]/95 focus-within:bg-[#141418]/95 backdrop-blur-2xl rounded-2xl shadow-[0_14px_44px_rgba(0,0,0,0.55)] ring-1 ring-white/[0.06] transition-all duration-300 ease-out ${
+            activeDrawer
+              ? 'opacity-100 translate-y-0 bg-[#141418]/95'
+              : isDimmed
+              ? 'opacity-15 translate-y-0.5 group-hover/stage:opacity-100 group-hover/stage:translate-y-0 hover:opacity-100 hover:translate-y-0 focus-within:opacity-100 focus-within:translate-y-0'
+              : 'opacity-25 translate-y-0.5 group-hover/stage:opacity-100 group-hover/stage:translate-y-0 hover:opacity-100 hover:translate-y-0 focus-within:opacity-100 focus-within:translate-y-0'
+          }`}
+        >
+          {/* Unified Slide Quick Actions */}
+          {(onAddSlideAfter || onAddSlide) && (
+            <button
+              type="button"
+              onClick={() => (onAddSlideAfter ? onAddSlideAfter(currentSlideIdx) : onAddSlide?.())}
+              className="w-8 h-8 rounded-xl flex items-center justify-center text-[#7D786F] hover:text-[#F2EFE9] hover:bg-white/[0.06] transition-all duration-200 cursor-pointer"
+              title="현재 슬라이드 뒤에 추가"
+              aria-label="슬라이드 추가"
+            >
+              <Plus className="w-4 h-4" strokeWidth={1.4} />
+            </button>
+          )}
+
+          {onDuplicateSlide && (
+            <button
+              type="button"
+              onClick={(e) => onDuplicateSlide(currentSlideIdx, e)}
+              className="w-8 h-8 rounded-xl flex items-center justify-center text-[#7D786F] hover:text-[#F2EFE9] hover:bg-white/[0.06] transition-all duration-200 cursor-pointer"
+              title="현재 슬라이드 복제"
+              aria-label="슬라이드 복제"
+            >
+              <Copy className="w-3.5 h-3.5" strokeWidth={1.4} />
+            </button>
+          )}
+
+          {onDeleteSlide && slidesCount > 1 && (
+            <button
+              type="button"
+              onClick={(e) => onDeleteSlide(currentSlideIdx, e)}
+              className="w-8 h-8 rounded-xl flex items-center justify-center text-[#7D786F] hover:text-[#F2EFE9] hover:bg-white/[0.06] transition-all duration-200 cursor-pointer"
+              title="현재 슬라이드 삭제"
+              aria-label="슬라이드 삭제"
+            >
+              <Trash2 className="w-3.5 h-3.5" strokeWidth={1.4} />
+            </button>
+          )}
+
+          <div className="mx-1 shrink-0" />
+
           {/* Atelier Tool 0: Slide Thumbnails */}
           <button
             type="button"
             onClick={() => handleToggleDrawer('slides')}
-            className={`h-8 px-2.5 rounded-xl flex items-center gap-1.5 transition-all duration-150 cursor-pointer active:scale-95 group ${
+            className={`h-8 px-2.5 rounded-xl flex items-center gap-1.5 transition-all duration-200 cursor-pointer ${
               activeDrawer === 'slides'
-                ? 'bg-[#24242B] text-[#DFD6C7]'
-                : 'text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
+                ? 'bg-white/[0.1] text-[#F2EFE9]'
+                : 'text-[#7D786F] hover:text-[#F2EFE9] hover:bg-white/[0.06]'
             }`}
             title={`슬라이드 목록 (총 ${slidesCount}장)`}
             aria-label="슬라이드 썸네일"
           >
-            <Layers className="w-4 h-4 transition-colors" />
+            <Layers className="w-4 h-4 transition-colors" strokeWidth={1.4} />
             <span className="text-[11px] font-mono tabular-nums opacity-80">{slidesCount}</span>
           </button>
 
@@ -1911,47 +1950,47 @@ export function BottomDock({
           <button
             type="button"
             onClick={() => handleToggleDrawer('typography')}
-            className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-150 cursor-pointer active:scale-95 group ${
+            className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer ${
               activeDrawer === 'typography'
-                ? 'bg-[#24242B] text-[#DFD6C7]'
-                : 'text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
+                ? 'bg-white/[0.1] text-[#F2EFE9]'
+                : 'text-[#7D786F] hover:text-[#F2EFE9] hover:bg-white/[0.06]'
             }`}
             title={`서체 선택: ${currentFontSet.shortName}`}
             aria-label="서체 선택"
           >
-            <Type className="w-4 h-4 transition-colors" />
+            <Type className="w-4 h-4 transition-colors" strokeWidth={1.4} />
           </button>
 
           {/* Atelier Tool 2: Theme Palette */}
           <button
             type="button"
             onClick={() => handleToggleDrawer('theme')}
-            className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-150 cursor-pointer active:scale-95 group ${
+            className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer ${
               activeDrawer === 'theme'
-                ? 'bg-[#24242B] text-[#DFD6C7]'
-                : 'text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
+                ? 'bg-white/[0.1] text-[#F2EFE9]'
+                : 'text-[#7D786F] hover:text-[#F2EFE9] hover:bg-white/[0.06]'
             }`}
             title={`테마 선택: ${currentTheme.name}`}
             aria-label="슬라이드 테마"
           >
-            <Palette className="w-4 h-4 transition-colors" />
+            <Palette className="w-4 h-4 transition-colors" strokeWidth={1.4} />
           </button>
 
           {/* Atelier Tool 2-B: Dynamic Accent Palette */}
           <button
             type="button"
             onClick={() => handleToggleDrawer('palette')}
-            className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-150 cursor-pointer active:scale-95 group ${
+            className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer group ${
               activeDrawer === 'palette'
-                ? 'bg-[#24242B]'
-                : 'hover:bg-white/[0.05]'
+                ? 'bg-white/[0.1]'
+                : 'hover:bg-white/[0.06]'
             }`}
             title={`강조 색조 (${currentAccentName}): ${activeAccentHex}`}
             aria-label="보완 악센트 컬러 선택기"
           >
             <span 
-              className={`w-3.5 h-3.5 rounded-full transition-transform duration-150 inline-block ${
-                activeDrawer === 'palette' ? 'scale-110' : 'group-hover:scale-105'
+              className={`w-3 h-3 rounded-full transition-transform duration-200 inline-block ring-1 ring-white/15 ${
+                activeDrawer === 'palette' ? 'scale-110' : 'group-hover:scale-110'
               }`} 
               style={{ backgroundColor: activeAccentHex }}
             />
@@ -1961,32 +2000,33 @@ export function BottomDock({
           <button
             type="button"
             onClick={() => handleToggleDrawer('layout')}
-            className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-150 cursor-pointer active:scale-95 group ${
+            className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer ${
               activeDrawer === 'layout'
-                ? 'bg-[#24242B] text-[#DFD6C7]'
-                : 'text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
+                ? 'bg-white/[0.1] text-[#F2EFE9]'
+                : 'text-[#7D786F] hover:text-[#F2EFE9] hover:bg-white/[0.06]'
             }`}
             title={`레이아웃 구성: ${currentLayoutPreset.name}`}
             aria-label="레이아웃 구조"
           >
-            <Columns className="w-4 h-4 transition-colors" />
+            <Columns className="w-4 h-4 transition-colors" strokeWidth={1.4} />
           </button>
 
           {/* Atelier Tool 4: Transition Gallery */}
           <button
             type="button"
             onClick={() => handleToggleDrawer('transition')}
-            className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-150 cursor-pointer active:scale-95 group ${
+            className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer ${
               activeDrawer === 'transition'
-                ? 'bg-[#24242B] text-[#DFD6C7]'
-                : 'text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
+                ? 'bg-white/[0.1] text-[#F2EFE9]'
+                : 'text-[#7D786F] hover:text-[#F2EFE9] hover:bg-white/[0.06]'
             }`}
             title={`전환 효과: ${transitionLabelMap[transitionEffect] || '효과 없음'}`}
             aria-label="전환 갤러리"
           >
             <TransitionVisualIcon 
               type={transitionEffect} 
-              className="w-4 h-4 transition-colors" 
+              className="w-4 h-4 transition-colors"
+              strokeWidth={1.4}
             />
           </button>
 
@@ -1994,33 +2034,33 @@ export function BottomDock({
           <button
             type="button"
             onClick={() => handleToggleDrawer('icon')}
-            className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-150 cursor-pointer active:scale-95 group ${
+            className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer ${
               activeDrawer === 'icon'
-                ? 'bg-[#24242B] text-[#DFD6C7]'
-                : 'text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
+                ? 'bg-white/[0.1] text-[#F2EFE9]'
+                : 'text-[#7D786F] hover:text-[#F2EFE9] hover:bg-white/[0.06]'
             }`}
             title="심볼 라이브러리"
             aria-label="심볼 라이브러리"
           >
-            <Shapes className="w-4 h-4 transition-colors" />
+            <Shapes className="w-4 h-4 transition-colors" strokeWidth={1.4} />
           </button>
 
           {/* Atelier Tool 6: Image Gallery */}
           <button
             type="button"
             onClick={() => handleToggleDrawer('image')}
-            className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-150 cursor-pointer active:scale-95 group ${
+            className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer ${
               activeDrawer === 'image'
-                ? 'bg-[#24242B] text-[#DFD6C7]'
-                : 'text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
+                ? 'bg-white/[0.1] text-[#F2EFE9]'
+                : 'text-[#7D786F] hover:text-[#F2EFE9] hover:bg-white/[0.06]'
             }`}
             title="이미지 라이브러리"
             aria-label="이미지 갤러리"
           >
-            <ImageIcon className="w-4 h-4 transition-colors" />
+            <ImageIcon className="w-4 h-4 transition-colors" strokeWidth={1.4} />
           </button>
 
-          <div className="mx-1.5 shrink-0" />
+          <div className="mx-1 shrink-0" />
 
           {/* Slide Navigation Stepper */}
           <div className="flex items-center gap-0.5">
@@ -2028,23 +2068,23 @@ export function BottomDock({
               type="button"
               onClick={onPrevSlide}
               disabled={currentSlideIdx === 0}
-              className="w-7 h-7 rounded-xl flex items-center justify-center text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.05] active:scale-95 disabled:opacity-20 transition-all cursor-pointer"
+              className="w-7 h-7 rounded-xl flex items-center justify-center text-[#7D786F] hover:text-[#F2EFE9] hover:bg-white/[0.06] disabled:opacity-20 transition-all duration-200 cursor-pointer"
               title="이전 슬라이드 (←)"
               aria-label="이전 슬라이드"
             >
-              <ChevronLeft className="w-3.5 h-3.5" />
+              <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.4} />
             </button>
 
             <button
               type="button"
               onClick={() => handleToggleDrawer('slides')}
-              className="px-2 py-1 rounded-lg text-[11px] font-mono tabular-nums text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.05] transition-colors cursor-pointer select-none"
+              className="px-2 py-1 rounded-lg text-[11px] font-mono tabular-nums text-[#8C877E] hover:text-[#F2EFE9] hover:bg-white/[0.05] transition-all duration-200 cursor-pointer select-none"
               title="클릭하여 전체 슬라이드 목록 열기"
             >
-              <span className="font-medium text-[#F2EFE9]">
+              <span className="font-medium text-[#E6E2DA]">
                 {String(currentSlideIdx + 1).padStart(2, '0')}
               </span>
-              <span className="text-[#6A665F] mx-1">/</span>
+              <span className="text-[#55524B] mx-1">/</span>
               <span>{String(slidesCount).padStart(2, '0')}</span>
             </button>
 
@@ -2052,33 +2092,33 @@ export function BottomDock({
               type="button"
               onClick={onNextSlide}
               disabled={currentSlideIdx === slidesCount - 1}
-              className="w-7 h-7 rounded-xl flex items-center justify-center text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.05] active:scale-95 disabled:opacity-20 transition-all cursor-pointer"
+              className="w-7 h-7 rounded-xl flex items-center justify-center text-[#7D786F] hover:text-[#F2EFE9] hover:bg-white/[0.06] disabled:opacity-20 transition-all duration-200 cursor-pointer"
               title="다음 슬라이드 (→)"
               aria-label="다음 슬라이드"
             >
-              <ChevronRight className="w-3.5 h-3.5" />
+              <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.4} />
             </button>
           </div>
 
-          <div className="mx-1.5 shrink-0" />
+          <div className="mx-1 shrink-0" />
 
           {/* Play/Pause */}
           {onTogglePlay && (
             <button
               type="button"
               onClick={onTogglePlay}
-              className={`w-8 h-8 rounded-xl flex items-center justify-center active:scale-95 transition-all cursor-pointer ${
+              className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer ${
                 isPlaying 
-                  ? 'bg-rose-500/20 text-rose-300' 
-                  : 'text-[#DFD6C7] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
+                  ? 'bg-white/[0.12] text-[#F2EFE9]' 
+                  : 'text-[#8C877E] hover:text-[#F2EFE9] hover:bg-white/[0.06]'
               }`}
               title={isPlaying ? "슬라이드쇼 정지 (Space)" : "슬라이드쇼 재생 (Space)"}
               aria-label={isPlaying ? "슬라이드쇼 정지" : "슬라이드쇼 재생"}
             >
               {isPlaying ? (
-                <Square className="w-3.5 h-3.5 text-rose-300 fill-rose-300" />
+                <Square className="w-3.5 h-3.5" strokeWidth={1.4} />
               ) : (
-                <Play className="w-3.5 h-3.5 fill-current" />
+                <Play className="w-3.5 h-3.5" strokeWidth={1.4} />
               )}
             </button>
           )}
@@ -2088,11 +2128,11 @@ export function BottomDock({
             <button
               type="button"
               onClick={onOpenExporter}
-              className="w-8 h-8 rounded-xl flex items-center justify-center bg-[#F2EFE9] hover:bg-white active:scale-95 text-[#09090A] transition-all duration-150 cursor-pointer"
+              className="w-8 h-8 rounded-xl flex items-center justify-center bg-white/[0.05] hover:bg-white/[0.14] text-[#DFD6C7] hover:text-[#F2EFE9] transition-all duration-200 cursor-pointer"
               title="슬라이드 배포 및 내보내기 (E)"
               aria-label="슬라이드 배포 및 내보내기"
             >
-              <Download className="w-3.5 h-3.5 stroke-[2.1]" />
+              <Download className="w-3.5 h-3.5" strokeWidth={1.4} />
             </button>
           )}
 
@@ -2101,11 +2141,11 @@ export function BottomDock({
             <button
               type="button"
               onClick={onToggleFullscreen}
-              className="w-8 h-8 rounded-xl flex items-center justify-center text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.05] active:scale-95 transition-all cursor-pointer"
+              className="w-8 h-8 rounded-xl flex items-center justify-center text-[#7D786F] hover:text-[#F2EFE9] hover:bg-white/[0.06] transition-all duration-200 cursor-pointer"
               title="전체화면 프레젠테이션 (F / Ctrl+Enter)"
               aria-label="전체화면 프레젠테이션"
             >
-              <Maximize2 className="w-3.5 h-3.5" />
+              <Maximize2 className="w-3.5 h-3.5" strokeWidth={1.4} />
             </button>
           )}
 

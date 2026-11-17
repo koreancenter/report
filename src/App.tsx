@@ -13,7 +13,6 @@ import {
 import { Header } from './components/Header';
 import { LeftSidebar } from './components/LeftSidebar';
 import { SlideRenderer } from './components/SlideRenderer';
-import { SlideActionControls } from './components/SlideActionControls';
 import { Viewer } from './components/Viewer';
 import { BottomDock, TransitionVisualIcon } from './components/BottomDock';
 import { ModalHub } from './components/ModalHub';
@@ -63,19 +62,23 @@ export default function App() {
     setToasts(prev => prev.filter(t => t.id !== id));
   }, []);
 
-  // 2. Sidebar visibility (Zen Focus Mode) & Focus Read Mode
+  // 2. Sidebar visibility (Zen Focus Mode), Focus Mode & Active Editing Dimming
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true);
   const [isFocusReadMode, setIsFocusReadMode] = useState<boolean>(false);
+  const [isEditingText, setIsEditingText] = useState<boolean>(false);
 
   const toggleFocusReadMode = useCallback(() => {
     const nextMode = !isFocusReadMode;
     setIsFocusReadMode(nextMode);
+    if (nextMode) {
+      setIsEditingText(false);
+    }
     addToast(
       'info',
       nextMode 
-        ? '집중 읽기 모드가 활성화되었습니다. 모든 편집 도구가 숨겨집니다. (ESC로 종료)'
-        : '집중 읽기 모드가 종료되었습니다.',
-      '화면 모드'
+        ? '집중 모드가 활성화되었습니다. 캔버스 외 도구가 숨겨집니다. (ESC 또는 R로 복귀)'
+        : '집중 모드가 종료되었습니다.',
+      '집중 모드'
     );
   }, [isFocusReadMode, addToast]);
 
@@ -572,58 +575,61 @@ export default function App() {
           className="hidden"
         />
 
-        {/* 1. Main Header */}
-        <Header
-          activeSlide={activeSlide}
-          onApplyLayout={handleApplyLayoutToCurrent}
-          slidesCount={slides.length}
-          currentSlideIdx={currentSlideIdx}
-          setCurrentSlideIdx={changeSlideIdx}
-          onNewProject={handleNewProject}
-          onResetMarkdown={(val) => {
-            setMarkdown(val);
-            changeSlideIdx(0);
-            handleUpdateDocTitle('2026 동남아시아 선교 사역 보고');
-            localStorage.setItem('atelier_slide_markdown', val);
-            addToast('success', '선교 사역 보고서 템플릿으로 복원되었습니다.');
-          }}
-          docTitle={docTitle}
-          setDocTitle={handleUpdateDocTitle}
-          saveStatus={saveStatus}
-          isSidebarOpen={isSidebarOpen}
-          onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
-          onAddSlide={handleAddSlide}
-          onOpenFileImport={() => fileInputRef.current?.click()}
-          onDownloadMarkdown={handleDownloadRawMarkdown}
-          onExportPdf={handleExportToPdf}
-          onPrintVectorPdf={handlePrintVectorPdf}
-          isPlaying={isPlaying}
-          onTogglePlay={togglePlay}
-          onToggleFullscreen={toggleFullscreen}
-          onOpenExporter={() => setIsExportModalOpen(true)}
-          onOpenPrompter={() => setShowPrompterModal(true)}
-          onManualSave={handleManualSave}
-          onOpenShortcuts={() => setIsShortcutsOpen(true)}
-          isEdgeToEdge={isEdgeToEdge}
-          onToggleEdgeToEdge={toggleEdgeToEdge}
-          onOpenLegalNotice={() => setIsLegalModalOpen(true)}
-          onOpenVaultSetup={() => setIsVaultSetupModalOpen(true)}
-          onOpenOnboarding={() => setIsOnboardingOpen(true)}
-          onLockSession={handleLockSession}
-          isPinSet={isPinSetState}
-          onOpenImageGallery={() => setIsImageGalleryOpen(true)}
-          isFocusReadMode={isFocusReadMode}
-          onToggleFocusReadMode={toggleFocusReadMode}
-        />
+        {/* 1. Main Header (hidden in Focus Mode for complete canvas immersion) */}
+        {!isFocusReadMode && (
+          <Header
+            activeSlide={activeSlide}
+            onApplyLayout={handleApplyLayoutToCurrent}
+            slidesCount={slides.length}
+            currentSlideIdx={currentSlideIdx}
+            setCurrentSlideIdx={changeSlideIdx}
+            onNewProject={handleNewProject}
+            onResetMarkdown={(val) => {
+              setMarkdown(val);
+              changeSlideIdx(0);
+              handleUpdateDocTitle('2026 동남아시아 선교 사역 보고');
+              localStorage.setItem('atelier_slide_markdown', val);
+              addToast('success', '선교 사역 보고서 템플릿으로 복원되었습니다.');
+            }}
+            docTitle={docTitle}
+            setDocTitle={handleUpdateDocTitle}
+            saveStatus={saveStatus}
+            isSidebarOpen={isSidebarOpen}
+            onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
+            onAddSlide={handleAddSlide}
+            onOpenFileImport={() => fileInputRef.current?.click()}
+            onDownloadMarkdown={handleDownloadRawMarkdown}
+            onExportPdf={handleExportToPdf}
+            onPrintVectorPdf={handlePrintVectorPdf}
+            isPlaying={isPlaying}
+            onTogglePlay={togglePlay}
+            onToggleFullscreen={toggleFullscreen}
+            onOpenExporter={() => setIsExportModalOpen(true)}
+            onOpenPrompter={() => setShowPrompterModal(true)}
+            onManualSave={handleManualSave}
+            onOpenShortcuts={() => setIsShortcutsOpen(true)}
+            isEdgeToEdge={isEdgeToEdge}
+            onToggleEdgeToEdge={toggleEdgeToEdge}
+            onOpenLegalNotice={() => setIsLegalModalOpen(true)}
+            onOpenVaultSetup={() => setIsVaultSetupModalOpen(true)}
+            onOpenOnboarding={() => setIsOnboardingOpen(true)}
+            onLockSession={handleLockSession}
+            isPinSet={isPinSetState}
+            onOpenImageGallery={() => setIsImageGalleryOpen(true)}
+            isFocusReadMode={isFocusReadMode}
+            onToggleFocusReadMode={toggleFocusReadMode}
+            isDimmed={isEditingText}
+          />
+        )}
 
         {/* 2. Workspace: Left Sidebar + Center Stage */}
         <main className="flex flex-1 overflow-hidden relative bg-[#09090A] select-none">
           
-          {/* Left Sidebar with Tone-on-Tone Depth (Borderless) */}
-          <aside className={`h-full shrink-0 bg-[#0E0E11] z-20 flex flex-col overflow-hidden transition-all duration-300 ease-in-out ${
-            (isSidebarOpen && !isFocusReadMode) ? 'w-80 md:w-[360px] lg:w-[400px] opacity-100' : 'w-0 opacity-0 pointer-events-none'
+          {/* Left Sidebar with Subtle Tone-on-Tone Depth (Borderless) */}
+          <aside className={`h-full shrink-0 bg-[#0D0D10] z-20 flex flex-col overflow-hidden transition-all duration-300 ease-in-out ${
+            (isSidebarOpen && !isFocusReadMode) ? 'w-72 md:w-[320px] lg:w-[356px] opacity-100' : 'w-0 opacity-0 pointer-events-none'
           }`}>
-            <div className="w-80 md:w-[360px] lg:w-[400px] h-full flex flex-col overflow-hidden shrink-0">
+            <div className="w-72 md:w-[320px] lg:w-[356px] h-full flex flex-col overflow-hidden shrink-0">
               <LeftSidebar
                 markdown={markdown}
                 setMarkdown={setMarkdown}
@@ -631,24 +637,28 @@ export default function App() {
                 currentSlideIdx={currentSlideIdx}
                 setCurrentSlideIdx={changeSlideIdx}
                 currentThemeId={exportConfig.themeId}
+                onAddSlide={() => handleAddSlide()}
+                onDuplicateSlide={(idx) => handleDuplicateSlide(idx)}
+                onDeleteSlide={(idx) => handleDeleteSlide(idx)}
+                onEditingFocusChange={setIsEditingText}
               />
             </div>
           </aside>
 
-          {/* Quiet Minimal Boundary Toggle Trigger */}
+          {/* Whisper-Quiet Boundary Toggle Trigger — invisible until hovered */}
           {!isFullscreen && !isFocusReadMode && (
             <button
               onClick={() => setIsSidebarOpen(prev => !prev)}
-              className={`absolute top-1/2 -translate-y-1/2 z-30 w-5 h-14 bg-[#141418]/90 hover:bg-[#1E1E23] text-[#9E9A92] hover:text-[#F2EFE9] flex items-center justify-center rounded-r-xl transition-all duration-300 shadow-[0_8px_24px_rgba(0,0,0,0.45)] cursor-pointer group backdrop-blur-md ${
-                isSidebarOpen ? 'left-80 md:left-[360px] lg:left-[400px]' : 'left-0'
+              className={`absolute top-1/2 -translate-y-1/2 z-30 w-5 h-16 bg-[#141418]/70 hover:bg-[#1E1E24]/95 text-[#7D786F] hover:text-[#F2EFE9] flex items-center justify-center rounded-r-xl transition-all duration-300 opacity-10 hover:opacity-100 focus-visible:opacity-100 cursor-pointer group backdrop-blur-md ${
+                isSidebarOpen ? 'left-72 md:left-[320px] lg:left-[356px]' : 'left-0 opacity-35'
               }`}
               title={isSidebarOpen ? "사이드바 접기 (Ctrl+\\ / Cmd+\\)" : "사이드바 열기 (Ctrl+\\ / Cmd+\\)"}
               aria-label="사이드바 토글"
             >
               {isSidebarOpen ? (
-                <ChevronLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
+                <ChevronLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" strokeWidth={1.4} />
               ) : (
-                <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" strokeWidth={1.4} />
               )}
             </button>
           )}
@@ -659,8 +669,12 @@ export default function App() {
             {/* 16:9 Presentation Stage with Subtle Gallery Spotlight */}
             <div 
               ref={previewContainerRef}
-              className={`flex-1 flex items-center justify-center relative select-none overflow-hidden ${
-                isFullscreen ? 'fixed inset-0 z-50 bg-[#050506] p-0 m-0 w-screen h-screen' : 'bg-[radial-gradient(ellipse_at_50%_42%,rgba(255,255,255,0.032)_0%,rgba(9,9,10,0)_72%)] bg-[#09090A] p-6 sm:p-8 lg:p-12'
+              className={`group/stage flex-1 flex items-center justify-center relative select-none overflow-hidden ${
+                isFullscreen
+                  ? 'fixed inset-0 z-50 bg-[#050506] p-0 m-0 w-screen h-screen'
+                  : isFocusReadMode
+                  ? 'bg-[radial-gradient(ellipse_at_50%_45%,rgba(255,255,255,0.036)_0%,rgba(9,9,10,0)_74%)] bg-[#09090A] p-8 sm:p-12 lg:p-16'
+                  : 'bg-[radial-gradient(ellipse_at_50%_42%,rgba(255,255,255,0.032)_0%,rgba(9,9,10,0)_72%)] bg-[#09090A] pt-4 px-6 pb-16 sm:pt-6 sm:px-8 sm:pb-16 lg:pt-8 lg:px-12 lg:pb-16'
               }`} 
               id="slide-stage-preview"
               onMouseMove={handleStageMouseMove}
@@ -679,7 +693,7 @@ export default function App() {
                       <span>{String(slides.length).padStart(2, '0')}</span>
                       <span className="opacity-25 mx-1">·</span>
                       <span className="text-[11px] flex items-center gap-1.5">
-                        <Clock className="w-3 h-3 text-[#DFD6C7]" />
+                        <Clock className="w-3 h-3 text-[#DFD6C7]/85" strokeWidth={1.4} />
                         {formatTimer(timerSeconds)}
                       </span>
                     </div>
@@ -688,27 +702,29 @@ export default function App() {
                       <button
                         onClick={() => changeSlideIdx(prev => Math.max(0, prev - 1))}
                         disabled={currentSlideIdx === 0}
-                        className="w-8 h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] disabled:opacity-25 flex items-center justify-center cursor-pointer transition-colors"
+                        className="w-8 h-8 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] disabled:opacity-25 flex items-center justify-center cursor-pointer transition-colors"
                       >
-                        <ChevronLeft className="w-4 h-4" />
+                        <ChevronLeft className="w-4 h-4" strokeWidth={1.4} />
                       </button>
 
                       <button
                         onClick={togglePlay}
                         className={`flex items-center gap-1.5 px-3.5 h-8 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
-                          isPlaying ? 'bg-rose-900/70 text-[#F2EFE9]' : 'bg-[#F2EFE9] text-[#09090A]'
+                          isPlaying
+                            ? 'bg-white/[0.14] text-[#F2EFE9]'
+                            : 'bg-white/[0.08] hover:bg-white/[0.14] text-[#F2EFE9]'
                         }`}
                       >
-                        {isPlaying ? <Square className="w-3 h-3 fill-current" /> : <Play className="w-3 h-3 fill-current" />}
+                        {isPlaying ? <Square className="w-3 h-3" strokeWidth={1.4} /> : <Play className="w-3 h-3" strokeWidth={1.4} />}
                         <span>{isPlaying ? '정지' : '재생'}</span>
                       </button>
 
                       <button
                         onClick={() => changeSlideIdx(prev => Math.min(slides.length - 1, prev + 1))}
                         disabled={currentSlideIdx === slides.length - 1}
-                        className="w-8 h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] disabled:opacity-25 flex items-center justify-center cursor-pointer transition-colors"
+                        className="w-8 h-8 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] disabled:opacity-25 flex items-center justify-center cursor-pointer transition-colors"
                       >
-                        <ChevronRight className="w-4 h-4" />
+                        <ChevronRight className="w-4 h-4" strokeWidth={1.4} />
                       </button>
                     </div>
 
@@ -717,20 +733,20 @@ export default function App() {
                         onClick={toggleEdgeToEdge}
                         className={`flex items-center gap-1.5 px-3 h-8 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
                           isEdgeToEdge
-                            ? 'bg-white/[0.14] text-[#F2EFE9]'
-                            : 'bg-white/[0.06] hover:bg-white/[0.12] text-[#9E9A92] hover:text-[#F2EFE9]'
+                            ? 'bg-white/[0.12] text-[#F2EFE9]'
+                            : 'bg-white/[0.05] hover:bg-white/[0.1] text-[#9E9A92] hover:text-[#F2EFE9]'
                         }`}
                         title={isEdgeToEdge ? "현재: 엣지 투 엣지 영사판 모드 (T)" : "현재: 포스터 프레임 모드 (T)"}
                       >
-                        <Scan className="w-3.5 h-3.5" />
+                        <Scan className="w-3.5 h-3.5" strokeWidth={1.4} />
                         <span>{isEdgeToEdge ? '엣지 투 엣지' : '포스터 프레임'}</span>
                       </button>
 
                       <button
                         onClick={toggleFullscreen}
-                        className="flex items-center gap-1.5 px-3 h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-xs font-medium text-[#9E9A92] hover:text-[#F2EFE9] cursor-pointer transition-colors"
+                        className="flex items-center gap-1.5 px-3 h-8 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-xs font-medium text-[#9E9A92] hover:text-[#F2EFE9] cursor-pointer transition-colors"
                       >
-                        <Minimize2 className="w-3.5 h-3.5" />
+                        <Minimize2 className="w-3.5 h-3.5" strokeWidth={1.4} />
                         <span>복귀</span>
                       </button>
                     </div>
@@ -778,55 +794,23 @@ export default function App() {
                       marginTop: '-540px',
                     }}
                   >
-                    {!isFullscreen && !isFocusReadMode && (
-                      <div className="absolute top-[24px] right-[32px] z-40 pointer-events-auto flex items-center gap-2.5">
-                        {activeSlideAnalysis?.shouldRecommendSwitch && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleApplyLayoutToCurrent(activeSlideAnalysis.recommendedLayout as string);
-                            }}
-                            className="px-3.5 py-1.5 rounded-lg bg-[#141418]/92 hover:bg-[#1E1E24] text-[#DFD6C7] text-xs font-medium backdrop-blur-xl shadow-[0_12px_32px_rgba(0,0,0,0.65)] flex items-center gap-2 transition-all cursor-pointer group"
-                            title={`컨텐츠 분석: ${activeSlideAnalysis.reason}\n클릭 시 '${activeSlideAnalysis.recommendedLayoutName}' 레이아웃이 즉시 적용됩니다`}
-                          >
-                            <Sparkles className="w-3.5 h-3.5 text-[#DFD6C7] shrink-0" />
-                            <span>{activeSlideAnalysis.recommendedLayoutName} 추천</span>
-                            <span className="text-[11px] text-[#9E9A92] group-hover:text-[#F2EFE9] transition-colors">
-                              적용
-                            </span>
-                          </button>
-                        )}
-                        <SlideActionControls
-                          size="canvas"
-                          onAdd={(e) => {
+                    {!isFullscreen && !isFocusReadMode && activeSlideAnalysis?.shouldRecommendSwitch && (
+                      <div className="absolute top-[24px] right-[32px] z-40 pointer-events-auto flex items-center">
+                        <button
+                          type="button"
+                          onClick={(e) => {
                             e.stopPropagation();
-                            handleAddSlideAfter(currentSlideIdx);
+                            handleApplyLayoutToCurrent(activeSlideAnalysis.recommendedLayout as string);
                           }}
-                          onDuplicate={(e) => {
-                            e.stopPropagation();
-                            handleDuplicateSlide(currentSlideIdx);
-                          }}
-                          onMoveUp={(e) => {
-                            e.stopPropagation();
-                            handleMoveSlideUp(currentSlideIdx);
-                          }}
-                          onMoveDown={(e) => {
-                            e.stopPropagation();
-                            handleMoveSlideDown(currentSlideIdx);
-                          }}
-                          onDelete={(e) => {
-                            e.stopPropagation();
-                            handleDeleteSlide(currentSlideIdx);
-                          }}
-                          onInsertImage={(e) => {
-                            e.stopPropagation();
-                            setIsImageGalleryOpen(true);
-                          }}
-                          canMoveUp={currentSlideIdx > 0}
-                          canMoveDown={currentSlideIdx < slides.length - 1}
-                          canDelete={slides.length > 1}
-                        />
+                          className="px-3.5 py-1.5 rounded-xl bg-[#111114]/78 hover:bg-[#16161B]/95 ring-1 ring-white/[0.06] text-[#DFD6C7] text-xs font-medium backdrop-blur-xl shadow-[0_8px_28px_rgba(0,0,0,0.45)] flex items-center gap-2 opacity-0 group-hover/stage:opacity-100 hover:opacity-100 focus-visible:opacity-100 transition-all duration-300 cursor-pointer group"
+                          title={`컨텐츠 분석: ${activeSlideAnalysis.reason}\n클릭 시 '${activeSlideAnalysis.recommendedLayoutName}' 레이아웃이 즉시 적용됩니다`}
+                        >
+                          <Sparkles className="w-3.5 h-3.5 text-[#DFD6C7] shrink-0" strokeWidth={1.4} />
+                          <span>{activeSlideAnalysis.recommendedLayoutName} 추천</span>
+                          <span className="text-[11px] text-[#9E9A92] group-hover:text-[#F2EFE9] transition-colors">
+                            적용
+                          </span>
+                        </button>
                       </div>
                     )}
 
@@ -945,118 +929,111 @@ export default function App() {
                 </div>
               )}
 
-              {/* Focus Read Mode Minimal Floating Bar */}
+              {/* Focus Mode Whisper-Quiet Floating Bar — auto-fades when idle, appears smoothly on hover */}
               {isFocusReadMode && !isFullscreen && (
-                <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-40 pointer-events-auto flex items-center gap-3 px-5 py-2 rounded-2xl bg-[#141418]/94 backdrop-blur-2xl shadow-[0_18px_48px_rgba(0,0,0,0.7)] text-xs text-[#F2EFE9] animate-in fade-in slide-in-from-bottom-2 duration-200">
+                <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-40 pointer-events-auto flex items-center gap-3 px-4 py-1.5 rounded-2xl bg-[#111114]/75 hover:bg-[#141418]/95 ring-1 ring-white/[0.06] backdrop-blur-2xl shadow-[0_12px_36px_rgba(0,0,0,0.5)] text-xs text-[#F2EFE9] opacity-25 hover:opacity-100 focus-within:opacity-100 transition-all duration-300">
                   <span className="flex items-center gap-1.5 text-[#DFD6C7] font-medium pl-0.5 select-none">
-                    <BookOpen className="w-3.5 h-3.5" />
-                    <span>집중 읽기</span>
+                    <BookOpen className="w-3.5 h-3.5" strokeWidth={1.4} />
+                    <span>집중 모드</span>
                   </span>
-                  <div className="flex items-center gap-1.5 font-mono text-[11px] px-2 text-[#9E9A92] select-none">
+                  <div className="flex items-center gap-1.5 font-mono tabular-nums text-[11px] px-2 text-[#9E9A92] select-none">
                     <span className="text-[#F2EFE9] font-medium">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
-                    <span>/</span>
+                    <span className="opacity-40">/</span>
                     <span>{String(slides.length).padStart(2, '0')}</span>
                   </div>
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => changeSlideIdx(prev => Math.max(0, prev - 1))}
                       disabled={currentSlideIdx === 0}
-                      className="w-7 h-7 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] disabled:opacity-25 flex items-center justify-center transition-colors cursor-pointer"
+                      className="w-7 h-7 rounded-lg hover:bg-white/[0.06] disabled:opacity-25 flex items-center justify-center transition-colors cursor-pointer"
                       title="이전 슬라이드 (←)"
                       aria-label="이전 슬라이드"
                     >
-                      <ChevronLeft className="w-3.5 h-3.5" />
+                      <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.4} />
                     </button>
                     <button
                       onClick={() => changeSlideIdx(prev => Math.min(slides.length - 1, prev + 1))}
                       disabled={currentSlideIdx === slides.length - 1}
-                      className="w-7 h-7 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] disabled:opacity-25 flex items-center justify-center transition-colors cursor-pointer"
+                      className="w-7 h-7 rounded-lg hover:bg-white/[0.06] disabled:opacity-25 flex items-center justify-center transition-colors cursor-pointer"
                       title="다음 슬라이드 (→)"
                       aria-label="다음 슬라이드"
                     >
-                      <ChevronRight className="w-3.5 h-3.5" />
+                      <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.4} />
                     </button>
                   </div>
                   <button
                     onClick={toggleFocusReadMode}
-                    className="px-3 py-1 rounded-lg bg-white/[0.08] hover:bg-white/[0.16] text-[11px] font-medium text-[#F2EFE9] transition-colors cursor-pointer"
-                    title="집중 읽기 모드 종료 (ESC 또는 R)"
+                    className="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-medium text-[#DFD6C7] hover:text-[#F2EFE9] transition-colors cursor-pointer"
+                    title="집중 모드 종료 (ESC 또는 R)"
                   >
                     종료
                   </button>
                 </div>
               )}
 
+              {/* Unified Floating Bottom Control Dock */}
+              {!isFullscreen && !isFocusReadMode && (
+                <div className="absolute bottom-3 left-0 right-0 z-40 pointer-events-none">
+                  <BottomDock
+                    slides={slides}
+                    onSelectSlide={changeSlideIdx}
+                    onAddSlide={handleAddSlide}
+                    onAddSlideAfter={handleAddSlideAfter}
+                    onDuplicateSlide={handleDuplicateSlide}
+                    onDeleteSlide={handleDeleteSlide}
+                    onMoveSlideUp={handleMoveSlideUp}
+                    onMoveSlideDown={handleMoveSlideDown}
+                    draggedIdx={draggedIdx}
+                    dragOverIdx={dragOverIdx}
+                    handleDragStart={handleDragStart}
+                    handleDragOver={handleDragOver}
+                    handleDragEnd={handleDragEnd}
+                    handleDrop={handleDrop}
+                    isSlidesDrawerOpen={isSlidesDrawerOpen}
+                    onToggleSlidesDrawer={setIsSlidesDrawerOpen}
+                    currentFontSetId={activeFontSetId}
+                    onChangeFontSet={handleChangeFontSet}
+                    currentThemeId={exportConfig.themeId}
+                    onChangeTheme={handleChangeTheme}
+                    customAccentColor={customAccentColor || undefined}
+                    onChangeAccentColor={handleChangeAccentColor}
+                    customThemes={customThemes}
+                    onOpenCustomThemeModal={handleOpenCustomThemeModal}
+                    onDeleteCustomTheme={handleDeleteCustomTheme}
+                    activeSlide={activeSlide}
+                    onApplyLayoutToCurrent={handleApplyLayoutToCurrent}
+                    onAutoOptimizeAll={handleAutoOptimizeAllSlides}
+                    onInsertIcon={handleInsertIconToCurrentSlide}
+                    onInsertImage={handleInsertImageToCurrentSlide}
+                    isImageDrawerOpen={isImageGalleryOpen}
+                    onToggleImageDrawer={setIsImageGalleryOpen}
+                    currentSlideIdx={currentSlideIdx}
+                    slidesCount={slides.length}
+                    onPrevSlide={() => changeSlideIdx(prev => Math.max(0, prev - 1))}
+                    onNextSlide={() => changeSlideIdx(prev => Math.min(slides.length - 1, prev + 1))}
+                    timerSeconds={timerSeconds}
+                    isTimerRunning={isTimerRunning}
+                    onToggleTimer={toggleTimer}
+                    onResetTimer={resetTimer}
+                    formatTimer={formatTimer}
+                    transitionEffect={exportConfig.transition}
+                    onChangeTransitionEffect={(effect) => {
+                      setExportConfig(prev => ({ ...prev, transition: effect }));
+                    }}
+                    transitionDuration={transitionDuration}
+                    onChangeTransitionDuration={handleChangeTransitionDuration}
+                    saveStatus={saveStatus}
+                    onOpenShortcuts={() => setIsShortcutsOpen(true)}
+                    isPlaying={isPlaying}
+                    onTogglePlay={togglePlay}
+                    onOpenExporter={() => setIsExportModalOpen(true)}
+                    onToggleFullscreen={toggleFullscreen}
+                    isDimmed={isEditingText}
+                  />
+                </div>
+              )}
+
             </div>
-
-            {/* Subtle Progress Line */}
-            {!isFocusReadMode && (
-              <div className="w-full h-[2px] bg-white/[0.03] relative overflow-hidden shrink-0">
-                <div 
-                  className="h-full bg-[#DFD6C7]/75 transition-all duration-300 ease-out"
-                  style={{ width: `${slides.length > 0 ? ((currentSlideIdx + 1) / slides.length) * 100 : 0}%` }}
-                />
-              </div>
-            )}
-
-            {/* Persistent Bottom Control Dock */}
-            {!isFullscreen && !isFocusReadMode && (
-              <BottomDock
-                slides={slides}
-                onSelectSlide={changeSlideIdx}
-                onAddSlide={handleAddSlide}
-                onAddSlideAfter={handleAddSlideAfter}
-                onDuplicateSlide={handleDuplicateSlide}
-                onDeleteSlide={handleDeleteSlide}
-                onMoveSlideUp={handleMoveSlideUp}
-                onMoveSlideDown={handleMoveSlideDown}
-                draggedIdx={draggedIdx}
-                dragOverIdx={dragOverIdx}
-                handleDragStart={handleDragStart}
-                handleDragOver={handleDragOver}
-                handleDragEnd={handleDragEnd}
-                handleDrop={handleDrop}
-                isSlidesDrawerOpen={isSlidesDrawerOpen}
-                onToggleSlidesDrawer={setIsSlidesDrawerOpen}
-                currentFontSetId={activeFontSetId}
-                onChangeFontSet={handleChangeFontSet}
-                currentThemeId={exportConfig.themeId}
-                onChangeTheme={handleChangeTheme}
-                customAccentColor={customAccentColor || undefined}
-                onChangeAccentColor={handleChangeAccentColor}
-                customThemes={customThemes}
-                onOpenCustomThemeModal={handleOpenCustomThemeModal}
-                onDeleteCustomTheme={handleDeleteCustomTheme}
-                activeSlide={activeSlide}
-                onApplyLayoutToCurrent={handleApplyLayoutToCurrent}
-                onAutoOptimizeAll={handleAutoOptimizeAllSlides}
-                onInsertIcon={handleInsertIconToCurrentSlide}
-                onInsertImage={handleInsertImageToCurrentSlide}
-                isImageDrawerOpen={isImageGalleryOpen}
-                onToggleImageDrawer={setIsImageGalleryOpen}
-                currentSlideIdx={currentSlideIdx}
-                slidesCount={slides.length}
-                onPrevSlide={() => changeSlideIdx(prev => Math.max(0, prev - 1))}
-                onNextSlide={() => changeSlideIdx(prev => Math.min(slides.length - 1, prev + 1))}
-                timerSeconds={timerSeconds}
-                isTimerRunning={isTimerRunning}
-                onToggleTimer={toggleTimer}
-                onResetTimer={resetTimer}
-                formatTimer={formatTimer}
-                transitionEffect={exportConfig.transition}
-                onChangeTransitionEffect={(effect) => {
-                  setExportConfig(prev => ({ ...prev, transition: effect }));
-                }}
-                transitionDuration={transitionDuration}
-                onChangeTransitionDuration={handleChangeTransitionDuration}
-                saveStatus={saveStatus}
-                onOpenShortcuts={() => setIsShortcutsOpen(true)}
-                isPlaying={isPlaying}
-                onTogglePlay={togglePlay}
-                onOpenExporter={() => setIsExportModalOpen(true)}
-                onToggleFullscreen={toggleFullscreen}
-              />
-            )}
 
           </div>
 

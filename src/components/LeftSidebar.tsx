@@ -1,9 +1,5 @@
 import React, { useRef, useState } from 'react';
-import {
-  SplitSquareVertical,
-  CheckCircle2,
-  FileCode
-} from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import { SlideData, ThemeId } from '../types';
 import { findSlideRangeInMarkdown } from '../utils/slideUtils';
 import { resizeImageFile } from '../utils/imageUtils';
@@ -16,7 +12,13 @@ export interface LeftSidebarProps {
   currentSlideIdx: number;
   setCurrentSlideIdx: (val: number) => void;
   currentThemeId?: ThemeId;
+  onAddSlide?: () => void;
+  onDuplicateSlide?: (idx: number) => void;
+  onDeleteSlide?: (idx: number) => void;
+  onEditingFocusChange?: (isEditing: boolean) => void;
 }
+
+type SidebarViewMode = 'outline' | 'tiptap' | 'markdown' | 'split';
 
 export function LeftSidebar({
   markdown,
@@ -25,9 +27,13 @@ export function LeftSidebar({
   currentSlideIdx,
   setCurrentSlideIdx,
   currentThemeId = 'calm-monochrome',
+  onAddSlide,
+  onDuplicateSlide,
+  onDeleteSlide,
+  onEditingFocusChange,
 }: LeftSidebarProps) {
   const editorRef = useRef<HTMLTextAreaElement>(null);
-  const [editorMode, setEditorMode] = useState<'tiptap' | 'markdown' | 'split'>('tiptap');
+  const [editorMode, setEditorMode] = useState<SidebarViewMode>('outline');
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const activeSlide = slides[currentSlideIdx];
@@ -112,96 +118,210 @@ export function LeftSidebar({
     }
   };
 
+  const modeTabs: { id: SidebarViewMode; label: string; title: string }[] = [
+    { id: 'outline', label: '목차', title: '타이포그래피 중심 슬라이드 목차' },
+    { id: 'tiptap', label: '원고 편집', title: '비주얼 위지윅 에디터' },
+    { id: 'markdown', label: '마크다운', title: '마크다운 원문 에디터' },
+    { id: 'split', label: '분할', title: '위지윅 · 마크다운 동시 보기' },
+  ];
+
   return (
-    <div className="relative flex-1 flex flex-col min-h-0 bg-[#0E0E11] text-[#F2EFE9] font-sans select-none">
+    <div className="relative flex-1 flex flex-col min-h-0 bg-[#0D0D10] text-[#F2EFE9] font-sans select-none">
       {/* Floating Micro-Toast */}
       {toastMsg && (
         <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex items-center gap-2 px-4 py-2 rounded-xl bg-[#18181D]/95 text-[#F2EFE9] text-xs font-sans shadow-2xl backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150">
-          <CheckCircle2 className="w-3.5 h-3.5 text-[#DFD6C7] shrink-0" />
+          <CheckCircle2 className="w-3.5 h-3.5 text-[#DFD6C7] shrink-0" strokeWidth={1.4} />
           <span>{toastMsg}</span>
         </div>
       )}
 
-      {/* Spacious Borderless Editor Workspace */}
-      <div className="flex-1 flex flex-col min-h-0 px-4 pt-3 pb-4 gap-3 overflow-hidden bg-[#0E0E11]">
-        {/* Editor Sub-mode Switcher */}
-        <div className="flex items-center justify-between px-1 py-1 rounded-xl bg-[#141418] text-xs select-none shrink-0">
-          <div className="flex items-center gap-1 p-0.5">
-            <button
-              type="button"
-              onClick={() => setEditorMode('tiptap')}
-              className={`px-3 py-1.5 rounded-lg text-xs transition-all cursor-pointer font-sans ${
-                editorMode === 'tiptap'
-                  ? 'bg-[#222228] text-[#F2EFE9] font-medium'
-                  : 'text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.04]'
-              }`}
-              title="비주얼 위지윅 에디터"
-            >
-              비주얼 편집
-            </button>
+      {/* Open, Box-Free Editorial Navigation & Writing Workspace */}
+      <div className="flex-1 flex flex-col min-h-0 px-6 pt-5 pb-5 gap-4 overflow-hidden">
+        {/* Minimal Typographic Mode Navigation (No box enclosure, no technical icons) */}
+        <div className="flex items-center justify-between shrink-0 pb-1">
+          <nav className="flex items-center gap-5" aria-label="사이드바 보기 전환">
+            {modeTabs.map((tab) => {
+              const isActive = editorMode === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setEditorMode(tab.id);
+                    if (tab.id === 'outline') {
+                      onEditingFocusChange?.(false);
+                    }
+                  }}
+                  title={tab.title}
+                  className={`relative pb-1.5 text-[12px] tracking-[0.02em] whitespace-nowrap shrink-0 transition-colors duration-200 cursor-pointer ${
+                    isActive
+                      ? 'text-[#F2EFE9] font-medium'
+                      : 'text-[#6A665F] hover:text-[#B8B3AA]'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span
+                    className={`absolute left-0 right-0 bottom-0 h-px bg-[#DFD6C7] transition-all duration-200 ${
+                      isActive ? 'opacity-90 scale-x-100' : 'opacity-0 scale-x-50'
+                    }`}
+                  />
+                </button>
+              );
+            })}
+          </nav>
 
-            <button
-              type="button"
-              onClick={() => setEditorMode('markdown')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-all cursor-pointer font-sans ${
-                editorMode === 'markdown'
-                  ? 'bg-[#222228] text-[#F2EFE9] font-medium'
-                  : 'text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.04]'
-              }`}
-              title="원시 마크다운 텍스트 에디터"
-            >
-              <FileCode className="w-3.5 h-3.5 text-[#DFD6C7]" />
-              <span>마크다운 소스</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setEditorMode('split')}
-              className={`p-1.5 rounded-lg transition-all cursor-pointer ${
-                editorMode === 'split'
-                  ? 'bg-[#222228] text-[#DFD6C7]'
-                  : 'text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-white/[0.04]'
-              }`}
-              title="위지윅 & 마크다운 동시 분할 뷰"
-              aria-label="분할 뷰"
-            >
-              <SplitSquareVertical className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          {/* Current Slide Indicator */}
-          <div className="flex items-center gap-1 px-2.5 text-[11px] text-[#9E9A92] font-mono">
-            <span className="font-medium text-[#F2EFE9]">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
-            <span className="opacity-35">/</span>
+          {/* Quiet Tabular Folio Counter */}
+          <button
+            type="button"
+            onClick={() => setEditorMode(prev => (prev === 'outline' ? 'tiptap' : 'outline'))}
+            title={editorMode === 'outline' ? '현재 슬라이드 원고 편집' : '전체 목차 보기'}
+            className="text-[11px] font-mono tabular-nums text-[#6A665F] hover:text-[#DFD6C7] transition-colors cursor-pointer shrink-0"
+          >
+            <span className="text-[#C8C3B8]">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
+            <span className="mx-1 opacity-40">/</span>
             <span>{String(slides.length).padStart(2, '0')}</span>
-          </div>
+          </button>
         </div>
 
-        {/* Sub-mode 1: Tiptap Visual Editor */}
+        {/* View 0: Lightweight Typography-Focused Outline */}
+        {editorMode === 'outline' && (
+          <div className="flex-1 flex flex-col min-h-0 overflow-y-auto custom-scrollbar pr-1">
+            <div className="space-y-1 py-1">
+              {slides.map((s, idx) => {
+                const isActive = idx === currentSlideIdx;
+                const cleanTitle = s.title?.trim() || '제목 없는 장면';
+                const cleanSub = s.subtitle?.trim();
+
+                return (
+                  <div
+                    key={s.id || idx}
+                    className={`group relative rounded-lg transition-colors duration-200 ${
+                      isActive ? 'bg-white/[0.035]' : 'hover:bg-white/[0.02]'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setCurrentSlideIdx(idx)}
+                      onDoubleClick={() => {
+                        setCurrentSlideIdx(idx);
+                        setEditorMode('tiptap');
+                      }}
+                      className="w-full text-left px-3 py-3 flex items-baseline gap-3.5 cursor-pointer"
+                    >
+                      <span
+                        className={`text-[11px] font-mono tabular-nums shrink-0 transition-colors duration-200 ${
+                          isActive ? 'text-[#DFD6C7] font-medium' : 'text-[#55524B] group-hover:text-[#8A857C]'
+                        }`}
+                      >
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+
+                      <div className="flex-1 min-w-0">
+                        <div
+                          className={`font-serif text-[15px] leading-[1.45] tracking-[-0.01em] truncate transition-colors duration-200 ${
+                            isActive
+                              ? 'text-[#F2EFE9] font-medium'
+                              : 'text-[#9E9A92] group-hover:text-[#E2DFD8]'
+                          }`}
+                        >
+                          {cleanTitle}
+                        </div>
+
+                        {cleanSub && (
+                          <div
+                            className={`mt-0.5 text-[11.5px] leading-[1.5] truncate transition-colors duration-200 ${
+                              isActive ? 'text-[#8C877E]' : 'text-[#5B574F] group-hover:text-[#78736A]'
+                            }`}
+                          >
+                            {cleanSub}
+                          </div>
+                        )}
+                      </div>
+                    </button>
+
+                    {/* Hover-only ultra-quiet text affordances */}
+                    <div className="absolute right-2.5 top-3 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-150 bg-[#0D0D10]/90 backdrop-blur-sm pl-2 rounded">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setCurrentSlideIdx(idx);
+                          setEditorMode('tiptap');
+                        }}
+                        className="text-[11px] text-[#8C877E] hover:text-[#DFD6C7] transition-colors cursor-pointer"
+                      >
+                        편집
+                      </button>
+                      {onDuplicateSlide && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDuplicateSlide(idx);
+                          }}
+                          className="text-[11px] text-[#6A665F] hover:text-[#F2EFE9] transition-colors cursor-pointer"
+                        >
+                          복제
+                        </button>
+                      )}
+                      {onDeleteSlide && slides.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDeleteSlide(idx);
+                          }}
+                          className="text-[11px] text-[#6A665F] hover:text-[#F2EFE9] transition-colors cursor-pointer"
+                        >
+                          삭제
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {onAddSlide && (
+              <div className="pt-4 pb-2 px-3">
+                <button
+                  type="button"
+                  onClick={onAddSlide}
+                  className="text-[12px] tracking-[0.02em] text-[#6A665F] hover:text-[#DFD6C7] transition-colors cursor-pointer"
+                >
+                  + 새 장면 추가
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* View 1: Tiptap Visual Editor */}
         {(editorMode === 'tiptap' || editorMode === 'split') && (
           <div className={`flex flex-col min-h-0 ${editorMode === 'split' ? 'h-1/2' : 'flex-1'}`}>
             <RetroTiptapEditor
               activeSlide={activeSlide}
               onUpdateSlideContent={handleUpdateActiveSlideMarkdown}
               currentThemeId={currentThemeId}
+              onFocusChange={onEditingFocusChange}
             />
           </div>
         )}
 
-        {/* Sub-mode 2: Ultra-Fast Markdown Raw Editor */}
+        {/* View 2: Ultra-Clean Markdown Raw Editor */}
         {(editorMode === 'markdown' || editorMode === 'split') && (
           <div
-            className={`flex flex-col min-h-0 ${
-              editorMode === 'split' ? 'h-1/2' : 'flex-1'
-            } bg-[#121215] rounded-xl overflow-hidden`}
+            className={`group/raw flex flex-col min-h-0 ${
+              editorMode === 'split' ? 'h-1/2 pt-2' : 'flex-1'
+            } bg-transparent overflow-hidden`}
           >
-            {/* Minimal Syntax Quick Bar */}
-            <div className="h-10 px-3 bg-[#16161A] flex items-center justify-between text-xs select-none shrink-0">
-              <div className="flex items-center gap-1">
+            {/* Floating Minimal Syntax Bar — fades in softly when interacting */}
+            <div className="mb-1 px-2 py-1 rounded-xl bg-[#141418]/78 backdrop-blur-md flex items-center justify-between text-xs select-none shrink-0 opacity-0 group-hover/raw:opacity-100 group-focus-within/raw:opacity-100 transition-all duration-250 ease-out">
+              <div className="flex items-center gap-0.5">
                 <button
                   type="button"
                   onClick={() => applyMarkdownFormat('**', '**', '강조')}
-                  className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.06] text-[#9E9A92] hover:text-[#F2EFE9] font-medium cursor-pointer transition-colors"
+                  className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.05] text-[#8C877E] hover:text-[#F2EFE9] font-medium cursor-pointer transition-colors"
                   title="Bold (**)"
                 >
                   B
@@ -209,7 +329,7 @@ export function LeftSidebar({
                 <button
                   type="button"
                   onClick={() => applyMarkdownFormat('*', '*', '기울임')}
-                  className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.06] text-[#9E9A92] hover:text-[#F2EFE9] italic cursor-pointer transition-colors"
+                  className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.05] text-[#8C877E] hover:text-[#F2EFE9] italic cursor-pointer transition-colors"
                   title="Italic (*)"
                 >
                   I
@@ -217,7 +337,7 @@ export function LeftSidebar({
                 <button
                   type="button"
                   onClick={() => applyMarkdownFormat('# ', '', '제목')}
-                  className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.06] text-[#9E9A92] hover:text-[#F2EFE9] font-medium text-[11px] cursor-pointer transition-colors"
+                  className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.05] text-[#8C877E] hover:text-[#F2EFE9] font-medium text-[11px] cursor-pointer transition-colors"
                   title="H1 Title"
                 >
                   H1
@@ -225,7 +345,7 @@ export function LeftSidebar({
                 <button
                   type="button"
                   onClick={() => applyMarkdownFormat('## ', '', '부제목')}
-                  className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.06] text-[#9E9A92] hover:text-[#F2EFE9] font-medium text-[11px] cursor-pointer transition-colors"
+                  className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.05] text-[#8C877E] hover:text-[#F2EFE9] font-medium text-[11px] cursor-pointer transition-colors"
                   title="H2 Subtitle"
                 >
                   H2
@@ -233,7 +353,7 @@ export function LeftSidebar({
                 <button
                   type="button"
                   onClick={() => applyMarkdownFormat('- ', '', '리스트 항목')}
-                  className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.06] text-[#9E9A92] hover:text-[#F2EFE9] cursor-pointer transition-colors"
+                  className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.05] text-[#8C877E] hover:text-[#F2EFE9] cursor-pointer transition-colors"
                   title="List (-)"
                 >
                   •
@@ -244,22 +364,24 @@ export function LeftSidebar({
                   onClick={() =>
                     applyMarkdownFormat('\n---\n# 새로운 슬라이드\n## 부제목\n- 내용 1\n- 내용 2\n', '')
                   }
-                  className="ml-1.5 px-2.5 py-1 rounded-md bg-white/[0.05] hover:bg-white/[0.1] text-[#DFD6C7] text-[11px] font-sans cursor-pointer transition-colors"
+                  className="ml-2 px-2 py-1 rounded-md hover:bg-white/[0.05] text-[#DFD6C7] text-[11px] font-sans cursor-pointer transition-colors"
                   title="새 슬라이드 분할 구분자 (---)"
                 >
-                  + 슬라이드 분할
+                  + 장면 분할
                 </button>
               </div>
 
-              <span className="text-[11px] text-[#6A665F] font-mono tabular-nums">
+              <span className="text-[11px] text-[#5E5A54] font-mono tabular-nums">
                 {markdown.length}자
               </span>
             </div>
 
-            {/* Textarea */}
+            {/* Open Textarea */}
             <textarea
               ref={editorRef}
               value={markdown}
+              onFocus={() => onEditingFocusChange?.(true)}
+              onBlur={() => onEditingFocusChange?.(false)}
               onChange={(e) => {
                 setMarkdown(e.target.value);
               }}
@@ -267,7 +389,7 @@ export function LeftSidebar({
               onClick={handleEditorCursorMove}
               onPaste={handlePaste}
               placeholder="마크다운 대본을 작성하세요. '---' 로 슬라이드가 분할됩니다."
-              className="flex-1 w-full bg-[#121215] text-[#F2EFE9] p-5 font-mono text-[13px] leading-[1.85] tracking-[0.012em] resize-none focus:outline-none custom-scrollbar select-text selection:bg-[#DFD6C7]/25 selection:text-[#F2EFE9] placeholder:text-[#6A665F]"
+              className="flex-1 w-full bg-transparent text-[#F2EFE9] px-1 py-3 font-mono text-[13px] leading-[1.9] tracking-[0.012em] resize-none focus:outline-none custom-scrollbar select-text selection:bg-[#DFD6C7]/25 selection:text-[#F2EFE9] placeholder:text-[#55524B]"
               spellCheck={false}
             />
           </div>
