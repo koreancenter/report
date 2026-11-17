@@ -62,8 +62,8 @@ export const SlideImageView = React.memo(function SlideImageView({
       >
         {/* 1. Loading Skeleton */}
         {isLoading && (
-          <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/10 dark:bg-white/5 backdrop-blur-xs animate-pulse">
-            <ImageIcon className="w-8 h-8 opacity-25 text-stone-400" />
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/15 dark:bg-white/5 backdrop-blur-xs">
+            <ImageIcon className="w-8 h-8 opacity-25 text-slate-400" />
           </div>
         )}
 
@@ -105,11 +105,11 @@ export const SlideImageView = React.memo(function SlideImageView({
         {/* 4. Luxury Aspect Ratio & Lens Metadata Tag (Subtle Floating Badge) */}
         {aspectAnalysis && (showAspectBadge || aspectAnalysis.isPortrait || aspectAnalysis.isSquare) && (
           <div className="absolute bottom-3 left-3 z-20 pointer-events-none select-none opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-black/75 backdrop-blur-md border border-white/10 text-[11px] font-mono text-stone-300 shadow-lg">
-              <Sparkles className="w-3 h-3 text-[#c8a97e]" />
-              <span className="text-[#f5ede0] font-medium">{aspectAnalysis.label}</span>
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#08090C]/80 backdrop-blur-md border border-[#1E2634] text-[11px] font-mono text-slate-300 shadow-lg">
+              <Sparkles className="w-3 h-3 text-[#8EC5FC]" />
+              <span className="text-[#BAE6FD] font-medium">{aspectAnalysis.label}</span>
               <span className="opacity-40">·</span>
-              <span className="text-stone-400">엣지 블러 최적화</span>
+              <span className="text-slate-400">엣지 블러 최적화</span>
             </div>
           </div>
         )}

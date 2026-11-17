@@ -43,7 +43,7 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
   if (size === 'canvas') {
     return (
       <div 
-        className={`flex items-center gap-1 px-1.5 py-1 rounded-xl bg-[#121316]/92 backdrop-blur-2xl border border-white/[0.14] shadow-[0_12px_28px_-6px_rgba(0,0,0,0.85),0_0_0_1px_rgba(200,169,126,0.22)] select-none pointer-events-auto transition-all ${className}`}
+        className={`flex items-center gap-1 px-1.5 py-1 rounded-xl bg-[#0D1017]/92 backdrop-blur-2xl border border-[#1E2634] shadow-[0_12px_28px_-6px_rgba(0,0,0,0.85),0_0_0_1px_rgba(142,197,252,0.22)] select-none pointer-events-auto transition-all ${className}`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* 1. 슬라이드 추가 */}
@@ -52,7 +52,7 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
           onClick={onAdd}
           title="슬라이드 추가"
           aria-label="슬라이드 추가"
-          className="w-7 h-7 rounded-lg flex items-center justify-center text-stone-200 hover:text-[#c8a97e] hover:bg-white/[0.08] active:scale-95 transition-all duration-150 cursor-pointer group"
+          className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-200 hover:text-[#8EC5FC] hover:bg-white/[0.08] active:scale-95 transition-all duration-150 cursor-pointer group"
         >
           <Plus className="w-3.5 h-3.5 transition-transform group-hover:scale-110" strokeWidth={2.4} />
         </button>
@@ -63,7 +63,7 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
           onClick={onDuplicate}
           title="슬라이드 복제"
           aria-label="슬라이드 복제"
-          className="w-7 h-7 rounded-lg flex items-center justify-center text-stone-200 hover:text-[#c8a97e] hover:bg-white/[0.08] active:scale-95 transition-all duration-150 cursor-pointer group"
+          className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-200 hover:text-[#8EC5FC] hover:bg-white/[0.08] active:scale-95 transition-all duration-150 cursor-pointer group"
         >
           <Copy className="w-3.5 h-3.5 transition-transform group-hover:scale-110" strokeWidth={2.2} />
         </button>
@@ -75,13 +75,13 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
             onClick={onInsertImage}
             title="성경 & 선교 이미지 갤러리 삽입"
             aria-label="성경 & 선교 이미지 갤러리"
-            className="w-7 h-7 rounded-lg flex items-center justify-center text-stone-200 hover:text-[#c8a97e] hover:bg-white/[0.08] active:scale-95 transition-all duration-150 cursor-pointer group"
+            className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-200 hover:text-[#8EC5FC] hover:bg-white/[0.08] active:scale-95 transition-all duration-150 cursor-pointer group"
           >
             <ImageIcon className="w-3.5 h-3.5 transition-transform group-hover:scale-110" strokeWidth={2.2} />
           </button>
         )}
 
-        {/* 미묘한 샴페인 골드 구분선 */}
+        {/* 미묘한 수미 헤어라인 구분선 */}
         <div className="w-px h-4 bg-white/[0.14] mx-0.5" />
 
         {/* 3. 위로 이동 */}
@@ -93,8 +93,8 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
           aria-label="위로 이동"
           className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all duration-150 group ${
             canMoveUp 
-              ? 'text-stone-200 hover:text-[#c8a97e] hover:bg-white/[0.08] active:scale-95 cursor-pointer' 
-              : 'text-stone-600 opacity-30 cursor-not-allowed pointer-events-none'
+              ? 'text-slate-200 hover:text-[#8EC5FC] hover:bg-white/[0.08] active:scale-95 cursor-pointer' 
+              : 'text-slate-600 opacity-30 cursor-not-allowed pointer-events-none'
           }`}
         >
           <ChevronUp className="w-3.5 h-3.5 transition-transform group-hover:-translate-y-0.5" strokeWidth={2.5} />
@@ -109,14 +109,14 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
           aria-label="아래로 이동"
           className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all duration-150 group ${
             canMoveDown 
-              ? 'text-stone-200 hover:text-[#c8a97e] hover:bg-white/[0.08] active:scale-95 cursor-pointer' 
-              : 'text-stone-600 opacity-30 cursor-not-allowed pointer-events-none'
+              ? 'text-slate-200 hover:text-[#8EC5FC] hover:bg-white/[0.08] active:scale-95 cursor-pointer' 
+              : 'text-slate-600 opacity-30 cursor-not-allowed pointer-events-none'
           }`}
         >
           <ChevronDown className="w-3.5 h-3.5 transition-transform group-hover:translate-y-0.5" strokeWidth={2.5} />
         </button>
 
-        {/* 미묘한 샴페인 골드 구분선 */}
+        {/* 미묘한 수미 헤어라인 구분선 */}
         <div className="w-px h-4 bg-white/[0.14] mx-0.5" />
 
         {/* 5. 슬라이드 삭제 */}
@@ -128,8 +128,8 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
           aria-label="슬라이드 삭제"
           className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all duration-150 group ${
             canDelete 
-              ? 'text-stone-300 hover:text-rose-400 hover:bg-rose-500/15 active:scale-95 cursor-pointer' 
-              : 'text-stone-600 opacity-30 cursor-not-allowed pointer-events-none'
+              ? 'text-slate-300 hover:text-rose-400 hover:bg-rose-500/15 active:scale-95 cursor-pointer' 
+              : 'text-slate-600 opacity-30 cursor-not-allowed pointer-events-none'
           }`}
         >
           <Trash2 className="w-3.5 h-3.5 transition-transform group-hover:scale-105" strokeWidth={2.2} />
@@ -143,8 +143,8 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
     <div 
       className={`flex items-center gap-0.5 px-1 py-0.5 rounded-md transition-all duration-150 select-none pointer-events-auto ${
         isSelected
-          ? 'bg-[#22211e] border border-[#FAF7EE]/35 shadow-xs text-[#FAF7EE]'
-          : 'bg-[#151619]/60 border border-white/[0.05] text-stone-500'
+          ? 'bg-[#141C2B] border border-[#8EC5FC]/40 shadow-xs text-[#BAE6FD]'
+          : 'bg-[#0D1017]/75 border border-white/[0.06] text-slate-500'
       } ${className}`}
       onClick={(e) => e.stopPropagation()}
     >
@@ -156,8 +156,8 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
         aria-label="슬라이드 추가"
         className={`p-1 rounded transition-colors cursor-pointer ${
           isSelected 
-            ? 'text-[#FAF7EE] hover:text-white hover:bg-white/[0.12]' 
-            : 'text-stone-500 hover:text-stone-300 hover:bg-white/[0.05]'
+            ? 'text-[#BAE6FD] hover:text-white hover:bg-white/[0.12]' 
+            : 'text-slate-500 hover:text-slate-300 hover:bg-white/[0.05]'
         }`}
       >
         <Plus className="w-3 h-3" strokeWidth={isSelected ? 2.5 : 2} />
@@ -171,8 +171,8 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
         aria-label="슬라이드 복제"
         className={`p-1 rounded transition-colors cursor-pointer ${
           isSelected 
-            ? 'text-[#FAF7EE] hover:text-white hover:bg-white/[0.12]' 
-            : 'text-stone-500 hover:text-stone-300 hover:bg-white/[0.05]'
+            ? 'text-[#BAE6FD] hover:text-white hover:bg-white/[0.12]' 
+            : 'text-slate-500 hover:text-slate-300 hover:bg-white/[0.05]'
         }`}
       >
         <Copy className="w-3 h-3" strokeWidth={isSelected ? 2.3 : 1.8} />
@@ -187,8 +187,8 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
         aria-label="위로 이동"
         className={`p-1 rounded transition-colors ${
           canMoveUp 
-            ? (isSelected ? 'text-[#FAF7EE] hover:text-white hover:bg-white/[0.12] cursor-pointer' : 'text-stone-500 hover:text-stone-300 hover:bg-white/[0.05] cursor-pointer')
-            : 'text-stone-600/40 opacity-20 cursor-not-allowed pointer-events-none'
+            ? (isSelected ? 'text-[#BAE6FD] hover:text-white hover:bg-white/[0.12] cursor-pointer' : 'text-slate-500 hover:text-slate-300 hover:bg-white/[0.05] cursor-pointer')
+            : 'text-slate-600/40 opacity-20 cursor-not-allowed pointer-events-none'
         }`}
       >
         <ChevronUp className="w-3 h-3" strokeWidth={isSelected ? 2.5 : 2} />
@@ -203,8 +203,8 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
         aria-label="아래로 이동"
         className={`p-1 rounded transition-colors ${
           canMoveDown 
-            ? (isSelected ? 'text-[#FAF7EE] hover:text-white hover:bg-white/[0.12] cursor-pointer' : 'text-stone-500 hover:text-stone-300 hover:bg-white/[0.05] cursor-pointer')
-            : 'text-stone-600/40 opacity-20 cursor-not-allowed pointer-events-none'
+            ? (isSelected ? 'text-[#BAE6FD] hover:text-white hover:bg-white/[0.12] cursor-pointer' : 'text-slate-500 hover:text-slate-300 hover:bg-white/[0.05] cursor-pointer')
+            : 'text-slate-600/40 opacity-20 cursor-not-allowed pointer-events-none'
         }`}
       >
         <ChevronDown className="w-3 h-3" strokeWidth={isSelected ? 2.5 : 2} />
@@ -219,8 +219,8 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
         aria-label="슬라이드 삭제"
         className={`p-1 rounded transition-colors ${
           canDelete 
-            ? (isSelected ? 'text-[#FAF7EE] hover:text-rose-300 hover:bg-rose-500/20 cursor-pointer' : 'text-stone-500 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer')
-            : 'text-stone-600/40 opacity-20 cursor-not-allowed pointer-events-none'
+            ? (isSelected ? 'text-[#BAE6FD] hover:text-rose-300 hover:bg-rose-500/20 cursor-pointer' : 'text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer')
+            : 'text-slate-600/40 opacity-20 cursor-not-allowed pointer-events-none'
         }`}
       >
         <Trash2 className="w-3 h-3" strokeWidth={isSelected ? 2.3 : 1.8} />

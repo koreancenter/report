@@ -24,8 +24,7 @@ import {
   Image as ImageIcon,
   Check,
   Loader2,
-  BookOpen,
-  ListOrdered
+  BookOpen
 } from 'lucide-react';
 import { DEFAULT_MARKDOWN } from '../defaultMarkdown';
 import { SlideData } from '../types';
@@ -33,7 +32,6 @@ import { SlideData } from '../types';
 export interface HeaderProps {
   activeSlide?: SlideData;
   onApplyLayout?: (layoutId: string) => void;
-  onOpenAgendaGenerator?: () => void;
   slidesCount?: number;
   currentSlideIdx?: number;
   setCurrentSlideIdx?: (val: number | ((prev: number) => number)) => void;
@@ -102,8 +100,7 @@ export const Header = React.memo(function Header({
   isFocusReadMode = false,
   onToggleFocusReadMode,
   activeSlide,
-  onApplyLayout,
-  onOpenAgendaGenerator
+  onApplyLayout
 }: HeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
@@ -153,14 +150,14 @@ export const Header = React.memo(function Header({
   }, [isMenuOpen, isShortcutsOpen]);
 
   return (
-    <header className="h-13 px-3 sm:px-4 bg-[#121316] border-b border-neutral-800 flex items-center justify-between shrink-0 z-40 select-none shadow-xs font-sans text-[#f3efe6]">
+    <header className="h-13 px-3 sm:px-4 bg-[#0B0D12] border-b border-[#1A202C] flex items-center justify-between shrink-0 z-40 select-none shadow-xs font-sans text-slate-100">
       
       {/* ================= Zone 1: Brand Wordmark & Save Status Indicator ================= */}
       <div className="flex items-center gap-2.5 sm:gap-3">
         {/* Sidebar Collapse/Expand Toggle */}
         <button
           onClick={onToggleSidebar}
-          className="p-1.5 rounded-lg border border-neutral-800 bg-[#16171b] text-stone-400 hover:text-white hover:bg-stone-800/60 cursor-pointer"
+          className="p-1.5 rounded-lg border border-[#1E2634] bg-[#10141D] text-slate-400 hover:text-white hover:bg-[#171E2C] transition-colors cursor-pointer"
           title={isSidebarOpen ? "사이드바 접기 (Ctrl+\\ / Ctrl+B)" : "사이드바 열기 (Ctrl+\\ / Ctrl+B)"}
           aria-label="사이드바 토글"
         >
@@ -168,14 +165,14 @@ export const Header = React.memo(function Header({
         </button>
 
         {/* Brand Wordmark */}
-        <span className="text-xs font-semibold tracking-[0.2em] uppercase text-stone-100 font-mono">
+        <span className="text-xs font-semibold tracking-[0.2em] uppercase text-slate-100 font-mono">
           MISSION REPORT
         </span>
 
         {/* Divider */}
-        <div className="h-4 w-px bg-neutral-800 hidden sm:block" />
+        <div className="h-4 w-px bg-[#1E2634] hidden sm:block" />
 
-        {/* Debounced AutoSave Status Indicator with Visual Pulse Animation */}
+        {/* Debounced AutoSave Status Indicator */}
         <button
           onClick={onManualSave}
           title={
@@ -183,49 +180,40 @@ export const Header = React.memo(function Header({
               ? "변경사항 입력 중... (3초간 멈추면 자동 저장됩니다)"
               : "모든 변경사항이 안전하게 자동 저장되었습니다 (클릭 시 즉시 저장 / Ctrl+S)"
           }
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono border transition-all duration-300 cursor-pointer select-none ${
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono border transition-colors duration-200 cursor-pointer select-none ${
             saveStatus === 'saving'
-              ? 'bg-amber-500/10 text-amber-300 border-amber-500/40 shadow-[0_0_10px_rgba(245,158,11,0.2)]'
+              ? 'bg-[#8EC5FC]/10 text-[#8EC5FC] border-[#8EC5FC]/35'
               : isPulsing
-              ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/60 ring-2 ring-emerald-400/50 shadow-[0_0_16px_rgba(52,211,153,0.45)] scale-[1.04]'
-              : 'bg-[#16171b] hover:bg-[#1f2026] text-stone-400 hover:text-stone-200 border-neutral-800 hover:border-neutral-700'
+              ? 'bg-[#8EC5FC]/15 text-[#BAE6FD] border-[#8EC5FC]/45'
+              : 'bg-[#10141D] hover:bg-[#161C28] text-slate-400 hover:text-slate-200 border-[#1E2634] hover:border-[#2A3548]'
           }`}
         >
-          {/* Pulsing Status Dot / Spinner */}
           <span className="relative flex h-2 w-2 items-center justify-center">
             {saveStatus === 'saving' ? (
-              <Loader2 className="w-2.5 h-2.5 animate-spin text-amber-400" />
+              <Loader2 className="w-2.5 h-2.5 animate-spin text-[#8EC5FC]" />
             ) : isPulsing ? (
-              <>
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400"></span>
-              </>
+              <Check className="w-2.5 h-2.5 text-[#8EC5FC]" />
             ) : (
-              <span className="inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500/80"></span>
+              <span className="inline-flex rounded-full h-1.5 w-1.5 bg-[#8EC5FC]/70"></span>
             )}
           </span>
 
-          {/* Status Label */}
           <span className="tracking-wider">
-            {saveStatus === 'saving' ? '저장 중...' : isPulsing ? '자동 저장 완료' : '저장됨'}
+            {saveStatus === 'saving' ? '저장 중...' : isPulsing ? '저장 완료' : '저장됨'}
           </span>
-
-          {isPulsing && (
-            <Check className="w-3 h-3 text-emerald-400 animate-in fade-in zoom-in-75 duration-200" />
-          )}
         </button>
       </div>
 
       {/* ================= Actions: Main Menu ================= */}
       <div className="flex items-center gap-2">
-        {/* Consolidated Main Dropdown Menu Trigger: [ ☰ / ··· 메인 메뉴 ] */}
+        {/* Consolidated Main Dropdown Menu Trigger: [ ☰ 메인 메뉴 ] */}
         <div className="relative" ref={menuRef}>
           <button
             onClick={() => setIsMenuOpen(prev => !prev)}
-            className={`p-2 rounded-lg border cursor-pointer ${
+            className={`p-2 rounded-lg border transition-colors cursor-pointer ${
               isMenuOpen
-                ? 'bg-stone-800 text-white border-neutral-700 shadow-xs'
-                : 'bg-[#16171b] hover:bg-[#202228] border-neutral-800 text-stone-300 hover:text-white'
+                ? 'bg-[#171E2C] text-white border-[#8EC5FC]/40 shadow-xs'
+                : 'bg-[#10141D] hover:bg-[#171E2C] border-[#1E2634] text-slate-300 hover:text-white'
             }`}
             title="메인 메뉴 (···)"
             aria-label="메인 메뉴 (···) 열기"
@@ -235,10 +223,10 @@ export const Header = React.memo(function Header({
 
           {/* Consolidated Dropdown Menu Panel (AppMainMenu) */}
           {isMenuOpen && (
-            <div className="absolute right-0 top-full mt-2 w-60 bg-[#141519]/95 backdrop-blur-xl border border-neutral-800 rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.85)] p-2 z-50 animate-in fade-in slide-in-from-top-1 duration-150 text-xs">
+            <div className="absolute right-0 top-full mt-2 w-60 bg-[#0D1017]/95 backdrop-blur-xl border border-[#1E2634] rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.85)] p-2 z-50 animate-in fade-in slide-in-from-top-1 duration-150 text-xs">
               
               {/* Category 1: 슬라이드 & 파일 */}
-              <div className="px-2 py-1 text-[10px] font-mono tracking-widest text-[#c8a97e]/90 uppercase font-medium">
+              <div className="px-2 py-1 text-[10px] font-mono tracking-widest text-[#8EC5FC]/90 uppercase font-medium">
                 슬라이드 편집 & 파일
               </div>
 
@@ -248,9 +236,9 @@ export const Header = React.memo(function Header({
                   onNewProject?.();
                   setIsMenuOpen(false);
                 }}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center gap-2.5 cursor-pointer"
+                className="w-full text-left px-2.5 py-1.5 rounded-lg text-slate-200 hover:text-white hover:bg-[#161E2E] flex items-center gap-2.5 cursor-pointer"
               >
-                <FilePlus className="w-3.5 h-3.5 text-[#c8a97e] shrink-0" />
+                <FilePlus className="w-3.5 h-3.5 text-[#8EC5FC] shrink-0" />
                 <span>새 프로젝트</span>
               </button>
 
@@ -259,25 +247,11 @@ export const Header = React.memo(function Header({
                   onAddSlide();
                   setIsMenuOpen(false);
                 }}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center gap-2.5 cursor-pointer"
+                className="w-full text-left px-2.5 py-1.5 rounded-lg text-slate-200 hover:text-white hover:bg-[#161E2E] flex items-center gap-2.5 cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                <Plus className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                 <span>새 슬라이드 추가</span>
               </button>
-
-              {/* 아젠다 / 목차 생성기 */}
-              {onOpenAgendaGenerator && (
-                <button
-                  onClick={() => {
-                    onOpenAgendaGenerator();
-                    setIsMenuOpen(false);
-                  }}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center gap-2.5 cursor-pointer"
-                >
-                  <ListOrdered className="w-3.5 h-3.5 text-[#c8a97e] shrink-0" />
-                  <span>아젠다 / 목차 생성기</span>
-                </button>
-              )}
 
               {/* 성경 & 선교 이미지 갤러리 */}
               {onOpenImageGallery && (
@@ -286,9 +260,9 @@ export const Header = React.memo(function Header({
                     onOpenImageGallery();
                     setIsMenuOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center gap-2.5 cursor-pointer"
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-slate-200 hover:text-white hover:bg-[#161E2E] flex items-center gap-2.5 cursor-pointer"
                 >
-                  <ImageIcon className="w-3.5 h-3.5 text-[#c8a97e] shrink-0" />
+                  <ImageIcon className="w-3.5 h-3.5 text-[#8EC5FC] shrink-0" />
                   <span>성경 & 선교 이미지 갤러리</span>
                 </button>
               )}
@@ -298,9 +272,9 @@ export const Header = React.memo(function Header({
                   onOpenFileImport();
                   setIsMenuOpen(false);
                 }}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center gap-2.5 cursor-pointer"
+                className="w-full text-left px-2.5 py-1.5 rounded-lg text-slate-200 hover:text-white hover:bg-[#161E2E] flex items-center gap-2.5 cursor-pointer"
               >
-                <FolderOpen className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                <FolderOpen className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                 <span>프로젝트 열기 / 가져오기</span>
               </button>
 
@@ -309,9 +283,9 @@ export const Header = React.memo(function Header({
                   onDownloadMarkdown();
                   setIsMenuOpen(false);
                 }}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center gap-2.5 cursor-pointer"
+                className="w-full text-left px-2.5 py-1.5 rounded-lg text-slate-200 hover:text-white hover:bg-[#161E2E] flex items-center gap-2.5 cursor-pointer"
               >
-                <Download className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                <Download className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                 <span>마크다운 대본 다운로드</span>
               </button>
 
@@ -321,20 +295,20 @@ export const Header = React.memo(function Header({
                     onManualSave();
                     setIsMenuOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center justify-between cursor-pointer"
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-slate-200 hover:text-white hover:bg-[#161E2E] flex items-center justify-between cursor-pointer"
                 >
                   <div className="flex items-center gap-2.5">
-                    <Save className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                    <Save className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     <span>대본 즉시 저장</span>
                   </div>
-                  <span className="text-[10px] text-stone-500 font-mono">Ctrl+S</span>
+                  <span className="text-[10px] text-slate-500 font-mono">Ctrl+S</span>
                 </button>
               )}
 
-              <div className="h-px bg-neutral-800 my-1.5" />
+              <div className="h-px bg-[#1E2634] my-1.5" />
 
               {/* Category 2: 발표 도구 */}
-              <div className="px-2 py-1 text-[10px] font-mono tracking-widest text-[#c8a97e]/90 uppercase font-medium">
+              <div className="px-2 py-1 text-[10px] font-mono tracking-widest text-[#8EC5FC]/90 uppercase font-medium">
                 발표 도구
               </div>
 
@@ -344,9 +318,9 @@ export const Header = React.memo(function Header({
                     onToggleFocusReadMode();
                     setIsMenuOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center gap-2.5 cursor-pointer"
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-slate-200 hover:text-white hover:bg-[#161E2E] flex items-center gap-2.5 cursor-pointer"
                 >
-                  <BookOpen className="w-3.5 h-3.5 text-[#c8a97e] shrink-0" />
+                  <BookOpen className="w-3.5 h-3.5 text-[#8EC5FC] shrink-0" />
                   <span>집중 읽기 모드</span>
                 </button>
               )}
@@ -357,13 +331,13 @@ export const Header = React.memo(function Header({
                     onOpenPrompter();
                     setIsMenuOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center justify-between cursor-pointer"
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-slate-200 hover:text-white hover:bg-[#161E2E] flex items-center justify-between cursor-pointer"
                 >
                   <div className="flex items-center gap-2.5">
-                    <Tv className="w-3.5 h-3.5 text-[#c8a97e] shrink-0" />
+                    <Tv className="w-3.5 h-3.5 text-[#8EC5FC] shrink-0" />
                     <span>발표자 프롬프터 모드</span>
                   </div>
-                  <span className="text-[10px] text-stone-500 font-mono">P</span>
+                  <span className="text-[10px] text-slate-500 font-mono">P</span>
                 </button>
               )}
 
@@ -372,13 +346,13 @@ export const Header = React.memo(function Header({
                   onPrintVectorPdf();
                   setIsMenuOpen(false);
                 }}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center justify-between cursor-pointer"
+                className="w-full text-left px-2.5 py-1.5 rounded-lg text-slate-200 hover:text-white hover:bg-[#161E2E] flex items-center justify-between cursor-pointer"
               >
                 <div className="flex items-center gap-2.5">
-                  <Printer className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                  <Printer className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   <span>고선명 벡터 PDF 인쇄</span>
                 </div>
-                <span className="text-[10px] text-stone-500 font-mono">Ctrl+P</span>
+                <span className="text-[10px] text-slate-500 font-mono">Ctrl+P</span>
               </button>
 
               <button
@@ -386,16 +360,16 @@ export const Header = React.memo(function Header({
                   onExportPdf();
                   setIsMenuOpen(false);
                 }}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center gap-2.5 cursor-pointer"
+                className="w-full text-left px-2.5 py-1.5 rounded-lg text-slate-200 hover:text-white hover:bg-[#161E2E] flex items-center gap-2.5 cursor-pointer"
               >
-                <FileDown className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                <FileDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                 <span>래스터 PDF 일괄 추출</span>
               </button>
 
-              <div className="h-px bg-neutral-800 my-1.5" />
+              <div className="h-px bg-[#1E2634] my-1.5" />
 
               {/* Category 3: 환경설정 & 가이드 */}
-              <div className="px-2 py-1 text-[10px] font-mono tracking-widest text-[#c8a97e]/90 uppercase font-medium">
+              <div className="px-2 py-1 text-[10px] font-mono tracking-widest text-[#8EC5FC]/90 uppercase font-medium">
                 환경설정 & 가이드
               </div>
 
@@ -408,13 +382,13 @@ export const Header = React.memo(function Header({
                   }
                   setIsMenuOpen(false);
                 }}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center justify-between cursor-pointer"
+                className="w-full text-left px-2.5 py-1.5 rounded-lg text-slate-200 hover:text-white hover:bg-[#161E2E] flex items-center justify-between cursor-pointer"
               >
                 <div className="flex items-center gap-2.5">
-                  <Keyboard className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                  <Keyboard className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   <span>단축키 가이드</span>
                 </div>
-                <span className="text-[10px] text-stone-500 font-mono">?</span>
+                <span className="text-[10px] text-slate-500 font-mono">?</span>
               </button>
 
               {onToggleEdgeToEdge && (
@@ -423,9 +397,9 @@ export const Header = React.memo(function Header({
                     onToggleEdgeToEdge();
                     setIsMenuOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center gap-2.5 cursor-pointer"
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-slate-200 hover:text-white hover:bg-[#161E2E] flex items-center gap-2.5 cursor-pointer"
                 >
-                  <Scan className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                  <Scan className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   <span>전체화면 엣지 투 엣지 모드</span>
                 </button>
               )}
@@ -437,9 +411,9 @@ export const Header = React.memo(function Header({
                     onLockSession();
                     setIsMenuOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-amber-300 hover:text-amber-200 hover:bg-amber-500/10 flex items-center gap-2.5 cursor-pointer border border-amber-500/20"
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-[#BAE6FD] hover:text-white hover:bg-[#8EC5FC]/10 flex items-center gap-2.5 cursor-pointer border border-[#8EC5FC]/25"
                 >
-                  <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <Lock className="w-3.5 h-3.5 text-[#8EC5FC] shrink-0" />
                   <span className="font-semibold">스튜디오 지금 잠금</span>
                 </button>
               )}
@@ -450,12 +424,12 @@ export const Header = React.memo(function Header({
                     onOpenVaultSetup();
                     setIsMenuOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center gap-2.5 cursor-pointer"
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-slate-200 hover:text-white hover:bg-[#161E2E] flex items-center gap-2.5 cursor-pointer"
                 >
                   {isPinSet ? (
-                    <KeyRound className="w-3.5 h-3.5 text-[#c8a97e] shrink-0" />
+                    <KeyRound className="w-3.5 h-3.5 text-[#8EC5FC] shrink-0" />
                   ) : (
-                    <Lock className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                    <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   )}
                   <span>{isPinSet ? '로컬 PIN 보안 관리' : '공용 PC PIN 잠금 설정'}</span>
                 </button>
@@ -468,9 +442,9 @@ export const Header = React.memo(function Header({
                     onOpenLegalNotice();
                     setIsMenuOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center gap-2.5 cursor-pointer"
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-slate-200 hover:text-white hover:bg-[#161E2E] flex items-center gap-2.5 cursor-pointer"
                 >
-                  <ShieldCheck className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   <span>법적 고지 및 라이선스 전문</span>
                 </button>
               )}
@@ -482,21 +456,21 @@ export const Header = React.memo(function Header({
                     onOpenOnboarding();
                     setIsMenuOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center gap-2.5 cursor-pointer"
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-slate-200 hover:text-white hover:bg-[#161E2E] flex items-center gap-2.5 cursor-pointer"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-[#c8a97e] shrink-0" />
+                  <Sparkles className="w-3.5 h-3.5 text-[#8EC5FC] shrink-0" />
                   <span>스튜디오 소개 및 법적 고지</span>
                 </button>
               )}
 
-              <div className="h-px bg-neutral-800/80 my-1" />
+              <div className="h-px bg-[#1E2634] my-1" />
 
               <button
                 onClick={() => {
                   onResetMarkdown(DEFAULT_MARKDOWN);
                   setIsMenuOpen(false);
                 }}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-400 hover:text-stone-200 hover:bg-stone-800/60 flex items-center gap-2.5 cursor-pointer"
+                className="w-full text-left px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-[#161E2E] flex items-center gap-2.5 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                 <span>선교 보고 기본 템플릿 복원</span>
@@ -514,68 +488,68 @@ export const Header = React.memo(function Header({
           onClick={() => setIsShortcutsOpen(false)}
         >
           <div 
-            className="w-full max-w-md bg-[#141519] border border-neutral-800 rounded-2xl p-5 shadow-2xl relative select-none"
+            className="w-full max-w-md bg-[#0D1017] border border-[#1E2634] rounded-2xl p-5 shadow-2xl relative select-none"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-3.5 border-b border-neutral-800">
+            <div className="flex items-center justify-between pb-3.5 border-b border-[#1E2634]">
               <div className="flex items-center gap-2">
-                <Keyboard className="w-4 h-4 text-[#c8a97e]" />
-                <h3 className="text-sm font-semibold text-stone-100">키보드 단축키 가이드</h3>
+                <Keyboard className="w-4 h-4 text-[#8EC5FC]" />
+                <h3 className="text-sm font-semibold text-slate-100">키보드 단축키 가이드</h3>
               </div>
               <button
                 onClick={() => setIsShortcutsOpen(false)}
-                className="p-1 rounded-md text-stone-400 hover:text-stone-100 transition-colors"
+                className="p-1 rounded-md text-slate-400 hover:text-slate-100 transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="py-3 space-y-2 text-xs">
-              <div className="flex items-center justify-between py-1.5 border-b border-neutral-800/60">
-                <span className="text-stone-300">이전 / 다음 슬라이드</span>
-                <span className="font-mono text-[11px] text-[#c8a97e] bg-stone-900 px-2 py-0.5 rounded border border-neutral-800">
+              <div className="flex items-center justify-between py-1.5 border-b border-[#181F2C]">
+                <span className="text-slate-300">이전 / 다음 슬라이드</span>
+                <span className="font-mono text-[11px] text-[#8EC5FC] bg-[#10141D] px-2 py-0.5 rounded border border-[#1E2634]">
                   ← / →, PgUp / PgDn, K / J
                 </span>
               </div>
-              <div className="flex items-center justify-between py-1.5 border-b border-neutral-800/60">
-                <span className="text-stone-300">슬라이드쇼 재생 / 정지</span>
-                <span className="font-mono text-[11px] text-[#c8a97e] bg-stone-900 px-2 py-0.5 rounded border border-neutral-800">
+              <div className="flex items-center justify-between py-1.5 border-b border-[#181F2C]">
+                <span className="text-slate-300">슬라이드쇼 재생 / 정지</span>
+                <span className="font-mono text-[11px] text-[#8EC5FC] bg-[#10141D] px-2 py-0.5 rounded border border-[#1E2634]">
                   Space
                 </span>
               </div>
-              <div className="flex items-center justify-between py-1.5 border-b border-neutral-800/60">
-                <span className="text-stone-300">전체화면 프레젠테이션</span>
-                <span className="font-mono text-[11px] text-[#c8a97e] bg-stone-900 px-2 py-0.5 rounded border border-neutral-800">
+              <div className="flex items-center justify-between py-1.5 border-b border-[#181F2C]">
+                <span className="text-slate-300">전체화면 프레젠테이션</span>
+                <span className="font-mono text-[11px] text-[#8EC5FC] bg-[#10141D] px-2 py-0.5 rounded border border-[#1E2634]">
                   F, Ctrl + Enter
                 </span>
               </div>
-              <div className="flex items-center justify-between py-1.5 border-b border-neutral-800/60">
-                <span className="text-stone-300">발표자 프롬프터 모드</span>
-                <span className="font-mono text-[11px] text-[#c8a97e] bg-stone-900 px-2 py-0.5 rounded border border-neutral-800">
+              <div className="flex items-center justify-between py-1.5 border-b border-[#181F2C]">
+                <span className="text-slate-300">발표자 프롬프터 모드</span>
+                <span className="font-mono text-[11px] text-[#8EC5FC] bg-[#10141D] px-2 py-0.5 rounded border border-[#1E2634]">
                   P
                 </span>
               </div>
-              <div className="flex items-center justify-between py-1.5 border-b border-neutral-800/60">
-                <span className="text-stone-300">슬라이드 배포 및 내보내기 모달</span>
-                <span className="font-mono text-[11px] text-[#c8a97e] bg-stone-900 px-2 py-0.5 rounded border border-neutral-800">
+              <div className="flex items-center justify-between py-1.5 border-b border-[#181F2C]">
+                <span className="text-slate-300">슬라이드 배포 및 내보내기 모달</span>
+                <span className="font-mono text-[11px] text-[#8EC5FC] bg-[#10141D] px-2 py-0.5 rounded border border-[#1E2634]">
                   E
                 </span>
               </div>
-              <div className="flex items-center justify-between py-1.5 border-b border-neutral-800/60">
-                <span className="text-stone-300">사이드바 접기 / 열기</span>
-                <span className="font-mono text-[11px] text-[#c8a97e] bg-stone-900 px-2 py-0.5 rounded border border-neutral-800">
+              <div className="flex items-center justify-between py-1.5 border-b border-[#181F2C]">
+                <span className="text-slate-300">사이드바 접기 / 열기</span>
+                <span className="font-mono text-[11px] text-[#8EC5FC] bg-[#10141D] px-2 py-0.5 rounded border border-[#1E2634]">
                   Ctrl + B
                 </span>
               </div>
-              <div className="flex items-center justify-between py-1.5 border-b border-neutral-800/60">
-                <span className="text-stone-300">대본 즉시 저장</span>
-                <span className="font-mono text-[11px] text-[#c8a97e] bg-stone-900 px-2 py-0.5 rounded border border-neutral-800">
+              <div className="flex items-center justify-between py-1.5 border-b border-[#181F2C]">
+                <span className="text-slate-300">대본 즉시 저장</span>
+                <span className="font-mono text-[11px] text-[#8EC5FC] bg-[#10141D] px-2 py-0.5 rounded border border-[#1E2634]">
                   Ctrl + S
                 </span>
               </div>
               <div className="flex items-center justify-between py-1.5">
-                <span className="text-stone-300">고선명 벡터 PDF 인쇄</span>
-                <span className="font-mono text-[11px] text-[#c8a97e] bg-stone-900 px-2 py-0.5 rounded border border-neutral-800">
+                <span className="text-slate-300">고선명 벡터 PDF 인쇄</span>
+                <span className="font-mono text-[11px] text-[#8EC5FC] bg-[#10141D] px-2 py-0.5 rounded border border-[#1E2634]">
                   Ctrl + P
                 </span>
               </div>
@@ -584,7 +558,7 @@ export const Header = React.memo(function Header({
             <div className="pt-2 text-right">
               <button
                 onClick={() => setIsShortcutsOpen(false)}
-                className="px-3 py-1.5 bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs rounded-lg transition-colors cursor-pointer"
+                className="px-3 py-1.5 bg-[#161C28] hover:bg-[#1E2634] text-slate-200 text-xs rounded-lg border border-[#232D3F] transition-colors cursor-pointer"
               >
                 닫기
               </button>

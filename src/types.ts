@@ -1,4 +1,5 @@
 export type ThemeId = 
+  | 'sumi-azure'
   | 'sacred-ivory'
   | 'deep-mission'
   | 'dark-obsidian'
@@ -84,11 +85,9 @@ export type SlideType =
   | 'chart' 
   | 'two-column' 
   | 'terminal' 
-  | 'toc' 
   | 'quote' 
   | 'lookbook' 
-  | 'split' 
-  | 'agenda';
+  | 'split';
 
 export interface ChartDataPoint {
   label: string;

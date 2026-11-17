@@ -10,7 +10,6 @@ export function useStudioModals() {
   const [isLegalModalOpen, setIsLegalModalOpen] = useState<boolean>(false);
   const [isVaultSetupModalOpen, setIsVaultSetupModalOpen] = useState<boolean>(false);
   const [isImageGalleryOpen, setIsImageGalleryOpen] = useState<boolean>(false);
-  const [isAgendaGeneratorOpen, setIsAgendaGeneratorOpen] = useState<boolean>(false);
 
   const [isOnboardingOpen, setIsOnboardingOpen] = useState<boolean>(() => {
     const isPinSet = isVaultPinSet();
@@ -31,7 +30,6 @@ export function useStudioModals() {
     setIsLegalModalOpen(false);
     setIsVaultSetupModalOpen(false);
     setIsImageGalleryOpen(false);
-    setIsAgendaGeneratorOpen(false);
     setIsOnboardingOpen(false);
   }, []);
 
@@ -52,8 +50,6 @@ export function useStudioModals() {
     setIsVaultSetupModalOpen,
     isImageGalleryOpen,
     setIsImageGalleryOpen,
-    isAgendaGeneratorOpen,
-    setIsAgendaGeneratorOpen,
     isOnboardingOpen,
     setIsOnboardingOpen,
     closeAllModals

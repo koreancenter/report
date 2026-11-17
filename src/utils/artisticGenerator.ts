@@ -342,13 +342,13 @@ function renderTypography(
   ctx.textBaseline = 'middle';
 
   // 1. Scripture Badge at Top
-  ctx.font = '600 24px "Noto Serif KR", "Cormorant Garamond", serif';
+  ctx.font = '600 24px ui-serif, Georgia, "AppleMyungjo", "Batang", "Noto Serif KR", "Cormorant Garamond", serif';
   ctx.fillStyle = accentColor;
   const badgeText = options.scripture ? `— ${options.scripture.toUpperCase()} —` : '— SCRIPTURE MANIFESTO —';
   ctx.fillText(badgeText, w * 0.5, h * 0.22);
 
   // 2. Main Title (Editorial Serif Typography)
-  ctx.font = '700 64px "Noto Serif KR", "Batang", serif';
+  ctx.font = '700 64px ui-serif, Georgia, "AppleMyungjo", "Batang", "Noto Serif KR", serif';
   ctx.fillStyle = primaryTextColor;
 
   // Multi-line word wrap if title is long
@@ -376,7 +376,7 @@ function renderTypography(
 
   // 3. Subtitle / Motto at Bottom
   if (options.subtitle) {
-    ctx.font = '400 28px "Noto Sans KR", sans-serif';
+    ctx.font = '400 28px ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif';
     ctx.fillStyle = mutedColor;
     ctx.fillText(options.subtitle, w * 0.5, h * 0.84);
   }

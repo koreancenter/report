@@ -4,16 +4,10 @@ import {
   Square, 
   ChevronLeft, 
   ChevronRight, 
-  Maximize2, 
   Minimize2,
   Clock,
   Sparkles,
-  ArrowRightLeft,
   Scan,
-  ArrowUp,
-  RotateCw,
-  Eye,
-  Layers,
   BookOpen
 } from 'lucide-react';
 import { Header } from './components/Header';
@@ -26,10 +20,8 @@ import { ModalHub } from './components/ModalHub';
 import { ToastMessage } from './components/Toast';
 import { isVaultPinSet, lockVaultSession, unlockVaultSession } from './utils/vaultCrypto';
 import { motion, AnimatePresence } from 'motion/react';
-import { DEFAULT_MARKDOWN } from './defaultMarkdown';
-import { parseMarkdownToSlides } from './parser';
 import { SLIDE_THEMES, generateSingleHtmlCode } from './exporter';
-import { SlideData, ExporterConfig, ThemeId, CuratedFontSetId, InsertImageOptions, SlideTheme } from './types';
+import { ExporterConfig, ThemeId, CuratedFontSetId, SlideTheme } from './types';
 import { applyCuratedTypography, CURATED_FONT_SETS } from './utils/typography';
 import { createThemeWithCustomAccent, hexToRgba } from './utils/themePalettes';
 import { CustomThemeModal } from './components/CustomThemeModal';
@@ -45,12 +37,6 @@ import { useResponsiveViewport } from './hooks/useResponsiveViewport';
 import { useSlideDeck } from './hooks/useSlideDeck';
 import { useStudioModals } from './hooks/useStudioModals';
 import { useSlideHotkeys } from './hooks/useSlideHotkeys';
-import { 
-  insertOrUpdateTocSlide, 
-  parseDeckForToc, 
-  generateTocMarkdown, 
-  DEFAULT_TOC_CONFIG 
-} from './utils/tocGenerator';
 import { 
   analyzeSlideContent, 
   autoOptimizeAllSlides 
@@ -124,7 +110,6 @@ export default function App() {
     handleInsertImageToCurrentSlide
   } = useSlideDeck({ onToast: addToast });
 
-  const [activeTab, setActiveTab] = useState<string>('visual');
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [pdfProgress, setPdfProgress] = useState<string>('');
 
@@ -158,11 +143,11 @@ export default function App() {
 
   // 4. Export & Theme config
   const [exportConfig, setExportConfig] = useState<ExporterConfig>(() => {
-    let savedTheme: ThemeId = 'sacred-ivory';
+    let savedTheme: ThemeId = 'sumi-azure';
     let savedAccent: string | undefined = undefined;
     let savedDuration = 0.3;
     try {
-      savedTheme = (localStorage.getItem('atelier_slide_theme_id') as ThemeId) || 'sacred-ivory';
+      savedTheme = (localStorage.getItem('atelier_slide_theme_id') as ThemeId) || 'sumi-azure';
       savedAccent = localStorage.getItem('atelier_slide_accent_color') || undefined;
       const d = localStorage.getItem('atelier_slide_transition_duration');
       if (d) savedDuration = parseFloat(d);
@@ -287,39 +272,11 @@ export default function App() {
     setIsVaultSetupModalOpen,
     isImageGalleryOpen,
     setIsImageGalleryOpen,
-    isAgendaGeneratorOpen,
-    setIsAgendaGeneratorOpen,
     isOnboardingOpen,
     setIsOnboardingOpen
   } = useStudioModals();
 
   const [isSlidesDrawerOpen, setIsSlidesDrawerOpen] = useState(false);
-
-  // Agenda / TOC Slide Generation Handlers
-  const handleApplyGeneratedToc = useCallback((
-    tocMarkdown: string, 
-    insertionPosition: 'after-cover' | 'at-current' | 'replace-current' | 'at-start'
-  ) => {
-    const { updatedMarkdown, targetIndex } = insertOrUpdateTocSlide(
-      markdown,
-      tocMarkdown,
-      insertionPosition,
-      currentSlideIdx
-    );
-    setMarkdown(updatedMarkdown);
-    changeSlideIdx(targetIndex);
-    addToast('success', '네비게이션 링크가 내장된 에디토리얼 목차(TOC) 슬라이드가 생성되었습니다.', '목차 슬라이드 생성');
-  }, [markdown, currentSlideIdx, changeSlideIdx, setMarkdown, addToast]);
-
-  const handleQuickGenerateToc = useCallback(() => {
-    const parsedItems = parseDeckForToc(slides, { skipCover: true, skipExistingToc: true });
-    if (parsedItems.length === 0) {
-      addToast('info', '목차에 포함할 수 있는 슬라이드가 없습니다.', '생성 불가');
-      return;
-    }
-    const tocMd = generateTocMarkdown(parsedItems, DEFAULT_TOC_CONFIG, currentSlideIdx, slides.length);
-    handleApplyGeneratedToc(tocMd, 'after-cover');
-  }, [slides, currentSlideIdx, handleApplyGeneratedToc, addToast]);
 
   // 슬라이드 컨텐츠 실시간 분석 (텍스트 분량 vs 이미지 밀도 ➔ 본문 집중 / 이미지 갤러리 레이아웃 추천)
   const activeSlideAnalysis = useMemo(() => {
@@ -436,7 +393,6 @@ export default function App() {
 
   // File import
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const textImportRef = useRef<HTMLInputElement>(null);
 
   const handleFileImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -503,17 +459,17 @@ export default function App() {
     const updated = loadCustomThemes();
     setCustomThemes(updated);
     if (exportConfig.themeId === id) {
-      handleChangeTheme('sacred-ivory');
+      handleChangeTheme('sumi-azure');
     }
     addToast('info', '커스텀 테마가 삭제되었습니다.', '테마 삭제');
   }, [exportConfig.themeId, handleChangeTheme, addToast]);
 
   // 13. Standalone HTML & PDF compilation
-  const baseTheme = allThemes[exportConfig.themeId] || SLIDE_THEMES['sacred-ivory'];
+  const baseTheme = allThemes[exportConfig.themeId] || SLIDE_THEMES['sumi-azure'];
   const currentTheme = useMemo(() => {
     return customAccentColor ? createThemeWithCustomAccent(baseTheme, customAccentColor) : baseTheme;
   }, [baseTheme, customAccentColor]);
-  const activeAccentHex = customAccentColor || currentTheme.previewColors?.accent || '#B88646';
+  const activeAccentHex = customAccentColor || currentTheme.previewColors?.accent || '#8EC5FC';
   const activeSlide = slides[currentSlideIdx];
   const generatedHtml = generateSingleHtmlCode(slides, exportConfig, docTitle || "Editorial Slide Deck", activeFontSetId, baseTheme);
 
@@ -605,7 +561,7 @@ export default function App() {
 
   return (
     <>
-      <div className="app-workspace-layout flex flex-col h-screen w-full bg-[#0c0d0f] text-[#f3efe6] overflow-hidden font-sans">
+      <div className="app-workspace-layout flex flex-col h-screen w-full bg-[#08090C] text-[#F1F5F9] overflow-hidden font-sans">
         
         {/* Hidden File Input */}
         <input
@@ -658,56 +614,23 @@ export default function App() {
           onOpenImageGallery={() => setIsImageGalleryOpen(true)}
           isFocusReadMode={isFocusReadMode}
           onToggleFocusReadMode={toggleFocusReadMode}
-          onOpenAgendaGenerator={() => setIsAgendaGeneratorOpen(true)}
         />
 
         {/* 2. Workspace: Left Sidebar + Center Stage */}
-        <main className="flex flex-1 overflow-hidden relative bg-[#0c0d0f] select-none">
+        <main className="flex flex-1 overflow-hidden relative bg-[#08090C] select-none">
           
           {/* Left Sidebar with Smooth CSS Width Transition */}
-          <aside className={`h-full shrink-0 border-r border-neutral-800 bg-[#121316] z-20 flex flex-col overflow-hidden transition-all duration-300 ease-in-out ${
+          <aside className={`h-full shrink-0 border-r border-[#1A202C] bg-[#0B0D12] z-20 flex flex-col overflow-hidden transition-all duration-300 ease-in-out ${
             (isSidebarOpen && !isFocusReadMode) ? 'w-80 md:w-[350px] lg:w-[380px] opacity-100' : 'w-0 border-r-0 opacity-0 pointer-events-none'
           }`}>
             <div className="w-80 md:w-[350px] lg:w-[380px] h-full flex flex-col overflow-hidden shrink-0">
               <LeftSidebar
-                activeTab={activeTab}
-                setActiveTab={setActiveTab}
                 markdown={markdown}
                 setMarkdown={setMarkdown}
                 slides={slides}
                 currentSlideIdx={currentSlideIdx}
                 setCurrentSlideIdx={changeSlideIdx}
-                handleAddSlide={handleAddSlide}
-                onAddSlideAfter={handleAddSlideAfter}
-                onDuplicateSlide={handleDuplicateSlide}
-                onDeleteSlide={handleDeleteSlide}
-                onMoveSlideUp={handleMoveSlideUp}
-                onMoveSlideDown={handleMoveSlideDown}
-                saveStatus={saveStatus}
-                textImportRef={textImportRef}
-                handleTextImport={handleFileImport}
-                moveSlide={moveSlide}
-                draggedIdx={draggedIdx}
-                dragOverIdx={dragOverIdx}
-                handleDragStart={handleDragStart}
-                handleDragOver={handleDragOver}
-                handleDragEnd={handleDragEnd}
-                handleDrop={handleDrop}
-                setShowHtmlPreview={setShowHtmlPreview}
-                handleExportToPdf={handleExportToPdf}
-                isExportingPdf={isExportingPdf}
-                pdfProgress={pdfProgress}
-                handleCopyCode={handleCopyCode}
-                copied={copied}
-                handleDownloadFile={handleDownloadFile}
-                onApplyLayoutToCurrent={handleApplyLayoutToCurrent}
                 currentThemeId={exportConfig.themeId}
-                onChangeTheme={handleChangeTheme}
-                onToggleSidebar={() => setIsSidebarOpen(false)}
-                onOpenImageGallery={() => setIsImageGalleryOpen(true)}
-                onOpenAgendaGenerator={() => setIsAgendaGeneratorOpen(true)}
-                onGenerateTocSlide={handleQuickGenerateToc}
-                onOpenBottomSlideDrawer={() => setIsSlidesDrawerOpen(true)}
               />
             </div>
           </aside>
@@ -716,7 +639,7 @@ export default function App() {
           {!isFullscreen && !isFocusReadMode && (
             <button
               onClick={() => setIsSidebarOpen(prev => !prev)}
-              className={`absolute top-1/2 -translate-y-1/2 z-30 w-4.5 h-14 bg-[#141519]/95 hover:bg-[#1f2027] border border-l-0 border-neutral-800/80 text-stone-400 hover:text-[#c8a97e] flex items-center justify-center rounded-r-lg transition-all duration-300 shadow-xl cursor-pointer group backdrop-blur-md ${
+              className={`absolute top-1/2 -translate-y-1/2 z-30 w-4.5 h-14 bg-[#0D1017]/95 hover:bg-[#141C2B] border border-l-0 border-[#1E2634] text-slate-400 hover:text-[#8EC5FC] flex items-center justify-center rounded-r-lg transition-all duration-300 shadow-xl cursor-pointer group backdrop-blur-md ${
                 isSidebarOpen ? 'left-80 md:left-[350px] lg:left-[380px]' : 'left-0'
               }`}
               title={isSidebarOpen ? "사이드바 접기 (Ctrl+\\ / Cmd+\\)" : "사이드바 열기 (Ctrl+\\ / Cmd+\\)"}
@@ -731,13 +654,13 @@ export default function App() {
           )}
 
           {/* Center / Right Slide Stage */}
-          <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden relative bg-[#0a0b0d]">
+          <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden relative bg-[#08090C]">
 
             {/* 16:9 Presentation Stage */}
             <div 
               ref={previewContainerRef}
               className={`flex-1 flex items-center justify-center relative select-none overflow-hidden ${
-                isFullscreen ? 'fixed inset-0 z-50 bg-black p-0 m-0 w-screen h-screen' : 'bg-[#0a0b0d] p-4 sm:p-6 lg:p-8'
+                isFullscreen ? 'fixed inset-0 z-50 bg-black p-0 m-0 w-screen h-screen' : 'bg-[#08090C] p-4 sm:p-6 lg:p-8'
               }`} 
               id="slide-stage-preview"
               onMouseMove={handleStageMouseMove}
@@ -749,14 +672,14 @@ export default function App() {
                     showFullscreenHud ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'
                   }`}
                 >
-                  <div className="flex items-center gap-3 px-5 py-2.5 bg-[#141519]/95 backdrop-blur-md border border-white/[0.1] rounded-xl shadow-2xl text-white font-mono">
+                  <div className="flex items-center gap-3 px-5 py-2.5 bg-[#0D1017]/95 backdrop-blur-md border border-[#1E2634] rounded-xl shadow-2xl text-white font-mono">
                     <div className="flex items-center gap-2 pr-3 border-r border-white/10 text-xs font-medium">
-                      <span className="text-[#c8a97e]">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
+                      <span className="text-[#8EC5FC]">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
                       <span className="text-white/40">/</span>
                       <span>{String(slides.length).padStart(2, '0')}</span>
                       <span className="text-white/20">|</span>
-                      <span className="text-stone-300 text-[11px] flex items-center gap-1">
-                        <Clock className="w-3 h-3 text-[#c8a97e]" />
+                      <span className="text-slate-300 text-[11px] flex items-center gap-1">
+                        <Clock className="w-3 h-3 text-[#8EC5FC]" />
                         {formatTimer(timerSeconds)}
                       </span>
                     </div>
@@ -773,7 +696,7 @@ export default function App() {
                       <button
                         onClick={togglePlay}
                         className={`flex items-center gap-1.5 px-3 h-8 rounded text-xs font-medium cursor-pointer ${
-                          isPlaying ? 'bg-rose-600/90' : 'bg-stone-200 text-stone-950 font-semibold'
+                          isPlaying ? 'bg-rose-600/90' : 'bg-[#8EC5FC] text-[#08090C] font-semibold'
                         }`}
                       >
                         {isPlaying ? <Square className="w-3 h-3 fill-white" /> : <Play className="w-3 h-3 fill-current" />}
@@ -794,8 +717,8 @@ export default function App() {
                         onClick={toggleEdgeToEdge}
                         className={`flex items-center gap-1.5 px-3 h-8 rounded text-xs font-medium cursor-pointer transition-colors ${
                           isEdgeToEdge
-                            ? 'bg-[#c8a97e]/20 text-[#c8a97e] border border-[#c8a97e]/40 hover:bg-[#c8a97e]/30'
-                            : 'bg-white/10 hover:bg-white/20 text-stone-200'
+                            ? 'bg-[#8EC5FC]/15 text-[#8EC5FC] border border-[#8EC5FC]/40 hover:bg-[#8EC5FC]/25'
+                            : 'bg-white/10 hover:bg-white/20 text-slate-200'
                         }`}
                         title={isEdgeToEdge ? "현재: 엣지 투 엣지 영사판 모드 (T)" : "현재: 카드 프레임 모드 (T)"}
                       >
@@ -805,7 +728,7 @@ export default function App() {
 
                       <button
                         onClick={toggleFullscreen}
-                        className="flex items-center gap-1.5 px-3 h-8 rounded bg-white/10 hover:bg-white/20 text-xs font-medium text-stone-200 cursor-pointer"
+                        className="flex items-center gap-1.5 px-3 h-8 rounded bg-white/10 hover:bg-white/20 text-xs font-medium text-slate-200 cursor-pointer"
                       >
                         <Minimize2 className="w-3.5 h-3.5" />
                         <span>복귀</span>
@@ -823,8 +746,8 @@ export default function App() {
                     isFullscreen
                       ? (isEdgeToEdge 
                           ? 'rounded-none shadow-none ring-0 border-0' 
-                          : 'rounded-2xl shadow-[0_40px_100px_-20px_rgba(0,0,0,0.9),0_20px_40px_-15px_rgba(0,0,0,0.7)] ring-1 ring-white/10 border ' + (currentTheme.accentBorder || 'border-amber-900/20'))
-                      : `rounded-xl shadow-[0_40px_100px_-20px_rgba(0,0,0,0.85),0_20px_50px_-15px_rgba(0,0,0,0.7)] ring-1 ring-black/[0.08] border ${currentTheme.accentBorder || 'border-amber-900/20'}`
+                          : 'rounded-2xl shadow-[0_40px_100px_-20px_rgba(0,0,0,0.9),0_20px_40px_-15px_rgba(0,0,0,0.7)] ring-1 ring-white/10 border ' + (currentTheme.accentBorder || 'border-[#1E2634]'))
+                      : `rounded-xl shadow-[0_40px_100px_-20px_rgba(0,0,0,0.85),0_20px_50px_-15px_rgba(0,0,0,0.7)] ring-1 ring-black/[0.08] border ${currentTheme.accentBorder || 'border-[#1E2634]'}`
                   } ${currentTheme.bg} ${currentTheme.text}`}
                   style={{
                     width: isFullscreen 
@@ -864,12 +787,12 @@ export default function App() {
                               e.stopPropagation();
                               handleApplyLayoutToCurrent(activeSlideAnalysis.recommendedLayout as string);
                             }}
-                            className="px-3.5 py-1.5 rounded-full bg-[#121316]/95 hover:bg-[#1a1c22] border border-[#c8a97e]/60 hover:border-[#c8a97e] text-[#c8a97e] text-xs font-semibold backdrop-blur-md shadow-xl flex items-center gap-1.5 transition-all cursor-pointer hover:scale-[1.03] active:scale-[0.98] group"
+                            className="px-3.5 py-1.5 rounded-full bg-[#0D1017]/95 hover:bg-[#141C2B] border border-[#8EC5FC]/50 hover:border-[#8EC5FC] text-[#8EC5FC] text-xs font-semibold backdrop-blur-md shadow-xl flex items-center gap-1.5 transition-all cursor-pointer hover:scale-[1.03] active:scale-[0.98] group"
                             title={`컨텐츠 분석: ${activeSlideAnalysis.reason}\n클릭 시 '${activeSlideAnalysis.recommendedLayoutName}' 레이아웃이 즉시 적용됩니다`}
                           >
-                            <Sparkles className="w-3.5 h-3.5 text-[#c8a97e] shrink-0 animate-pulse" />
+                            <Sparkles className="w-3.5 h-3.5 text-[#8EC5FC] shrink-0" />
                             <span>{activeSlideAnalysis.recommendedLayoutName} 추천</span>
-                            <span className="px-1.5 py-0.5 rounded bg-[#c8a97e]/20 text-[10px] font-bold group-hover:bg-[#c8a97e] group-hover:text-black transition-colors ml-0.5">
+                            <span className="px-1.5 py-0.5 rounded bg-[#8EC5FC]/15 text-[10px] font-bold group-hover:bg-[#8EC5FC] group-hover:text-[#08090C] transition-colors ml-0.5">
                               적용
                             </span>
                           </button>
@@ -1005,57 +928,57 @@ export default function App() {
                           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
                           className="absolute bottom-[54px] left-1/2 -translate-x-1/2 z-40 pointer-events-none select-none"
                         >
-                          <div className="flex items-center gap-3 px-5 py-2 rounded-full bg-[#0c0d10]/90 backdrop-blur-2xl border border-white/[0.14] shadow-[0_12px_36px_rgba(0,0,0,0.7),0_1px_2px_rgba(255,255,255,0.06)] font-mono text-[16px] text-stone-200">
-                            <TransitionVisualIcon type={exportConfig.transition} className="w-5 h-5 text-[#c8a97e] shrink-0" />
+                          <div className="flex items-center gap-3 px-5 py-2 rounded-full bg-[#0A0C10]/90 backdrop-blur-2xl border border-[#1E2634] shadow-[0_12px_36px_rgba(0,0,0,0.7),0_1px_2px_rgba(142,197,252,0.08)] font-mono text-[16px] text-slate-200">
+                            <TransitionVisualIcon type={exportConfig.transition} className="w-5 h-5 text-[#8EC5FC] shrink-0" />
                             {exportConfig.transition === 'fade' && (
                               <>
-                                <span className="font-semibold tracking-[0.2em] text-[#f5ede0]">FADE</span>
+                                <span className="font-semibold tracking-[0.2em] text-[#BAE6FD]">FADE</span>
                                 <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
-                                <span className="text-stone-400 text-[14px] tracking-wider">{transitionDuration.toFixed(2)}s DISSOLVE</span>
+                                <span className="text-slate-400 text-[14px] tracking-wider">{transitionDuration.toFixed(2)}s DISSOLVE</span>
                               </>
                             )}
                             {exportConfig.transition === 'slide' && (
                               <>
-                                <span className="font-semibold tracking-[0.2em] text-[#f5ede0]">SLIDE</span>
+                                <span className="font-semibold tracking-[0.2em] text-[#BAE6FD]">SLIDE</span>
                                 <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
-                                <span className="text-stone-400 text-[14px] tracking-wider">
+                                <span className="text-slate-400 text-[14px] tracking-wider">
                                   {slideDirection > 0 ? 'NEXT →' : '← PREV'} {transitionDuration.toFixed(2)}s SQUARE MOTION
                                 </span>
                               </>
                             )}
                             {exportConfig.transition === 'zoom' && (
                               <>
-                                <span className="font-semibold tracking-[0.2em] text-[#f5ede0]">ZOOM</span>
+                                <span className="font-semibold tracking-[0.2em] text-[#BAE6FD]">ZOOM</span>
                                 <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
-                                <span className="text-stone-400 text-[14px] tracking-wider">{transitionDuration.toFixed(2)}s CIRCLE SCALE</span>
+                                <span className="text-slate-400 text-[14px] tracking-wider">{transitionDuration.toFixed(2)}s CIRCLE SCALE</span>
                               </>
                             )}
                             {exportConfig.transition === 'rise' && (
                               <>
-                                <span className="font-semibold tracking-[0.2em] text-[#f5ede0]">RISE</span>
+                                <span className="font-semibold tracking-[0.2em] text-[#BAE6FD]">RISE</span>
                                 <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
-                                <span className="text-stone-400 text-[14px] tracking-wider">{transitionDuration.toFixed(2)}s ELEVATION</span>
+                                <span className="text-slate-400 text-[14px] tracking-wider">{transitionDuration.toFixed(2)}s ELEVATION</span>
                               </>
                             )}
                             {exportConfig.transition === 'flip' && (
                               <>
-                                <span className="font-semibold tracking-[0.2em] text-[#f5ede0]">3D FLIP</span>
+                                <span className="font-semibold tracking-[0.2em] text-[#BAE6FD]">3D FLIP</span>
                                 <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
-                                <span className="text-stone-400 text-[14px] tracking-wider">{transitionDuration.toFixed(2)}s 3D REVOLVE</span>
+                                <span className="text-slate-400 text-[14px] tracking-wider">{transitionDuration.toFixed(2)}s 3D REVOLVE</span>
                               </>
                             )}
                             {exportConfig.transition === 'blur' && (
                               <>
-                                <span className="font-semibold tracking-[0.2em] text-[#f5ede0]">BLUR</span>
+                                <span className="font-semibold tracking-[0.2em] text-[#BAE6FD]">BLUR</span>
                                 <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
-                                <span className="text-stone-400 text-[14px] tracking-wider">{transitionDuration.toFixed(2)}s APERTURE FOCUS</span>
+                                <span className="text-slate-400 text-[14px] tracking-wider">{transitionDuration.toFixed(2)}s APERTURE FOCUS</span>
                               </>
                             )}
                             {exportConfig.transition === 'stack' && (
                               <>
-                                <span className="font-semibold tracking-[0.2em] text-[#f5ede0]">STACK</span>
+                                <span className="font-semibold tracking-[0.2em] text-[#BAE6FD]">STACK</span>
                                 <span className="w-1 h-1 rounded-full bg-white/20 shrink-0" />
-                                <span className="text-stone-400 text-[14px] tracking-wider">{transitionDuration.toFixed(2)}s CARD DECK</span>
+                                <span className="text-slate-400 text-[14px] tracking-wider">{transitionDuration.toFixed(2)}s CARD DECK</span>
                               </>
                             )}
                           </div>
@@ -1065,21 +988,21 @@ export default function App() {
                   </div>
                 </div>
               ) : (
-                <div className="text-center text-stone-500 text-sm font-sans">
+                <div className="text-center text-slate-500 text-sm font-sans">
                   [슬라이드가 없습니다. 새 슬라이드를 추가해 주세요.]
                 </div>
               )}
 
               {/* Focus Read Mode Minimal Floating Bar */}
               {isFocusReadMode && !isFullscreen && (
-                <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-40 pointer-events-auto flex items-center gap-2.5 px-4 py-2 rounded-full bg-[#121316]/90 backdrop-blur-xl border border-white/10 shadow-[0_12px_36px_rgba(0,0,0,0.6)] text-xs text-stone-200 animate-in fade-in slide-in-from-bottom-2 duration-200">
-                  <span className="flex items-center gap-1.5 text-[#c8a97e] font-medium mr-1 pl-1 select-none">
+                <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-40 pointer-events-auto flex items-center gap-2.5 px-4 py-2 rounded-full bg-[#0D1017]/95 backdrop-blur-xl border border-[#1E2634] shadow-[0_12px_36px_rgba(0,0,0,0.6)] text-xs text-slate-200 animate-in fade-in slide-in-from-bottom-2 duration-200">
+                  <span className="flex items-center gap-1.5 text-[#8EC5FC] font-medium mr-1 pl-1 select-none">
                     <BookOpen className="w-3.5 h-3.5" />
                     <span>집중 읽기</span>
                   </span>
                   <div className="h-3.5 w-px bg-white/15" />
-                  <div className="flex items-center gap-1 font-mono text-[11px] px-1 text-stone-400 select-none">
-                    <span className="text-stone-200 font-semibold">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
+                  <div className="flex items-center gap-1 font-mono text-[11px] px-1 text-slate-400 select-none">
+                    <span className="text-slate-200 font-semibold">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
                     <span>/</span>
                     <span>{String(slides.length).padStart(2, '0')}</span>
                   </div>
@@ -1107,7 +1030,7 @@ export default function App() {
                   <div className="h-3.5 w-px bg-white/15" />
                   <button
                     onClick={toggleFocusReadMode}
-                    className="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-medium text-stone-300 hover:text-white transition-colors cursor-pointer"
+                    className="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-medium text-slate-300 hover:text-white transition-colors cursor-pointer"
                     title="집중 읽기 모드 종료 (ESC 또는 R)"
                   >
                     종료 (ESC)
@@ -1121,7 +1044,7 @@ export default function App() {
             {!isFocusReadMode && (
               <div className="w-full h-0.5 bg-white/[0.04] relative overflow-hidden shrink-0">
                 <div 
-                  className="h-full bg-[#c8a97e] transition-all duration-200 ease-out"
+                  className="h-full bg-[#8EC5FC] transition-all duration-200 ease-out"
                   style={{ width: `${slides.length > 0 ? ((currentSlideIdx + 1) / slides.length) * 100 : 0}%` }}
                 />
               </div>
@@ -1144,7 +1067,6 @@ export default function App() {
                 handleDragOver={handleDragOver}
                 handleDragEnd={handleDragEnd}
                 handleDrop={handleDrop}
-                onOpenAgendaGenerator={() => setIsAgendaGeneratorOpen(true)}
                 isSlidesDrawerOpen={isSlidesDrawerOpen}
                 onToggleSlidesDrawer={setIsSlidesDrawerOpen}
                 currentFontSetId={activeFontSetId}
@@ -1235,9 +1157,6 @@ export default function App() {
           onOpenLegalNotice={() => setIsLegalModalOpen(true)}
           isVaultLockedState={isVaultLockedState}
           onUnlockVault={handleUnlockVault}
-          isAgendaGeneratorOpen={isAgendaGeneratorOpen}
-          onCloseAgendaGenerator={() => setIsAgendaGeneratorOpen(false)}
-          onApplyTocSlide={handleApplyGeneratedToc}
           toasts={toasts}
           onDismissToast={dismissToast}
         />

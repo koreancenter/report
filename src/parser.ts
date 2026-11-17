@@ -107,8 +107,6 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
                 explicitType = 'lookbook';
               } else if (valLower.includes('split') || valLower.includes('narrative')) {
                 explicitType = 'split';
-              } else if (valLower.includes('agenda') || valLower.includes('toc') || valLower.includes('index')) {
-                explicitType = 'agenda';
               } else if (valLower.includes('two-column') || valLower.includes('column') || valLower.includes('compare')) {
                 explicitType = 'two-column';
               } else if (valLower.includes('cover')) {
@@ -125,7 +123,7 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
               }
             } else if (key === 'type' || key === 'style') {
               const lowerVal = val.toLowerCase();
-              if (['cover', 'stats', 'list', 'text', 'content-focus', 'gallery', 'chart', 'two-column', 'terminal', 'toc', 'quote', 'lookbook', 'split', 'agenda'].includes(lowerVal)) {
+              if (['cover', 'stats', 'list', 'text', 'content-focus', 'gallery', 'chart', 'two-column', 'terminal', 'quote', 'lookbook', 'split'].includes(lowerVal)) {
                 explicitType = lowerVal as SlideType;
               }
             } else if (key === 'icon' || key === '아이콘' || key === 'svg') {
@@ -208,12 +206,6 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
       type = explicitType;
     } else {
       const isFirstSlide = idCounter === 1;
-      const isAgendaContext = 
-        title.includes('목차') || 
-        title.includes('AGENDA') || 
-        title.includes('INDEX') || 
-        title.includes('TABLE OF CONTENTS') ||
-        title.includes('아젠다');
 
       const isQuoteContext = 
         content.some(c => c.startsWith('> ')) ||
@@ -241,8 +233,6 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
 
       if (isFirstSlide) {
         type = 'cover';
-      } else if (isAgendaContext) {
-        type = 'agenda';
       } else if (isQuoteContext) {
         type = 'quote';
       } else if (isTerminalLike) {

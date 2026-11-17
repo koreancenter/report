@@ -10,13 +10,8 @@ import { LegalNoticeModal } from './LegalNoticeModal';
 import { VaultPinSetupModal } from './VaultPinSetupModal';
 import { WelcomeOnboardingModal } from './WelcomeOnboardingModal';
 import { LocalVaultLock } from './LocalVaultLock';
-import { AgendaGeneratorModal } from './AgendaGeneratorModal';
 
 export interface ModalHubProps {
-  // Agenda / TOC Generator Modal
-  isAgendaGeneratorOpen: boolean;
-  onCloseAgendaGenerator: () => void;
-  onApplyTocSlide: (tocMarkdown: string, insertionPosition: 'after-cover' | 'at-current' | 'replace-current' | 'at-start') => void;
 
   // Simulator Modal
   showHtmlPreview: boolean;
@@ -99,21 +94,21 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
               initial={{ scale: 0.96, y: 12, opacity: 0 }}
               animate={{ scale: 1, y: 0, opacity: 1 }}
               exit={{ scale: 0.96, y: 12, opacity: 0 }}
-              className="w-full max-w-5xl bg-[#141519] rounded-xl border border-white/[0.1] shadow-2xl flex flex-col overflow-hidden max-h-[92vh] font-sans"
+              className="w-full max-w-5xl bg-[#0D1017] rounded-xl border border-[#1E2634] shadow-2xl flex flex-col overflow-hidden max-h-[92vh] font-sans"
             >
-              <div className="flex items-center justify-between px-5 py-3.5 bg-[#18191e] border-b border-white/[0.08] shrink-0">
+              <div className="flex items-center justify-between px-5 py-3.5 bg-[#10141D] border-b border-[#1E2634] shrink-0">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded bg-white/[0.06] border border-white/[0.08] flex items-center justify-center">
-                    <Eye className="w-3.5 h-3.5 text-[#c8a97e]" />
+                  <div className="w-7 h-7 rounded bg-[#161C28] border border-[#232D3F] flex items-center justify-center">
+                    <Eye className="w-3.5 h-3.5 text-[#8EC5FC]" />
                   </div>
                   <div>
-                    <h2 className="text-xs font-semibold text-white flex items-center gap-2">
+                    <h2 className="text-xs font-semibold text-slate-100 flex items-center gap-2">
                       <span>단일 HTML 실시간 시뮬레이터</span>
-                      <span className="text-[10px] text-stone-400 font-mono tracking-widest uppercase">
+                      <span className="text-[10px] text-slate-400 font-mono tracking-widest uppercase">
                         · STANDALONE
                       </span>
                     </h2>
-                    <p className="text-[10px] text-stone-400 mt-0.5">외부 서버 없이 브라우저 단독으로 구동되는 독립형 배포 빌드입니다.</p>
+                    <p className="text-[10px] text-slate-400 mt-0.5">외부 서버 없이 브라우저 단독으로 구동되는 독립형 배포 빌드입니다.</p>
                   </div>
                 </div>
 
@@ -126,23 +121,23 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
                         window.open(url, '_blank');
                       } catch (_) {}
                     }}
-                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] text-stone-200 hover:text-white text-xs font-medium transition-all cursor-pointer"
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#161C28] hover:bg-[#1C2434] border border-[#242E40] text-slate-200 hover:text-white text-xs font-medium transition-all cursor-pointer"
                   >
-                    <ExternalLink className="w-3.5 h-3.5 text-[#c8a97e]" />
+                    <ExternalLink className="w-3.5 h-3.5 text-[#8EC5FC]" />
                     <span>새 탭에서 열기</span>
                   </button>
 
                   <button 
                     onClick={props.onCloseHtmlPreview}
-                    className="p-1.5 rounded-md bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] text-stone-400 hover:text-white transition-all cursor-pointer"
+                    className="p-1.5 rounded-md bg-[#161C28] hover:bg-[#1C2434] border border-[#242E40] text-slate-400 hover:text-white transition-all cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
               </div>
 
-              <div className="flex-1 min-h-[340px] bg-[#0c0d0f] flex items-center justify-center p-4 overflow-auto">
-                <div className="w-full max-w-[960px] aspect-video rounded-lg overflow-hidden shadow-[0_25px_60px_-15px_rgba(0,0,0,0.8)] border border-white/[0.08] bg-black">
+              <div className="flex-1 min-h-[340px] bg-[#08090C] flex items-center justify-center p-4 overflow-auto">
+                <div className="w-full max-w-[960px] aspect-video rounded-lg overflow-hidden shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85)] border border-[#1E2634] bg-black">
                   <iframe 
                     srcDoc={props.generatedHtml} 
                     className="w-full h-full border-0 select-none" 
@@ -152,11 +147,11 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
                 </div>
               </div>
 
-              <div className="px-5 py-2.5 bg-[#18191e] border-t border-white/[0.08] flex items-center justify-between text-[11px] text-stone-400 shrink-0 font-mono">
-                <span>파일 크기: <strong className="text-[#c8a97e] font-semibold">{htmlSizeKb.toFixed(1)} KB</strong></span>
+              <div className="px-5 py-2.5 bg-[#10141D] border-t border-[#1E2634] flex items-center justify-between text-[11px] text-slate-400 shrink-0 font-mono">
+                <span>파일 크기: <strong className="text-[#8EC5FC] font-semibold">{htmlSizeKb.toFixed(1)} KB</strong></span>
                 <button
                   onClick={props.onDownloadHtmlFile}
-                  className="px-3.5 py-1.5 rounded-md bg-[#c8a97e] hover:bg-[#d4b992] text-[#0e0f12] font-semibold text-xs tracking-wide shadow-[0_2px_12px_rgba(200,169,126,0.22)] transition-all cursor-pointer font-sans"
+                  className="px-3.5 py-1.5 rounded-md bg-[#8EC5FC] hover:bg-[#A8D4FE] text-[#08090C] font-semibold text-xs tracking-wide shadow-[0_2px_12px_rgba(142,197,252,0.2)] transition-all cursor-pointer font-sans"
                 >
                   지금 다운로드
                 </button>
@@ -233,16 +228,6 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
       <LocalVaultLock
         isLocked={props.isVaultLockedState}
         onUnlock={props.onUnlockVault}
-      />
-
-      {/* Agenda / Table of Contents Generator Modal */}
-      <AgendaGeneratorModal
-        isOpen={props.isAgendaGeneratorOpen}
-        onClose={props.onCloseAgendaGenerator}
-        slides={props.slides}
-        currentSlideIdx={props.currentSlideIdx}
-        onApplyTocSlide={props.onApplyTocSlide}
-        onToast={props.onToast}
       />
 
       {/* Toast Notification Container */}

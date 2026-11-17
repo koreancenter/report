@@ -16,8 +16,6 @@ export function getSlideCategory(slide?: SlideData | null): string {
       return 'COLLECTION';
     case 'split':
       return 'ARCHITECTURE';
-    case 'agenda':
-      return 'CATALOGUE';
     case 'stats':
       return 'BENCHMARK METRICS';
     case 'chart':

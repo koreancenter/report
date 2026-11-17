@@ -24,9 +24,9 @@ export interface ApplyLayoutDropdownProps {
  * Miniature Wireframe representation for each predefined layout
  */
 function LayoutMiniaturePreview({ iconType, active }: { iconType: string; active: boolean }) {
-  const stroke = active ? '#c8a97e' : 'rgba(255,255,255,0.45)';
-  const fill = active ? 'rgba(200,169,126,0.35)' : 'rgba(255,255,255,0.15)';
-  const bg = active ? 'bg-[#c8a97e]/10 border-[#c8a97e]/40' : 'bg-black/30 border-white/10';
+  const stroke = active ? '#8EC5FC' : 'rgba(255,255,255,0.45)';
+  const fill = active ? 'rgba(142,197,252,0.32)' : 'rgba(255,255,255,0.15)';
+  const bg = active ? 'bg-[#8EC5FC]/10 border-[#8EC5FC]/40' : 'bg-black/30 border-white/10';
 
   return (
     <div className={`w-11 h-8 rounded-md border flex items-center justify-center shrink-0 p-0.5 overflow-hidden transition-colors ${bg}`}>
@@ -131,11 +131,11 @@ export const ApplyLayoutDropdown: React.FC<ApplyLayoutDropdownProps> = ({
 
   // Styling by variant
   const buttonStyle = variant === 'canvas'
-    ? `flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-[#141519]/90 hover:bg-[#1f2027] text-stone-200 hover:text-white border border-white/10 hover:border-[#c8a97e]/40 transition-all cursor-pointer shadow-sm ${isOpen ? 'ring-1 ring-[#c8a97e] border-[#c8a97e] text-[#c8a97e]' : ''}`
+    ? `flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-[#0D1017]/90 hover:bg-[#141C2B] text-slate-200 hover:text-white border border-white/10 hover:border-[#8EC5FC]/40 transition-all cursor-pointer shadow-sm ${isOpen ? 'ring-1 ring-[#8EC5FC] border-[#8EC5FC] text-[#8EC5FC]' : ''}`
     : `flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-all duration-200 cursor-pointer ${
         isOpen
-          ? 'bg-[#c8a97e]/20 text-[#f5ede0] border-[#c8a97e] shadow-[0_0_14px_rgba(200,169,126,0.25)] ring-1 ring-[#c8a97e]/40'
-          : 'bg-[#16171b] hover:bg-[#202228] border-neutral-800 text-stone-300 hover:text-white'
+          ? 'bg-[#8EC5FC]/15 text-[#BAE6FD] border-[#8EC5FC] shadow-[0_0_14px_rgba(142,197,252,0.22)] ring-1 ring-[#8EC5FC]/40'
+          : 'bg-[#10141D] hover:bg-[#161E2E] border-[#1E2634] text-slate-300 hover:text-white'
       }`;
 
   return (
@@ -149,29 +149,29 @@ export const ApplyLayoutDropdown: React.FC<ApplyLayoutDropdownProps> = ({
         aria-haspopup="listbox"
         aria-expanded={isOpen}
       >
-        <LayoutTemplate className={`w-3.5 h-3.5 ${isOpen || currentMatchedLayout ? 'text-[#c8a97e]' : 'text-stone-400'}`} />
+        <LayoutTemplate className={`w-3.5 h-3.5 ${isOpen || currentMatchedLayout ? 'text-[#8EC5FC]' : 'text-slate-400'}`} />
         <span className="font-sans">
           {currentMatchedLayout ? currentMatchedLayout.nameKo : '레이아웃 적용'}
         </span>
-        <ChevronDown className={`w-3 h-3 text-stone-400 transition-transform duration-200 ${isOpen ? 'rotate-180 text-[#c8a97e]' : ''}`} />
+        <ChevronDown className={`w-3 h-3 text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180 text-[#8EC5FC]' : ''}`} />
       </button>
 
       {/* Floating Menu Modal */}
       {isOpen && (
         <div 
-          className="absolute right-0 top-full mt-2 w-80 bg-[#141519]/98 backdrop-blur-2xl border border-neutral-700/80 rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.85),0_0_0_1px_rgba(200,169,126,0.2)] p-2 z-50 animate-in fade-in zoom-in-95 duration-150 select-none"
+          className="absolute right-0 top-full mt-2 w-80 bg-[#0D1017]/98 backdrop-blur-2xl border border-[#1E2634] rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.85),0_0_0_1px_rgba(142,197,252,0.2)] p-2 z-50 animate-in fade-in zoom-in-95 duration-150 select-none"
           role="listbox"
           aria-label="사전 정의된 슬라이드 레이아웃 라이브러리"
         >
           {/* Menu Header */}
           <div className="flex items-center justify-between px-3 py-2 border-b border-white/[0.08] mb-1.5">
             <div className="flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#c8a97e]" />
-              <span className="text-[11px] font-mono tracking-widest text-[#c8a97e] font-semibold uppercase">
+              <Sparkles className="w-3.5 h-3.5 text-[#8EC5FC]" />
+              <span className="text-[11px] font-mono tracking-widest text-[#8EC5FC] font-semibold uppercase">
                 레이아웃 라이브러리 (Layouts)
               </span>
             </div>
-            <span className="text-[10px] text-stone-500 font-mono">
+            <span className="text-[10px] text-slate-500 font-mono">
               내용 보존 재서식화
             </span>
           </div>
@@ -190,7 +190,7 @@ export const ApplyLayoutDropdown: React.FC<ApplyLayoutDropdownProps> = ({
                   aria-selected={isSelected}
                   className={`w-full text-left p-2.5 rounded-xl flex items-start gap-3 transition-all duration-150 cursor-pointer group ${
                     isSelected
-                      ? 'bg-[#c8a97e]/15 border border-[#c8a97e]/50 shadow-[0_0_12px_rgba(200,169,126,0.15)]'
+                      ? 'bg-[#8EC5FC]/12 border border-[#8EC5FC]/45 shadow-[0_0_12px_rgba(142,197,252,0.14)]'
                       : 'hover:bg-white/[0.06] border border-transparent hover:border-white/10'
                   }`}
                 >
@@ -201,18 +201,18 @@ export const ApplyLayoutDropdown: React.FC<ApplyLayoutDropdownProps> = ({
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-1 mb-0.5">
                       <div className="flex items-center gap-1.5 truncate">
-                        <span className={`text-xs font-semibold tracking-tight ${isSelected ? 'text-[#f5ede0]' : 'text-stone-200 group-hover:text-white'}`}>
+                        <span className={`text-xs font-semibold tracking-tight ${isSelected ? 'text-[#BAE6FD]' : 'text-slate-200 group-hover:text-white'}`}>
                           {layout.name}
                         </span>
-                        <span className="text-[10px] font-mono px-1 py-0.2 rounded bg-white/[0.08] text-stone-400 group-hover:text-stone-300">
+                        <span className="text-[10px] font-mono px-1 py-0.2 rounded bg-white/[0.08] text-slate-400 group-hover:text-slate-300">
                           {layout.badge}
                         </span>
                       </div>
                       {isSelected && (
-                        <Check className="w-3.5 h-3.5 text-[#c8a97e] shrink-0" strokeWidth={2.5} />
+                        <Check className="w-3.5 h-3.5 text-[#8EC5FC] shrink-0" strokeWidth={2.5} />
                       )}
                     </div>
-                    <p className="text-[11px] text-stone-400 leading-tight font-sans line-clamp-1">
+                    <p className="text-[11px] text-slate-400 leading-tight font-sans line-clamp-1">
                       {layout.nameKo} — {layout.description}
                     </p>
                   </div>
@@ -222,7 +222,7 @@ export const ApplyLayoutDropdown: React.FC<ApplyLayoutDropdownProps> = ({
           </div>
 
           {/* Footer Guide */}
-          <div className="mt-2 pt-2 border-t border-white/[0.08] px-3 py-1 flex items-center justify-between text-[10px] text-stone-500 font-sans">
+          <div className="mt-2 pt-2 border-t border-white/[0.08] px-3 py-1 flex items-center justify-between text-[10px] text-slate-500 font-sans">
             <span>선택 즉시 슬라이드 마크다운이 해당 구조로 자동 재배치됩니다.</span>
           </div>
         </div>

@@ -43,17 +43,17 @@ export function getMasterFontFamilyCss(font: MasterFontFamily): string {
   switch (font) {
     case 'serif':
     case 'playfair':
-      return '"Playfair Display", Georgia, "Nanum Myeongjo", serif';
+      return 'ui-serif, Georgia, "AppleMyungjo", "Batang", "Playfair Display", "Nanum Myeongjo", serif';
     case 'nanum-myeongjo':
-      return '"Nanum Myeongjo", Georgia, serif';
+      return 'ui-serif, Georgia, "AppleMyungjo", "Batang", "Nanum Myeongjo", serif';
     case 'mono':
-      return '"JetBrains Mono", Menlo, Monaco, Consolas, monospace';
+      return 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", "JetBrains Mono", monospace';
     case 'inter':
-      return '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      return 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", Roboto, "Inter", sans-serif';
     case 'jakarta':
-      return '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif';
+      return 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", Roboto, "Plus Jakarta Sans", sans-serif';
     case 'sans':
-      return '"Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif';
+      return 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", Roboto, "Plus Jakarta Sans", "Inter", sans-serif';
     case 'default':
     default:
       return 'inherit';

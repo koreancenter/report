@@ -15,7 +15,7 @@ interface SlideThumbnailProps {
 // 1920x1080 슬라이드를 작은 썸네일 박스 안에 완벽한 16:9 비율로 스케일링하여 렌더링
 export const SlideThumbnail: React.FC<SlideThumbnailProps> = React.memo(({
   slide,
-  themeId = 'sacred-ivory',
+  themeId = 'sumi-azure',
   className = '',
   isActive = false,
   fontSetId
@@ -60,7 +60,7 @@ export const SlideThumbnail: React.FC<SlideThumbnailProps> = React.memo(({
       ref={containerRef}
       className={`relative w-full aspect-video rounded-md overflow-hidden ${currentTheme.bg} select-none pointer-events-none transition-all ${
         isActive 
-          ? 'border border-[#FAF7EE]/40 shadow-sm' 
+          ? 'border border-[#8EC5FC]/55 shadow-sm' 
           : 'border border-white/[0.07] shadow-xs'
       } ${className}`}
     >

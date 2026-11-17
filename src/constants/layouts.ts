@@ -13,12 +13,6 @@ export const EDITORIAL_LAYOUTS: EditorialLayoutPreset[] = [
     sample: `<!-- layout: cover -->\n# EDITORIAL SLIDE TITLE\n## 서브 타이틀 및 발표 주제\n- 작성자: 발표자\n- 날짜: 2026`
   },
   {
-    id: 'agenda',
-    name: '아젠다 카탈로그 (Agenda)',
-    badge: '목차',
-    sample: `<!-- layout: agenda -->\n# AGENDA & INDEX\n## 전체 프레젠테이션 핵심 순서\n\n- 01. EDITORIAL MANIFESTO : 타이포그래피 미니멀리즘 선언\n- 02. SPLIT ARCHITECTURE : 4:6 구조적 분할 설계\n- 03. LOOKBOOK COLLECTION : 3대 핵심 디자인 기둥\n- 04. BENCHMARK METRICS : Lighthouse 100점 달성`
-  },
-  {
     id: 'quote',
     name: '에디토리얼 매니페스토 (Quote)',
     badge: '선언문',

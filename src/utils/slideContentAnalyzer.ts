@@ -114,34 +114,34 @@ export function analyzeSlideContent(
   if (slideIndex === 0 && (slide.type === 'cover' || currentLayout === 'cover')) {
     recommendedLayout = 'cover';
     recommendedLayoutName = '타이틀 커버';
-    reason = '프레젠테이션 도입부 표지 슬라이드';
+    reason = '도입부 표지';
     confidence = 'high';
   } else if (isImageCentric) {
     recommendedLayout = 'gallery';
     recommendedLayoutName = '이미지 갤러리';
     reason = metrics.imageCount >= 2 
-      ? `멀티 이미지(${metrics.imageCount}장) 반응형 갤러리 최적화` 
-      : '시각 자료 중심 단일/갤러리 레이아웃';
+      ? `이미지 ${metrics.imageCount}장 감지` 
+      : '시각 자료 중심';
     confidence = 'high';
   } else if (isTextHeavy) {
     recommendedLayout = 'content-focus';
     recommendedLayoutName = '본문 집중';
-    reason = `긴 호흡의 본문(${metrics.pureTextLength}자 / ${metrics.paragraphCount}문단) 에디토리얼 가독성 최적화`;
+    reason = `본문 ${metrics.pureTextLength}자 감지`;
     confidence = 'high';
   } else if (metrics.hasQuote) {
     recommendedLayout = 'quote';
     recommendedLayoutName = '인용문 강조';
-    reason = '선언문 및 인용 블록 감지';
+    reason = '인용 블록 감지';
     confidence = 'medium';
   } else if (metrics.hasStats) {
     recommendedLayout = 'stats';
     recommendedLayoutName = '핵심 지표 카드';
-    reason = '핵심 통계 및 수치 지표 감지';
+    reason = '수치 지표 감지';
     confidence = 'medium';
   } else if (metrics.itemCount >= 3) {
     recommendedLayout = 'list';
     recommendedLayoutName = '넘버드 리스트';
-    reason = `체계적인 목록형 항목(${metrics.itemCount}개) 감지`;
+    reason = `목록 ${metrics.itemCount}개 감지`;
     confidence = 'medium';
   }
 

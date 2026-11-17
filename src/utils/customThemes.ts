@@ -141,7 +141,7 @@ export function getThemeById(themeId: string): SlideTheme {
   if (found) {
     return customThemeToSlideTheme(found);
   }
-  return SLIDE_THEMES['sacred-ivory'];
+  return SLIDE_THEMES['sumi-azure'];
 }
 
 /**
@@ -158,6 +158,15 @@ export interface ThemeStarterPreset {
 }
 
 export const THEME_STARTER_PRESETS: ThemeStarterPreset[] = [
+  {
+    name: '수미 블랙 & 럭셔리 블루',
+    desc: '깊은 수미 먹색과 럭셔리 라이트 블루 악센트',
+    bgHex: '#08090C',
+    cardHex: '#10141D',
+    textHex: '#F1F5F9',
+    accentHex: '#8EC5FC',
+    recommendedFontSetId: 'modern-grotesque'
+  },
   {
     name: '미드나잇 오닉스',
     desc: '세련된 다크 블랙과 골드 포인트',

@@ -5,11 +5,11 @@ export interface SlideLayoutDefinition {
   name: string;
   nameKo: string;
   badge: string;
-  category: 'cover' | 'split' | 'quote' | 'two-column' | 'lookbook' | 'agenda';
+  category: 'cover' | 'split' | 'quote' | 'two-column' | 'lookbook';
   description: string;
   layoutPreset: string;
   align?: 'left' | 'center' | 'right';
-  iconType: 'title' | 'split' | 'quote' | 'two-column' | 'grid' | 'toc';
+  iconType: 'title' | 'split' | 'quote' | 'two-column' | 'grid';
   defaultSample: string;
 }
 

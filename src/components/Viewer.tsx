@@ -25,7 +25,7 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
   const [scaleFactor, setScaleFactor] = useState<number>(0.5);
   const containerRef = useRef<HTMLDivElement>(null);
   
-  const currentTheme = SLIDE_THEMES[themeId] || SLIDE_THEMES['deep-mission'];
+  const currentTheme = SLIDE_THEMES[themeId] || SLIDE_THEMES['sumi-azure'];
   
   const transitionType = exportConfig?.transition || 'slide';
   const animationSpeed = exportConfig?.animationSpeed || 'normal';
@@ -139,9 +139,9 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
 
   if (slides.length === 0) {
     return (
-      <div className="w-screen h-screen flex flex-col items-center justify-center bg-[#090b0e] text-white">
-        <div className="w-8 h-8 rounded-full border-2 border-amber-500 border-t-transparent animate-spin mb-4" />
-        <p className="text-sm text-[#94a3b8]">슬라이드를 불러오는 중입니다...</p>
+      <div className="w-screen h-screen flex flex-col items-center justify-center bg-[#08090C] text-white">
+        <div className="w-8 h-8 rounded-full border-2 border-[#8EC5FC] border-t-transparent animate-spin mb-4" />
+        <p className="text-sm text-slate-400">슬라이드를 불러오는 중입니다...</p>
       </div>
     );
   }
@@ -150,7 +150,7 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
   const progressPercent = slides.length > 1 ? (currentSlideIdx / (slides.length - 1)) * 100 : 100;
 
   return (
-    <div className="w-screen h-screen flex flex-col bg-[#090b0e] overflow-hidden">
+    <div className="w-screen h-screen flex flex-col bg-[#08090C] overflow-hidden">
       <div 
         ref={containerRef}
         className="flex-1 flex items-center justify-center relative p-0 md:p-4 overflow-hidden"
@@ -206,11 +206,11 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
           </AnimatePresence>
         </div>
       </div>
-      <div className={`h-16 shrink-0 bg-[#11141a] border-t border-[#232932] flex flex-col relative z-20 transition-all duration-500 ${isFullscreen ? 'h-0 overflow-hidden border-t-0 opacity-0' : ''}`}>
+      <div className={`h-16 shrink-0 bg-[#0D1017] border-t border-[#1E2634] flex flex-col relative z-20 transition-all duration-500 ${isFullscreen ? 'h-0 overflow-hidden border-t-0 opacity-0' : ''}`}>
         {/* Progress bar */}
-        <div className="absolute top-0 left-0 right-0 h-1 bg-[#1a212d]">
+        <div className="absolute top-0 left-0 right-0 h-1 bg-[#141C2B]">
           <div 
-            className="h-full bg-amber-500 transition-all duration-300 ease-out"
+            className="h-full bg-[#8EC5FC] transition-all duration-300 ease-out"
             style={{ width: `${progressPercent}%` }}
           />
         </div>

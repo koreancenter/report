@@ -576,7 +576,7 @@ export function getSlideIconSvgString(
 export function renderTextWithIcons(
   text: string,
   iconSize: number = 28,
-  iconClassName: string = 'mr-1.5 align-middle text-amber-500'
+  iconClassName: string = 'mr-1.5 align-middle text-[#8EC5FC]'
 ): React.ReactNode {
   if (!text || typeof text !== 'string') return text;
 

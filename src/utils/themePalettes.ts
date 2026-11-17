@@ -9,6 +9,44 @@ export interface ComplementaryAccent {
 }
 
 export const THEME_COMPLEMENTARY_PALETTES: Record<ThemeId, ComplementaryAccent[]> = {
+  'sumi-azure': [
+    {
+      id: 'luxury-light-blue',
+      name: '럭셔리 라이트 블루 (기본)',
+      harmonyType: 'Primary Glacier',
+      hex: '#8EC5FC',
+      description: '깊은 수미 블랙 위에 투명하게 빛나는 시그니처 라이트 블루'
+    },
+    {
+      id: 'glacier-ice',
+      name: '글래시어 아이스',
+      harmonyType: 'High Contrast',
+      hex: '#BAE6FD',
+      description: '선명한 시인성과 차가운 빛의 여백을 강조하는 아이스 블루'
+    },
+    {
+      id: 'cerulean-mist',
+      name: '세룰리안 미스트',
+      harmonyType: 'Cool Analogous',
+      hex: '#60A5FA',
+      description: '안정감과 신뢰도를 높여주는 깊이 있는 세룰리안 포인트'
+    },
+    {
+      id: 'aurora-sky',
+      name: '오로라 스카이',
+      harmonyType: 'Vibrant Focus',
+      hex: '#38BDF8',
+      description: '핵심 지표와 데이터를 또렷하게 부각하는 스카이 블루'
+    },
+    {
+      id: 'silver-frost',
+      name: '실버 프로스트',
+      harmonyType: 'Minimal Neutral',
+      hex: '#CBD5E1',
+      description: '군더더기 없는 미니멀리즘을 위한 정제된 실버 슬레이트'
+    }
+  ],
+
   'sacred-ivory': [
     {
       id: 'antique-brass',
@@ -229,7 +267,7 @@ THEME_COMPLEMENTARY_PALETTES['nordic-frost'] = THEME_COMPLEMENTARY_PALETTES['mod
  * Returns suggested complementary accents for a given theme id
  */
 export function getComplementaryAccentsForTheme(themeId: ThemeId): ComplementaryAccent[] {
-  return THEME_COMPLEMENTARY_PALETTES[themeId] || THEME_COMPLEMENTARY_PALETTES['sacred-ivory'];
+  return THEME_COMPLEMENTARY_PALETTES[themeId] || THEME_COMPLEMENTARY_PALETTES['sumi-azure'];
 }
 
 /**

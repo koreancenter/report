@@ -5,6 +5,10 @@ import { CURATED_FONT_SETS } from './typography';
  * 16종 기본 큐레이티드 테마와 분위기에 가장 잘 어울리는 추천 폰트 세트 매핑
  */
 export const THEME_RECOMMENDED_FONT_MAP: Record<string, { fontSetId: CuratedFontSetId; reason: string }> = {
+  'sumi-azure': {
+    fontSetId: 'modern-grotesque',
+    reason: '깊은 수미 블랙과 럭셔리 라이트 블루의 미니멀 테크 감성을 극대화하는 모던 그로테스크 산스 서체입니다.'
+  },
   'sacred-ivory': {
     fontSetId: 'classic-serif',
     reason: '따뜻한 한지 양피지 감성과 가장 잘 어울리는 품격 있는 클래식 명조/세리프 서체입니다.'
@@ -120,7 +124,7 @@ export function getRecommendedFontForTheme(
   if (colors?.bgHex) {
     const bgLum = getLuminance(colors.bgHex);
     const { r: bgR, g: bgG, b: bgB } = parseHexColor(colors.bgHex);
-    const { r: accR, g: accG, b: accB } = parseHexColor(colors.accentHex || '#c8a97e');
+    const { r: accR, g: accG, b: accB } = parseHexColor(colors.accentHex || '#8EC5FC');
 
     // 라이트 계열 배경 (밝기 > 0.6)
     if (bgLum > 0.6) {

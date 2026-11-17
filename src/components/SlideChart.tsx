@@ -86,8 +86,8 @@ export const SlideChart = React.memo(function SlideChart({
   // 테마별 브랜드 액센트 컬러 추출 (동적 팔레트 실시간 반영)
   const isLight = currentTheme.id === 'swiss-light' || currentTheme.id === 'modern-business' || currentTheme.id === 'sacred-ivory';
   const customHex = currentTheme.accentHex || currentTheme.previewColors?.accent;
-  const primaryAccent = customHex || (isLight ? '#0284c7' : '#f59e0b');
-  const secondaryAccent = customHex || (isLight ? '#38bdf8' : '#fbbf24');
+  const primaryAccent = customHex || (isLight ? '#0284c7' : '#8EC5FC');
+  const secondaryAccent = customHex || (isLight ? '#38bdf8' : '#BAE6FD');
   const gridColor = isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)';
   const textColor = isLight ? '#334155' : '#cbd5e1';
 
@@ -97,20 +97,20 @@ export const SlideChart = React.memo(function SlideChart({
       <div className="w-full max-w-[1240px] flex items-center justify-between mb-4 px-2">
         <div className="flex items-center gap-3">
           <span className="text-xs font-mono font-bold tracking-widest uppercase opacity-75 flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-[#8EC5FC]" />
             {unit ? `[단위: ${unit}]` : '데이터 시각화 지표'}
           </span>
           <span className="text-xs opacity-50 font-mono">| {dataPoints.length}개 표본 수치</span>
         </div>
 
         {/* 인터랙티브 차트 모드 전환기 (막대형 / 꺾은선형) */}
-        <div className="flex items-center gap-1 p-1 rounded-xl bg-black/20 border border-white/10 backdrop-blur">
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-black/25 border border-white/10 backdrop-blur">
           <button
             type="button"
             onClick={() => setActiveType('bar')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               activeType === 'bar'
-                ? 'bg-amber-500 text-slate-950 shadow-md font-extrabold'
+                ? 'bg-[#8EC5FC] text-[#08090C] shadow-md font-extrabold'
                 : 'text-[#cbd5e1] hover:text-white hover:bg-white/10'
             }`}
             title="막대 차트 (Bar Chart) 보기"
@@ -121,9 +121,9 @@ export const SlideChart = React.memo(function SlideChart({
           <button
             type="button"
             onClick={() => setActiveType('line')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               activeType === 'line'
-                ? 'bg-amber-500 text-slate-950 shadow-md font-extrabold'
+                ? 'bg-[#8EC5FC] text-[#08090C] shadow-md font-extrabold'
                 : 'text-[#cbd5e1] hover:text-white hover:bg-white/10'
             }`}
             title="꺾은선 차트 (Line Chart) 보기"
@@ -379,7 +379,7 @@ export const SlideChart = React.memo(function SlideChart({
         <div className="p-3.5 rounded-xl bg-black/20 border border-white/10 flex flex-col">
           <span className="text-[11px] font-bold opacity-60 uppercase tracking-wider">최대값 (MAX)</span>
           <div className="flex items-baseline gap-1 mt-1">
-            <span className="text-xl font-extrabold text-amber-400">
+            <span className="text-xl font-extrabold text-[#8EC5FC]">
               {maxVal.toLocaleString()}
             </span>
             <span className="text-xs opacity-75">{unit || ''}</span>

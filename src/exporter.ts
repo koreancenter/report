@@ -6,6 +6,26 @@ import { getCuratedFontSet } from './utils/typography';
 
 // 럭셔리 미니멀리즘 테마 정의 맵
 export const SLIDE_THEMES: Record<ThemeId, SlideTheme> = {
+  'sumi-azure': {
+    id: 'sumi-azure',
+    name: '수미 블랙 & 럭셔리 블루 (Sumi Azure)',
+    bg: 'bg-[#08090C]',
+    text: 'text-[#F1F5F9]',
+    accent: 'text-[#8EC5FC]',
+    muted: 'text-[#8A99AD]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#10141D]',
+    accentBg: 'bg-[#8EC5FC]/12',
+    accentBorder: 'border-[#8EC5FC]/30',
+    categoryBadge: 'SUMI AZURE',
+    previewColors: {
+      bg: '#08090C',
+      card: '#10141D',
+      text: '#F1F5F9',
+      accent: '#8EC5FC'
+    }
+  },
   'sacred-ivory': {
     id: 'sacred-ivory',
     name: '아틀리에 아이보리 (Sacred Ivory)',
@@ -341,7 +361,7 @@ export function generateSingleHtmlCode(
   fontSetId?: string,
   themeOverride?: SlideTheme
 ): string {
-  const currentTheme = themeOverride || SLIDE_THEMES[config.themeId] || SLIDE_THEMES['sacred-ivory'];
+  const currentTheme = themeOverride || SLIDE_THEMES[config.themeId] || SLIDE_THEMES['sumi-azure'];
   const activeFontId = fontSetId || config.fontSetId;
   const activeFontSet = activeFontId ? getCuratedFontSet(activeFontId) : null;
   const slideStyles = getEmbeddedStyles();
@@ -359,7 +379,7 @@ export function generateSingleHtmlCode(
     const hasBadge = badgeText && badgeText !== '없음' && badgeText !== 'none';
     const hasIcon = Boolean(slide.icon);
     const iconSvg = hasIcon ? getSlideIconSvgString(slide.icon!, { size: 30, strokeWidth: 1.8 }) : '';
-    const iconBadgeHtml = hasIcon ? `<div class="hero-icon-badge" style="display: inline-flex; align-items: center; justify-content: center; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.06); color: var(--accent-color, #fbbf24); margin-bottom: 20px;">${iconSvg}</div>` : '';
+    const iconBadgeHtml = hasIcon ? `<div class="hero-icon-badge" style="display: inline-flex; align-items: center; justify-content: center; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(142,197,252,0.22); background: rgba(142,197,252,0.08); color: var(--accent-color, #8EC5FC); margin-bottom: 20px;">${iconSvg}</div>` : '';
     const badgeHtml = hasBadge ? `<div class="bible-badge">${badgeText}</div>` : '';
     const headerBadgesHtml = (hasIcon || hasBadge) ? `<div class="slide-header-badges" style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px;">${iconBadgeHtml}${badgeHtml}</div>` : '';
     
@@ -370,7 +390,7 @@ export function generateSingleHtmlCode(
     if (slide.type === 'cover') {
       layoutClass = `layout-cover`.trim();
       const coverIconSvg = hasIcon ? getSlideIconSvgString(slide.icon!, { size: 44, strokeWidth: 1.8 }) : '';
-      const coverIconBadge = hasIcon ? `<div class="hero-icon-badge cover-icon" style="display: inline-flex; align-items: center; justify-content: center; padding: 12px 16px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: var(--accent-color, #fbbf24); margin-bottom: 24px;">${coverIconSvg}</div>` : '';
+      const coverIconBadge = hasIcon ? `<div class="hero-icon-badge cover-icon" style="display: inline-flex; align-items: center; justify-content: center; padding: 12px 16px; border-radius: 16px; border: 1px solid rgba(142,197,252,0.25); background: rgba(142,197,252,0.1); color: var(--accent-color, #8EC5FC); margin-bottom: 24px;">${coverIconSvg}</div>` : '';
       contentHtml = `
         <div class="cover-container">
           ${coverIconBadge}
@@ -444,8 +464,8 @@ export function generateSingleHtmlCode(
           const pct = Math.min(100, Math.max(8, (p.value / maxVal) * 100));
           return `
             <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 320px; gap: 8px;">
-              <div style="font-weight: bold; font-size: 16px; color: #f59e0b;">${p.formattedValue || p.value}</div>
-              <div style="width: 60%; height: ${pct}%; background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%); border-radius: 8px 8px 0 0; box-shadow: 0 4px 12px rgba(2,132,199,0.3);"></div>
+              <div style="font-weight: bold; font-size: 16px; color: #8EC5FC;">${p.formattedValue || p.value}</div>
+              <div style="width: 60%; height: ${pct}%; background: linear-gradient(180deg, #8EC5FC 0%, #3B82F6 100%); border-radius: 8px 8px 0 0; box-shadow: 0 4px 12px rgba(142,197,252,0.25);"></div>
               <div style="font-size: 14px; opacity: 0.85; margin-top: 8px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;">${replaceIconTokensWithSvg(p.label)}</div>
             </div>
           `;
@@ -490,48 +510,6 @@ export function generateSingleHtmlCode(
           ` : ''}
         </div>
       `;
-    } else if (slide.type === 'toc') {
-      layoutClass = `layout-toc`.trim();
-      const itemsHtml = items.map((t, i) => {
-        let cleanText = t;
-        let targetIndex = i + 1;
-        const linkMatch = t.match(/\[([^\]]+)\]\((#[^)]+)\)/);
-        if (linkMatch) {
-          cleanText = linkMatch[1];
-          const numMatch = linkMatch[2].match(/^#(?:slide-)?(\d+)$/i);
-          if (numMatch) {
-            targetIndex = parseInt(numMatch[1], 10) - 1;
-          }
-        } else {
-          const colon = t.indexOf(':');
-          const titleOnly = colon !== -1 ? t.slice(0, colon).trim().replace(/^[-*]\s*/, '') : t.replace(/^[-*]\s*/, '');
-          const stripped = titleOnly.replace(/^(\d+[\.\)]|\b[0-9]{2}\b[\.\:\s])\s*/, '').trim();
-          const matchSlide = slides.findIndex((s, sIdx) => sIdx !== idx && (s.title.trim().toLowerCase() === stripped.toLowerCase() || s.title.trim().toLowerCase() === titleOnly.toLowerCase()));
-          if (matchSlide !== -1) targetIndex = matchSlide;
-        }
-        const validTarget = targetIndex >= 0 && targetIndex < slides.length ? targetIndex : null;
-        const clickAttr = validTarget !== null ? `onclick="goToSlide(${validTarget}); return false;" style="cursor: pointer;"` : '';
-
-        return `
-        <div class="toc-item-row" ${clickAttr} style="animation-delay: ${i * 0.1}s; cursor: pointer; display: flex; align-items: center; justify-content: space-between;">
-          <div style="display: flex; align-items: center; gap: 16px;">
-            <div class="toc-num">${i + 1}</div>
-            <div class="toc-title">${cleanText}</div>
-          </div>
-          ${validTarget !== null ? `<div style="font-family: monospace; font-size: 14px; opacity: 0.55; color: var(--accent-color, #fbbf24);">SLIDE 0${validTarget + 1} →</div>` : ''}
-        </div>
-      `;
-      }).join('');
-
-      contentHtml = `
-        <div class="toc-container">
-          ${headerBadgesHtml}
-          <h2 class="section-title">목차</h2>
-          <div class="toc-list">
-            ${itemsHtml}
-          </div>
-        </div>
-      `;
     } else if (slide.type === 'quote') {
       layoutClass = `layout-quote`.trim();
       let quoteText = '';
@@ -559,13 +537,13 @@ export function generateSingleHtmlCode(
           <div style="font-size: 14px; letter-spacing: 0.3em; text-transform: uppercase; opacity: 0.5; margin-bottom: 24px; font-family: monospace;">
             ${slide.category || 'MANIFESTO & STATEMENT'}
           </div>
-          <div style="border-left: 3px solid var(--accent-color, #fbbf24); padding-left: 36px;">
-            <p style="font-size: 42px; font-style: italic; line-height: 1.35; font-family: 'Playfair Display', Georgia, serif;">
+          <div style="border-left: 3px solid var(--accent-color, #8EC5FC); padding-left: 36px;">
+            <p style="font-size: 42px; font-style: italic; line-height: 1.35; font-family: ui-serif, Georgia, 'AppleMyungjo', 'Batang', 'Playfair Display', serif;">
               “${quoteText || title}”
             </p>
             ${author ? `
               <div style="margin-top: 24px; display: flex; align-items: center; gap: 12px;">
-                <span style="font-size: 22px; font-weight: 600; color: var(--accent-color, #fbbf24);">${author}</span>
+                <span style="font-size: 22px; font-weight: 600; color: var(--accent-color, #8EC5FC);">${author}</span>
                 ${subtitle ? `<span style="font-size: 18px; opacity: 0.6;">• ${subtitle}</span>` : ''}
               </div>
             ` : ''}
@@ -608,7 +586,7 @@ export function generateSingleHtmlCode(
             ${cards.map(c => `
               <div style="border: 1px solid rgba(255,255,255,0.15); border-radius: 16px; padding: 28px; display: flex; flex-direction: column; justify-content: space-between; background: rgba(255,255,255,0.03);">
                 <div>
-                  <div style="font-size: 13px; font-family: monospace; letter-spacing: 0.2em; color: var(--accent-color, #fbbf24); margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px;">
+                  <div style="font-size: 13px; font-family: monospace; letter-spacing: 0.2em; color: var(--accent-color, #8EC5FC); margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px;">
                     COLLECTION // ${c.indexStr}
                   </div>
                   <h3 style="font-size: 26px; font-weight: 700; margin-bottom: 12px;">${c.title}</h3>
@@ -640,98 +618,10 @@ export function generateSingleHtmlCode(
             ${content.map(p => `<p style="font-size: 24px; line-height: 1.6; opacity: 0.9;">${p}</p>`).join('')}
             ${items.map((it, i) => `
               <div style="display: flex; gap: 14px; font-size: 22px; opacity: 0.85; align-items: flex-start;">
-                <span style="font-family: monospace; font-size: 14px; opacity: 0.5; color: var(--accent-color, #fbbf24); margin-top: 4px;">0${i + 1}</span>
+                <span style="font-family: monospace; font-size: 14px; opacity: 0.5; color: var(--accent-color, #8EC5FC); margin-top: 4px;">0${i + 1}</span>
                 <span>${it}</span>
               </div>
             `).join('')}
-          </div>
-        </div>
-      `;
-    } else if (slide.type === 'agenda') {
-      layoutClass = `layout-agenda`.trim();
-      const agendaItems = items.length > 0 ? items : content;
-
-      // 항목별 타깃 슬라이드 번호 파싱
-      const parsedAgenda = agendaItems.map((it, i) => {
-        const colonIdx = it.indexOf(':');
-        let rawMain = colonIdx !== -1 ? it.slice(0, colonIdx).trim() : it;
-        let subNote = colonIdx !== -1 ? it.slice(colonIdx + 1).trim() : `SECTION // 0${i + 1}`;
-
-        let cleanTitle = rawMain;
-        let targetIndex = i + 1;
-        const linkMatch = rawMain.match(/\[([^\]]+)\]\((#[^)]+)\)/);
-        if (linkMatch) {
-          cleanTitle = linkMatch[1];
-          const numMatch = linkMatch[2].match(/^#(?:slide-)?(\d+)$/i);
-          if (numMatch) {
-            targetIndex = parseInt(numMatch[1], 10) - 1;
-          }
-        } else {
-          const stripped = cleanTitle.replace(/^(\d+[\.\)]|\b[0-9]{2}\b[\.\:\s])\s*/, '').trim();
-          const matchedIdx = slides.findIndex((s, sIdx) => sIdx !== idx && (s.title.trim().toLowerCase() === stripped.toLowerCase() || s.title.trim().toLowerCase() === cleanTitle.toLowerCase()));
-          if (matchedIdx !== -1) targetIndex = matchedIdx;
-        }
-
-        const validTarget = targetIndex >= 0 && targetIndex < slides.length ? targetIndex : null;
-        return { cleanTitle, subNote, validTarget, originalIndex: i };
-      });
-
-      // 현재 슬라이드 위치 또는 명시된 activeItemIndex 확인
-      let resolvedActiveIdx = -1;
-      if (typeof slide.activeItemIndex === 'number' && slide.activeItemIndex >= 0 && slide.activeItemIndex < parsedAgenda.length) {
-        resolvedActiveIdx = slide.activeItemIndex;
-      } else {
-        for (let j = 0; j < parsedAgenda.length; j++) {
-          const currTarget = parsedAgenda[j].validTarget ?? j;
-          const nextTarget = j < parsedAgenda.length - 1 ? (parsedAgenda[j + 1].validTarget ?? (j + 1)) : 999999;
-          if (idx >= currTarget && idx < nextTarget) {
-            resolvedActiveIdx = j;
-            break;
-          }
-        }
-        if (resolvedActiveIdx === -1) {
-          resolvedActiveIdx = 0;
-        }
-      }
-
-      contentHtml = `
-        <div class="agenda-container" style="width: 100%; height: 100%; display: flex; flex-direction: column; text-align: left;">
-          ${headerBadgesHtml}
-          <div style="border-bottom: 1px solid rgba(255,255,255,0.15); padding-bottom: 16px; margin-bottom: 32px; display: flex; justify-content: space-between; align-items: flex-end;">
-            <div>
-              <div style="font-size: 12px; font-family: monospace; letter-spacing: 0.3em; opacity: 0.4; text-transform: uppercase;">INDEX & CATALOGUE</div>
-              <h2 style="font-size: 54px; font-weight: 800;">${title || 'AGENDA'}</h2>
-            </div>
-            ${subtitle ? `<div style="font-size: 20px; opacity: 0.6;">${subtitle}</div>` : ''}
-          </div>
-          <div style="flex: 1; display: grid; grid-template-columns: repeat(${parsedAgenda.length <= 2 ? 2 : parsedAgenda.length <= 4 ? 2 : 3}, 1fr); gap: 22px; align-items: stretch; margin: auto 0; width: 100%;">
-            ${parsedAgenda.map((item, i) => {
-              const isActive = i === resolvedActiveIdx;
-              const isPast = resolvedActiveIdx !== -1 && i < resolvedActiveIdx;
-              const clickAttr = item.validTarget !== null ? `onclick="goToSlide(${item.validTarget}); return false;" style="cursor: pointer;"` : '';
-              const activeClass = isActive ? 'agenda-item-active' : '';
-
-              return `
-                <div ${clickAttr} class="agenda-item-row ${activeClass}" style="display: flex; flex-direction: column; justify-content: space-between; padding: 26px 28px; border-radius: 18px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.03); cursor: pointer; transition: all 0.25s ease;">
-                  <div>
-                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 12px;">
-                      <div style="display: flex; align-items: center; gap: 10px;">
-                        <span class="agenda-number-badge ${isActive ? 'active' : ''}" style="width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; font-family: monospace; font-size: 15px; font-weight: bold; background: ${isActive ? 'var(--accent-color, #fbbf24)' : 'rgba(255,255,255,0.06)'}; color: ${isActive ? '#0b0f17' : 'inherit'};">0${i + 1}</span>
-                        <span style="font-family: monospace; font-size: 11px; letter-spacing: 0.2em; opacity: 0.5; text-transform: uppercase;">CHAPTER // 0${i + 1}</span>
-                      </div>
-                      ${isActive ? `<span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 9999px; background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(245, 158, 11, 0.5); font-family: monospace; font-size: 11px; font-weight: bold; color: #f59e0b;"><span class="agenda-live-dot"></span>NOW</span>` : ''}
-                      ${isPast ? `<span style="font-family: monospace; font-size: 11px; opacity: 0.5; text-transform: uppercase;">DONE ✓</span>` : ''}
-                    </div>
-                    <h3 style="font-size: 26px; font-weight: ${isActive ? '800' : '700'}; margin-bottom: 8px; line-height: 1.25;">${item.cleanTitle}</h3>
-                    <p style="font-size: 17px; opacity: 0.75; line-height: 1.5; margin-bottom: 12px;">${item.subNote}</p>
-                  </div>
-                  <div style="border-top: 1px solid rgba(255,255,255,0.08); padding-top: 14px; margin-top: 14px; display: flex; align-items: center; justify-content: space-between; font-family: monospace; font-size: 12px;">
-                    <span style="opacity: 0.4;">${item.validTarget !== null ? `SLIDE 0${item.validTarget + 1}` : 'OVERVIEW'}</span>
-                    <span style="color: var(--accent-color, #fbbf24); font-weight: bold;">슬라이드로 이동 →</span>
-                  </div>
-                </div>
-              `;
-            }).join('')}
           </div>
         </div>
       `;
@@ -739,7 +629,7 @@ export function generateSingleHtmlCode(
       layoutClass = `layout-terminal`.trim();
       const terminalLinesHtml = [...content, ...items].map(line => `
         <div class="terminal-line" style="display: flex; gap: 12px; margin-bottom: 10px; font-family: monospace; font-size: 22px;">
-          <span style="color: var(--accent-color, #fbbf24); opacity: 0.7;">—</span>
+          <span style="color: var(--accent-color, #8EC5FC); opacity: 0.7;">—</span>
           <span>${line}</span>
         </div>
       `).join('');
@@ -750,7 +640,7 @@ export function generateSingleHtmlCode(
             <div style="font-size: 24px; font-weight: bold;">${title}</div>
             <div style="font-size: 14px; opacity: 0.5; letter-spacing: 0.1em;">SPECIFICATION // ARCHITECTURE</div>
           </div>
-          ${subtitle ? `<div style="font-size: 20px; opacity: 0.8; margin-bottom: 20px; color: var(--accent-color, #fbbf24);">${subtitle}</div>` : ''}
+          ${subtitle ? `<div style="font-size: 20px; opacity: 0.8; margin-bottom: 20px; color: var(--accent-color, #8EC5FC);">${subtitle}</div>` : ''}
           <div class="terminal-box" style="flex: 1; padding: 28px; border: 1px solid rgba(255,255,255,0.15); border-radius: 14px; background: rgba(255,255,255,0.02); overflow: hidden;">
             ${terminalLinesHtml}
           </div>
@@ -769,12 +659,12 @@ export function generateSingleHtmlCode(
           ${subtitle ? `<p class="section-subtitle">${subtitle}</p>` : ''}
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 30px; flex: 1;">
             <div style="padding: 24px; border: 1px solid rgba(255,255,255,0.15); border-radius: 16px; background: rgba(255,255,255,0.03);">
-              <h3 style="font-size: 26px; font-weight: bold; color: var(--accent-color, #fbbf24); margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px;">OVERVIEW</h3>
+              <h3 style="font-size: 26px; font-weight: bold; color: var(--accent-color, #8EC5FC); margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px;">OVERVIEW</h3>
               ${col1.map(it => `<div style="font-size: 22px; margin-bottom: 12px;">■ ${it}</div>`).join('')}
               ${content.slice(0, 2).map(c => `<div style="font-size: 20px; opacity: 0.85; margin-bottom: 8px;">${c}</div>`).join('')}
             </div>
             <div style="padding: 24px; border: 1px solid rgba(255,255,255,0.15); border-radius: 16px; background: rgba(255,255,255,0.03);">
-              <h3 style="font-size: 26px; font-weight: bold; color: var(--accent-color, #fbbf24); margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px;">DETAILS</h3>
+              <h3 style="font-size: 26px; font-weight: bold; color: var(--accent-color, #8EC5FC); margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px;">DETAILS</h3>
               ${col2.map(it => `<div style="font-size: 22px; margin-bottom: 12px;">■ ${it}</div>`).join('')}
               ${content.slice(2).map(c => `<div style="font-size: 20px; opacity: 0.85; margin-bottom: 8px;">${c}</div>`).join('')}
             </div>
@@ -826,7 +716,7 @@ export function generateSingleHtmlCode(
       layoutClass = `layout-text`.trim();
       const paragraphsHtml = content.map(p => {
         if (p.startsWith('### ')) {
-          return `<h3 class="text-h3" style="font-size: 32px; font-weight: 700; margin-top: 16px; margin-bottom: 8px; color: var(--accent-color, #fbbf24);">${p.replace(/^###\s+/, '')}</h3>`;
+          return `<h3 class="text-h3" style="font-size: 32px; font-weight: 700; margin-top: 16px; margin-bottom: 8px; color: var(--accent-color, #8EC5FC);">${p.replace(/^###\s+/, '')}</h3>`;
         }
         const imgMatch = p.match(/^!\[(.*?)\]\((.*?)\)$/);
         if (imgMatch) {
@@ -953,12 +843,7 @@ export function generateSingleHtmlCode(
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${customTitle}</title>
-  <!-- 우아한 웹폰트 탑재 -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Noto+Serif+KR:wght@400;600;700;900&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Song+Myung&family=Nanum+Myeongjo:wght@400;700;800&family=Nanum+Gothic:wght@400;700;800&family=Black+Han+Sans&family=Jua&family=Cinzel:wght@500;700;900&family=IBM+Plex+Sans+KR:wght@300;400;500;600;700&family=IBM+Plex+Sans:wght@400;600;700&family=Montserrat:wght@400;600;700;800&family=Oswald:wght@400;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
-  
+  <!-- 오프라인 제로 지연 시스템 우선 타이포그래피 -->
   <style>
     ${slideStyles}
     ${masterFontOverride}
@@ -987,6 +872,7 @@ export function generateSingleHtmlCode(
     </div>
     <div class="control-right">
       <select class="theme-select" id="theme-select-box">
+        <option value="sumi-azure" ${config.themeId === 'sumi-azure' ? 'selected' : ''}>수미 블랙 & 럭셔리 블루</option>
         <option value="deep-mission" ${config.themeId === 'deep-mission' ? 'selected' : ''}>경건한 사역 테마</option>
         <option value="sacred-ivory" ${config.themeId === 'sacred-ivory' ? 'selected' : ''}>클래식 크림 테마</option>
         <option value="cosmic-slate" ${config.themeId === 'cosmic-slate' ? 'selected' : ''}>우주적 슬레이트</option>
@@ -994,7 +880,7 @@ export function generateSingleHtmlCode(
         <option value="dark-obsidian" ${config.themeId === 'dark-obsidian' ? 'selected' : ''}>다크 옵시디언 테마</option>
         <option value="modern-business" ${config.themeId === 'modern-business' ? 'selected' : ''}>모던 비즈니스</option>
       </select>
-      <button class="nav-btn" id="notes-btn" title="발표자 메모 토글 (N)" style="border-color: rgba(251,191,36,0.35); color: #fbbf24;">N 발표자 메모</button>
+      <button class="nav-btn" id="notes-btn" title="발표자 메모 토글 (N)" style="border-color: rgba(142,197,252,0.35); color: #8EC5FC;">N 발표자 메모</button>
       <button class="nav-btn" id="fullscreen-btn" title="전체화면 (F)">F 전체화면</button>
     </div>
   </div>
@@ -1290,10 +1176,49 @@ function getEmbeddedStyles(): string {
     }
 
     /* 테마별 색상셋 설정 */
+    /* 0. 수미 블랙 & 럭셔리 블루 (Flagship) */
+    body.theme-sumi-azure {
+      background-color: #08090C;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", Roboto, 'Pretendard', 'Plus Jakarta Sans', sans-serif;
+      color: #F1F5F9;
+    }
+    body.theme-sumi-azure .presentation-stage {
+      background: #08090C;
+    }
+    body.theme-sumi-azure .slide-interior {
+      background-color: #10141D;
+      border: 1px solid rgba(142, 197, 252, 0.22);
+      box-shadow: 0 40px 100px rgba(0, 0, 0, 0.75);
+    }
+    body.theme-sumi-azure .church-accent-line {
+      background: linear-gradient(90deg, transparent, #8EC5FC, transparent);
+    }
+    body.theme-sumi-azure .cover-title {
+      color: #F1F5F9;
+    }
+    body.theme-sumi-azure .verse-num {
+      color: #8EC5FC;
+    }
+    body.theme-sumi-azure .bible-badge {
+      background-color: rgba(142, 197, 252, 0.12);
+      border: 1px solid rgba(142, 197, 252, 0.35);
+      color: #8EC5FC;
+    }
+    body.theme-sumi-azure .stat-card {
+      background-color: #131924;
+      border-left: 4px solid #8EC5FC;
+    }
+    body.theme-sumi-azure .stat-number {
+      color: #8EC5FC;
+    }
+    body.theme-sumi-azure .list-bullet {
+      color: #8EC5FC;
+    }
+
     /* 1. 경건한 사역 테마 */
     body.theme-deep-mission {
       background-color: #170911;
-      font-family: 'Nanum Myeongjo', Georgia, serif;
+      font-family: ui-serif, Georgia, "AppleMyungjo", "Batang", 'Nanum Myeongjo', serif;
       color: #F4EFEB;
     }
     body.theme-deep-mission .presentation-stage {
@@ -1332,7 +1257,7 @@ function getEmbeddedStyles(): string {
     /* 2. 클래식 아이보리 테마 */
     body.theme-sacred-ivory {
       background-color: #ece7db;
-      font-family: 'Nanum Myeongjo', Georgia, serif;
+      font-family: ui-serif, Georgia, "AppleMyungjo", "Batang", 'Nanum Myeongjo', serif;
       color: #2e3532;
     }
     body.theme-sacred-ivory .presentation-stage {
@@ -1372,7 +1297,7 @@ function getEmbeddedStyles(): string {
     /* 3. 우주적 슬레이트 */
     body.theme-cosmic-slate {
       background-color: #090c0f;
-      font-family: 'Nanum Gothic', sans-serif;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", 'Nanum Gothic', sans-serif;
       color: #f1f5f9;
     }
     body.theme-cosmic-slate .presentation-stage {
@@ -1412,7 +1337,7 @@ function getEmbeddedStyles(): string {
     /* 4. 스위스 미니멀 */
     body.theme-swiss-light {
       background-color: #f4f4f5;
-      font-family: 'Nanum Gothic', sans-serif;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", 'Nanum Gothic', sans-serif;
       color: #111111;
     }
     body.theme-swiss-light .presentation-stage {
@@ -1452,7 +1377,7 @@ function getEmbeddedStyles(): string {
     /* 5. 다크 옵시디언 */
     body.theme-dark-obsidian {
       background-color: #07090c;
-      font-family: 'Nanum Gothic', sans-serif;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", 'Nanum Gothic', sans-serif;
       color: #f8fafc;
     }
     body.theme-dark-obsidian .presentation-stage {
@@ -1493,7 +1418,7 @@ function getEmbeddedStyles(): string {
     /* 6. 모던 비즈니스 */
     body.theme-modern-business {
       background-color: #ffffff;
-      font-family: 'Nanum Gothic', sans-serif;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", 'Nanum Gothic', sans-serif;
       color: #111827;
     }
     body.theme-modern-business .presentation-stage {
@@ -1807,8 +1732,8 @@ function getEmbeddedStyles(): string {
       left: 0;
       width: 100%;
       height: 64px;
-      background-color: #12141a;
-      border-top: 1px solid rgba(255,255,255,0.08);
+      background-color: #0A0C10;
+      border-top: 1px solid rgba(142,197,252,0.12);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -2023,12 +1948,12 @@ function getEmbeddedStyles(): string {
     .sidebar-title {
       font-size: 0.95rem;
       font-weight: 700;
-      color: #fbbf24;
+      color: #8EC5FC;
       letter-spacing: -0.01em;
     }
     
     .lecture-timer {
-      font-family: 'Courier New', Courier, monospace;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Courier New', monospace;
       font-size: 1.05rem;
       font-weight: bold;
       background-color: rgba(5,150,105,0.15);
@@ -2093,7 +2018,7 @@ function getEmbeddedStyles(): string {
       background-color: rgba(255,255,255,0.01);
       padding: 8px 12px;
       border-radius: 8px;
-      border-left: 3px solid #fbbf24;
+      border-left: 3px solid #8EC5FC;
     }
     
     .presenter-note-item.empty {
@@ -2220,93 +2145,6 @@ function getEmbeddedStyles(): string {
     .slide.size-xxl .text-p-bullet { font-size: 3.3rem !important; }
     .slide.size-xxl .stat-number { font-size: 6.7rem !important; }
     .slide.size-xxl .stat-label { font-size: 2.5rem !important; }
-
-    /* TOC 스타일 */
-    .layout-toc { display: flex; flex-direction: column; justify-content: center; }
-    .toc-container { padding: 4rem; width: 100%; }
-    .toc-list { display: flex; flex-direction: column; gap: 1.5rem; margin-top: 2rem; }
-    .toc-item-row { display: flex; align-items: center; gap: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 1rem; }
-    .toc-num { font-size: 2rem; font-weight: normal; color: var(--accent-color); }
-    .toc-title { font-size: 1.5rem; color: #fff; }
-
-    /* AGENDA 레이아웃 스타일 */
-    .layout-agenda { display: flex; flex-direction: column; justify-content: center; }
-    .agenda-container { padding: 3.5rem; width: 100%; }
-    .agenda-item-row {
-      position: relative;
-      display: flex;
-      align-items: center;
-      gap: 1.25rem;
-      padding: 0.9rem 1.4rem;
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      background: rgba(255, 255, 255, 0.02);
-      transition: all 0.25s ease;
-    }
-    .agenda-item-row:hover {
-      background: rgba(255, 255, 255, 0.06);
-      border-color: rgba(255, 255, 255, 0.18);
-    }
-    .agenda-item-active {
-      background: linear-gradient(90deg, rgba(217, 119, 6, 0.16) 0%, rgba(217, 119, 6, 0.04) 100%) !important;
-      border-color: rgba(217, 119, 6, 0.5) !important;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
-    }
-    .agenda-item-active::before {
-      content: '';
-      position: absolute;
-      left: 0;
-      top: 15%;
-      bottom: 15%;
-      width: 4px;
-      border-radius: 4px;
-      background: #f59e0b;
-    }
-    .agenda-number-badge {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 44px;
-      height: 38px;
-      padding: 0 10px;
-      border-radius: 8px;
-      font-family: monospace;
-      font-weight: 700;
-      font-size: 1.1rem;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--accent-color, #fbbf24);
-    }
-    .agenda-number-badge.active {
-      background: #f59e0b !important;
-      color: #1a0f02 !important;
-      border-color: #f59e0b !important;
-      box-shadow: 0 0 12px rgba(245, 158, 11, 0.5);
-    }
-    .agenda-leader-track {
-      flex: 1;
-      height: 2px;
-      margin: 0 16px;
-      background-image: radial-gradient(circle, rgba(255, 255, 255, 0.3) 1px, transparent 1.5px);
-      background-size: 10px 2px;
-      background-repeat: repeat-x;
-    }
-    .agenda-item-active .agenda-leader-track {
-      background-image: radial-gradient(circle, #f59e0b 1px, transparent 1.5px);
-    }
-    @keyframes agenda-live-pulse {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.4); opacity: 0.5; }
-    }
-    .agenda-live-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #f59e0b;
-      box-shadow: 0 0 8px #f59e0b;
-      animation: agenda-live-pulse 1.8s infinite ease-in-out;
-      display: inline-block;
-    }
 
     /* H1, H2를 제외한 텍스트 볼드체 제거 */
     strong:not(h1 *):not(h2 *),
