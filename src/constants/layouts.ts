@@ -26,9 +26,9 @@ export const EDITORIAL_LAYOUTS: EditorialLayoutPreset[] = [
   },
   {
     id: 'lookbook',
-    name: '룩북 그리드 컬렉션 (Lookbook)',
+    name: '에디토리얼 스프레드 (Lookbook)',
     badge: '컬렉션',
-    sample: `<!-- layout: lookbook -->\n# LOOKBOOK COLLECTION\n## 에디토리얼 3대 디자인 기둥\n\n- TYPOGRAPHIC DISCIPLINE : 세리프와 산세리프의 섬세한 결합 및 제로-필 원칙 준수\n- ZERO-LATENCY ENGINE : 0ms 브라우저 로컬 퍼스트로 프라이버시와 속도 보장\n- LOSSLESS VECTOR EXPORT : 네이티브 브라우저 인쇄 엔진을 통한 무손실 벡터 PDF 출력`
+    sample: `<!-- layout: lookbook -->\n# LOOKBOOK COLLECTION\n## 비대칭 매거진 3대 디자인 기둥\n\n- TYPOGRAPHIC DISCIPLINE : 세리프와 산세리프의 섬세한 결합 및 여백 중심의 타이포 위계\n- ZERO-LATENCY ENGINE : 0ms 브라우저 로컬 퍼스트 실행으로 프라이버시와 즉각성 보장\n- LOSSLESS VECTOR EXPORT : 네이티브 브라우저 인쇄 엔진을 통한 무손실 벡터 PDF 출력`
   },
   {
     id: 'visual-split',
@@ -44,27 +44,27 @@ export const EDITORIAL_LAYOUTS: EditorialLayoutPreset[] = [
   },
   {
     id: 'gallery',
-    name: '이미지 갤러리 (Image Gallery)',
+    name: '비대칭 이미지 갤러리 (Gallery)',
     badge: '갤러리',
-    sample: `<!-- layout: gallery -->\n# EDITORIAL GALLERY\n## 멀티 이미지 자동 반응형 그리드\n\n![컬렉션 01 - 미니멀 인테리어](https://images.unsplash.com/photo-1598928506311-c55ded91a20c?w=800&auto=format&fit=crop&q=80)\n![컬렉션 02 - 건축 조형미](https://images.unsplash.com/photo-1513694203232-719a280e022f?w=800&auto=format&fit=crop&q=80)`
+    sample: `<!-- layout: gallery -->\n# EDITORIAL GALLERY\n## 비대칭 딥티크 · 전시 도록형 그리드\n\n![컬렉션 01 - 미니멀 인테리어](https://images.unsplash.com/photo-1598928506311-c55ded91a20c?w=800&auto=format&fit=crop&q=80)\n![컬렉션 02 - 건축 조형미](https://images.unsplash.com/photo-1513694203232-719a280e022f?w=800&auto=format&fit=crop&q=80)`
   },
   {
     id: 'two-column',
-    name: '2열 비교 대조 (Two-Column)',
+    name: '비대칭 2열 대조 (Two-Column)',
     badge: '2열분할',
     sample: `<!-- layout: two-column -->\n# 2열 비교 분석\n## 현재 단계와 미래 전략 대비\n\n### 현재 단계\n- 불필요한 시각적 노이즈\n- 무거운 런타임 및 외부 렌더링 지연\n\n### 미래 전략\n- 0ms 초고속 마크다운 에디터\n- 단일 HTML 영구 독립 배포`
   },
   {
     id: 'stats',
-    name: '핵심 지표 카드 (Stats)',
+    name: '연차보고서형 지표 (Stats)',
     badge: '수치통계',
-    sample: `<!-- layout: stats -->\n# 핵심 성과 지표\n## 숫자로 증명하는 압도적 결과\n\n- 100/100 : Lighthouse 웹 표준 점수\n- 0ms : API 대기 시간 (Zero-Latency)\n- 100% : 로컬 프라이버시 보장\n- 1-FILE : 단일 HTML 배포`
+    sample: `<!-- layout: stats -->\n# 핵심 성과 지표\n## 숫자와 여백으로 증명하는 연차 보고서 스프레드\n\n- 100/100 : Lighthouse 웹 표준 및 접근성 만점\n- 0ms : API 대기 없는 로컬 퍼스트 지연 시간\n- 100% : 외부 서버 전송 없는 프라이버시 보장\n- 1-FILE : 단일 HTML 파일 영구 독립 배포`
   },
   {
     id: 'list',
-    name: '넘버드 리스트 (List)',
+    name: '에디토리얼 넘버드 리스트 (List)',
     badge: '목록',
-    sample: `<!-- layout: list -->\n# 3대 핵심 추진 원칙\n## 효율성과 가독성을 극대화하는 규칙\n\n- 첫째, 불필요한 시각적 장식 전면 배제\n- 둘째, 완벽한 오프라인 작동성 및 로컬 보존\n- 셋째, 타이포그래피 중심의 고품격 가독성`
+    sample: `<!-- layout: list -->\n# 3대 핵심 추진 원칙\n## 효율성과 가독성을 극대화하는 규칙\n\n- 불필요한 시각적 장식과 박스 경계선 전면 배제\n- 완벽한 오프라인 작동성 및 로컬 데이터 보존\n- 타이포그래피 중심의 고품격 에디토리얼 가독성`
   },
   {
     id: 'terminal',

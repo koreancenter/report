@@ -78,28 +78,28 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 select-none"
+          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4 select-none"
           onClick={onClose}
         >
           <motion.div
-            initial={{ scale: 0.96, opacity: 0, y: 10 }}
+            initial={{ scale: 0.98, opacity: 0, y: 8 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 0.96, opacity: 0, y: 10 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="w-full max-w-xl bg-[#111114] rounded-2xl shadow-[0_32px_96px_rgba(0,0,0,0.9)] overflow-hidden"
+            exit={{ scale: 0.98, opacity: 0, y: 8 }}
+            transition={{ duration: 0.16, ease: 'easeOut' }}
+            className="w-full max-w-xl bg-[var(--studio-surface)] border border-[var(--studio-border-strong)] rounded-[2px] shadow-[0_20px_56px_rgba(0,0,0,0.45)] overflow-hidden text-[var(--studio-ink)]"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="flex items-center justify-between px-7 py-5 bg-[#151519]">
+            <div className="flex items-center justify-between px-6 py-4 bg-[var(--studio-surface-alt)] border-b border-[var(--studio-border)]">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-xl bg-[#1C1C22] flex items-center justify-center text-[#DFD6C7]">
+                <div className="w-8 h-8 rounded-[2px] bg-[var(--studio-surface)] border border-[var(--studio-border)] flex items-center justify-center text-[var(--studio-accent)]">
                   <Keyboard className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-medium text-[#F2EFE9] tracking-tight">
+                  <h3 className="text-sm font-medium text-[var(--studio-ink)] tracking-tight">
                     키보드 단축키 가이드
                   </h3>
-                  <p className="text-[11px] text-[#9E9A92] mt-0.5 font-sans">
+                  <p className="text-[11px] text-[var(--studio-ink-muted)] mt-0.5 font-sans">
                     작업 효율을 높이는 슬라이드 스튜디오 핵심 단축키 목록입니다.
                   </p>
                 </div>
@@ -108,7 +108,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
               <button
                 type="button"
                 onClick={onClose}
-                className="p-2 rounded-lg text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-[#1E1E24] transition-colors cursor-pointer"
+                className="p-2 rounded-[2px] text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer"
                 title="닫기 (ESC)"
                 aria-label="닫기"
               >
@@ -117,25 +117,25 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
             </div>
 
             {/* Modal Body */}
-            <div className="p-7 max-h-[70vh] overflow-y-auto custom-scrollbar space-y-6">
+            <div className="p-6 max-h-[70vh] overflow-y-auto custom-scrollbar space-y-5">
               {SHORTCUT_GROUPS.map((group, groupIdx) => (
-                <div key={groupIdx} className="space-y-2.5">
-                  <div className="text-xs font-medium tracking-wide text-[#DFD6C7] px-1">
+                <div key={groupIdx} className="space-y-2">
+                  <div className="text-xs font-medium tracking-wide text-[var(--studio-accent)] px-1">
                     {group.category}
                   </div>
 
-                  <div className="bg-[#16161B] rounded-xl p-1.5 space-y-0.5">
+                  <div className="bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] rounded-[2px] divide-y divide-[var(--studio-border)]">
                     {group.items.map((item, itemIdx) => (
                       <div
                         key={itemIdx}
-                        className="flex items-center justify-between px-3.5 py-2.5 rounded-lg hover:bg-[#1C1C22] transition-colors"
+                        className="flex items-center justify-between px-3.5 py-2.5 hover:bg-[var(--studio-surface-hover)] transition-colors"
                       >
-                        <span className="text-xs text-[#D6D2CA] font-sans leading-relaxed">{item.desc}</span>
+                        <span className="text-xs text-[var(--studio-ink-secondary)] font-sans leading-relaxed">{item.desc}</span>
                         <div className="flex items-center gap-1.5 shrink-0 ml-3">
                           {item.keys.map((k, kIdx) => (
                             <kbd
                               key={kIdx}
-                              className="font-mono text-[11px] text-[#DFD6C7] bg-[#1E1E24] px-2.5 py-0.5 rounded-md tracking-tight"
+                              className="font-mono text-[11px] text-[var(--studio-ink)] bg-[var(--studio-surface)] border border-[var(--studio-border)] px-2 py-0.5 rounded-[2px] tracking-tight"
                             >
                               {k}
                             </kbd>
@@ -149,14 +149,14 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
             </div>
 
             {/* Modal Footer */}
-            <div className="px-7 py-4 bg-[#151519] flex items-center justify-between text-xs text-[#9E9A92]">
+            <div className="px-6 py-3.5 bg-[var(--studio-surface-alt)] border-t border-[var(--studio-border)] flex items-center justify-between text-xs text-[var(--studio-ink-muted)]">
               <span className="text-[11px]">
-                어디서든 <kbd className="font-mono text-[#DFD6C7] bg-[#1E1E24] px-1.5 py-0.5 rounded mx-0.5">?</kbd> 키를 누르면 이 창이 열립니다.
+                어디서든 <kbd className="font-mono text-[var(--studio-ink)] bg-[var(--studio-surface)] border border-[var(--studio-border)] px-1.5 py-0.5 rounded-[2px] mx-0.5">?</kbd> 키를 누르면 이 창이 열립니다.
               </span>
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-1.5 rounded-lg bg-[#F2EFE9] hover:bg-white text-[#09090A] text-xs font-medium transition-colors cursor-pointer"
+                className="px-4 py-1.5 rounded-[2px] bg-[var(--studio-ink)] hover:opacity-90 text-[var(--studio-bg)] text-xs font-medium transition-opacity cursor-pointer"
               >
                 확인
               </button>

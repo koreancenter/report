@@ -192,7 +192,7 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
     content: '<p></p>',
     editorProps: {
       attributes: {
-        class: 'tiptap prose prose-invert focus:outline-none min-h-[260px] px-1 py-3 font-sans text-[14px] leading-[1.9] tracking-[0.012em] select-text text-[#F2EFE9]',
+        class: 'tiptap focus:outline-none min-h-[260px] px-1.5 py-2.5 font-sans text-[14px] leading-[1.85] tracking-[0.01em] select-text text-[var(--studio-ink)] [&_h1]:font-serif [&_h1]:text-xl [&_h1]:font-semibold [&_h1]:mb-2 [&_h2]:font-serif [&_h2]:text-base [&_h2]:font-medium [&_h2]:mb-1.5 [&_h3]:text-sm [&_h3]:font-semibold [&_p]:mb-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_blockquote]:border-l-2 [&_blockquote]:border-[var(--studio-border-strong)] [&_blockquote]:pl-3 [&_blockquote]:text-[var(--studio-ink-secondary)] [&_code]:font-mono [&_code]:text-xs [&_code]:px-1 [&_code]:py-0.5 [&_code]:bg-[var(--studio-surface-alt)]',
       },
     },
     onFocus: () => onFocusChange?.(true),
@@ -233,7 +233,7 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
 
   if (!editor) {
     return (
-      <div className="p-4 text-center text-xs font-sans text-slate-500">
+      <div className="p-4 text-center text-xs font-sans text-[var(--studio-ink-muted)]">
         에디터를 로딩 중입니다...
       </div>
     );
@@ -242,171 +242,171 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
   const isButtonActive = (name: string, opts?: any) => editor.isActive(name, opts);
 
   return (
-    <div className="group/editor relative flex flex-col h-full bg-transparent overflow-hidden font-sans">
-      {/* Floating Minimal Formatting Toolbar — appears softly when interacting with content */}
-      <div className="mb-1 px-2 py-1 rounded-xl bg-[#141418]/78 backdrop-blur-md flex items-center justify-between select-none shrink-0 opacity-0 group-hover/editor:opacity-100 group-focus-within/editor:opacity-100 transition-all duration-250 ease-out">
+    <div className="relative flex flex-col h-full bg-transparent overflow-hidden font-sans">
+      {/* Stationary Minimal Formatting Toolbar */}
+      <div className="mb-1 px-2 py-1.5 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] flex items-center justify-between select-none shrink-0">
         <div className="flex items-center gap-0.5 overflow-x-auto luxury-stealth-scroll">
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleBold().run()}
-            className={`w-6 h-6 flex items-center justify-center rounded-lg transition-all duration-200 cursor-pointer shrink-0 ${
+            className={`w-6 h-6 flex items-center justify-center rounded-[2px] transition-colors cursor-pointer shrink-0 ${
               isButtonActive('bold')
-                ? 'bg-white/[0.1] text-[#F2EFE9]'
-                : 'text-[#7D786F] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
+                ? 'bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] border border-[var(--studio-border-strong)]'
+                : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
             }`}
             title="Bold (Ctrl+B)"
           >
-            <Bold className="w-3.5 h-3.5" strokeWidth={1.4} />
+            <Bold className="w-3.5 h-3.5" strokeWidth={1.5} />
           </button>
 
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleItalic().run()}
-            className={`w-6 h-6 flex items-center justify-center rounded-lg transition-all duration-200 cursor-pointer shrink-0 ${
+            className={`w-6 h-6 flex items-center justify-center rounded-[2px] transition-colors cursor-pointer shrink-0 ${
               isButtonActive('italic')
-                ? 'bg-white/[0.1] text-[#F2EFE9]'
-                : 'text-[#7D786F] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
+                ? 'bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] border border-[var(--studio-border-strong)]'
+                : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
             }`}
             title="Italic (Ctrl+I)"
           >
-            <Italic className="w-3.5 h-3.5" strokeWidth={1.4} />
+            <Italic className="w-3.5 h-3.5" strokeWidth={1.5} />
           </button>
 
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleStrike().run()}
-            className={`w-6 h-6 flex items-center justify-center rounded-lg transition-all duration-200 cursor-pointer shrink-0 ${
+            className={`w-6 h-6 flex items-center justify-center rounded-[2px] transition-colors cursor-pointer shrink-0 ${
               isButtonActive('strike')
-                ? 'bg-white/[0.1] text-[#F2EFE9]'
-                : 'text-[#7D786F] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
+                ? 'bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] border border-[var(--studio-border-strong)]'
+                : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
             }`}
             title="Strikethrough"
           >
-            <Strikethrough className="w-3.5 h-3.5" strokeWidth={1.4} />
+            <Strikethrough className="w-3.5 h-3.5" strokeWidth={1.5} />
           </button>
 
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleCode().run()}
-            className={`w-6 h-6 flex items-center justify-center rounded-lg transition-all duration-200 cursor-pointer shrink-0 ${
+            className={`w-6 h-6 flex items-center justify-center rounded-[2px] transition-colors cursor-pointer shrink-0 ${
               isButtonActive('code')
-                ? 'bg-white/[0.1] text-[#F2EFE9]'
-                : 'text-[#7D786F] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
+                ? 'bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] border border-[var(--studio-border-strong)]'
+                : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
             }`}
             title="Inline Code (`)"
           >
-            <Code className="w-3.5 h-3.5" strokeWidth={1.4} />
+            <Code className="w-3.5 h-3.5" strokeWidth={1.5} />
           </button>
 
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
-            className={`w-6 h-6 flex items-center justify-center rounded-lg transition-all duration-200 cursor-pointer ml-1.5 shrink-0 ${
+            className={`w-6 h-6 flex items-center justify-center rounded-[2px] transition-colors cursor-pointer ml-1.5 shrink-0 ${
               isButtonActive('heading', { level: 1 })
-                ? 'bg-white/[0.1] text-[#F2EFE9]'
-                : 'text-[#7D786F] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
+                ? 'bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] border border-[var(--studio-border-strong)]'
+                : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
             }`}
             title="Heading 1 (# Title)"
           >
-            <Heading1 className="w-3.5 h-3.5" strokeWidth={1.4} />
+            <Heading1 className="w-3.5 h-3.5" strokeWidth={1.5} />
           </button>
 
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-            className={`w-6 h-6 flex items-center justify-center rounded-lg transition-all duration-200 cursor-pointer shrink-0 ${
+            className={`w-6 h-6 flex items-center justify-center rounded-[2px] transition-colors cursor-pointer shrink-0 ${
               isButtonActive('heading', { level: 2 })
-                ? 'bg-white/[0.1] text-[#F2EFE9]'
-                : 'text-[#7D786F] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
+                ? 'bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] border border-[var(--studio-border-strong)]'
+                : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
             }`}
             title="Heading 2 (## Subtitle)"
           >
-            <Heading2 className="w-3.5 h-3.5" strokeWidth={1.4} />
+            <Heading2 className="w-3.5 h-3.5" strokeWidth={1.5} />
           </button>
 
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
-            className={`w-6 h-6 flex items-center justify-center rounded-lg transition-all duration-200 cursor-pointer shrink-0 ${
+            className={`w-6 h-6 flex items-center justify-center rounded-[2px] transition-colors cursor-pointer shrink-0 ${
               isButtonActive('heading', { level: 3 })
-                ? 'bg-white/[0.1] text-[#F2EFE9]'
-                : 'text-[#7D786F] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
+                ? 'bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] border border-[var(--studio-border-strong)]'
+                : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
             }`}
             title="Heading 3 (### Section)"
           >
-            <Heading3 className="w-3.5 h-3.5" strokeWidth={1.4} />
+            <Heading3 className="w-3.5 h-3.5" strokeWidth={1.5} />
           </button>
 
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleBulletList().run()}
-            className={`w-6 h-6 flex items-center justify-center rounded-lg transition-all duration-200 cursor-pointer ml-1.5 shrink-0 ${
+            className={`w-6 h-6 flex items-center justify-center rounded-[2px] transition-colors cursor-pointer ml-1.5 shrink-0 ${
               isButtonActive('bulletList')
-                ? 'bg-white/[0.1] text-[#F2EFE9]'
-                : 'text-[#7D786F] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
+                ? 'bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] border border-[var(--studio-border-strong)]'
+                : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
             }`}
             title="Bullet List (-)"
           >
-            <List className="w-3.5 h-3.5" strokeWidth={1.4} />
+            <List className="w-3.5 h-3.5" strokeWidth={1.5} />
           </button>
 
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleOrderedList().run()}
-            className={`w-6 h-6 flex items-center justify-center rounded-lg transition-all duration-200 cursor-pointer shrink-0 ${
+            className={`w-6 h-6 flex items-center justify-center rounded-[2px] transition-colors cursor-pointer shrink-0 ${
               isButtonActive('orderedList')
-                ? 'bg-white/[0.1] text-[#F2EFE9]'
-                : 'text-[#7D786F] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
+                ? 'bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] border border-[var(--studio-border-strong)]'
+                : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
             }`}
             title="Numbered List (1.)"
           >
-            <ListOrdered className="w-3.5 h-3.5" strokeWidth={1.4} />
+            <ListOrdered className="w-3.5 h-3.5" strokeWidth={1.5} />
           </button>
 
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleBlockquote().run()}
-            className={`w-6 h-6 flex items-center justify-center rounded-lg transition-all duration-200 cursor-pointer shrink-0 ${
+            className={`w-6 h-6 flex items-center justify-center rounded-[2px] transition-colors cursor-pointer shrink-0 ${
               isButtonActive('blockquote')
-                ? 'bg-white/[0.1] text-[#F2EFE9]'
-                : 'text-[#7D786F] hover:text-[#F2EFE9] hover:bg-white/[0.05]'
+                ? 'bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] border border-[var(--studio-border-strong)]'
+                : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
             }`}
             title="Quote Block (>)"
           >
-            <Quote className="w-3.5 h-3.5" strokeWidth={1.4} />
+            <Quote className="w-3.5 h-3.5" strokeWidth={1.5} />
           </button>
 
           <button
             type="button"
             onClick={() => editor.chain().focus().undo().run()}
             disabled={!editor.can().undo()}
-            className="w-6 h-6 flex items-center justify-center rounded-lg text-[#7D786F] hover:text-[#F2EFE9] hover:bg-white/[0.05] disabled:opacity-20 disabled:hover:bg-transparent transition-all duration-200 cursor-pointer ml-1.5 shrink-0"
+            className="w-6 h-6 flex items-center justify-center rounded-[2px] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] disabled:opacity-25 disabled:hover:bg-transparent transition-colors cursor-pointer ml-1.5 shrink-0"
             title="Undo (Ctrl+Z)"
           >
-            <Undo className="w-3.5 h-3.5" strokeWidth={1.4} />
+            <Undo className="w-3.5 h-3.5" strokeWidth={1.5} />
           </button>
 
           <button
             type="button"
             onClick={() => editor.chain().focus().redo().run()}
             disabled={!editor.can().redo()}
-            className="w-6 h-6 flex items-center justify-center rounded-lg text-[#7D786F] hover:text-[#F2EFE9] hover:bg-white/[0.05] disabled:opacity-20 disabled:hover:bg-transparent transition-all duration-200 cursor-pointer shrink-0"
+            className="w-6 h-6 flex items-center justify-center rounded-[2px] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] disabled:opacity-25 disabled:hover:bg-transparent transition-colors cursor-pointer shrink-0"
             title="Redo (Ctrl+Y)"
           >
-            <Redo className="w-3.5 h-3.5" strokeWidth={1.4} />
+            <Redo className="w-3.5 h-3.5" strokeWidth={1.5} />
           </button>
         </div>
       </div>
 
-      {/* Open Manuscript Content Area */}
-      <div className="flex-1 overflow-y-auto px-1 py-2 custom-scrollbar text-[#F2EFE9]">
+      {/* Manuscript Content Area */}
+      <div className="flex-1 overflow-y-auto px-1 py-2 custom-scrollbar text-[var(--studio-ink)]">
         <EditorContent editor={editor} />
       </div>
 
       {/* Quiet Speaker Notes Whisper */}
       {metaRef.current.speakerNotes && (
-        <div className="mt-2 px-3 py-2.5 rounded-lg bg-white/[0.025] text-xs text-[#9E9A92] font-sans flex items-center gap-2.5">
-          <span className="font-medium text-[#DFD6C7] shrink-0">발표자 메모</span>
+        <div className="mt-2 px-3 py-2 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] text-xs text-[var(--studio-ink-secondary)] font-sans flex items-center gap-2.5">
+          <span className="font-medium text-[var(--studio-accent)] shrink-0">발표자 메모</span>
           <span className="truncate leading-relaxed">{metaRef.current.speakerNotes}</span>
         </div>
       )}

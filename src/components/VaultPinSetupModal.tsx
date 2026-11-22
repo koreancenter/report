@@ -181,28 +181,28 @@ export const VaultPinSetupModal: React.FC<VaultPinSetupModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 select-none font-sans"
+          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4 select-none font-sans"
           onClick={onClose}
         >
           <motion.div
-            initial={{ scale: 0.96, opacity: 0, y: 12 }}
+            initial={{ scale: 0.98, opacity: 0, y: 8 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 0.96, opacity: 0, y: 12 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="w-full max-w-md bg-[#111114] rounded-2xl shadow-[0_32px_96px_rgba(0,0,0,0.92)] overflow-hidden flex flex-col text-[#F2EFE9]"
+            exit={{ scale: 0.98, opacity: 0, y: 8 }}
+            transition={{ duration: 0.16, ease: 'easeOut' }}
+            className="w-full max-w-md bg-[var(--studio-surface)] border border-[var(--studio-border-strong)] rounded-[2px] shadow-[0_20px_56px_rgba(0,0,0,0.45)] overflow-hidden flex flex-col text-[var(--studio-ink)]"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex items-center justify-between px-7 py-5 bg-[#151519]">
+            <div className="flex items-center justify-between px-6 py-4 bg-[var(--studio-surface-alt)] border-b border-[var(--studio-border)]">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-[#1C1C22] flex items-center justify-center text-[#DFD6C7]">
+                <div className="w-8 h-8 rounded-[2px] bg-[var(--studio-surface)] border border-[var(--studio-border)] flex items-center justify-center text-[var(--studio-accent)]">
                   <Lock className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-medium text-[#F2EFE9] tracking-tight">
+                  <h3 className="text-sm font-medium text-[var(--studio-ink)] tracking-tight">
                     로컬 세션 PIN 잠금 관리
                   </h3>
-                  <p className="text-[11px] text-[#9E9A92] mt-0.5">
+                  <p className="text-[11px] text-[var(--studio-ink-muted)] mt-0.5">
                     공용 PC 및 강연대 보호를 위한 4자리 암호키 설정
                   </p>
                 </div>
@@ -211,7 +211,7 @@ export const VaultPinSetupModal: React.FC<VaultPinSetupModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="p-2 rounded-lg text-[#9E9A92] hover:text-[#F2EFE9] hover:bg-[#1E1E24] transition-colors cursor-pointer"
+                className="p-2 rounded-[2px] text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer"
                 aria-label="닫기"
               >
                 <X className="w-4 h-4" />
@@ -219,10 +219,10 @@ export const VaultPinSetupModal: React.FC<VaultPinSetupModalProps> = ({
             </div>
 
             {/* Body */}
-            <div className="p-7 space-y-5">
+            <div className="p-6 space-y-5">
               {/* Error Callout */}
               {errorMsg && (
-                <div className="p-3.5 rounded-xl bg-rose-950/40 flex items-center gap-2.5 text-xs text-rose-200">
+                <div className="p-3.5 rounded-[2px] border border-rose-500/40 bg-rose-950/40 flex items-center gap-2.5 text-xs text-rose-200">
                   <ShieldAlert className="w-4 h-4 shrink-0 text-rose-400" />
                   <span>{errorMsg}</span>
                 </div>
@@ -231,11 +231,11 @@ export const VaultPinSetupModal: React.FC<VaultPinSetupModalProps> = ({
               {/* View 1: Manage Existing PIN */}
               {viewMode === 'manage' && (
                 <div className="space-y-5">
-                  <div className="p-4 rounded-xl bg-[#17171B] flex items-start gap-3">
-                    <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+                  <div className="p-4 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] flex items-start gap-3">
+                    <ShieldCheck className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
                     <div>
-                      <h4 className="text-xs font-medium text-[#F2EFE9]">보안 PIN 잠금이 활성화되어 있습니다</h4>
-                      <p className="text-xs text-[#9E9A92] mt-1 leading-relaxed">
+                      <h4 className="text-xs font-medium text-[var(--studio-ink)]">보안 PIN 잠금이 활성화되어 있습니다</h4>
+                      <p className="text-xs text-[var(--studio-ink-secondary)] mt-1 leading-relaxed">
                         화면을 닫거나 지금 스튜디오 잠금을 실행하면 4자리 PIN을 입력하기 전까지 원고가 보호됩니다.
                       </p>
                     </div>
@@ -245,7 +245,7 @@ export const VaultPinSetupModal: React.FC<VaultPinSetupModalProps> = ({
                     <button
                       type="button"
                       onClick={handleLockNow}
-                      className="w-full py-2.5 px-4 rounded-xl bg-[#F2EFE9] hover:bg-white text-[#09090A] font-medium text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                      className="w-full py-2.5 px-4 rounded-[2px] bg-[var(--studio-ink)] hover:opacity-90 text-[var(--studio-bg)] font-medium text-xs flex items-center justify-center gap-2 transition-opacity cursor-pointer"
                     >
                       <Lock className="w-4 h-4" />
                       <span>지금 스튜디오 즉시 잠금</span>
@@ -258,9 +258,9 @@ export const VaultPinSetupModal: React.FC<VaultPinSetupModalProps> = ({
                           setViewMode('change');
                           setErrorMsg('');
                         }}
-                        className="py-2.5 px-3 rounded-xl bg-[#18181D] hover:bg-[#22222A] text-[#F2EFE9] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                        className="py-2.5 px-3 rounded-[2px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)] hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                       >
-                        <KeyRound className="w-3.5 h-3.5 text-[#DFD6C7]" />
+                        <KeyRound className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
                         <span>PIN 번호 변경</span>
                       </button>
 
@@ -270,7 +270,7 @@ export const VaultPinSetupModal: React.FC<VaultPinSetupModalProps> = ({
                           setViewMode('remove');
                           setErrorMsg('');
                         }}
-                        className="py-2.5 px-3 rounded-xl bg-rose-950/35 hover:bg-rose-950/55 text-rose-300 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                        className="py-2.5 px-3 rounded-[2px] border border-rose-500/35 bg-rose-950/35 hover:bg-rose-950/55 text-rose-300 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5 text-rose-400" />
                         <span>PIN 잠금 해제</span>
@@ -283,13 +283,13 @@ export const VaultPinSetupModal: React.FC<VaultPinSetupModalProps> = ({
               {/* View 2: Setup New PIN */}
               {viewMode === 'setup' && (
                 <form onSubmit={handleSaveNewPin} className="space-y-4">
-                  <div className="text-xs text-[#9E9A92] leading-relaxed">
+                  <div className="text-xs text-[var(--studio-ink-secondary)] leading-relaxed">
                     강연대나 방송실 공용 PC에서 설교 대본과 원고 유출을 방지하기 위해 4자리 숫자 비밀번호를 지정해 주세요.
                   </div>
 
                   <div className="space-y-3.5">
                     <div>
-                      <label className="block text-[11px] text-[#9E9A92] mb-1.5">
+                      <label className="block text-[11px] text-[var(--studio-ink-secondary)] mb-1.5">
                         새 4자리 PIN 번호
                       </label>
                       <input
@@ -300,12 +300,12 @@ export const VaultPinSetupModal: React.FC<VaultPinSetupModalProps> = ({
                         onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                         placeholder="••••"
                         autoFocus
-                        className="w-full text-center tracking-[0.5em] text-lg font-mono py-2.5 px-4 rounded-xl bg-[#121215] text-[#F2EFE9] placeholder-[#6A665F] focus:outline-none focus:bg-[#16161B] transition-colors"
+                        className="w-full text-center tracking-[0.5em] text-lg font-mono py-2.5 px-4 rounded-[2px] border border-[var(--studio-border-strong)] bg-[var(--studio-bg)] text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)] transition-colors"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[11px] text-[#9E9A92] mb-1.5">
+                      <label className="block text-[11px] text-[var(--studio-ink-secondary)] mb-1.5">
                         PIN 번호 확인 (재입력)
                       </label>
                       <input
@@ -315,7 +315,7 @@ export const VaultPinSetupModal: React.FC<VaultPinSetupModalProps> = ({
                         value={confirmPin}
                         onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                         placeholder="••••"
-                        className="w-full text-center tracking-[0.5em] text-lg font-mono py-2.5 px-4 rounded-xl bg-[#121215] text-[#F2EFE9] placeholder-[#6A665F] focus:outline-none focus:bg-[#16161B] transition-colors"
+                        className="w-full text-center tracking-[0.5em] text-lg font-mono py-2.5 px-4 rounded-[2px] border border-[var(--studio-border-strong)] bg-[var(--studio-bg)] text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)] transition-colors"
                       />
                     </div>
                   </div>
@@ -324,7 +324,7 @@ export const VaultPinSetupModal: React.FC<VaultPinSetupModalProps> = ({
                     <button
                       type="submit"
                       disabled={pin.length !== 4 || confirmPin.length !== 4 || isSubmitting}
-                      className="w-full py-2.5 px-4 rounded-xl bg-[#F2EFE9] hover:bg-white disabled:opacity-30 disabled:cursor-not-allowed text-[#09090A] font-medium text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                      className="w-full py-2.5 px-4 rounded-[2px] bg-[var(--studio-ink)] hover:opacity-90 disabled:opacity-35 disabled:cursor-not-allowed text-[var(--studio-bg)] font-medium text-xs flex items-center justify-center gap-2 transition-opacity cursor-pointer"
                     >
                       <Check className="w-4 h-4" />
                       <span>PIN 설정 완료 및 잠금 활성화</span>
@@ -338,7 +338,7 @@ export const VaultPinSetupModal: React.FC<VaultPinSetupModalProps> = ({
                 <form onSubmit={handleChangePin} className="space-y-4">
                   <div className="space-y-3.5">
                     <div>
-                      <label className="block text-[11px] text-[#9E9A92] mb-1.5">
+                      <label className="block text-[11px] text-[var(--studio-ink-secondary)] mb-1.5">
                         현재 4자리 PIN 번호
                       </label>
                       <input
@@ -349,12 +349,12 @@ export const VaultPinSetupModal: React.FC<VaultPinSetupModalProps> = ({
                         onChange={(e) => setCurrentPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                         placeholder="••••"
                         autoFocus
-                        className="w-full text-center tracking-[0.5em] text-lg font-mono py-2.5 px-4 rounded-xl bg-[#121215] text-[#F2EFE9] placeholder-[#6A665F] focus:outline-none focus:bg-[#16161B] transition-colors"
+                        className="w-full text-center tracking-[0.5em] text-lg font-mono py-2.5 px-4 rounded-[2px] border border-[var(--studio-border-strong)] bg-[var(--studio-bg)] text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)] transition-colors"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[11px] text-[#9E9A92] mb-1.5">
+                      <label className="block text-[11px] text-[var(--studio-ink-secondary)] mb-1.5">
                         새로운 4자리 PIN 번호
                       </label>
                       <input
@@ -364,12 +364,12 @@ export const VaultPinSetupModal: React.FC<VaultPinSetupModalProps> = ({
                         value={pin}
                         onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                         placeholder="••••"
-                        className="w-full text-center tracking-[0.5em] text-lg font-mono py-2.5 px-4 rounded-xl bg-[#121215] text-[#F2EFE9] placeholder-[#6A665F] focus:outline-none focus:bg-[#16161B] transition-colors"
+                        className="w-full text-center tracking-[0.5em] text-lg font-mono py-2.5 px-4 rounded-[2px] border border-[var(--studio-border-strong)] bg-[var(--studio-bg)] text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)] transition-colors"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[11px] text-[#9E9A92] mb-1.5">
+                      <label className="block text-[11px] text-[var(--studio-ink-secondary)] mb-1.5">
                         새 PIN 번호 확인
                       </label>
                       <input
@@ -379,7 +379,7 @@ export const VaultPinSetupModal: React.FC<VaultPinSetupModalProps> = ({
                         value={confirmPin}
                         onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                         placeholder="••••"
-                        className="w-full text-center tracking-[0.5em] text-lg font-mono py-2.5 px-4 rounded-xl bg-[#121215] text-[#F2EFE9] placeholder-[#6A665F] focus:outline-none focus:bg-[#16161B] transition-colors"
+                        className="w-full text-center tracking-[0.5em] text-lg font-mono py-2.5 px-4 rounded-[2px] border border-[var(--studio-border-strong)] bg-[var(--studio-bg)] text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)] transition-colors"
                       />
                     </div>
                   </div>
@@ -388,14 +388,14 @@ export const VaultPinSetupModal: React.FC<VaultPinSetupModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setViewMode('manage')}
-                      className="flex-1 py-2.5 rounded-xl bg-[#18181D] hover:bg-[#22222A] text-[#9E9A92] hover:text-[#F2EFE9] text-xs font-medium cursor-pointer transition-colors"
+                      className="flex-1 py-2.5 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] text-xs font-medium cursor-pointer transition-colors"
                     >
                       취소
                     </button>
                     <button
                       type="submit"
                       disabled={currentPin.length !== 4 || pin.length !== 4 || confirmPin.length !== 4 || isSubmitting}
-                      className="flex-1 py-2.5 rounded-xl bg-[#F2EFE9] hover:bg-white disabled:opacity-30 disabled:cursor-not-allowed text-[#09090A] font-medium text-xs transition-colors cursor-pointer"
+                      className="flex-1 py-2.5 rounded-[2px] bg-[var(--studio-ink)] hover:opacity-90 disabled:opacity-35 disabled:cursor-not-allowed text-[var(--studio-bg)] font-medium text-xs transition-opacity cursor-pointer"
                     >
                       변경 저장
                     </button>
@@ -406,12 +406,12 @@ export const VaultPinSetupModal: React.FC<VaultPinSetupModalProps> = ({
               {/* View 4: Remove PIN */}
               {viewMode === 'remove' && (
                 <form onSubmit={handleRemovePin} className="space-y-4">
-                  <div className="p-3.5 rounded-xl bg-rose-950/35 text-xs text-rose-200 leading-relaxed">
+                  <div className="p-3.5 rounded-[2px] border border-rose-500/35 bg-rose-950/35 text-xs text-rose-200 leading-relaxed">
                     PIN 설정을 해제하면 브라우저 재접속 시 별도의 암호 입력 없이 스튜디오가 바로 열립니다.
                   </div>
 
                   <div>
-                    <label className="block text-[11px] text-[#9E9A92] mb-1.5">
+                    <label className="block text-[11px] text-[var(--studio-ink-secondary)] mb-1.5">
                       해제 확인을 위해 현재 4자리 PIN을 입력하세요
                     </label>
                     <input
@@ -422,7 +422,7 @@ export const VaultPinSetupModal: React.FC<VaultPinSetupModalProps> = ({
                       onChange={(e) => setCurrentPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                       placeholder="••••"
                       autoFocus
-                      className="w-full text-center tracking-[0.5em] text-lg font-mono py-2.5 px-4 rounded-xl bg-[#121215] text-[#F2EFE9] placeholder-[#6A665F] focus:outline-none focus:bg-[#16161B] transition-colors"
+                      className="w-full text-center tracking-[0.5em] text-lg font-mono py-2.5 px-4 rounded-[2px] border border-[var(--studio-border-strong)] bg-[var(--studio-bg)] text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)] transition-colors"
                     />
                   </div>
 
@@ -430,14 +430,14 @@ export const VaultPinSetupModal: React.FC<VaultPinSetupModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setViewMode('manage')}
-                      className="flex-1 py-2.5 rounded-xl bg-[#18181D] hover:bg-[#22222A] text-[#9E9A92] hover:text-[#F2EFE9] text-xs font-medium cursor-pointer transition-colors"
+                      className="flex-1 py-2.5 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] text-xs font-medium cursor-pointer transition-colors"
                     >
                       취소
                     </button>
                     <button
                       type="submit"
                       disabled={currentPin.length !== 4 || isSubmitting}
-                      className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-30 disabled:cursor-not-allowed text-white font-medium text-xs transition-colors cursor-pointer"
+                      className="flex-1 py-2.5 rounded-[2px] bg-rose-600 hover:bg-rose-500 disabled:opacity-35 disabled:cursor-not-allowed text-white font-medium text-xs transition-colors cursor-pointer"
                     >
                       PIN 잠금 해제
                     </button>

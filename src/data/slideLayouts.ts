@@ -96,14 +96,14 @@ export const PREDEFINED_SLIDE_LAYOUTS: SlideLayoutDefinition[] = [
   },
   {
     id: 'feature-grid',
-    name: 'Feature Grid',
-    nameKo: '특징 그리드',
-    badge: 'Grid',
+    name: 'Editorial Spread',
+    nameKo: '비대칭 매거진 그리드',
+    badge: 'Editorial',
     category: 'lookbook',
     layoutPreset: 'lookbook',
     align: 'left',
     iconType: 'grid',
-    description: '3~4개 핵심 성과나 특징을 카드형 모듈 그리드로 균형 있게 제시',
+    description: '박스 경계 없이 넉넉한 여백과 비대칭 매거진 비율로 핵심 아젠다를 배치하는 스프레드',
     defaultSample: `<!-- layout: lookbook -->
 # CORE STRATEGIC PILLARS
 ## 3대 핵심 사역 원칙
@@ -127,14 +127,14 @@ export const PREDEFINED_SLIDE_LAYOUTS: SlideLayoutDefinition[] = [
   {
     id: 'gallery',
     name: 'Image Gallery',
-    nameKo: '이미지 갤러리',
+    nameKo: '비대칭 이미지 갤러리',
     badge: 'Gallery',
     category: 'lookbook',
     layoutPreset: 'gallery',
     align: 'left',
     iconType: 'grid',
-    description: '여러 장의 시각 자료를 조화롭게 배치하는 멀티 이미지 에디토리얼 갤러리 그리드',
-    defaultSample: `<!-- layout: gallery -->\n# EDITORIAL GALLERY\n## 멀티 이미지 자동 반응형 그리드\n\n![컬렉션 01 - 미니멀 인테리어](https://images.unsplash.com/photo-1598928506311-c55ded91a20c?w=800&auto=format&fit=crop&q=80)\n![컬렉션 02 - 건축 조형미](https://images.unsplash.com/photo-1513694203232-719a280e022f?w=800&auto=format&fit=crop&q=80)`
+    description: '여러 장의 시각 자료를 비대칭 전시 도록 비율로 배치하는 에디토리얼 갤러리',
+    defaultSample: `<!-- layout: gallery -->\n# EDITORIAL GALLERY\n## 비대칭 전시 도록형 이미지 스프레드\n\n![컬렉션 01 - 미니멀 인테리어](https://images.unsplash.com/photo-1598928506311-c55ded91a20c?w=800&auto=format&fit=crop&q=80)\n![컬렉션 02 - 건축 조형미](https://images.unsplash.com/photo-1513694203232-719a280e022f?w=800&auto=format&fit=crop&q=80)`
   }
 ];
 

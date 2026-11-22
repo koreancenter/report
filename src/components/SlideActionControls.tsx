@@ -40,7 +40,7 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
   if (size === 'canvas') {
     return (
       <div
-        className={`flex items-center gap-0.5 px-2 py-1 rounded-xl bg-[#111114]/80 hover:bg-[#16161B]/95 backdrop-blur-xl shadow-[0_10px_30px_rgba(0,0,0,0.45)] ring-1 ring-white/[0.06] opacity-15 group-hover/stage:opacity-100 hover:opacity-100 focus-within:opacity-100 select-none pointer-events-auto transition-all duration-300 ease-out ${className}`}
+        className={`flex items-center gap-0.5 px-1.5 py-1 rounded-[2px] bg-[var(--studio-surface)] border border-[var(--studio-border-strong)] shadow-[0_8px_24px_rgba(0,0,0,0.2)] opacity-90 hover:opacity-100 focus-within:opacity-100 select-none pointer-events-auto transition-opacity duration-200 ${className}`}
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -48,9 +48,9 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
           onClick={onAdd}
           title="슬라이드 추가"
           aria-label="슬라이드 추가"
-          className="w-7 h-7 rounded-lg flex items-center justify-center text-[#8C877E] hover:text-[#F2EFE9] hover:bg-white/[0.06] transition-all duration-200 cursor-pointer"
+          className="w-7 h-7 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer"
         >
-          <Plus className="w-3.5 h-3.5" strokeWidth={1.4} />
+          <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
         </button>
 
         <button
@@ -58,9 +58,9 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
           onClick={onDuplicate}
           title="슬라이드 복제"
           aria-label="슬라이드 복제"
-          className="w-7 h-7 rounded-lg flex items-center justify-center text-[#8C877E] hover:text-[#F2EFE9] hover:bg-white/[0.06] transition-all duration-200 cursor-pointer"
+          className="w-7 h-7 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer"
         >
-          <Copy className="w-3.5 h-3.5" strokeWidth={1.4} />
+          <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
         </button>
 
         {onInsertImage && (
@@ -69,13 +69,13 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
             onClick={onInsertImage}
             title="성경 & 선교 이미지 갤러리 삽입"
             aria-label="성경 & 선교 이미지 갤러리"
-            className="w-7 h-7 rounded-lg flex items-center justify-center text-[#8C877E] hover:text-[#F2EFE9] hover:bg-white/[0.06] transition-all duration-200 cursor-pointer"
+            className="w-7 h-7 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer"
           >
-            <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.4} />
+            <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.5} />
           </button>
         )}
 
-        <div className="w-1 shrink-0" />
+        <div className="w-px h-4 bg-[var(--studio-border)] mx-0.5 shrink-0" />
 
         <button
           type="button"
@@ -83,13 +83,13 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
           disabled={!canMoveUp}
           title={canMoveUp ? '위로 이동' : '첫 번째 슬라이드입니다'}
           aria-label="위로 이동"
-          className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all duration-200 ${
+          className={`w-7 h-7 rounded-[2px] flex items-center justify-center transition-colors ${
             canMoveUp
-              ? 'text-[#8C877E] hover:text-[#F2EFE9] hover:bg-white/[0.06] cursor-pointer'
-              : 'text-[#55524B] opacity-25 cursor-not-allowed pointer-events-none'
+              ? 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] cursor-pointer'
+              : 'text-[var(--studio-ink-muted)] opacity-35 cursor-not-allowed pointer-events-none'
           }`}
         >
-          <ChevronUp className="w-3.5 h-3.5" strokeWidth={1.4} />
+          <ChevronUp className="w-3.5 h-3.5" strokeWidth={1.5} />
         </button>
 
         <button
@@ -98,16 +98,16 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
           disabled={!canMoveDown}
           title={canMoveDown ? '아래로 이동' : '마지막 슬라이드입니다'}
           aria-label="아래로 이동"
-          className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all duration-200 ${
+          className={`w-7 h-7 rounded-[2px] flex items-center justify-center transition-colors ${
             canMoveDown
-              ? 'text-[#8C877E] hover:text-[#F2EFE9] hover:bg-white/[0.06] cursor-pointer'
-              : 'text-[#55524B] opacity-25 cursor-not-allowed pointer-events-none'
+              ? 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] cursor-pointer'
+              : 'text-[var(--studio-ink-muted)] opacity-35 cursor-not-allowed pointer-events-none'
           }`}
         >
-          <ChevronDown className="w-3.5 h-3.5" strokeWidth={1.4} />
+          <ChevronDown className="w-3.5 h-3.5" strokeWidth={1.5} />
         </button>
 
-        <div className="w-1 shrink-0" />
+        <div className="w-px h-4 bg-[var(--studio-border)] mx-0.5 shrink-0" />
 
         <button
           type="button"
@@ -115,13 +115,13 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
           disabled={!canDelete}
           title={canDelete ? '슬라이드 삭제' : '최소 1개의 슬라이드가 필요합니다'}
           aria-label="슬라이드 삭제"
-          className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all duration-200 ${
+          className={`w-7 h-7 rounded-[2px] flex items-center justify-center transition-colors ${
             canDelete
-              ? 'text-[#8C877E] hover:text-[#F2EFE9] hover:bg-white/[0.06] cursor-pointer'
-              : 'text-[#55524B] opacity-25 cursor-not-allowed pointer-events-none'
+              ? 'text-[var(--studio-ink-secondary)] hover:text-rose-400 hover:bg-[var(--studio-surface-hover)] cursor-pointer'
+              : 'text-[var(--studio-ink-muted)] opacity-35 cursor-not-allowed pointer-events-none'
           }`}
         >
-          <Trash2 className="w-3.5 h-3.5" strokeWidth={1.4} />
+          <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
         </button>
       </div>
     );
@@ -129,10 +129,10 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
 
   return (
     <div
-      className={`flex items-center gap-0.5 px-1.5 py-0.5 rounded-lg transition-all duration-200 select-none pointer-events-auto ${
+      className={`flex items-center gap-0.5 px-1.5 py-0.5 rounded-[2px] border transition-colors select-none pointer-events-auto ${
         isSelected
-          ? 'bg-white/[0.08] text-[#F2EFE9]'
-          : 'bg-[#121215]/85 text-[#8C877E]'
+          ? 'bg-[var(--studio-surface-alt)] border-[var(--studio-border-strong)] text-[var(--studio-ink)]'
+          : 'bg-[var(--studio-surface)] border-[var(--studio-border)] text-[var(--studio-ink-secondary)]'
       } ${className}`}
       onClick={(e) => e.stopPropagation()}
     >
@@ -141,9 +141,9 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
         onClick={onAdd}
         title="슬라이드 추가"
         aria-label="슬라이드 추가"
-        className="p-1 rounded text-[#8C877E] hover:text-[#F2EFE9] hover:bg-white/[0.06] transition-colors cursor-pointer"
+        className="p-1 rounded-[2px] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer"
       >
-        <Plus className="w-3 h-3" strokeWidth={1.4} />
+        <Plus className="w-3 h-3" strokeWidth={1.5} />
       </button>
 
       <button
@@ -151,9 +151,9 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
         onClick={onDuplicate}
         title="슬라이드 복제"
         aria-label="슬라이드 복제"
-        className="p-1 rounded text-[#8C877E] hover:text-[#F2EFE9] hover:bg-white/[0.06] transition-colors cursor-pointer"
+        className="p-1 rounded-[2px] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer"
       >
-        <Copy className="w-3 h-3" strokeWidth={1.4} />
+        <Copy className="w-3 h-3" strokeWidth={1.5} />
       </button>
 
       <button
@@ -162,13 +162,13 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
         disabled={!canMoveUp}
         title={canMoveUp ? '위로 이동' : '첫 번째 슬라이드'}
         aria-label="위로 이동"
-        className={`p-1 rounded transition-colors ${
+        className={`p-1 rounded-[2px] transition-colors ${
           canMoveUp
-            ? 'text-[#8C877E] hover:text-[#F2EFE9] hover:bg-white/[0.06] cursor-pointer'
-            : 'text-[#55524B] opacity-25 cursor-not-allowed pointer-events-none'
+            ? 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] cursor-pointer'
+            : 'text-[var(--studio-ink-muted)] opacity-35 cursor-not-allowed pointer-events-none'
         }`}
       >
-        <ChevronUp className="w-3 h-3" strokeWidth={1.4} />
+        <ChevronUp className="w-3 h-3" strokeWidth={1.5} />
       </button>
 
       <button
@@ -177,13 +177,13 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
         disabled={!canMoveDown}
         title={canMoveDown ? '아래로 이동' : '마지막 슬라이드'}
         aria-label="아래로 이동"
-        className={`p-1 rounded transition-colors ${
+        className={`p-1 rounded-[2px] transition-colors ${
           canMoveDown
-            ? 'text-[#8C877E] hover:text-[#F2EFE9] hover:bg-white/[0.06] cursor-pointer'
-            : 'text-[#55524B] opacity-25 cursor-not-allowed pointer-events-none'
+            ? 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] cursor-pointer'
+            : 'text-[var(--studio-ink-muted)] opacity-35 cursor-not-allowed pointer-events-none'
         }`}
       >
-        <ChevronDown className="w-3 h-3" strokeWidth={1.4} />
+        <ChevronDown className="w-3 h-3" strokeWidth={1.5} />
       </button>
 
       <button
@@ -192,13 +192,13 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
         disabled={!canDelete}
         title={canDelete ? '슬라이드 삭제' : '삭제 불가'}
         aria-label="슬라이드 삭제"
-        className={`p-1 rounded transition-colors ${
+        className={`p-1 rounded-[2px] transition-colors ${
           canDelete
-            ? 'text-[#8C877E] hover:text-[#F2EFE9] hover:bg-white/[0.06] cursor-pointer'
-            : 'text-[#55524B] opacity-25 cursor-not-allowed pointer-events-none'
+            ? 'text-[var(--studio-ink-secondary)] hover:text-rose-400 hover:bg-[var(--studio-surface-hover)] cursor-pointer'
+            : 'text-[var(--studio-ink-muted)] opacity-35 cursor-not-allowed pointer-events-none'
         }`}
       >
-        <Trash2 className="w-3 h-3" strokeWidth={1.4} />
+        <Trash2 className="w-3 h-3" strokeWidth={1.5} />
       </button>
     </div>
   );

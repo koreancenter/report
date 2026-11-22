@@ -8,16 +8,56 @@
   --font-nanum: "Nanum Gothic", "Pretendard", ui-sans-serif, system-ui, sans-serif;
 }
 
+:root,
+[data-studio-tone="dark"] {
+  --studio-bg: #0b0b0d;
+  --studio-surface: #111114;
+  --studio-surface-alt: #17171c;
+  --studio-surface-hover: #202027;
+  --studio-ink: #f2efe9;
+  --studio-ink-secondary: #c9c4b9;
+  --studio-ink-muted: #9a948a;
+  --studio-border: rgba(242, 239, 233, 0.11);
+  --studio-border-strong: rgba(242, 239, 233, 0.22);
+  --studio-accent: #dfd6c7;
+  --studio-accent-ink: #111114;
+  --studio-canvas-shadow: 0 18px 48px -12px rgba(0, 0, 0, 0.65);
+  --studio-stage-vignette: radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, 0.025) 0%, rgba(11, 11, 13, 0) 72%);
+  --studio-scroll-thumb: rgba(242, 239, 233, 0.2);
+  --studio-scroll-thumb-hover: rgba(242, 239, 233, 0.42);
+  --studio-scroll-track: rgba(242, 239, 233, 0.04);
+}
+
+[data-studio-tone="light"] {
+  --studio-bg: #f3f1eb;
+  --studio-surface: #faf9f5;
+  --studio-surface-alt: #ece9e0;
+  --studio-surface-hover: #e2dfd4;
+  --studio-ink: #151412;
+  --studio-ink-secondary: #434039;
+  --studio-ink-muted: #69655c;
+  --studio-border: rgba(21, 20, 18, 0.11);
+  --studio-border-strong: rgba(21, 20, 18, 0.22);
+  --studio-accent: #7a5730;
+  --studio-accent-ink: #faf9f5;
+  --studio-canvas-shadow: 0 14px 36px -10px rgba(21, 20, 18, 0.16);
+  --studio-stage-vignette: radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, 0.45) 0%, rgba(243, 241, 235, 0) 74%);
+  --studio-scroll-thumb: rgba(21, 20, 18, 0.2);
+  --studio-scroll-thumb-hover: rgba(21, 20, 18, 0.42);
+  --studio-scroll-track: rgba(21, 20, 18, 0.04);
+}
+
 body {
-  background-color: #09090A;
-  color: #F2EFE9;
+  background-color: var(--studio-bg);
+  color: var(--studio-ink);
   font-family: var(--font-sans);
   letter-spacing: 0.01em;
   line-height: 1.65;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 /* ==========================================================================
-   세종 에디토리얼 모노크롬 스크롤바
+   스튜디오 모노크롬 스크롤바
    ========================================================================== */
 
 ::-webkit-scrollbar {
@@ -30,17 +70,17 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(242, 239, 233, 0.14);
-  border-radius: 9999px;
+  background: var(--studio-scroll-thumb);
+  border-radius: 2px;
   transition: background-color 0.25s ease;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(242, 239, 233, 0.34);
+  background: var(--studio-scroll-thumb-hover);
 }
 
 ::-webkit-scrollbar-thumb:active {
-  background: rgba(242, 239, 233, 0.52);
+  background: var(--studio-ink-secondary);
 }
 
 ::-webkit-scrollbar-corner {
@@ -49,7 +89,7 @@ body {
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(242, 239, 233, 0.16) transparent;
+  scrollbar-color: var(--studio-scroll-thumb) transparent;
 }
 
 .custom-scrollbar::-webkit-scrollbar {
@@ -62,17 +102,17 @@ body {
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(242, 239, 233, 0.14);
-  border-radius: 9999px;
+  background: var(--studio-scroll-thumb);
+  border-radius: 2px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(242, 239, 233, 0.34);
+  background: var(--studio-scroll-thumb-hover);
 }
 
 .custom-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: rgba(242, 239, 233, 0.16) transparent;
+  scrollbar-color: var(--studio-scroll-thumb) transparent;
 }
 
 /* ==========================================================================
@@ -84,29 +124,29 @@ body {
 }
 
 .luxury-stealth-scroll::-webkit-scrollbar-track {
-  background: rgba(242, 239, 233, 0.03) !important;
-  border-radius: 9999px !important;
+  background: var(--studio-scroll-track) !important;
+  border-radius: 2px !important;
   margin: 0 24px !important;
 }
 
 .luxury-stealth-scroll::-webkit-scrollbar-thumb {
-  background: rgba(242, 239, 233, 0.2) !important;
-  border-radius: 9999px !important;
+  background: var(--studio-scroll-thumb) !important;
+  border-radius: 2px !important;
   border: none !important;
   transition: background-color 0.2s ease, opacity 0.2s ease !important;
 }
 
 .luxury-stealth-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(242, 239, 233, 0.48) !important;
+  background: var(--studio-scroll-thumb-hover) !important;
 }
 
 .luxury-stealth-scroll::-webkit-scrollbar-thumb:active {
-  background: #F2EFE9 !important;
+  background: var(--studio-ink) !important;
 }
 
 .luxury-stealth-scroll {
   scrollbar-width: thin !important;
-  scrollbar-color: rgba(242, 239, 233, 0.2) transparent !important;
+  scrollbar-color: var(--studio-scroll-thumb) transparent !important;
 }
 
 /* ==========================================================================

@@ -36,31 +36,31 @@ export const QuoteSlide: React.FC<SlideLayoutProps> = ({
   }
 
   return (
-    <div className={`w-full h-full flex flex-col justify-center ${alignClass} max-w-5xl mx-auto px-6`}>
+    <div className={`w-full h-full flex flex-col justify-center ${alignClass} max-w-5xl mx-auto`}>
       {slide.category && (
-        <div className="mb-8">
-          <span className={`text-[15px] tracking-[0.22em] opacity-55 ${currentTheme.accent}`} style={{ fontFamily: bodyFontFamily }}>
+        <div className="mb-10">
+          <span className={`text-[14px] tracking-[0.26em] uppercase opacity-50 ${currentTheme.accent}`} style={{ fontFamily: bodyFontFamily }}>
             {slide.category}
           </span>
         </div>
       )}
 
-      <div className="relative py-4">
-        <div className="w-10 h-px bg-current opacity-25 mb-10" />
-        <p 
-          className={`italic leading-[1.48] tracking-[0.005em] ${currentTheme.text}`}
-          style={{ fontSize: getFontSize(46), fontFamily: headingFontFamily }}
+      <div className="relative py-2">
+        <div className="w-14 h-px bg-current opacity-20 mb-12" />
+        <p
+          className={`italic leading-[1.42] tracking-[-0.005em] text-balance ${currentTheme.text}`}
+          style={{ fontSize: getFontSize(50), fontFamily: headingFontFamily }}
         >
           “{renderTextWithIcons(quoteText || slide.title, 44, `${currentTheme.accent} inline-block mr-2`)}”
         </p>
 
         {author && (
-          <div className="mt-10 flex items-center gap-4">
-            <span className={`text-[24px] font-medium tracking-[0.04em] ${currentTheme.accent}`} style={{ fontFamily: headingFontFamily }}>
+          <div className="mt-12 flex flex-wrap items-baseline gap-4">
+            <span className={`text-[24px] font-medium tracking-[0.03em] ${currentTheme.accent}`} style={{ fontFamily: headingFontFamily }}>
               {renderTextWithIcons(author, 22, `${currentTheme.accent} inline-block mr-2`)}
             </span>
             {slide.subtitle && (
-              <span className="text-[18px] opacity-50 tracking-wide" style={{ fontFamily: bodyFontFamily }}>
+              <span className="text-[18px] opacity-50 tracking-[0.02em]" style={{ fontFamily: bodyFontFamily }}>
                 — {slide.subtitle}
               </span>
             )}
@@ -69,7 +69,7 @@ export const QuoteSlide: React.FC<SlideLayoutProps> = ({
       </div>
 
       {normalLines.length > 0 && (
-        <div className="mt-10 space-y-3 text-[22px] leading-[1.8] opacity-75" style={{ fontFamily: bodyFontFamily }}>
+        <div className="mt-12 pt-8 border-t border-current/12 space-y-3 text-[21px] leading-[1.85] opacity-72 max-w-3xl" style={{ fontFamily: bodyFontFamily }}>
           {normalLines.map((nl, nIdx) => (
             <p key={nIdx}>{renderTextWithIcons(nl, 20, `${currentTheme.accent} inline-block mr-2`)}</p>
           ))}

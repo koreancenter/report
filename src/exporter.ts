@@ -381,16 +381,13 @@ export function generateSingleHtmlCode(
     const iconSvg = hasIcon ? getSlideIconSvgString(slide.icon!, { size: 30, strokeWidth: 1.8 }) : '';
     const iconBadgeHtml = hasIcon ? `<div class="hero-icon-badge" style="display: inline-flex; align-items: center; justify-content: center; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(142,197,252,0.22); background: rgba(142,197,252,0.08); color: var(--accent-color, #8EC5FC); margin-bottom: 20px;">${iconSvg}</div>` : '';
     const badgeHtml = hasBadge ? `<div class="bible-badge">${badgeText}</div>` : '';
-    const headerBadgesHtml = (hasIcon || hasBadge) ? `<div class="slide-header-badges" style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px;">${iconBadgeHtml}${badgeHtml}</div>` : '';
-    
-    // 프리셋 클래스 제거
-    const fontClass = ''; /* font가 제거됨 */
+    const headerBadgesHtml = (hasIcon || hasBadge) ? `<div class="slide-header-badges" style="display: flex; align-items: center; gap: 14px; margin-bottom: 24px;">${iconBadgeHtml}${badgeHtml}</div>` : '';
 
     // 슬라이드별 타입에 따른 커스텀 바닐라-HTML 조립
     if (slide.type === 'cover') {
       layoutClass = `layout-cover`.trim();
-      const coverIconSvg = hasIcon ? getSlideIconSvgString(slide.icon!, { size: 44, strokeWidth: 1.8 }) : '';
-      const coverIconBadge = hasIcon ? `<div class="hero-icon-badge cover-icon" style="display: inline-flex; align-items: center; justify-content: center; padding: 12px 16px; border-radius: 16px; border: 1px solid rgba(142,197,252,0.25); background: rgba(142,197,252,0.1); color: var(--accent-color, #8EC5FC); margin-bottom: 24px;">${coverIconSvg}</div>` : '';
+      const coverIconSvg = hasIcon ? getSlideIconSvgString(slide.icon!, { size: 36, strokeWidth: 1.4 }) : '';
+      const coverIconBadge = hasIcon ? `<div class="hero-icon-badge cover-icon" style="display: inline-flex; align-items: center; justify-content: center; color: var(--accent-color, #DFD6C7); margin-bottom: 24px;">${coverIconSvg}</div>` : '';
       contentHtml = `
         <div class="cover-container">
           ${coverIconBadge}
@@ -398,60 +395,85 @@ export function generateSingleHtmlCode(
           ${!hasBadge && !hasIcon ? `<div class="church-accent-line"></div>` : ''}
           <h1 class="cover-title">${title}</h1>
           ${subtitle ? `<h2 class="cover-subtitle">${subtitle}</h2>` : ''}
-          <div class="cover-footer">Presentation System</div>
+          ${items.length > 0 ? `
+            <div style="margin-top: 56px; padding-top: 28px; border-top: 1px solid rgba(255,255,255,0.12); display: flex; flex-wrap: wrap; gap: 16px 48px; justify-content: center; opacity: 0.72; font-size: 18px;">
+              ${items.map((it, iIdx) => `<div style="display: flex; align-items: baseline; gap: 10px;"><span style="font-family: monospace; font-size: 12px; opacity: 0.45;">0${iIdx + 1}</span><span>${it}</span></div>`).join('')}
+            </div>
+          ` : ''}
         </div>
       `;
     } else if (slide.type === 'stats') {
       layoutClass = `layout-stats`.trim();
-      let statsItemsHtml = '';
-      
-      const combinedItems = [...items, ...content];
-      // 0.17% 나 1위, 2위 처럼 강조할 수치와 내용을 수려한 대형 카드 열로 전환
-      if (combinedItems.length > 0) {
-        statsItemsHtml = `<div class="stats-grid">`;
-        combinedItems.forEach(item => {
-          // 대괄호 수치 패턴 매칭 (예: [7,400개 종족] 미전도 종족 복음화율)
-          const bracketMatch = item.match(/^\[(.*?)\]\s*(.*)/);
-          if (bracketMatch) {
-            const num = bracketMatch[1].trim();
-            const text = bracketMatch[2].trim().replace(/^[:\-\s]+/, '');
-            statsItemsHtml += `
-              <div class="stat-card">
-                <div class="stat-number">${num}</div>
-                <div class="stat-label">${text}</div>
-              </div>
-            `;
-            return;
-          }
+      const combinedItems = [...items, ...content.filter(p => !p.match(/^!\[(.*?)\]\((.*?)\)$/))];
+      const displayItems = combinedItems.length > 0 ? combinedItems : (subtitle ? [subtitle] : ['100%: 완료']);
+      const parsedStats = displayItems.map((item, sIdx) => {
+        const colonIdx = item.indexOf(':');
+        if (colonIdx !== -1) {
+          return {
+            num: item.slice(0, colonIdx).trim().replace(/^[-*]\s*/, ''),
+            label: item.slice(colonIdx + 1).trim()
+          };
+        }
+        const bracketMatch = item.match(/^\[(.*?)\]\s*(.*)/);
+        if (bracketMatch) {
+          return {
+            num: bracketMatch[1].trim(),
+            label: bracketMatch[2].trim().replace(/^[:\-\s]+/, '')
+          };
+        }
+        const numMatch = item.match(/(\d+(?:\.\d+)?%|\b\d+\s*(?:위|개국|명|개처|개교|가정|배|ms|fps|KB|MB)\b)/i);
+        if (numMatch) {
+          const num = numMatch[1];
+          return {
+            num,
+            label: item.replace(num, '').trim().replace(/^[:\-\s]+/, '')
+          };
+        }
+        return {
+          num: String(sIdx + 1).padStart(2, '0'),
+          label: item.replace(/^[-*]\s*/, '')
+        };
+      });
 
-          // 숫자와 설명을 파싱하여 크게 분할
-          const numMatch = item.match(/(\d+(?:\.\d+)?%|\b\d+\s*(?:위|개국|명|배))/);
-          if (numMatch) {
-            const num = numMatch[1];
-            const text = item.replace(num, '').trim().replace(/^[:\-\s]+/, '');
-            statsItemsHtml += `
-              <div class="stat-card">
-                <div class="stat-number">${num}</div>
-                <div class="stat-label">${text}</div>
+      const heroStat = parsedStats[0];
+      const restStats = parsedStats.slice(1);
+      const ledgerHtml = restStats.length <= 3
+        ? `<div style="display: flex; flex-direction: column;">
+            ${restStats.map((st, rIdx) => `
+              <div style="display: grid; grid-template-columns: 5fr 7fr; gap: 32px; align-items: baseline; padding: 28px 0; ${rIdx === 0 ? 'padding-top: 0;' : 'border-top: 1px solid rgba(255,255,255,0.12);'}">
+                <div class="stat-number" style="font-size: 52px; margin-bottom: 0;">${st.num}</div>
+                <div class="stat-label" style="font-size: 22px; opacity: 0.85;">${st.label}</div>
               </div>
-            `;
-          } else {
-            statsItemsHtml += `
-              <div class="stat-card plain">
-                <div class="stat-label-full">${item}</div>
+            `).join('')}
+          </div>`
+        : `<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 36px 48px;">
+            ${restStats.map(st => `
+              <div style="border-top: 1px solid rgba(255,255,255,0.12); padding-top: 22px;">
+                <div class="stat-number" style="font-size: 46px; margin-bottom: 12px;">${st.num}</div>
+                <div class="stat-label" style="font-size: 19px; opacity: 0.82;">${st.label}</div>
               </div>
-            `;
-          }
-        });
-        statsItemsHtml += `</div>`;
-      }
+            `).join('')}
+          </div>`;
 
       contentHtml = `
-        <div class="stats-container">
-          ${headerBadgesHtml}
-          <h2 class="section-title">${title}</h2>
-          ${subtitle ? `<p class="section-subtitle">${subtitle}</p>` : ''}
-          ${statsItemsHtml}
+        <div class="stats-container" style="display: grid; grid-template-columns: 5fr 7fr; gap: 64px; height: 100%; align-items: stretch; text-align: left;">
+          <div style="display: flex; flex-direction: column; justify-content: space-between; padding-right: 16px;">
+            <div>
+              ${headerBadgesHtml}
+              <h2 class="section-title" style="font-size: 56px; line-height: 1.16; margin-bottom: 14px;">${title}</h2>
+              ${subtitle ? `<p class="section-subtitle" style="font-size: 24px; margin-bottom: 0;">${subtitle}</p>` : ''}
+            </div>
+            ${heroStat ? `
+              <div style="border-top: 1px solid rgba(255,255,255,0.18); padding-top: 30px; margin-top: 24px;">
+                <div style="font-family: monospace; font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase; opacity: 0.45; margin-bottom: 14px;">Primary Figure · 01</div>
+                <div class="stat-number" style="font-size: 98px; line-height: 0.95; letter-spacing: -0.03em; margin-bottom: 16px;">${heroStat.num}</div>
+                <div class="stat-label" style="font-size: 23px; opacity: 0.85; line-height: 1.6;">${heroStat.label}</div>
+              </div>
+            ` : ''}
+          </div>
+          <div style="display: flex; flex-direction: column; justify-content: center;">
+            ${restStats.length > 0 ? ledgerHtml : ''}
+          </div>
         </div>
       `;
     } else if (slide.type === 'chart') {
@@ -488,26 +510,33 @@ export function generateSingleHtmlCode(
       `;
     } else if (slide.type === 'list') {
       layoutClass = `layout-list`.trim();
-      const itemsHtml = items.map((item, i) => `
-        <div class="list-item-row" style="animation-delay: ${i * 0.1}s">
-          <div class="list-bullet">●</div>
-          <div class="list-text">${item}</div>
+      const listEntries = items.length > 0 ? items : content;
+      const footerLines = items.length > 0 ? content : [];
+      const itemsHtml = listEntries.map((item, i) => `
+        <div class="list-item-row" style="animation-delay: ${i * 0.08}s; display: flex; align-items: baseline; gap: 28px; padding: 22px 0; ${i === 0 ? 'padding-top: 0;' : 'border-top: 1px solid rgba(255,255,255,0.12);'}">
+          <div class="list-bullet" style="font-family: monospace; font-size: 14px; letter-spacing: 0.18em; opacity: 0.55; padding-top: 0; flex-shrink: 0;">${String(i + 1).padStart(2, '0')}</div>
+          <div class="list-text" style="font-size: 26px; line-height: 1.72;">${item}</div>
         </div>
       `).join('');
 
       contentHtml = `
-        <div class="list-container">
-          ${headerBadgesHtml}
-          <h2 class="section-title">${title}</h2>
-          ${subtitle ? `<p class="section-subtitle">${subtitle}</p>` : ''}
-          <div class="list-box">
+        <div class="list-container" style="display: grid; grid-template-columns: 4fr 8fr; gap: 64px; height: 100%; align-items: stretch; text-align: left;">
+          <div style="display: flex; flex-direction: column; justify-content: space-between; padding-right: 16px;">
+            <div>
+              ${headerBadgesHtml}
+              <h2 class="section-title" style="font-size: 56px; line-height: 1.16; margin-bottom: 20px;">${title}</h2>
+              <div style="width: 48px; height: 1px; background: currentColor; opacity: 0.2; margin: 24px 0;"></div>
+              ${subtitle ? `<p class="section-subtitle" style="font-size: 24px; margin-bottom: 0; opacity: 0.68;">${subtitle}</p>` : ''}
+            </div>
+            ${footerLines.length > 0 ? `
+              <div class="list-footer-desc" style="margin-top: 24px; border-top: 1px solid rgba(255,255,255,0.12); padding-top: 20px; font-size: 18px; opacity: 0.68;">
+                ${footerLines.map(c => `<p>${c}</p>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+          <div class="list-box" style="display: flex; flex-direction: column; justify-content: center; margin: 0; gap: 0;">
             ${itemsHtml}
           </div>
-          ${content.length > 0 ? `
-            <div class="list-footer-desc">
-              ${content.map(c => `<p>${c}</p>`).join('')}
-            </div>
-          ` : ''}
         </div>
       `;
     } else if (slide.type === 'quote') {
@@ -533,23 +562,24 @@ export function generateSingleHtmlCode(
       if (!author && items.length > 0) author = items[0];
 
       contentHtml = `
-        <div class="quote-container" style="width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; max-width: 900px; margin: 0 auto; text-align: left;">
-          <div style="font-size: 14px; letter-spacing: 0.3em; text-transform: uppercase; opacity: 0.5; margin-bottom: 24px; font-family: monospace;">
-            ${slide.category || 'MANIFESTO & STATEMENT'}
+        <div class="quote-container" style="width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; max-width: 1024px; margin: 0 auto; text-align: left;">
+          <div style="font-size: 14px; letter-spacing: 0.26em; text-transform: uppercase; opacity: 0.5; margin-bottom: 36px;">
+            ${slide.category || 'EDITORIAL STATEMENT'}
           </div>
-          <div style="border-left: 3px solid var(--accent-color, #8EC5FC); padding-left: 36px;">
-            <p style="font-size: 42px; font-style: italic; line-height: 1.35; font-family: ui-serif, Georgia, 'AppleMyungjo', 'Batang', 'Playfair Display', serif;">
+          <div>
+            <div style="width: 56px; height: 1px; background: currentColor; opacity: 0.2; margin-bottom: 40px;"></div>
+            <p style="font-size: 48px; font-style: italic; line-height: 1.42; font-family: ui-serif, Georgia, 'AppleMyungjo', 'Batang', 'Playfair Display', serif;">
               “${quoteText || title}”
             </p>
             ${author ? `
-              <div style="margin-top: 24px; display: flex; align-items: center; gap: 12px;">
-                <span style="font-size: 22px; font-weight: 600; color: var(--accent-color, #8EC5FC);">${author}</span>
-                ${subtitle ? `<span style="font-size: 18px; opacity: 0.6;">• ${subtitle}</span>` : ''}
+              <div style="margin-top: 40px; display: flex; align-items: baseline; gap: 14px;">
+                <span style="font-size: 24px; font-weight: 500; color: var(--accent-color, #DFD6C7);">${author}</span>
+                ${subtitle ? `<span style="font-size: 18px; opacity: 0.52;">— ${subtitle}</span>` : ''}
               </div>
             ` : ''}
           </div>
           ${normalLines.length > 0 ? `
-            <div style="margin-top: 28px; padding-left: 36px; opacity: 0.75; font-size: 20px;">
+            <div style="margin-top: 40px; padding-top: 28px; border-top: 1px solid rgba(255,255,255,0.12); opacity: 0.72; font-size: 21px; line-height: 1.8;">
               ${normalLines.map(l => `<p style="margin-bottom: 8px;">${l}</p>`).join('')}
             </div>
           ` : ''}
@@ -558,67 +588,102 @@ export function generateSingleHtmlCode(
     } else if (slide.type === 'lookbook') {
       layoutClass = `layout-lookbook`.trim();
       const cards: { title: string; desc: string; indexStr: string }[] = [];
-      let cardIdx = 1;
+      let currentCard: { title: string; desc: string; indexStr: string } | null = null;
+      let h3CardIdx = 1;
 
-      items.forEach((it, i) => {
-        const colonIdx = it.indexOf(':');
-        if (colonIdx !== -1) {
-          cards.push({
-            title: it.slice(0, colonIdx).trim(),
-            desc: it.slice(colonIdx + 1).trim(),
-            indexStr: String(i + 1).padStart(2, '0')
-          });
-        } else {
-          cards.push({
-            title: it,
-            desc: '',
-            indexStr: String(i + 1).padStart(2, '0')
-          });
+      content.forEach(line => {
+        if (line.startsWith('### ')) {
+          if (currentCard) cards.push(currentCard);
+          currentCard = { title: line.replace(/^###\s+/, ''), desc: '', indexStr: String(h3CardIdx++).padStart(2, '0') };
+        } else if (currentCard) {
+          currentCard.desc = (currentCard.desc ? currentCard.desc + ' ' : '') + line;
         }
       });
+      if (currentCard) cards.push(currentCard);
 
-      contentHtml = `
-        <div class="lookbook-container" style="width: 100%; height: 100%; display: flex; flex-direction: column; text-align: left;">
-          ${headerBadgesHtml}
-          <h2 class="section-title" style="font-size: 54px; margin-bottom: 8px;">${title}</h2>
-          ${subtitle ? `<p class="section-subtitle" style="font-size: 24px; opacity: 0.6; margin-bottom: 24px;">${subtitle}</p>` : ''}
-          <div style="display: grid; grid-template-columns: repeat(${cards.length <= 2 ? 2 : cards.length === 3 ? 3 : 4}, 1fr); gap: 24px; flex: 1; align-items: stretch; margin-top: 16px;">
-            ${cards.map(c => `
-              <div style="border: 1px solid rgba(255,255,255,0.15); border-radius: 16px; padding: 28px; display: flex; flex-direction: column; justify-content: space-between; background: rgba(255,255,255,0.03);">
-                <div>
-                  <div style="font-size: 13px; font-family: monospace; letter-spacing: 0.2em; color: var(--accent-color, #8EC5FC); margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px;">
-                    COLLECTION // ${c.indexStr}
-                  </div>
-                  <h3 style="font-size: 26px; font-weight: 700; margin-bottom: 12px;">${c.title}</h3>
-                  <p style="font-size: 18px; opacity: 0.8; line-height: 1.5;">${c.desc}</p>
+      if (cards.length === 0) {
+        items.forEach((it, i) => {
+          const colonIdx = it.indexOf(':');
+          if (colonIdx !== -1) {
+            cards.push({
+              title: it.slice(0, colonIdx).trim(),
+              desc: it.slice(colonIdx + 1).trim(),
+              indexStr: String(i + 1).padStart(2, '0')
+            });
+          } else {
+            cards.push({
+              title: it,
+              desc: '',
+              indexStr: String(i + 1).padStart(2, '0')
+            });
+          }
+        });
+      }
+
+      const leadCard = cards[0];
+      const restCards = cards.slice(1);
+      const rightSpreadHtml = cards.length === 3 && leadCard
+        ? `<div style="display: flex; flex-direction: column; gap: 36px; justify-content: center;">
+            <div style="border-top: 1px solid rgba(255,255,255,0.18); padding-top: 28px; display: grid; grid-template-columns: 2fr 10fr; gap: 24px; align-items: start;">
+              <div style="font-family: monospace; font-size: 40px; line-height: 1; opacity: 0.7; color: var(--accent-color, #DFD6C7);">${leadCard.indexStr}</div>
+              <div>
+                <h3 style="font-size: 32px; font-weight: 600; margin-bottom: 12px; line-height: 1.28;">${leadCard.title}</h3>
+                <p style="font-size: 21px; opacity: 0.8; line-height: 1.8;">${leadCard.desc}</p>
+              </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 48px;">
+              ${restCards.map((c, rIdx) => `
+                <div style="border-top: 1px solid rgba(255,255,255,0.12); padding-top: 26px; ${rIdx === 1 ? 'margin-top: 28px;' : ''}">
+                  <div style="font-family: monospace; font-size: 13px; letter-spacing: 0.2em; color: var(--accent-color, #DFD6C7); opacity: 0.6; margin-bottom: 14px;">${c.indexStr}</div>
+                  <h3 style="font-size: 26px; font-weight: 600; margin-bottom: 12px; line-height: 1.32;">${c.title}</h3>
+                  <p style="font-size: 19px; opacity: 0.78; line-height: 1.8;">${c.desc}</p>
                 </div>
-                <div style="margin-top: 20px; font-size: 12px; font-family: monospace; opacity: 0.4; letter-spacing: 0.2em; text-transform: uppercase;">
-                  SPEC // 0${c.indexStr}
-                </div>
+              `).join('')}
+            </div>
+          </div>`
+        : `<div style="display: grid; grid-template-columns: ${cards.length === 1 ? '1fr' : '1fr 1fr'}; gap: 36px 48px; align-content: center;">
+            ${cards.map((c, cIdx) => `
+              <div style="border-top: 1px solid rgba(255,255,255,0.12); padding-top: 24px; ${cIdx % 2 === 1 ? 'margin-top: 18px;' : ''}">
+                <div style="font-family: monospace; font-size: 13px; letter-spacing: 0.2em; color: var(--accent-color, #DFD6C7); opacity: 0.6; margin-bottom: 12px;">${c.indexStr}</div>
+                <h3 style="font-size: 26px; font-weight: 600; margin-bottom: 10px; line-height: 1.32;">${c.title}</h3>
+                <p style="font-size: 19px; opacity: 0.78; line-height: 1.8;">${c.desc}</p>
               </div>
             `).join('')}
+          </div>`;
+
+      contentHtml = `
+        <div class="lookbook-container" style="width: 100%; height: 100%; display: grid; grid-template-columns: 4fr 8fr; gap: 64px; text-align: left; align-items: stretch;">
+          <div style="display: flex; flex-direction: column; justify-content: space-between; padding-right: 16px;">
+            <div>
+              ${headerBadgesHtml}
+              <h2 class="section-title" style="font-size: 56px; line-height: 1.16; margin-bottom: 18px;">${title}</h2>
+              ${subtitle ? `<p class="section-subtitle" style="font-size: 24px; opacity: 0.65; margin-bottom: 0; line-height: 1.75;">${subtitle}</p>` : ''}
+            </div>
+            <div style="padding-top: 24px; border-top: 1px solid rgba(255,255,255,0.12); display: flex; justify-content: space-between; font-family: monospace; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.45;">
+              <span>Editorial Index</span>
+              <span>${String(cards.length).padStart(2, '0')} Entries</span>
+            </div>
           </div>
+          ${rightSpreadHtml}
         </div>
       `;
     } else if (slide.type === 'split') {
       layoutClass = `layout-split`.trim();
       contentHtml = `
-        <div class="split-container" style="width: 100%; height: 100%; display: flex; gap: 48px; text-align: left; align-items: stretch;">
-          <div style="width: 42%; display: flex; flex-direction: column; justify-content: space-between; border-right: 1px solid rgba(255,255,255,0.15); padding-right: 32px;">
+        <div class="split-container" style="width: 100%; height: 100%; display: flex; gap: 72px; text-align: left; align-items: stretch;">
+          <div style="width: 40%; display: flex; flex-direction: column; justify-content: center; padding-right: 16px;">
             <div>
               ${headerBadgesHtml}
-              <h2 style="font-size: 60px; font-weight: 800; line-height: 1.1; margin-bottom: 20px; letter-spacing: -0.02em;">${title}</h2>
-              ${subtitle ? `<p style="font-size: 24px; opacity: 0.7; line-height: 1.4;">${subtitle}</p>` : ''}
-            </div>
-            <div style="font-size: 12px; font-family: monospace; letter-spacing: 0.25em; opacity: 0.4; text-transform: uppercase;">
-              ATELIER ARCHITECTURE
+              <h2 style="font-size: 62px; font-weight: 700; line-height: 1.15; margin-bottom: 24px; letter-spacing: -0.02em;">${title}</h2>
+              <div style="width: 48px; height: 1px; background: currentColor; opacity: 0.2; margin-bottom: 24px;"></div>
+              ${subtitle ? `<p style="font-size: 24px; opacity: 0.7; line-height: 1.75;">${subtitle}</p>` : ''}
             </div>
           </div>
-          <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 20px;">
-            ${content.map(p => `<p style="font-size: 24px; line-height: 1.6; opacity: 0.9;">${p}</p>`).join('')}
+          <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 26px;">
+            ${content.map(p => `<p style="font-size: 24px; line-height: 1.84; opacity: 0.9;">${p}</p>`).join('')}
             ${items.map((it, i) => `
-              <div style="display: flex; gap: 14px; font-size: 22px; opacity: 0.85; align-items: flex-start;">
-                <span style="font-family: monospace; font-size: 14px; opacity: 0.5; color: var(--accent-color, #8EC5FC); margin-top: 4px;">0${i + 1}</span>
+              <div style="display: flex; gap: 20px; font-size: 23px; opacity: 0.88; align-items: baseline; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 18px;">
+                <span style="font-family: monospace; font-size: 13px; opacity: 0.55; color: var(--accent-color, #DFD6C7);">0${i + 1}</span>
                 <span>${it}</span>
               </div>
             `).join('')}
@@ -627,68 +692,104 @@ export function generateSingleHtmlCode(
       `;
     } else if (slide.type === 'terminal') {
       layoutClass = `layout-terminal`.trim();
-      const terminalLinesHtml = [...content, ...items].map(line => `
-        <div class="terminal-line" style="display: flex; gap: 12px; margin-bottom: 10px; font-family: monospace; font-size: 22px;">
-          <span style="color: var(--accent-color, #8EC5FC); opacity: 0.7;">—</span>
+      const allTermLines = [...content, ...items];
+      const terminalLinesHtml = allTermLines.map((line, lIdx) => `
+        <div class="terminal-line" style="display: flex; align-items: baseline; gap: 20px; margin-bottom: 14px; font-family: monospace; font-size: 22px; line-height: 1.75;">
+          <span style="color: var(--accent-color, #DFD6C7); opacity: 0.45; font-size: 13px;">${String(lIdx + 1).padStart(2, '0')}</span>
           <span>${line}</span>
         </div>
       `).join('');
 
       contentHtml = `
-        <div class="terminal-container" style="width: 100%; height: 100%; display: flex; flex-direction: column; font-family: monospace; text-align: left;">
-          <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.15); padding-bottom: 12px; margin-bottom: 24px;">
-            <div style="font-size: 24px; font-weight: bold;">${title}</div>
-            <div style="font-size: 14px; opacity: 0.5; letter-spacing: 0.1em;">SPECIFICATION // ARCHITECTURE</div>
+        <div class="terminal-container" style="width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; max-width: 1120px; text-align: left;">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid rgba(255,255,255,0.15); padding-bottom: 18px; margin-bottom: 28px;">
+            <div style="font-size: 40px; font-weight: 600; letter-spacing: -0.015em;">${title}</div>
+            <div style="font-size: 12px; font-family: monospace; opacity: 0.45; letter-spacing: 0.2em; text-transform: uppercase;">Architecture Spec</div>
           </div>
-          ${subtitle ? `<div style="font-size: 20px; opacity: 0.8; margin-bottom: 20px; color: var(--accent-color, #8EC5FC);">${subtitle}</div>` : ''}
-          <div class="terminal-box" style="flex: 1; padding: 28px; border: 1px solid rgba(255,255,255,0.15); border-radius: 14px; background: rgba(255,255,255,0.02); overflow: hidden;">
+          ${subtitle ? `<div style="font-size: 22px; opacity: 0.78; margin-bottom: 28px; color: var(--accent-color, #DFD6C7);">${subtitle}</div>` : ''}
+          <div class="terminal-box" style="padding: 32px 0; border-top: 1px solid rgba(255,255,255,0.12); border-bottom: 1px solid rgba(255,255,255,0.12); overflow: hidden;">
             ${terminalLinesHtml}
           </div>
         </div>
       `;
     } else if (slide.type === 'two-column') {
       layoutClass = `layout-two-column`.trim();
-      const half = Math.ceil(items.length / 2) || 1;
-      const col1 = items.slice(0, half);
-      const col2 = items.slice(half);
+      const h3Idx: number[] = [];
+      content.forEach((line, idx) => {
+        if (line.startsWith('### ')) h3Idx.push(idx);
+      });
+      let col1Title = 'OVERVIEW';
+      let col2Title = 'DETAILS';
+      let col1Entries: string[] = [];
+      let col2Entries: string[] = [];
+
+      if (h3Idx.length >= 2) {
+        col1Title = content[h3Idx[0]].replace(/^###\s+/, '');
+        col2Title = content[h3Idx[1]].replace(/^###\s+/, '');
+        col1Entries = content.slice(h3Idx[0] + 1, h3Idx[1]).map(l => l.replace(/^[-*]\s*/, ''));
+        col2Entries = content.slice(h3Idx[1] + 1).map(l => l.replace(/^[-*]\s*/, ''));
+      } else {
+        const combined = [...items, ...content.map(l => l.replace(/^[-*]\s*/, ''))];
+        const half = Math.ceil(combined.length / 2) || 1;
+        col1Entries = combined.slice(0, half);
+        col2Entries = combined.slice(half);
+      }
 
       contentHtml = `
-        <div class="two-column-container" style="width: 100%; height: 100%; display: flex; flex-direction: column;">
-          ${headerBadgesHtml}
-          <h2 class="section-title">${title}</h2>
-          ${subtitle ? `<p class="section-subtitle">${subtitle}</p>` : ''}
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 30px; flex: 1;">
-            <div style="padding: 24px; border: 1px solid rgba(255,255,255,0.15); border-radius: 16px; background: rgba(255,255,255,0.03);">
-              <h3 style="font-size: 26px; font-weight: bold; color: var(--accent-color, #8EC5FC); margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px;">OVERVIEW</h3>
-              ${col1.map(it => `<div style="font-size: 22px; margin-bottom: 12px;">■ ${it}</div>`).join('')}
-              ${content.slice(0, 2).map(c => `<div style="font-size: 20px; opacity: 0.85; margin-bottom: 8px;">${c}</div>`).join('')}
+        <div class="two-column-container" style="width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between; text-align: left;">
+          <div>
+            ${headerBadgesHtml}
+            <h2 class="section-title" style="font-size: 58px; line-height: 1.18;">${title}</h2>
+            ${subtitle ? `<p class="section-subtitle" style="font-size: 25px; margin-bottom: 36px;">${subtitle}</p>` : ''}
+          </div>
+          <div style="display: grid; grid-template-columns: 5fr 7fr; gap: 64px; margin: auto 0; align-items: start;">
+            <div style="border-top: 1px solid rgba(255,255,255,0.15); padding-top: 26px;">
+              <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 22px;">
+                <h3 style="font-size: 27px; font-weight: 600; color: var(--accent-color, #DFD6C7);">${col1Title}</h3>
+                <span style="font-family: monospace; font-size: 12px; opacity: 0.4;">01</span>
+              </div>
+              ${col1Entries.map(it => `<div style="font-size: 22px; line-height: 1.8; opacity: 0.85; margin-bottom: 16px; display: flex; gap: 14px;"><span style="opacity: 0.45;">—</span><span>${it}</span></div>`).join('')}
             </div>
-            <div style="padding: 24px; border: 1px solid rgba(255,255,255,0.15); border-radius: 16px; background: rgba(255,255,255,0.03);">
-              <h3 style="font-size: 26px; font-weight: bold; color: var(--accent-color, #8EC5FC); margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px;">DETAILS</h3>
-              ${col2.map(it => `<div style="font-size: 22px; margin-bottom: 12px;">■ ${it}</div>`).join('')}
-              ${content.slice(2).map(c => `<div style="font-size: 20px; opacity: 0.85; margin-bottom: 8px;">${c}</div>`).join('')}
+            <div style="border-top: 1px solid rgba(255,255,255,0.24); padding-top: 26px; margin-top: 24px;">
+              <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 22px;">
+                <h3 style="font-size: 29px; font-weight: 600; color: var(--accent-color, #DFD6C7);">${col2Title}</h3>
+                <span style="font-family: monospace; font-size: 12px; opacity: 0.4;">02</span>
+              </div>
+              ${col2Entries.map(it => `<div style="font-size: 23px; line-height: 1.82; opacity: 0.92; margin-bottom: 16px; display: flex; gap: 14px;"><span style="opacity: 0.55;">—</span><span>${it}</span></div>`).join('')}
             </div>
           </div>
         </div>
       `;
     } else if (slide.images && slide.images.length >= 2) {
       layoutClass = `layout-gallery`.trim();
-      const gridCols = slide.images.length === 2 ? 2 : slide.images.length === 3 ? 3 : 4;
+      const galleryHtml = slide.images.length === 2
+        ? `<div style="display: grid; grid-template-columns: 7fr 5fr; gap: 44px; flex: 1; align-items: center; margin-top: 16px;">
+            ${slide.images.map((img, i) => `
+              <figure style="${i === 1 ? 'padding-top: 36px;' : ''}">
+                <div style="border-radius: 2px; overflow: hidden; height: ${i === 0 ? '480px' : '400px'};">
+                  <img src="${img.url}" alt="${img.alt || 'Slide image'}" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy" />
+                </div>
+                ${img.alt ? `<figcaption style="margin-top: 12px; font-size: 13px; letter-spacing: 0.06em; opacity: 0.55; text-align: center;">${img.alt}</figcaption>` : ''}
+              </figure>
+            `).join('')}
+          </div>`
+        : `<div style="display: grid; grid-template-columns: repeat(${slide.images.length === 3 ? 3 : 4}, 1fr); gap: 28px; flex: 1; align-items: stretch; margin-top: 16px;">
+            ${slide.images.map((img, i) => `
+              <figure style="display: flex; flex-direction: column; ${i % 2 === 1 ? 'padding-top: 24px;' : ''}">
+                <div style="flex: 1; border-radius: 2px; overflow: hidden;">
+                  <img src="${img.url}" alt="${img.alt || 'Slide image'}" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy" />
+                </div>
+                ${img.alt ? `<figcaption style="margin-top: 10px; font-size: 13px; letter-spacing: 0.06em; opacity: 0.55; text-align: center;">${img.alt}</figcaption>` : ''}
+              </figure>
+            `).join('')}
+          </div>`;
+
       contentHtml = `
         <div class="gallery-container" style="width: 100%; height: 100%; display: flex; flex-direction: column; text-align: left;">
           ${headerBadgesHtml}
           <h2 class="section-title" style="font-size: 54px; margin-bottom: 8px;">${title}</h2>
-          ${subtitle ? `<p class="section-subtitle" style="font-size: 24px; opacity: 0.6; margin-bottom: 24px;">${subtitle}</p>` : ''}
-          <div style="display: grid; grid-template-columns: repeat(${gridCols}, 1fr); gap: 24px; flex: 1; align-items: stretch; margin-top: 16px;">
-            ${slide.images.map(img => `
-              <div style="border: 1px solid rgba(255,255,255,0.15); border-radius: 16px; overflow: hidden; background: rgba(255,255,255,0.03); display: flex; flex-direction: column;">
-                <div style="flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center;">
-                  <img src="${img.url}" alt="${img.alt || 'Slide image'}" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy" />
-                </div>
-                ${img.alt ? `<div style="padding: 10px 14px; font-size: 13px; font-family: monospace; opacity: 0.6; text-transform: uppercase; border-top: 1px solid rgba(255,255,255,0.08);">${img.alt}</div>` : ''}
-              </div>
-            `).join('')}
-          </div>
+          ${subtitle ? `<p class="section-subtitle" style="font-size: 24px; opacity: 0.65; margin-bottom: 24px;">${subtitle}</p>` : ''}
+          ${galleryHtml}
         </div>
       `;
     } else if (slide.images && slide.images.length === 1 && (items.length > 0 || content.filter(p => !p.match(/^!\[(.*?)\]\((.*?)\)$/)).length > 0)) {
@@ -696,20 +797,21 @@ export function generateSingleHtmlCode(
       const singleImg = slide.images[0];
       const nonImgContent = content.filter(p => !p.match(/^!\[(.*?)\]\((.*?)\)$/));
       contentHtml = `
-        <div class="split-image-container" style="width: 100%; height: 100%; display: flex; gap: 48px; text-align: left; align-items: center;">
-          <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 20px;">
+        <div class="split-image-container" style="width: 100%; height: 100%; display: flex; gap: 68px; text-align: left; align-items: center;">
+          <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 22px;">
             ${headerBadgesHtml}
-            <h2 style="font-size: 54px; font-weight: 800; line-height: 1.15; margin-bottom: 12px;">${title}</h2>
-            ${subtitle ? `<p style="font-size: 24px; opacity: 0.7; margin-bottom: 16px;">${subtitle}</p>` : ''}
-            ${nonImgContent.map(p => `<p style="font-size: 22px; line-height: 1.6; opacity: 0.9;">${p}</p>`).join('')}
-            ${items.map(it => `<div style="font-size: 22px; opacity: 0.85;">— ${it}</div>`).join('')}
+            <h2 style="font-size: 56px; font-weight: 700; line-height: 1.15; margin-bottom: 8px; letter-spacing: -0.02em;">${title}</h2>
+            ${subtitle ? `<p style="font-size: 24px; opacity: 0.68; margin-bottom: 8px; line-height: 1.72;">${subtitle}</p>` : ''}
+            <div style="width: 48px; height: 1px; background: currentColor; opacity: 0.2; margin: 4px 0 8px;"></div>
+            ${nonImgContent.map(p => `<p style="font-size: 23px; line-height: 1.84; opacity: 0.9;">${p}</p>`).join('')}
+            ${items.map(it => `<div style="font-size: 22px; line-height: 1.8; opacity: 0.86; display: flex; gap: 14px;"><span style="opacity: 0.5;">—</span><span>${it}</span></div>`).join('')}
           </div>
-          <div style="width: 48%; height: 100%; max-height: 540px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.15); overflow: hidden; background: rgba(255,255,255,0.03); display: flex; flex-direction: column;">
-            <div style="flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center;">
+          <figure style="width: 46%; display: flex; flex-direction: column; align-items: center;">
+            <div style="width: 100%; max-height: 560px; border-radius: 2px; overflow: hidden; box-shadow: 0 22px 54px rgba(0,0,0,0.4);">
               <img src="${singleImg.url}" alt="${singleImg.alt || 'Slide visual'}" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy" />
             </div>
-            ${singleImg.alt ? `<div style="padding: 10px 14px; font-size: 13px; font-family: monospace; opacity: 0.6; text-transform: uppercase; border-top: 1px solid rgba(255,255,255,0.08);">${singleImg.alt}</div>` : ''}
-          </div>
+            ${singleImg.alt ? `<figcaption style="margin-top: 14px; font-size: 13px; letter-spacing: 0.06em; opacity: 0.55; text-align: center;">${singleImg.alt}</figcaption>` : ''}
+          </figure>
         </div>
       `;
     } else { // general text slide
@@ -1200,13 +1302,7 @@ function getEmbeddedStyles(): string {
       color: #8EC5FC;
     }
     body.theme-sumi-azure .bible-badge {
-      background-color: rgba(142, 197, 252, 0.12);
-      border: 1px solid rgba(142, 197, 252, 0.35);
       color: #8EC5FC;
-    }
-    body.theme-sumi-azure .stat-card {
-      background-color: #131924;
-      border-left: 4px solid #8EC5FC;
     }
     body.theme-sumi-azure .stat-number {
       color: #8EC5FC;
@@ -1239,13 +1335,7 @@ function getEmbeddedStyles(): string {
       color: #D4AF37;
     }
     body.theme-deep-mission .bible-badge {
-      background-color: rgba(212, 175, 55, 0.15);
-      border: 1px solid #D4AF37;
       color: #D4AF37;
-    }
-    body.theme-deep-mission .stat-card {
-      background-color: #2b1421;
-      border-left: 5px solid #D4AF37;
     }
     body.theme-deep-mission .stat-number {
       color: #D4AF37;
@@ -1278,14 +1368,7 @@ function getEmbeddedStyles(): string {
       color: #0e5c32;
     }
     body.theme-sacred-ivory .bible-badge {
-      background-color: rgba(14, 92, 50, 0.1);
-      border: 1px solid #0e5c32;
       color: #0e5c32;
-    }
-    body.theme-sacred-ivory .stat-card {
-      background-color: #ffffff;
-      border-left: 5px solid #0e5c32;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.03);
     }
     body.theme-sacred-ivory .stat-number {
       color: #0e5c32;
@@ -1319,13 +1402,7 @@ function getEmbeddedStyles(): string {
       color: #38bdf8;
     }
     body.theme-cosmic-slate .bible-badge {
-      background-color: rgba(56, 189, 248, 0.15);
-      border: 1px solid #38bdf8;
       color: #38bdf8;
-    }
-    body.theme-cosmic-slate .stat-card {
-      background-color: #1b2028;
-      border-left: 5px solid #38bdf8;
     }
     body.theme-cosmic-slate .stat-number {
       color: #38bdf8;
@@ -1359,16 +1436,10 @@ function getEmbeddedStyles(): string {
       color: #e11d48;
     }
     body.theme-swiss-light .bible-badge {
-      background-color: #e11d48;
-      color: #ffffff;
-    }
-    body.theme-swiss-light .stat-card {
-      background-color: #f4f4f5;
-      border-left: 5px solid #111111;
+      color: #e11d48;
     }
     body.theme-swiss-light .stat-number {
       color: #e11d48;
-      font-weight: 800;
     }
     body.theme-swiss-light .list-bullet {
       color: #e11d48;
@@ -1399,17 +1470,10 @@ function getEmbeddedStyles(): string {
       color: #f5c75d;
     }
     body.theme-dark-obsidian .bible-badge {
-      background-color: rgba(245, 199, 93, 0.15);
-      border: 1px solid #f5c75d;
       color: #f5c75d;
-    }
-    body.theme-dark-obsidian .stat-card {
-      background-color: #0b0d10;
-      border-left: 5px solid #f5c75d;
     }
     body.theme-dark-obsidian .stat-number {
       color: #f5c75d;
-      font-weight: 800;
     }
     body.theme-dark-obsidian .list-bullet {
       color: #f5c75d;
@@ -1440,18 +1504,10 @@ function getEmbeddedStyles(): string {
       color: #1e3a8a;
     }
     body.theme-modern-business .bible-badge {
-      background-color: rgba(219, 234, 254, 0.5);
-      border: 1px solid #1e3a8a;
       color: #1e3a8a;
-    }
-    body.theme-modern-business .stat-card {
-      background-color: #ffffff;
-      border-left: 5px solid #1e3a8a;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.05);
     }
     body.theme-modern-business .stat-number {
       color: #1e3a8a;
-      font-weight: 800;
     }
     body.theme-modern-business .list-bullet {
       color: #1e3a8a;
@@ -1560,12 +1616,15 @@ function getEmbeddedStyles(): string {
     }
     .bible-badge {
       align-self: flex-start;
-      padding: 6px 18px;
-      border-radius: 9999px;
-      font-size: 1.2rem;
-      font-weight: 700;
-      margin-bottom: 30px;
-      letter-spacing: 0.1em;
+      padding: 0;
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 24px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      opacity: 0.7;
+      border: none !important;
+      background: transparent !important;
     }
     .bible-title {
       font-size: 3.5rem;
@@ -1612,18 +1671,16 @@ function getEmbeddedStyles(): string {
     /* 3. 통계(수치) 레이아웃 스타일 */
     .layout-stats .stats-container {
       width: 100%;
-      display: flex;
-      flex-direction: column;
     }
     .section-title {
       font-size: 4rem;
-      font-weight: 700;
+      font-weight: 600;
       margin-bottom: 10px;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.02em;
     }
     .section-subtitle {
       font-size: 2rem;
-      opacity: 0.6;
+      opacity: 0.62;
       margin-bottom: 50px;
     }
     .stats-grid {
@@ -1633,36 +1690,36 @@ function getEmbeddedStyles(): string {
       margin-top: 20px;
     }
     .stat-card {
-      padding: 40px;
-      border-radius: 12px;
+      padding: 28px 0 0;
+      border: none !important;
+      border-top: 1px solid rgba(255,255,255,0.12) !important;
+      background: transparent !important;
+      box-shadow: none !important;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      transition: transform 0.3s;
-    }
-    .stat-card:hover {
-      transform: translateY(-4px);
     }
     .stat-number {
       font-size: 4.5rem;
-      font-weight: 800;
+      font-weight: 600;
       margin-bottom: 12px;
       line-height: 1;
+      font-variant-numeric: tabular-nums;
     }
     .stat-label {
-      font-size: 1.8rem;
-      font-weight: 500;
-      line-height: 1.45;
-      opacity: 0.9;
+      font-size: 1.6rem;
+      font-weight: 400;
+      line-height: 1.6;
+      opacity: 0.85;
     }
     .stat-card.plain {
-      background-color: rgba(255, 255, 255, 0.02);
-      border-left: 5px solid rgba(255, 255, 255, 0.15);
+      border-top: 1px solid rgba(255,255,255,0.12) !important;
+      background: transparent !important;
     }
     .stat-label-full {
-      font-size: 2.1rem;
-      line-height: 1.5;
-      opacity: 0.95;
+      font-size: 2rem;
+      line-height: 1.6;
+      opacity: 0.9;
     }
 
     /* 4. 불릿 리스트 레이아웃 스타일 */

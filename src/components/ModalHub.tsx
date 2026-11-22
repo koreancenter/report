@@ -88,24 +88,25 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 md:p-8"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 md:p-8"
           >
             <motion.div
-              initial={{ scale: 0.96, y: 12, opacity: 0 }}
+              initial={{ scale: 0.98, y: 8, opacity: 0 }}
               animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 0.96, y: 12, opacity: 0 }}
-              className="w-full max-w-5xl bg-[#111114] rounded-2xl shadow-[0_32px_96px_rgba(0,0,0,0.9)] flex flex-col overflow-hidden max-h-[92vh] font-sans"
+              exit={{ scale: 0.98, y: 8, opacity: 0 }}
+              transition={{ duration: 0.16 }}
+              className="w-full max-w-5xl bg-[var(--studio-surface)] border border-[var(--studio-border-strong)] rounded-[2px] shadow-[0_20px_56px_rgba(0,0,0,0.45)] flex flex-col overflow-hidden max-h-[92vh] font-sans text-[var(--studio-ink)]"
             >
-              <div className="flex items-center justify-between px-6 py-4 bg-[#151519] shrink-0">
+              <div className="flex items-center justify-between px-6 py-4 bg-[var(--studio-surface-alt)] border-b border-[var(--studio-border)] shrink-0">
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-xl bg-[#1C1C22] flex items-center justify-center">
-                    <Eye className="w-4 h-4 text-[#DFD6C7]" />
+                  <div className="w-8 h-8 rounded-[2px] bg-[var(--studio-surface)] border border-[var(--studio-border)] flex items-center justify-center">
+                    <Eye className="w-4 h-4 text-[var(--studio-accent)]" />
                   </div>
                   <div>
-                    <h2 className="text-sm font-medium text-[#F2EFE9] tracking-tight">
+                    <h2 className="text-sm font-medium text-[var(--studio-ink)] tracking-tight">
                       단일 HTML 실시간 시뮬레이터
                     </h2>
-                    <p className="text-[11px] text-[#9E9A92] mt-0.5">
+                    <p className="text-[11px] text-[var(--studio-ink-muted)] mt-0.5">
                       외부 서버 없이 브라우저 단독으로 구동되는 독립형 배포 빌드입니다.
                     </p>
                   </div>
@@ -128,16 +129,16 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
                         setTimeout(() => URL.revokeObjectURL(url), 10000);
                       } catch (_) {}
                     }}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1C1C22] hover:bg-[#24242B] text-[#F2EFE9] text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] border border-[var(--studio-border)] text-[var(--studio-ink)] text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    <ExternalLink className="w-3.5 h-3.5 text-[#DFD6C7]" />
+                    <ExternalLink className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
                     <span>새 탭에서 열기</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={props.onCloseHtmlPreview}
-                    className="p-2 rounded-lg bg-[#1C1C22] hover:bg-[#24242B] text-[#9E9A92] hover:text-[#F2EFE9] transition-colors cursor-pointer"
+                    className="p-2 rounded-[2px] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] border border-[var(--studio-border)] text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
                     aria-label="닫기"
                   >
                     <X className="w-4 h-4" />
@@ -145,8 +146,8 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
                 </div>
               </div>
 
-              <div className="flex-1 min-h-[340px] bg-[#09090A] flex items-center justify-center p-5 overflow-auto">
-                <div className="w-full max-w-[960px] aspect-video rounded-xl overflow-hidden shadow-[0_28px_70px_rgba(0,0,0,0.85)] bg-black">
+              <div className="flex-1 min-h-[340px] bg-[var(--studio-bg)] flex items-center justify-center p-5 overflow-auto">
+                <div className="w-full max-w-[960px] aspect-video rounded-[2px] border border-[var(--studio-border-strong)] overflow-hidden shadow-[0_14px_40px_rgba(0,0,0,0.4)] bg-black">
                   <iframe
                     srcDoc={props.generatedHtml}
                     className="w-full h-full border-0 select-none"
@@ -156,14 +157,14 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
                 </div>
               </div>
 
-              <div className="px-6 py-3.5 bg-[#151519] flex items-center justify-between text-xs text-[#9E9A92] shrink-0">
+              <div className="px-6 py-3.5 bg-[var(--studio-surface-alt)] border-t border-[var(--studio-border)] flex items-center justify-between text-xs text-[var(--studio-ink-secondary)] shrink-0">
                 <span className="font-mono tabular-nums">
-                  파일 크기: <strong className="text-[#DFD6C7] font-medium">{htmlSizeKb.toFixed(1)} KB</strong>
+                  파일 크기: <strong className="text-[var(--studio-ink)] font-medium">{htmlSizeKb.toFixed(1)} KB</strong>
                 </span>
                 <button
                   type="button"
                   onClick={props.onDownloadHtmlFile}
-                  className="px-4 py-2 rounded-lg bg-[#F2EFE9] hover:bg-white text-[#09090A] font-medium text-xs tracking-wide transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  className="px-4 py-2 rounded-[2px] bg-[var(--studio-ink)] hover:opacity-90 text-[var(--studio-bg)] font-medium text-xs tracking-wide transition-opacity cursor-pointer whitespace-nowrap shrink-0"
                 >
                   지금 다운로드
                 </button>

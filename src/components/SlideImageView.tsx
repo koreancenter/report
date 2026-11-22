@@ -62,8 +62,8 @@ export const SlideImageView = React.memo(function SlideImageView({
       >
         {/* 1. Loading Skeleton */}
         {isLoading && (
-          <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/15 dark:bg-white/5 backdrop-blur-xs">
-            <ImageIcon className="w-8 h-8 opacity-25 text-[#9E9A92]" />
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/15 dark:bg-white/5">
+            <ImageIcon className="w-8 h-8 opacity-45 text-[#9E9A92]" />
           </div>
         )}
 
@@ -103,11 +103,11 @@ export const SlideImageView = React.memo(function SlideImageView({
         {/* 4. Subtle Aspect Ratio Tag on Hover */}
         {aspectAnalysis && (showAspectBadge || aspectAnalysis.isPortrait || aspectAnalysis.isSquare) && (
           <div className="absolute bottom-3 left-3 z-20 pointer-events-none select-none opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#121215]/85 backdrop-blur-md text-[11px] text-[#F2EFE9] shadow-lg">
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-[#121215]/90 border border-white/15 text-[11px] text-[#F2EFE9]">
               <Sparkles className="w-3 h-3 text-[#DFD6C7]" />
               <span className="text-[#DFD6C7] font-medium">{aspectAnalysis.label}</span>
-              <span className="opacity-40">·</span>
-              <span className="text-[#9E9A92]">에지 최적화</span>
+              <span className="opacity-50">·</span>
+              <span className="text-[#C8C3B8]">에지 최적화</span>
             </div>
           </div>
         )}

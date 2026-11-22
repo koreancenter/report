@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Bold, Italic, Heading1, Heading2, List, Plus } from 'lucide-react';
 import { SlideData, ThemeId } from '../types';
 import { findSlideRangeInMarkdown } from '../utils/slideUtils';
 import { resizeImageFile } from '../utils/imageUtils';
@@ -126,67 +126,67 @@ export function LeftSidebar({
   ];
 
   return (
-    <div className="relative flex-1 flex flex-col min-h-0 bg-[#0D0D10] text-[#F2EFE9] font-sans select-none">
+    <div className="relative flex-1 flex flex-col min-h-0 bg-[var(--studio-surface)] text-[var(--studio-ink)] border-r border-[var(--studio-border)] font-sans select-none">
       {/* Floating Micro-Toast */}
       {toastMsg && (
-        <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex items-center gap-2 px-4 py-2 rounded-xl bg-[#18181D]/95 text-[#F2EFE9] text-xs font-sans shadow-2xl backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150">
-          <CheckCircle2 className="w-3.5 h-3.5 text-[#DFD6C7] shrink-0" strokeWidth={1.4} />
-          <span>{toastMsg}</span>
+        <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex items-center gap-2 px-3.5 py-2 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border-strong)] text-[var(--studio-ink)] text-xs font-sans shadow-[0_8px_24px_rgba(0,0,0,0.28)]">
+          <CheckCircle2 className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
+          <span className="whitespace-nowrap">{toastMsg}</span>
         </div>
       )}
 
-      {/* Open, Box-Free Editorial Navigation & Writing Workspace */}
-      <div className="flex-1 flex flex-col min-h-0 px-6 pt-5 pb-5 gap-4 overflow-hidden">
-        {/* Minimal Typographic Mode Navigation (No box enclosure, no technical icons) */}
-        <div className="flex items-center justify-between shrink-0 pb-1">
-          <nav className="flex items-center gap-5" aria-label="사이드바 보기 전환">
-            {modeTabs.map((tab) => {
-              const isActive = editorMode === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => {
-                    setEditorMode(tab.id);
-                    if (tab.id === 'outline') {
-                      onEditingFocusChange?.(false);
-                    }
-                  }}
-                  title={tab.title}
-                  className={`relative pb-1.5 text-[12px] tracking-[0.02em] whitespace-nowrap shrink-0 transition-colors duration-200 cursor-pointer ${
-                    isActive
-                      ? 'text-[#F2EFE9] font-medium'
-                      : 'text-[#6A665F] hover:text-[#B8B3AA]'
+      {/* Navigation Header Rail */}
+      <div className="flex items-center justify-between px-5 pt-3.5 pb-2.5 border-b border-[var(--studio-border)] shrink-0">
+        <nav className="flex items-center gap-4" aria-label="사이드바 보기 전환">
+          {modeTabs.map((tab) => {
+            const isActive = editorMode === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setEditorMode(tab.id);
+                  if (tab.id === 'outline') {
+                    onEditingFocusChange?.(false);
+                  }
+                }}
+                title={tab.title}
+                className={`relative pb-1.5 text-[12px] tracking-[0.02em] whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
+                  isActive
+                    ? 'text-[var(--studio-ink)] font-semibold'
+                    : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span
+                  className={`absolute left-0 right-0 -bottom-[11px] h-[2px] bg-[var(--studio-accent)] transition-opacity duration-150 ${
+                    isActive ? 'opacity-100' : 'opacity-0'
                   }`}
-                >
-                  <span>{tab.label}</span>
-                  <span
-                    className={`absolute left-0 right-0 bottom-0 h-px bg-[#DFD6C7] transition-all duration-200 ${
-                      isActive ? 'opacity-90 scale-x-100' : 'opacity-0 scale-x-50'
-                    }`}
-                  />
-                </button>
-              );
-            })}
-          </nav>
+                />
+              </button>
+            );
+          })}
+        </nav>
 
-          {/* Quiet Tabular Folio Counter */}
-          <button
-            type="button"
-            onClick={() => setEditorMode(prev => (prev === 'outline' ? 'tiptap' : 'outline'))}
-            title={editorMode === 'outline' ? '현재 슬라이드 원고 편집' : '전체 목차 보기'}
-            className="text-[11px] font-mono tabular-nums text-[#6A665F] hover:text-[#DFD6C7] transition-colors cursor-pointer shrink-0"
-          >
-            <span className="text-[#C8C3B8]">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
-            <span className="mx-1 opacity-40">/</span>
-            <span>{String(slides.length).padStart(2, '0')}</span>
-          </button>
-        </div>
+        {/* Quiet Tabular Folio Counter */}
+        <button
+          type="button"
+          onClick={() => setEditorMode((prev) => (prev === 'outline' ? 'tiptap' : 'outline'))}
+          title={editorMode === 'outline' ? '현재 슬라이드 원고 편집' : '전체 목차 보기'}
+          className="text-[11.5px] font-mono tabular-nums text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer shrink-0 pb-1.5 focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)]"
+        >
+          <span className="text-[var(--studio-ink)] font-medium">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
+          <span className="mx-1 opacity-50">/</span>
+          <span>{String(slides.length).padStart(2, '0')}</span>
+        </button>
+      </div>
 
-        {/* View 0: Lightweight Typography-Focused Outline */}
+      {/* Workspace Content */}
+      <div className="flex-1 flex flex-col min-h-0 px-4 pt-3 pb-4 gap-3 overflow-hidden">
+        {/* View 0: Typography-Focused Outline */}
         {editorMode === 'outline' && (
           <div className="flex-1 flex flex-col min-h-0 overflow-y-auto custom-scrollbar pr-1">
-            <div className="space-y-1 py-1">
+            <div className="divide-y divide-[var(--studio-border)]">
               {slides.map((s, idx) => {
                 const isActive = idx === currentSlideIdx;
                 const cleanTitle = s.title?.trim() || '제목 없는 장면';
@@ -195,8 +195,8 @@ export function LeftSidebar({
                 return (
                   <div
                     key={s.id || idx}
-                    className={`group relative rounded-lg transition-colors duration-200 ${
-                      isActive ? 'bg-white/[0.035]' : 'hover:bg-white/[0.02]'
+                    className={`group relative rounded-[2px] transition-colors duration-150 ${
+                      isActive ? 'bg-[var(--studio-surface-alt)]' : 'hover:bg-[var(--studio-surface-alt)]/60'
                     }`}
                   >
                     <button
@@ -206,11 +206,13 @@ export function LeftSidebar({
                         setCurrentSlideIdx(idx);
                         setEditorMode('tiptap');
                       }}
-                      className="w-full text-left px-3 py-3 flex items-baseline gap-3.5 cursor-pointer"
+                      className="w-full text-left px-3 py-3.5 flex items-baseline gap-3 cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)]"
                     >
                       <span
-                        className={`text-[11px] font-mono tabular-nums shrink-0 transition-colors duration-200 ${
-                          isActive ? 'text-[#DFD6C7] font-medium' : 'text-[#55524B] group-hover:text-[#8A857C]'
+                        className={`text-[11px] font-mono tabular-nums shrink-0 transition-colors ${
+                          isActive
+                            ? 'text-[var(--studio-accent)] font-semibold'
+                            : 'text-[var(--studio-ink-muted)] group-hover:text-[var(--studio-ink-secondary)]'
                         }`}
                       >
                         {String(idx + 1).padStart(2, '0')}
@@ -218,10 +220,10 @@ export function LeftSidebar({
 
                       <div className="flex-1 min-w-0">
                         <div
-                          className={`font-serif text-[15px] leading-[1.45] tracking-[-0.01em] truncate transition-colors duration-200 ${
+                          className={`font-serif text-[15px] leading-[1.45] tracking-[-0.01em] truncate transition-colors ${
                             isActive
-                              ? 'text-[#F2EFE9] font-medium'
-                              : 'text-[#9E9A92] group-hover:text-[#E2DFD8]'
+                              ? 'text-[var(--studio-ink)] font-medium'
+                              : 'text-[var(--studio-ink-secondary)] group-hover:text-[var(--studio-ink)]'
                           }`}
                         >
                           {cleanTitle}
@@ -229,8 +231,10 @@ export function LeftSidebar({
 
                         {cleanSub && (
                           <div
-                            className={`mt-0.5 text-[11.5px] leading-[1.5] truncate transition-colors duration-200 ${
-                              isActive ? 'text-[#8C877E]' : 'text-[#5B574F] group-hover:text-[#78736A]'
+                            className={`mt-0.5 text-[11.5px] leading-[1.5] truncate transition-colors ${
+                              isActive
+                                ? 'text-[var(--studio-ink-secondary)]'
+                                : 'text-[var(--studio-ink-muted)] group-hover:text-[var(--studio-ink-secondary)]'
                             }`}
                           >
                             {cleanSub}
@@ -239,8 +243,14 @@ export function LeftSidebar({
                       </div>
                     </button>
 
-                    {/* Hover-only ultra-quiet text affordances */}
-                    <div className="absolute right-2.5 top-3 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-150 bg-[#0D0D10]/90 backdrop-blur-sm pl-2 rounded">
+                    {/* Visible on active row or hover/focus */}
+                    <div
+                      className={`absolute right-2.5 top-3 flex items-center gap-2 px-1.5 py-0.5 rounded-[2px] bg-[var(--studio-surface)] border border-[var(--studio-border)] transition-opacity duration-150 ${
+                        isActive
+                          ? 'opacity-100'
+                          : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
+                      }`}
+                    >
                       <button
                         type="button"
                         onClick={(e) => {
@@ -248,7 +258,7 @@ export function LeftSidebar({
                           setCurrentSlideIdx(idx);
                           setEditorMode('tiptap');
                         }}
-                        className="text-[11px] text-[#8C877E] hover:text-[#DFD6C7] transition-colors cursor-pointer"
+                        className="text-[11px] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
                       >
                         편집
                       </button>
@@ -259,7 +269,7 @@ export function LeftSidebar({
                             e.stopPropagation();
                             onDuplicateSlide(idx);
                           }}
-                          className="text-[11px] text-[#6A665F] hover:text-[#F2EFE9] transition-colors cursor-pointer"
+                          className="text-[11px] text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
                         >
                           복제
                         </button>
@@ -271,7 +281,7 @@ export function LeftSidebar({
                             e.stopPropagation();
                             onDeleteSlide(idx);
                           }}
-                          className="text-[11px] text-[#6A665F] hover:text-[#F2EFE9] transition-colors cursor-pointer"
+                          className="text-[11px] text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
                         >
                           삭제
                         </button>
@@ -283,13 +293,14 @@ export function LeftSidebar({
             </div>
 
             {onAddSlide && (
-              <div className="pt-4 pb-2 px-3">
+              <div className="pt-4 pb-2 px-1">
                 <button
                   type="button"
                   onClick={onAddSlide}
-                  className="text-[12px] tracking-[0.02em] text-[#6A665F] hover:text-[#DFD6C7] transition-colors cursor-pointer"
+                  className="w-full py-2.5 px-3 rounded-[2px] border border-dashed border-[var(--studio-border-strong)] text-[12px] tracking-[0.02em] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:border-[var(--studio-accent)] hover:bg-[var(--studio-surface-alt)] transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                 >
-                  + 새 장면 추가
+                  <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <span>새 장면 추가</span>
                 </button>
               </div>
             )}
@@ -308,55 +319,55 @@ export function LeftSidebar({
           </div>
         )}
 
-        {/* View 2: Ultra-Clean Markdown Raw Editor */}
+        {/* View 2: Stationary-Toolbar Markdown Raw Editor */}
         {(editorMode === 'markdown' || editorMode === 'split') && (
           <div
-            className={`group/raw flex flex-col min-h-0 ${
-              editorMode === 'split' ? 'h-1/2 pt-2' : 'flex-1'
+            className={`flex flex-col min-h-0 ${
+              editorMode === 'split' ? 'h-1/2 pt-2 border-t border-[var(--studio-border)]' : 'flex-1'
             } bg-transparent overflow-hidden`}
           >
-            {/* Floating Minimal Syntax Bar — fades in softly when interacting */}
-            <div className="mb-1 px-2 py-1 rounded-xl bg-[#141418]/78 backdrop-blur-md flex items-center justify-between text-xs select-none shrink-0 opacity-0 group-hover/raw:opacity-100 group-focus-within/raw:opacity-100 transition-all duration-250 ease-out">
+            {/* Stationary Clean Formatting Bar */}
+            <div className="mb-1 px-2 py-1.5 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] flex items-center justify-between text-xs select-none shrink-0">
               <div className="flex items-center gap-0.5">
                 <button
                   type="button"
                   onClick={() => applyMarkdownFormat('**', '**', '강조')}
-                  className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.05] text-[#8C877E] hover:text-[#F2EFE9] font-medium cursor-pointer transition-colors"
+                  className="w-6 h-6 flex items-center justify-center rounded-[2px] hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] cursor-pointer transition-colors"
                   title="Bold (**)"
                 >
-                  B
+                  <Bold className="w-3.5 h-3.5" strokeWidth={1.5} />
                 </button>
                 <button
                   type="button"
                   onClick={() => applyMarkdownFormat('*', '*', '기울임')}
-                  className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.05] text-[#8C877E] hover:text-[#F2EFE9] italic cursor-pointer transition-colors"
+                  className="w-6 h-6 flex items-center justify-center rounded-[2px] hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] cursor-pointer transition-colors"
                   title="Italic (*)"
                 >
-                  I
+                  <Italic className="w-3.5 h-3.5" strokeWidth={1.5} />
                 </button>
                 <button
                   type="button"
                   onClick={() => applyMarkdownFormat('# ', '', '제목')}
-                  className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.05] text-[#8C877E] hover:text-[#F2EFE9] font-medium text-[11px] cursor-pointer transition-colors"
+                  className="w-6 h-6 flex items-center justify-center rounded-[2px] hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] cursor-pointer transition-colors"
                   title="H1 Title"
                 >
-                  H1
+                  <Heading1 className="w-3.5 h-3.5" strokeWidth={1.5} />
                 </button>
                 <button
                   type="button"
                   onClick={() => applyMarkdownFormat('## ', '', '부제목')}
-                  className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.05] text-[#8C877E] hover:text-[#F2EFE9] font-medium text-[11px] cursor-pointer transition-colors"
+                  className="w-6 h-6 flex items-center justify-center rounded-[2px] hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] cursor-pointer transition-colors"
                   title="H2 Subtitle"
                 >
-                  H2
+                  <Heading2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                 </button>
                 <button
                   type="button"
                   onClick={() => applyMarkdownFormat('- ', '', '리스트 항목')}
-                  className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.05] text-[#8C877E] hover:text-[#F2EFE9] cursor-pointer transition-colors"
+                  className="w-6 h-6 flex items-center justify-center rounded-[2px] hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] cursor-pointer transition-colors"
                   title="List (-)"
                 >
-                  •
+                  <List className="w-3.5 h-3.5" strokeWidth={1.5} />
                 </button>
 
                 <button
@@ -364,19 +375,20 @@ export function LeftSidebar({
                   onClick={() =>
                     applyMarkdownFormat('\n---\n# 새로운 슬라이드\n## 부제목\n- 내용 1\n- 내용 2\n', '')
                   }
-                  className="ml-2 px-2 py-1 rounded-md hover:bg-white/[0.05] text-[#DFD6C7] text-[11px] font-sans cursor-pointer transition-colors"
+                  className="ml-1.5 px-2 py-1 rounded-[2px] hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] text-[11px] font-sans flex items-center gap-1 cursor-pointer transition-colors"
                   title="새 슬라이드 분할 구분자 (---)"
                 >
-                  + 장면 분할
+                  <Plus className="w-3 h-3" strokeWidth={1.5} />
+                  <span>장면 분할</span>
                 </button>
               </div>
 
-              <span className="text-[11px] text-[#5E5A54] font-mono tabular-nums">
+              <span className="text-[11px] text-[var(--studio-ink-muted)] font-mono tabular-nums">
                 {markdown.length}자
               </span>
             </div>
 
-            {/* Open Textarea */}
+            {/* Textarea */}
             <textarea
               ref={editorRef}
               value={markdown}
@@ -389,7 +401,7 @@ export function LeftSidebar({
               onClick={handleEditorCursorMove}
               onPaste={handlePaste}
               placeholder="마크다운 대본을 작성하세요. '---' 로 슬라이드가 분할됩니다."
-              className="flex-1 w-full bg-transparent text-[#F2EFE9] px-1 py-3 font-mono text-[13px] leading-[1.9] tracking-[0.012em] resize-none focus:outline-none custom-scrollbar select-text selection:bg-[#DFD6C7]/25 selection:text-[#F2EFE9] placeholder:text-[#55524B]"
+              className="flex-1 w-full bg-transparent text-[var(--studio-ink)] px-1.5 py-2.5 font-mono text-[13px] leading-[1.85] tracking-[0.01em] resize-none focus:outline-none custom-scrollbar select-text selection:bg-[var(--studio-accent)]/25 selection:text-[var(--studio-ink)] placeholder:text-[var(--studio-ink-muted)]"
               spellCheck={false}
             />
           </div>

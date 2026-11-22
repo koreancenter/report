@@ -24,23 +24,23 @@ export interface ApplyLayoutDropdownProps {
  * Miniature Wireframe representation for each predefined layout
  */
 function LayoutMiniaturePreview({ iconType, active }: { iconType: string; active: boolean }) {
-  const stroke = active ? '#DFD6C7' : 'rgba(242,239,233,0.42)';
-  const fill = active ? 'rgba(223,214,199,0.28)' : 'rgba(242,239,233,0.12)';
-  const bg = active ? 'bg-[#222228]' : 'bg-[#0E0E11]';
+  const stroke = active ? 'var(--studio-accent)' : 'var(--studio-ink-muted)';
+  const fill = active ? 'var(--studio-border-strong)' : 'var(--studio-border)';
+  const bg = active ? 'bg-[var(--studio-surface-hover)] border-[var(--studio-accent)]' : 'bg-[var(--studio-bg)] border-[var(--studio-border)]';
 
   return (
-    <div className={`w-11 h-8 rounded-md flex items-center justify-center shrink-0 p-1 overflow-hidden transition-colors ${bg}`}>
+    <div className={`w-11 h-8 rounded-[2px] border flex items-center justify-center shrink-0 p-1 overflow-hidden transition-colors ${bg}`}>
       {iconType === 'title' && (
         <svg viewBox="0 0 36 24" className="w-full h-full" fill="none">
-          <rect x="0.5" y="0.5" width="35" height="23" rx="2" stroke={stroke} strokeWidth="1" />
-          <rect x="8" y="8" width="20" height="3" rx="1" fill={stroke} />
+          <rect x="0.5" y="0.5" width="35" height="23" rx="1" stroke={stroke} strokeWidth="1" />
+          <rect x="8" y="8" width="20" height="3" rx="0.5" fill={stroke} />
           <rect x="11" y="14" width="14" height="2" rx="0.5" fill={fill} />
         </svg>
       )}
       {iconType === 'split' && (
         <svg viewBox="0 0 36 24" className="w-full h-full" fill="none">
-          <rect x="0.5" y="0.5" width="35" height="23" rx="2" stroke={stroke} strokeWidth="1" />
-          <rect x="3" y="4" width="13" height="16" rx="1.5" fill={fill} />
+          <rect x="0.5" y="0.5" width="35" height="23" rx="1" stroke={stroke} strokeWidth="1" />
+          <rect x="3" y="4" width="13" height="16" rx="0.5" fill={fill} />
           <rect x="19" y="5" width="14" height="2.5" rx="0.5" fill={stroke} />
           <rect x="19" y="9.5" width="14" height="1.5" rx="0.5" fill={fill} />
           <rect x="19" y="13" width="11" height="1.5" rx="0.5" fill={fill} />
@@ -49,7 +49,7 @@ function LayoutMiniaturePreview({ iconType, active }: { iconType: string; active
       )}
       {iconType === 'quote' && (
         <svg viewBox="0 0 36 24" className="w-full h-full" fill="none">
-          <rect x="0.5" y="0.5" width="35" height="23" rx="2" stroke={stroke} strokeWidth="1" />
+          <rect x="0.5" y="0.5" width="35" height="23" rx="1" stroke={stroke} strokeWidth="1" />
           <line x1="6" y1="6" x2="6" y2="18" stroke={stroke} strokeWidth="1" strokeLinecap="round" />
           <rect x="10" y="7" width="20" height="2" rx="0.5" fill={stroke} />
           <rect x="10" y="11" width="17" height="2" rx="0.5" fill={stroke} />
@@ -58,19 +58,19 @@ function LayoutMiniaturePreview({ iconType, active }: { iconType: string; active
       )}
       {iconType === 'two-column' && (
         <svg viewBox="0 0 36 24" className="w-full h-full" fill="none">
-          <rect x="0.5" y="0.5" width="35" height="23" rx="2" stroke={stroke} strokeWidth="1" />
-          <rect x="3" y="4" width="13" height="16" rx="1" fill={fill} />
-          <rect x="20" y="4" width="13" height="16" rx="1" fill={fill} />
+          <rect x="0.5" y="0.5" width="35" height="23" rx="1" stroke={stroke} strokeWidth="1" />
+          <rect x="3" y="4" width="13" height="16" rx="0.5" fill={fill} />
+          <rect x="20" y="4" width="13" height="16" rx="0.5" fill={fill} />
           <rect x="5" y="6" width="9" height="2" rx="0.5" fill={stroke} />
           <rect x="22" y="6" width="9" height="2" rx="0.5" fill={stroke} />
         </svg>
       )}
       {iconType === 'grid' && (
         <svg viewBox="0 0 36 24" className="w-full h-full" fill="none">
-          <rect x="0.5" y="0.5" width="35" height="23" rx="2" stroke={stroke} strokeWidth="1" />
-          <rect x="3" y="4" width="9" height="16" rx="1" fill={fill} />
-          <rect x="13.5" y="4" width="9" height="16" rx="1" fill={fill} />
-          <rect x="24" y="4" width="9" height="16" rx="1" fill={fill} />
+          <rect x="0.5" y="0.5" width="35" height="23" rx="1" stroke={stroke} strokeWidth="1" />
+          <rect x="3" y="4" width="9" height="16" rx="0.5" fill={fill} />
+          <rect x="13.5" y="4" width="9" height="16" rx="0.5" fill={fill} />
+          <rect x="24" y="4" width="9" height="16" rx="0.5" fill={fill} />
         </svg>
       )}
     </div>
@@ -127,15 +127,15 @@ export const ApplyLayoutDropdown: React.FC<ApplyLayoutDropdownProps> = ({
   }, [onApplyLayout]);
 
   const buttonStyle = variant === 'canvas'
-    ? `flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+    ? `flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] border text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
         isOpen
-          ? 'bg-[#24242B] text-[#F2EFE9]'
-          : 'bg-[#141418]/92 hover:bg-[#1E1E24] text-[#9E9A92] hover:text-[#F2EFE9]'
+          ? 'bg-[var(--studio-surface-hover)] border-[var(--studio-border-strong)] text-[var(--studio-ink)]'
+          : 'bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] border-[var(--studio-border)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)]'
       }`
-    : `flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-all duration-200 cursor-pointer ${
+    : `flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] border text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
         isOpen
-          ? 'bg-[#222228] text-[#F2EFE9]'
-          : 'bg-[#141418] hover:bg-[#1C1C22] text-[#9E9A92] hover:text-[#F2EFE9]'
+          ? 'bg-[var(--studio-surface-hover)] border-[var(--studio-border-strong)] text-[var(--studio-ink)]'
+          : 'bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] border-[var(--studio-border)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)]'
       }`;
 
   return (
@@ -148,24 +148,24 @@ export const ApplyLayoutDropdown: React.FC<ApplyLayoutDropdownProps> = ({
         aria-haspopup="listbox"
         aria-expanded={isOpen}
       >
-        <LayoutTemplate className={`w-3.5 h-3.5 ${isOpen || currentMatchedLayout ? 'text-[#DFD6C7]' : 'text-[#6A665F]'}`} />
+        <LayoutTemplate className={`w-3.5 h-3.5 ${isOpen || currentMatchedLayout ? 'text-[var(--studio-accent)]' : 'text-[var(--studio-ink-muted)]'}`} strokeWidth={1.5} />
         <span className="font-sans">
           {currentMatchedLayout ? currentMatchedLayout.nameKo : '레이아웃 적용'}
         </span>
-        <ChevronDown className={`w-3 h-3 text-[#6A665F] transition-transform duration-200 ${isOpen ? 'rotate-180 text-[#DFD6C7]' : ''}`} />
+        <ChevronDown className={`w-3 h-3 text-[var(--studio-ink-muted)] transition-transform duration-200 ${isOpen ? 'rotate-180 text-[var(--studio-accent)]' : ''}`} strokeWidth={1.5} />
       </button>
 
       {isOpen && (
         <div
-          className="absolute right-0 top-full mt-2 w-80 bg-[#141418]/98 backdrop-blur-2xl rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.85)] p-2.5 z-50 animate-in fade-in zoom-in-95 duration-150 select-none"
+          className="absolute right-0 top-full mt-1.5 w-80 bg-[var(--studio-surface)] border border-[var(--studio-border-strong)] rounded-[2px] shadow-[0_14px_36px_rgba(0,0,0,0.35)] p-2 z-50 select-none"
           role="listbox"
           aria-label="사전 정의된 슬라이드 레이아웃 라이브러리"
         >
-          <div className="flex items-center justify-between px-3 py-2.5 mb-1">
-            <span className="text-[11px] tracking-wider text-[#DFD6C7] font-medium">
+          <div className="flex items-center justify-between px-2.5 py-2 mb-1 border-b border-[var(--studio-border)]">
+            <span className="text-[11px] tracking-wider text-[var(--studio-accent)] font-medium">
               레이아웃 라이브러리
             </span>
-            <span className="text-[11px] text-[#6A665F]">
+            <span className="text-[11px] text-[var(--studio-ink-muted)]">
               내용 보존 재서식화
             </span>
           </div>
@@ -181,10 +181,10 @@ export const ApplyLayoutDropdown: React.FC<ApplyLayoutDropdownProps> = ({
                   onClick={() => handleSelect(layout)}
                   role="option"
                   aria-selected={isSelected}
-                  className={`w-full text-left p-2.5 rounded-xl flex items-start gap-3 transition-all duration-150 cursor-pointer group ${
+                  className={`w-full text-left p-2.5 rounded-[2px] border flex items-start gap-3 transition-colors cursor-pointer group ${
                     isSelected
-                      ? 'bg-[#222228]'
-                      : 'hover:bg-[#1B1B20]'
+                      ? 'bg-[var(--studio-surface-hover)] border-[var(--studio-border-strong)]'
+                      : 'border-transparent hover:bg-[var(--studio-surface-alt)] hover:border-[var(--studio-border)]'
                   }`}
                 >
                   <LayoutMiniaturePreview iconType={layout.iconType} active={isSelected} />
@@ -192,18 +192,18 @@ export const ApplyLayoutDropdown: React.FC<ApplyLayoutDropdownProps> = ({
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2 mb-0.5">
                       <div className="flex items-center gap-1.5 truncate">
-                        <span className={`text-xs font-medium tracking-tight ${isSelected ? 'text-[#F2EFE9]' : 'text-[#D6D2CA] group-hover:text-[#F2EFE9]'}`}>
+                        <span className={`text-xs font-medium tracking-tight ${isSelected ? 'text-[var(--studio-ink)]' : 'text-[var(--studio-ink-secondary)] group-hover:text-[var(--studio-ink)]'}`}>
                           {layout.name}
                         </span>
-                        <span className="text-[10px] text-[#6A665F]">
+                        <span className="text-[10px] text-[var(--studio-ink-muted)]">
                           · {layout.badge}
                         </span>
                       </div>
                       {isSelected && (
-                        <Check className="w-3.5 h-3.5 text-[#DFD6C7] shrink-0" strokeWidth={2.5} />
+                        <Check className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.6} />
                       )}
                     </div>
-                    <p className="text-[11px] text-[#9E9A92] leading-relaxed font-sans line-clamp-1">
+                    <p className="text-[11px] text-[var(--studio-ink-muted)] leading-relaxed font-sans line-clamp-1">
                       {layout.nameKo} — {layout.description}
                     </p>
                   </div>
@@ -212,7 +212,7 @@ export const ApplyLayoutDropdown: React.FC<ApplyLayoutDropdownProps> = ({
             })}
           </div>
 
-          <div className="mt-2 pt-2 px-3 py-1.5 text-[10px] text-[#6A665F] font-sans">
+          <div className="mt-1.5 pt-2 px-2.5 pb-1 border-t border-[var(--studio-border)] text-[10px] text-[var(--studio-ink-muted)] font-sans">
             선택 즉시 슬라이드 마크다운이 해당 구조로 자동 재배치됩니다.
           </div>
         </div>
