@@ -86,7 +86,7 @@ export const VaultPinSetupModal: React.FC<VaultPinSetupModalProps> = ({
     setIsSubmitting(true);
     try {
       await setupVaultPin(pin);
-      onToast('success', '4자리 스튜디오 잠금 PIN이 성공적으로 설정되었습니다.', '보안 설정');
+      onToast('success', '4자리 Report M 잠금 PIN이 성공적으로 설정되었습니다.', '보안 설정');
       onPinConfigured();
       setViewMode('manage');
       setPin('');
@@ -170,7 +170,7 @@ export const VaultPinSetupModal: React.FC<VaultPinSetupModalProps> = ({
     lockVaultSession();
     onSessionLocked();
     onClose();
-    onToast('info', '스튜디오 세션이 잠겼습니다.', '화면 잠금');
+    onToast('info', 'Report M 세션이 잠겼습니다.', '화면 잠금');
   };
 
   return (
@@ -246,7 +246,7 @@ export const VaultPinSetupModal: React.FC<VaultPinSetupModalProps> = ({
                       className="w-full py-2.5 px-4 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] font-medium text-xs flex items-center justify-center gap-2 transition-opacity cursor-pointer"
                     >
                       <Lock className="w-4 h-4" />
-                      <span>지금 스튜디오 즉시 잠금</span>
+                      <span>지금 Report M 즉시 잠금</span>
                     </button>
 
                     <div className="grid grid-cols-2 gap-2.5 pt-1">

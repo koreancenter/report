@@ -9,7 +9,9 @@ import {
   Sparkles,
   Scan,
   BookOpen,
-  Maximize2
+  Maximize2,
+  ShieldCheck,
+  ShieldOff
 } from 'lucide-react';
 import { Header } from './components/Header';
 import { LeftSidebar, SidebarViewMode } from './components/LeftSidebar';
@@ -42,6 +44,17 @@ import {
   autoOptimizeAllSlides 
 } from './utils/slideContentAnalyzer';
 import { getStudioToneFromTheme } from './utils/studioTheme';
+import {
+  MissionSecurityConfig,
+  loadMissionSecurityConfig,
+  saveMissionSecurityConfig,
+  applyMissionSecurityToSlides,
+  applyMissionSecurityToText,
+  applyMissionSecurityToMasterConfig,
+  scanSecurityMatches,
+  scrubEmbeddedImagesExifInMarkdown,
+  generateNeutralSlug,
+} from './utils/missionSecurity';
 
 export default function App() {
   // 1. Toast notifications (capped to prevent stacked spam, deduplicated)
@@ -143,6 +156,32 @@ export default function App() {
     } catch (_) {}
   }, []);
 
+  // App-wide UI Font Scale (60+ accessibility zoom slider: 0.90 ~ 1.45)
+  const [uiFontScale, setUiFontScale] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('slideos_ui_font_scale');
+      if (saved) {
+        const parsed = parseFloat(saved);
+        if (!Number.isNaN(parsed)) {
+          return Math.min(1.45, Math.max(0.9, parsed));
+        }
+      }
+    } catch (_) {}
+    return 1;
+  });
+
+  const handleChangeUiFontScale = useCallback((nextScale: number) => {
+    const clamped = Math.round(Math.min(1.45, Math.max(0.9, nextScale)) * 100) / 100;
+    setUiFontScale(clamped);
+    try {
+      localStorage.setItem('slideos_ui_font_scale', String(clamped));
+    } catch (_) {}
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--ui-font-scale', String(uiFontScale));
+  }, [uiFontScale]);
+
   // Active Dynamic Color Accent (Palette Harmony Selector)
   const [customAccentColor, setCustomAccentColor] = useState<string | null>(() => {
     try {
@@ -230,7 +269,7 @@ export default function App() {
     onToast: addToast
   });
 
-  // Re-scale canvas when Focus Read Mode is toggled
+  // Re-scale canvas when Focus Read Mode or UI Font Scale changes
   useEffect(() => {
     resizeSlides();
     const t1 = setTimeout(resizeSlides, 60);
@@ -241,7 +280,7 @@ export default function App() {
       clearTimeout(t2);
       clearTimeout(t3);
     };
-  }, [isFocusReadMode, resizeSlides]);
+  }, [isFocusReadMode, uiFontScale, resizeSlides]);
 
   // 6. Presentation Transition Indicator
   const [showTransitionIndicator, setShowTransitionIndicator] = useState<boolean>(false);
@@ -283,6 +322,8 @@ export default function App() {
     setIsVaultSetupModalOpen,
     isImageGalleryOpen,
     setIsImageGalleryOpen,
+    isMissionSecurityOpen,
+    setIsMissionSecurityOpen,
     isOnboardingOpen,
     setIsOnboardingOpen
   } = useStudioModals();
@@ -323,7 +364,7 @@ export default function App() {
   const handleUnlockVault = useCallback(() => {
     unlockVaultSession();
     setIsVaultLockedState(false);
-    addToast('success', '스튜디오 세션 잠금이 해제되었습니다.', '보안 해제');
+    addToast('success', 'Report M 세션 잠금이 해제되었습니다.', '보안 해제');
     try {
       const hasSeen = localStorage.getItem('slideos_welcome_completed') === 'true' || 
                       localStorage.getItem('atelier_has_seen_onboarding') === 'true';
@@ -486,9 +527,85 @@ export default function App() {
     document.documentElement.setAttribute('data-studio-tone', studioTone);
   }, [studioTone]);
 
-  const activeAccentHex = customAccentColor || currentTheme.previewColors?.accent || '#DFD6C7';
-  const activeSlide = slides[currentSlideIdx];
-  const generatedHtml = generateSingleHtmlCode(slides, exportConfig, docTitle || "Editorial Slide Deck", activeFontSetId, baseTheme);
+  // Mission Security Masking State (Non-Destructive Presentation & Export Layer)
+  const [securityConfig, setSecurityConfig] = useState<MissionSecurityConfig>(() =>
+    loadMissionSecurityConfig()
+  );
+
+  const handleChangeSecurityConfig = useCallback((next: MissionSecurityConfig) => {
+    setSecurityConfig(next);
+    saveMissionSecurityConfig(next);
+  }, []);
+
+  const securityScanResult = useMemo(
+    () => scanSecurityMatches(slides, docTitle, securityConfig),
+    [slides, docTitle, securityConfig]
+  );
+
+  const handleToggleSecurityEnabled = useCallback(() => {
+    setSecurityConfig((prev) => {
+      const nextEnabled = !prev.enabled;
+      const next = { ...prev, enabled: nextEnabled };
+      saveMissionSecurityConfig(next);
+      addToast(
+        nextEnabled ? 'success' : 'info',
+        nextEnabled
+          ? `선교 보안 마스킹이 켜졌습니다. (${securityScanResult.totalMatches}곳 보호 적용)`
+          : '선교 보안 마스킹이 해제되었습니다. 원본 원고 그대로 표시됩니다.',
+        nextEnabled ? '선교 보안 ON' : '선교 보안 OFF'
+      );
+      return next;
+    });
+  }, [addToast, securityScanResult.totalMatches]);
+
+  const displaySlides = useMemo(
+    () => applyMissionSecurityToSlides(slides, securityConfig),
+    [slides, securityConfig]
+  );
+
+  const displayDocTitle = useMemo(
+    () => applyMissionSecurityToText(docTitle, securityConfig),
+    [docTitle, securityConfig]
+  );
+
+  const displayMasterConfig = useMemo(
+    () => applyMissionSecurityToMasterConfig(exportConfig.masterConfig, securityConfig),
+    [exportConfig.masterConfig, securityConfig]
+  );
+
+  const displayExportConfig = useMemo(
+    () => ({
+      ...exportConfig,
+      masterConfig: displayMasterConfig,
+      preventSearchIndexing: securityConfig.enabled && securityConfig.preventSearchIndexing,
+    }),
+    [exportConfig, displayMasterConfig, securityConfig.enabled, securityConfig.preventSearchIndexing]
+  );
+
+  const handleScrubEmbeddedExif = useCallback(async (): Promise<number> => {
+    const { updatedMarkdown, scrubbedCount } = await scrubEmbeddedImagesExifInMarkdown(markdown);
+    if (scrubbedCount > 0) {
+      setMarkdown(updatedMarkdown);
+      addToast(
+        'success',
+        `삽입된 이미지 ${scrubbedCount}장의 EXIF 위치·기기 메타데이터가 제거되었습니다.`,
+        'EXIF 보안 세정 완료'
+      );
+    } else {
+      addToast('info', '모든 삽입 이미지가 이미 안전한 상태입니다.', 'EXIF 점검 완료');
+    }
+    return scrubbedCount;
+  }, [markdown, setMarkdown, addToast]);
+
+  const activeAccentHex = customAccentColor || currentTheme.previewColors?.accent || '#B81D24';
+  const activeSlide = displaySlides[currentSlideIdx];
+  const generatedHtml = generateSingleHtmlCode(
+    displaySlides,
+    displayExportConfig,
+    displayDocTitle || "Report M Presentation",
+    activeFontSetId,
+    baseTheme
+  );
 
   const handleCopyCode = useCallback(async () => {
     try {
@@ -506,20 +623,23 @@ export default function App() {
       const blob = new Blob([generatedHtml], { type: 'text/html;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
+      const downloadFilename = securityConfig.enabled
+        ? `${generateNeutralSlug(displayDocTitle)}.html`
+        : 'index.html';
       link.href = url;
-      link.download = 'index.html';
+      link.download = downloadFilename;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      addToast('success', 'index.html 다운로드가 시작되었습니다.', '배포 파일 생성');
+      addToast('success', `${downloadFilename} 다운로드가 시작되었습니다.`, '배포 파일 생성');
     } catch (_) {
       addToast('error', '다운로드 생성 중 오류가 발생했습니다.');
     }
-  }, [generatedHtml, addToast]);
+  }, [generatedHtml, securityConfig.enabled, displayDocTitle, addToast]);
 
   const handleExportToPdf = useCallback(async () => {
-    if (slides.length === 0) return;
+    if (displaySlides.length === 0) return;
     try {
       setIsExportingPdf(true);
       setPdfProgress('PDF 엔진 로딩 중...');
@@ -535,8 +655,8 @@ export default function App() {
         format: [297, 167.06]
       });
 
-      for (let i = 0; i < slides.length; i++) {
-        setPdfProgress(`슬라이드 캡처 렌더링 중... (${i + 1}/${slides.length})`);
+      for (let i = 0; i < displaySlides.length; i++) {
+        setPdfProgress(`슬라이드 캡처 렌더링 중... (${i + 1}/${displaySlides.length})`);
         const slideEl = document.getElementById(`pdf-slide-page-${i}`);
         if (!slideEl) continue;
 
@@ -551,7 +671,7 @@ export default function App() {
       }
 
       setPdfProgress('PDF 파일 패키징 중...');
-      const cleanTitle = (slides[0]?.title || 'Editorial_Slide_Deck').replace(/[\s\/:*?"<>|]/g, '_');
+      const cleanTitle = (displaySlides[0]?.title || 'Report_M_Presentation').replace(/[\s\/:*?"<>|]/g, '_');
       pdf.save(`${cleanTitle}.pdf`);
 
       setPdfProgress('✨ PDF 문서 저장이 완료되었습니다!');
@@ -565,7 +685,7 @@ export default function App() {
       setPdfProgress('');
       addToast('error', 'PDF 추출 중 오류가 발생했습니다.');
     }
-  }, [slides, addToast]);
+  }, [displaySlides, addToast]);
 
   const handlePrintVectorPdf = useCallback(() => {
     window.print();
@@ -580,6 +700,9 @@ export default function App() {
     <>
       <div
         data-studio-tone={studioTone}
+        style={{
+          ['--studio-sidebar-lg-w' as any]: 'clamp(356px, calc(356px * max(1, var(--ui-font-scale, 1) * 0.9)), 448px)'
+        }}
         className="app-workspace-layout flex flex-col h-screen w-full bg-[var(--studio-bg)] text-[var(--studio-ink)] overflow-hidden font-sans transition-colors duration-200"
       >
         
@@ -638,6 +761,8 @@ export default function App() {
             isDimmed={isEditingText}
             sidebarMode={sidebarMode}
             onSelectSidebarMode={handleSelectSidebarMode}
+            onOpenMissionSecurity={() => setIsMissionSecurityOpen(true)}
+            isMissionSecurityEnabled={securityConfig.enabled}
           />
         )}
 
@@ -646,9 +771,9 @@ export default function App() {
           
           {/* Left Sidebar with Crisp 1px Hairline Separation */}
           <aside className={`h-full shrink-0 bg-[var(--studio-surface)] z-20 flex flex-col overflow-hidden transition-all duration-300 ease-in-out ${
-            (isSidebarOpen && !isFocusReadMode) ? 'w-72 md:w-[320px] lg:w-[356px] opacity-100' : 'w-0 opacity-0 pointer-events-none'
+            (isSidebarOpen && !isFocusReadMode) ? 'w-72 md:w-[320px] lg:w-[var(--studio-sidebar-lg-w)] opacity-100' : 'w-0 opacity-0 pointer-events-none'
           }`}>
-            <div className="w-72 md:w-[320px] lg:w-[356px] h-full flex flex-col overflow-hidden shrink-0">
+            <div className="w-72 md:w-[320px] lg:w-[var(--studio-sidebar-lg-w)] h-full flex flex-col overflow-hidden shrink-0">
               <LeftSidebar
                 markdown={markdown}
                 setMarkdown={setMarkdown}
@@ -672,7 +797,7 @@ export default function App() {
               type="button"
               onClick={() => setIsSidebarOpen(prev => !prev)}
               className={`absolute top-1/2 -translate-y-1/2 z-30 w-5 h-14 bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] border border-l-0 border-[var(--studio-border-strong)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] flex items-center justify-center rounded-r-[2px] transition-all duration-200 opacity-75 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--studio-accent)] cursor-pointer group ${
-                isSidebarOpen ? 'left-72 md:left-[320px] lg:left-[356px]' : 'left-0 opacity-95'
+                isSidebarOpen ? 'left-72 md:left-[320px] lg:left-[var(--studio-sidebar-lg-w)]' : 'left-0 opacity-95'
               }`}
               title={isSidebarOpen ? "사이드바 접기 (Ctrl+\\ / Cmd+\\)" : "사이드바 열기 (Ctrl+\\ / Cmd+\\)"}
               aria-label="사이드바 토글"
@@ -690,7 +815,7 @@ export default function App() {
 
             {/* Exhibition Folio Context Strip (Unobstructed Stage Metadata & Controls) */}
             {!isFullscreen && !isFocusReadMode && (
-              <div className="h-10 px-4 sm:px-6 bg-[var(--studio-surface)] border-b border-[var(--studio-border)] flex items-center justify-between gap-4 shrink-0 text-[12px] select-none">
+              <div className="min-h-10 py-1 px-4 sm:px-6 bg-[var(--studio-surface)] border-b border-[var(--studio-border)] flex items-center justify-between gap-4 shrink-0 text-[12px] select-none">
                 <div className="flex items-center gap-2.5 min-w-0 text-[var(--studio-ink-secondary)]">
                   <span className="font-mono tabular-nums text-[var(--studio-ink)] font-semibold shrink-0">
                     {String(currentSlideIdx + 1).padStart(2, '0')}
@@ -721,6 +846,39 @@ export default function App() {
                     </button>
                   )}
 
+                  {/* Mission Security Quick Toggle & Dictionary Setup */}
+                  <div className="flex items-center rounded-[2px] border border-[var(--studio-border-strong)] overflow-hidden bg-[var(--studio-surface-alt)] shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleToggleSecurityEnabled}
+                      className={`h-7 px-2.5 text-[11.5px] flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                        securityConfig.enabled
+                          ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] font-semibold'
+                          : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] font-medium'
+                      }`}
+                      title={
+                        securityConfig.enabled
+                          ? `선교 보안 마스킹 켜짐 (${securityScanResult.totalMatches}곳 보호 중 · 클릭 시 해제)`
+                          : '선교 보안 마스킹 켜기 (원본 원고는 보존되며 화면/발표/내보내기만 안전 치환)'
+                      }
+                    >
+                      {securityConfig.enabled ? (
+                        <ShieldCheck className="w-3.5 h-3.5 shrink-0" strokeWidth={1.8} />
+                      ) : (
+                        <ShieldOff className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+                      )}
+                      <span>{securityConfig.enabled ? `선교 보안 ON · ${securityScanResult.totalMatches}` : '선교 보안'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsMissionSecurityOpen(true)}
+                      className="h-7 px-2 border-l border-[var(--studio-border)] text-[11px] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer whitespace-nowrap"
+                      title="선교 보안 사전 및 마스킹 설정 열기"
+                    >
+                      사전
+                    </button>
+                  </div>
+
                   <button
                     type="button"
                     onClick={toggleFocusReadMode}
@@ -750,21 +908,35 @@ export default function App() {
               id="slide-stage-preview"
               onMouseMove={handleStageMouseMove}
             >
-              {/* Fullscreen Interactive HUD (Crisp Editorial Console) */}
+              {/* Focus Mode Subtle Top-Right Exit Affordance */}
+              {isFocusReadMode && !isFullscreen && (
+                <button
+                  type="button"
+                  onClick={toggleFocusReadMode}
+                  className="absolute top-5 right-6 z-40 px-3 py-1.5 rounded-[2px] bg-[var(--studio-surface)]/95 border border-[var(--studio-border-strong)] text-[11.5px] font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:border-[var(--studio-accent)] flex items-center gap-1.5 opacity-0 group-hover/stage:opacity-100 focus-visible:opacity-100 transition-all duration-200 cursor-pointer shadow-[0_8px_24px_rgba(0,0,0,0.18)]"
+                  title="집중 모드 종료 (ESC 또는 R)"
+                >
+                  <Minimize2 className="w-3.5 h-3.5 text-[var(--studio-accent)]" strokeWidth={1.5} />
+                  <span>집중 모드 종료</span>
+                  <span className="font-mono text-[10px] text-[var(--studio-ink-muted)] ml-0.5">ESC</span>
+                </button>
+              )}
+
+              {/* Fullscreen Interactive HUD (Sejong Editorial Projection Console) */}
               {isFullscreen && (
                 <div 
                   className={`absolute bottom-8 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 pointer-events-auto ${
                     showFullscreenHud ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'
                   }`}
                 >
-                  <div className="flex items-center gap-4 px-5 py-2 bg-[#111114]/95 border border-white/15 rounded-[2px] shadow-[0_14px_36px_rgba(0,0,0,0.65)] text-[#F2EFE9] font-sans">
+                  <div className="flex items-center gap-4 px-5 py-2 bg-[#0e0e10]/95 border border-white/15 rounded-[2px] shadow-[0_14px_36px_rgba(0,0,0,0.65)] text-[#F2EFE9] font-sans">
                     <div className="flex items-center gap-2.5 pr-2 border-r border-white/15 text-xs font-mono tabular-nums tracking-wider text-[#B8B3A8]">
-                      <span className="text-[#F2EFE9] font-medium">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
+                      <span className="text-[#F2EFE9] font-semibold">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
                       <span className="opacity-45">/</span>
                       <span>{String(slides.length).padStart(2, '0')}</span>
                       <span className="opacity-45 mx-0.5">·</span>
                       <span className="text-[11px] flex items-center gap-1.5">
-                        <Clock className="w-3 h-3 text-[#DFD6C7]" strokeWidth={1.5} />
+                        <Clock className="w-3 h-3 text-[#e25b60]" strokeWidth={1.5} />
                         {formatTimer(timerSeconds)}
                       </span>
                     </div>
@@ -775,6 +947,8 @@ export default function App() {
                         onClick={() => changeSlideIdx(prev => Math.max(0, prev - 1))}
                         disabled={currentSlideIdx === 0}
                         className="w-8 h-8 rounded-[2px] border border-white/10 bg-white/[0.04] hover:bg-white/[0.12] disabled:opacity-30 flex items-center justify-center cursor-pointer transition-colors"
+                        title="이전 슬라이드 (←)"
+                        aria-label="이전 슬라이드"
                       >
                         <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
                       </button>
@@ -784,7 +958,7 @@ export default function App() {
                         onClick={togglePlay}
                         className={`flex items-center gap-1.5 px-3.5 h-8 rounded-[2px] border text-xs font-medium cursor-pointer transition-colors ${
                           isPlaying
-                            ? 'bg-[#DFD6C7] text-[#111114] border-[#DFD6C7]'
+                            ? 'bg-[#b81d24] text-white border-[#b81d24] hover:opacity-90'
                             : 'bg-white/[0.06] hover:bg-white/[0.14] text-[#F2EFE9] border-white/15'
                         }`}
                       >
@@ -797,6 +971,8 @@ export default function App() {
                         onClick={() => changeSlideIdx(prev => Math.min(slides.length - 1, prev + 1))}
                         disabled={currentSlideIdx === slides.length - 1}
                         className="w-8 h-8 rounded-[2px] border border-white/10 bg-white/[0.04] hover:bg-white/[0.12] disabled:opacity-30 flex items-center justify-center cursor-pointer transition-colors"
+                        title="다음 슬라이드 (→)"
+                        aria-label="다음 슬라이드"
                       >
                         <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
                       </button>
@@ -808,7 +984,7 @@ export default function App() {
                         onClick={toggleEdgeToEdge}
                         className={`flex items-center gap-1.5 px-3 h-8 rounded-[2px] border text-xs font-medium cursor-pointer transition-colors ${
                           isEdgeToEdge
-                            ? 'bg-white/[0.14] text-[#F2EFE9] border-white/25'
+                            ? 'bg-white/[0.14] text-[#F2EFE9] border-[#e25b60]/70'
                             : 'bg-white/[0.04] hover:bg-white/[0.1] text-[#C9C4B9] hover:text-[#F2EFE9] border-white/10'
                         }`}
                         title={isEdgeToEdge ? "현재: 엣지 투 엣지 영사판 모드 (T)" : "현재: 포스터 프레임 모드 (T)"}
@@ -877,9 +1053,9 @@ export default function App() {
                           slide={activeSlide} 
                           currentTheme={currentTheme}
                           slideIndex={currentSlideIdx}
-                          totalSlides={slides.length}
-                          allSlides={slides}
-                          masterConfig={exportConfig.masterConfig}
+                          totalSlides={displaySlides.length}
+                          allSlides={displaySlides}
+                          masterConfig={displayMasterConfig}
                           onNavigateToSlide={changeSlideIdx}
                           transitionType="none"
                           transitionDuration={transitionDuration}
@@ -945,9 +1121,9 @@ export default function App() {
                             slide={activeSlide} 
                             currentTheme={currentTheme}
                             slideIndex={currentSlideIdx}
-                            totalSlides={slides.length}
-                            allSlides={slides}
-                            masterConfig={exportConfig.masterConfig}
+                            totalSlides={displaySlides.length}
+                            allSlides={displaySlides}
+                            masterConfig={displayMasterConfig}
                             onNavigateToSlide={changeSlideIdx}
                             transitionType={exportConfig.transition}
                             transitionDuration={transitionDuration}
@@ -1040,7 +1216,7 @@ export default function App() {
             {/* Anchored Bottom Control Dock */}
             {!isFullscreen && !isFocusReadMode && (
               <BottomDock
-                slides={slides}
+                slides={displaySlides}
                 onSelectSlide={changeSlideIdx}
                 onAddSlide={handleAddSlide}
                 onAddSlideAfter={handleAddSlideAfter}
@@ -1089,10 +1265,8 @@ export default function App() {
                 onChangeTransitionDuration={handleChangeTransitionDuration}
                 saveStatus={saveStatus}
                 onOpenShortcuts={() => setIsShortcutsOpen(true)}
-                isPlaying={isPlaying}
-                onTogglePlay={togglePlay}
-                onOpenExporter={() => setIsExportModalOpen(true)}
-                onToggleFullscreen={toggleFullscreen}
+                uiFontScale={uiFontScale}
+                onChangeUiFontScale={handleChangeUiFontScale}
                 isDimmed={isEditingText}
               />
             )}
@@ -1109,7 +1283,7 @@ export default function App() {
           onDownloadHtmlFile={handleDownloadFile}
           showPrompterModal={showPrompterModal}
           onClosePrompter={() => setShowPrompterModal(false)}
-          slides={slides}
+          slides={displaySlides}
           currentSlideIdx={currentSlideIdx}
           onSelectSlide={changeSlideIdx}
           markdown={markdown}
@@ -1129,7 +1303,15 @@ export default function App() {
           pdfProgress={pdfProgress}
           onPrintVectorPdf={handlePrintVectorPdf}
           onDownloadMarkdown={handleDownloadRawMarkdown}
-          docTitle={docTitle}
+          docTitle={displayDocTitle}
+          isMissionSecurityOpen={isMissionSecurityOpen}
+          onCloseMissionSecurity={() => setIsMissionSecurityOpen(false)}
+          securityConfig={securityConfig}
+          onChangeSecurityConfig={handleChangeSecurityConfig}
+          securityScanResult={securityScanResult}
+          onToggleSecurityEnabled={handleToggleSecurityEnabled}
+          onOpenMissionSecurity={() => setIsMissionSecurityOpen(true)}
+          onScrubEmbeddedExif={handleScrubEmbeddedExif}
           isShortcutsOpen={isShortcutsOpen}
           onCloseShortcuts={() => setIsShortcutsOpen(false)}
           isLegalModalOpen={isLegalModalOpen}
@@ -1183,7 +1365,7 @@ export default function App() {
             ['--accent-border' as any]: hexToRgba(activeAccentHex, 0.32),
           }}
         >
-          {slides.map((slide, sIdx) => (
+          {displaySlides.map((slide, sIdx) => (
             <div 
               key={sIdx}
               id={`pdf-slide-page-${sIdx}`}
@@ -1200,8 +1382,8 @@ export default function App() {
                 slide={slide} 
                 currentTheme={currentTheme} 
                 slideIndex={sIdx}
-                totalSlides={slides.length}
-                masterConfig={exportConfig.masterConfig}
+                totalSlides={displaySlides.length}
+                masterConfig={displayMasterConfig}
                 fontSetId={activeFontSetId}
               />
             </div>
@@ -1219,14 +1401,14 @@ export default function App() {
           ['--accent-border' as any]: hexToRgba(activeAccentHex, 0.32),
         }}
       >
-        {slides.map((slide, sIdx) => (
+        {displaySlides.map((slide, sIdx) => (
           <div key={sIdx} className="vector-print-slide">
             <SlideRenderer 
               slide={slide} 
               currentTheme={currentTheme} 
               slideIndex={sIdx}
-              totalSlides={slides.length}
-              masterConfig={exportConfig.masterConfig}
+              totalSlides={displaySlides.length}
+              masterConfig={displayMasterConfig}
               fontSetId={activeFontSetId}
             />
           </div>

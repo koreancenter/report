@@ -10,6 +10,8 @@ import { LegalNoticeModal } from './LegalNoticeModal';
 import { VaultPinSetupModal } from './VaultPinSetupModal';
 import { WelcomeOnboardingModal } from './WelcomeOnboardingModal';
 import { LocalVaultLock } from './LocalVaultLock';
+import { MissionSecurityModal } from './MissionSecurityModal';
+import { MissionSecurityConfig, SecurityScanResult } from '../utils/missionSecurity';
 
 export interface ModalHubProps {
 
@@ -45,6 +47,16 @@ export interface ModalHubProps {
   onPrintVectorPdf: () => void;
   onDownloadMarkdown: () => void;
   docTitle: string;
+
+  // Mission Security Modal
+  isMissionSecurityOpen: boolean;
+  onCloseMissionSecurity: () => void;
+  securityConfig: MissionSecurityConfig;
+  onChangeSecurityConfig: (next: MissionSecurityConfig) => void;
+  securityScanResult: SecurityScanResult;
+  onToggleSecurityEnabled: () => void;
+  onOpenMissionSecurity: () => void;
+  onScrubEmbeddedExif: () => Promise<number>;
 
   // Shortcuts Modal
   isShortcutsOpen: boolean;
@@ -204,6 +216,27 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
         htmlSizeKb={htmlSizeKb}
         htmlContent={props.generatedHtml}
         docTitle={props.docTitle}
+        slides={props.slides}
+        securityConfig={props.securityConfig}
+        onChangeSecurityConfig={props.onChangeSecurityConfig}
+        isSecurityEnabled={props.securityConfig.enabled}
+        securityMatchCount={props.securityScanResult.totalMatches}
+        onToggleSecurity={props.onToggleSecurityEnabled}
+        onOpenSecuritySettings={() => {
+          props.onCloseExportModal();
+          props.onOpenMissionSecurity();
+        }}
+        onScrubEmbeddedExif={props.onScrubEmbeddedExif}
+      />
+
+      {/* Mission Security Term Masking Modal */}
+      <MissionSecurityModal
+        isOpen={props.isMissionSecurityOpen}
+        onClose={props.onCloseMissionSecurity}
+        config={props.securityConfig}
+        onChangeConfig={props.onChangeSecurityConfig}
+        scanResult={props.securityScanResult}
+        onToast={props.onToast}
       />
 
       {/* Keyboard Shortcuts Cheatsheet Modal */}

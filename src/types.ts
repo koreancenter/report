@@ -148,6 +148,7 @@ export interface ExporterConfig {
   includeNavigation: boolean;
   slideIndicator: boolean;
   presenterNotes?: boolean;
+  preventSearchIndexing?: boolean;
   masterConfig?: SlideMasterConfig;
 }
 

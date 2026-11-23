@@ -103,7 +103,7 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({ isLocked, onUnlo
           <Lock className="w-5 h-5 stroke-[1.6] text-[var(--studio-accent)] mb-3.5" />
 
           <h2 className="font-serif text-xl font-semibold tracking-[-0.015em] text-[var(--studio-ink)]">
-            스튜디오 세션 잠금
+            Report M 세션 잠금
           </h2>
           <p className="text-xs text-[var(--studio-ink-secondary)] mt-2 leading-relaxed max-w-[260px]">
             공용 강연대 및 방송실 보호를 위해 4자리 보안 PIN 번호를 입력해 주세요.

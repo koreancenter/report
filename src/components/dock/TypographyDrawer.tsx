@@ -24,7 +24,7 @@ export const TypographyDrawer: React.FC<TypographyDrawerProps> = ({
             key={fontSet.id}
             type="button"
             onClick={() => onChangeFontSet?.(fontSet.id)}
-            className={`group relative h-full aspect-video shrink-0 rounded-[2px] overflow-hidden p-3.5 text-left transition-colors duration-150 cursor-pointer flex flex-col justify-between border focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
+            className={`group relative h-full flex-1 min-w-[172px] rounded-[2px] overflow-hidden p-3.5 text-left transition-colors duration-150 cursor-pointer flex flex-col justify-between border focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
               isSelected
                 ? 'bg-[var(--studio-surface-hover)] border-[var(--studio-accent)]'
                 : 'bg-[var(--studio-surface-alt)] border-[var(--studio-border)] hover:border-[var(--studio-border-strong)] hover:bg-[var(--studio-surface-hover)]'

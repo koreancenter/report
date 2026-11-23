@@ -28,7 +28,7 @@ export const ThemeDrawer: React.FC<ThemeDrawerProps> = ({
       <button
         type="button"
         onClick={() => onOpenCustomThemeModal?.()}
-        className="group relative h-full aspect-video shrink-0 rounded-[2px] overflow-hidden bg-[var(--studio-surface-alt)] hover:bg-[var(--studio-surface-hover)] border border-dashed border-[var(--studio-border-strong)] hover:border-[var(--studio-accent)] p-3 text-left transition-colors duration-150 cursor-pointer flex flex-col justify-between focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)]"
+        className="group relative h-full flex-1 min-w-[164px] rounded-[2px] overflow-hidden bg-[var(--studio-surface-alt)] hover:bg-[var(--studio-surface-hover)] border border-dashed border-[var(--studio-border-strong)] hover:border-[var(--studio-accent)] p-3 text-left transition-colors duration-150 cursor-pointer flex flex-col justify-between focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)]"
         title="나만의 커스텀 테마 생성 및 저장"
       >
         <div className="flex items-center justify-between w-full">
@@ -59,7 +59,7 @@ export const ThemeDrawer: React.FC<ThemeDrawerProps> = ({
         return (
           <div
             key={cTheme.id}
-            className={`group relative h-full aspect-video shrink-0 rounded-[2px] overflow-hidden p-2.5 text-left transition-colors duration-150 cursor-pointer flex flex-col justify-between border ${
+            className={`group relative h-full flex-1 min-w-[164px] rounded-[2px] overflow-hidden p-2.5 text-left transition-colors duration-150 cursor-pointer flex flex-col justify-between border ${
               isSelected
                 ? 'bg-[var(--studio-surface-hover)] border-[var(--studio-accent)]'
                 : 'bg-[var(--studio-surface-alt)] border-[var(--studio-border)] hover:border-[var(--studio-border-strong)] hover:bg-[var(--studio-surface-hover)]'
@@ -137,7 +137,7 @@ export const ThemeDrawer: React.FC<ThemeDrawerProps> = ({
           <div
             key={theme.id}
             onClick={() => onChangeTheme?.(theme.id)}
-            className={`group relative h-full aspect-video shrink-0 rounded-[2px] overflow-hidden p-2.5 text-left transition-colors duration-150 cursor-pointer flex flex-col justify-between border focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
+            className={`group relative h-full flex-1 min-w-[164px] rounded-[2px] overflow-hidden p-2.5 text-left transition-colors duration-150 cursor-pointer flex flex-col justify-between border focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
               isSelected
                 ? 'bg-[var(--studio-surface-hover)] border-[var(--studio-accent)]'
                 : 'bg-[var(--studio-surface-alt)] border-[var(--studio-border)] hover:border-[var(--studio-border-strong)] hover:bg-[var(--studio-surface-hover)]'
@@ -200,7 +200,7 @@ export const ThemeDrawer: React.FC<ThemeDrawerProps> = ({
               </span>
               <div className="flex items-center shrink-0 ml-1">
                 <span
-                  className="w-2.5 h-2.5 rounded-full border border-black/15"
+                  className="w-2.5 h-2.5 rounded-[2px] border border-black/15"
                   style={{ backgroundColor: p.accent }}
                   title={`테마 강조색: ${p.accent}`}
                 />

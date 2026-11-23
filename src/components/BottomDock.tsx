@@ -7,10 +7,6 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
-  Maximize2,
-  Play,
-  Square,
-  Download,
   Image as ImageIcon,
   Pin,
   Pipette,
@@ -18,6 +14,7 @@ import {
   UploadCloud,
   Trash2,
   Plus,
+  Minus,
   Layers,
   Gauge,
   Copy
@@ -106,10 +103,8 @@ export interface BottomDockProps {
   onChangeTransitionDuration?: (duration: number) => void;
   saveStatus?: string;
   onOpenShortcuts?: () => void;
-  isPlaying?: boolean;
-  onTogglePlay?: () => void;
-  onOpenExporter?: () => void;
-  onToggleFullscreen?: () => void;
+  uiFontScale?: number;
+  onChangeUiFontScale?: (scale: number) => void;
   isDimmed?: boolean;
 }
 
@@ -162,10 +157,8 @@ export function BottomDock({
   onChangeTransitionDuration,
   saveStatus: _saveStatus = 'saved',
   onOpenShortcuts: _onOpenShortcuts,
-  isPlaying = false,
-  onTogglePlay,
-  onOpenExporter,
-  onToggleFullscreen,
+  uiFontScale = 1,
+  onChangeUiFontScale,
   isDimmed = false
 }: BottomDockProps) {
   const [activeDrawer, setActiveDrawer] = useState<DrawerType>(null);
@@ -404,29 +397,32 @@ export function BottomDock({
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 12, opacity: 0 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="absolute bottom-full left-0 right-0 z-40 bg-[var(--studio-surface)] border-t border-[var(--studio-border-strong)] shadow-[0_-14px_36px_rgba(0,0,0,0.22)] px-4 sm:px-6 py-3.5 h-[222px] flex flex-col overflow-hidden"
+            style={{
+              height: 'clamp(222px, calc(222px * var(--ui-font-scale, 1)), 304px)'
+            }}
+            className="absolute bottom-full left-0 right-0 z-40 bg-[var(--studio-surface)] border-t border-[var(--studio-border-strong)] shadow-[0_-14px_36px_rgba(0,0,0,0.22)] px-4 sm:px-6 py-3.5 flex flex-col overflow-hidden"
           >
-            <div className="max-w-7xl mx-auto w-full flex-1 flex flex-col min-h-0">
+            <div className="w-full flex-1 flex flex-col min-h-0">
               {/* Drawer Header */}
               <div className="flex items-center justify-between pb-2.5 border-b border-[var(--studio-border)] shrink-0">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-6 h-6 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] flex items-center justify-center text-[var(--studio-accent)]">
-                    {activeDrawer === 'slides' && <Layers className="w-3.5 h-3.5" strokeWidth={1.5} />}
-                    {activeDrawer === 'typography' && <Type className="w-3.5 h-3.5" strokeWidth={1.5} />}
-                    {activeDrawer === 'theme' && <Palette className="w-3.5 h-3.5" strokeWidth={1.5} />}
-                    {activeDrawer === 'palette' && <Pipette className="w-3.5 h-3.5" strokeWidth={1.5} />}
-                    {activeDrawer === 'layout' && <Columns className="w-3.5 h-3.5" strokeWidth={1.5} />}
+                  <span className="flex items-center justify-center text-[var(--studio-accent)] shrink-0">
+                    {activeDrawer === 'slides' && <Layers className="w-4 h-4" strokeWidth={1.5} />}
+                    {activeDrawer === 'typography' && <Type className="w-4 h-4" strokeWidth={1.5} />}
+                    {activeDrawer === 'theme' && <Palette className="w-4 h-4" strokeWidth={1.5} />}
+                    {activeDrawer === 'palette' && <Pipette className="w-4 h-4" strokeWidth={1.5} />}
+                    {activeDrawer === 'layout' && <Columns className="w-4 h-4" strokeWidth={1.5} />}
                     {activeDrawer === 'transition' && (
                       <TransitionVisualIcon
                         type={transitionEffect}
-                        className="w-3.5 h-3.5 text-[var(--studio-accent)]"
+                        className="w-4 h-4 text-[var(--studio-accent)]"
                         strokeWidth={1.5}
                       />
                     )}
-                    {activeDrawer === 'icon' && <Shapes className="w-3.5 h-3.5" strokeWidth={1.5} />}
-                    {activeDrawer === 'image' && <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.5} />}
-                  </div>
-                  <span className="text-[13px] font-medium text-[var(--studio-ink)] tracking-[0.01em]">
+                    {activeDrawer === 'icon' && <Shapes className="w-4 h-4" strokeWidth={1.5} />}
+                    {activeDrawer === 'image' && <ImageIcon className="w-4 h-4" strokeWidth={1.5} />}
+                  </span>
+                  <span className="font-serif text-[14.5px] font-semibold text-[var(--studio-ink)] tracking-[-0.01em]">
                     {activeDrawer === 'slides' && `슬라이드 · ${slidesCount}장`}
                     {activeDrawer === 'typography' && '서체 큐레이션'}
                     {activeDrawer === 'theme' && '테마 팔레트'}
@@ -648,7 +644,7 @@ export function BottomDock({
 
       {/* Anchored Editorial Control Bar (Always Legible, Hairline-Bounded) */}
       <div
-        className={`h-12 px-4 sm:px-6 bg-[var(--studio-surface)] border-t border-[var(--studio-border)] flex items-center justify-between gap-2 text-xs text-[var(--studio-ink-secondary)] transition-opacity duration-200 overflow-x-auto luxury-stealth-scroll ${
+        className={`min-h-12 py-1 px-4 sm:px-6 bg-[var(--studio-surface)] border-t border-[var(--studio-border)] flex items-center justify-between gap-2 text-xs text-[var(--studio-ink-secondary)] transition-opacity duration-200 overflow-x-auto luxury-stealth-scroll ${
           activeDrawer
             ? 'opacity-100'
             : isDimmed
@@ -712,17 +708,6 @@ export function BottomDock({
         <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
-            onClick={() => handleToggleDrawer('typography')}
-            className={toolBtnClass(activeDrawer === 'typography')}
-            title={`서체 선택: ${currentFontSet.shortName}`}
-            aria-label="서체 선택"
-          >
-            <Type className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span className="hidden lg:inline text-[11.5px]">서체</span>
-          </button>
-
-          <button
-            type="button"
             onClick={() => handleToggleDrawer('theme')}
             className={toolBtnClass(activeDrawer === 'theme')}
             title={`테마 선택: ${currentTheme.name}`}
@@ -734,13 +719,24 @@ export function BottomDock({
 
           <button
             type="button"
+            onClick={() => handleToggleDrawer('typography')}
+            className={toolBtnClass(activeDrawer === 'typography')}
+            title={`서체 선택: ${currentFontSet.shortName}`}
+            aria-label="서체 선택"
+          >
+            <Type className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span className="hidden lg:inline text-[11.5px]">서체</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => handleToggleDrawer('palette')}
             className={toolBtnClass(activeDrawer === 'palette')}
             title={`강조 색조 (${currentAccentName}): ${activeAccentHex}`}
             aria-label="보완 악센트 컬러 선택기"
           >
             <span
-              className="w-3 h-3 rounded-full inline-block border border-[var(--studio-border-strong)] shrink-0"
+              className="w-3 h-3 rounded-[2px] inline-block border border-[var(--studio-border-strong)] shrink-0"
               style={{ backgroundColor: activeAccentHex }}
             />
             <span className="hidden xl:inline text-[11.5px]">색조</span>
@@ -832,42 +828,63 @@ export function BottomDock({
 
           <span className="h-4 w-px bg-[var(--studio-border)] mx-1 shrink-0" aria-hidden="true" />
 
-          {onTogglePlay && (
-            <button
-              type="button"
-              onClick={onTogglePlay}
-              className={toolBtnClass(isPlaying)}
-              title={isPlaying ? '슬라이드쇼 정지 (Space)' : '슬라이드쇼 재생 (Space)'}
-              aria-label={isPlaying ? '슬라이드쇼 정지' : '슬라이드쇼 재생'}
-            >
-              {isPlaying ? <Square className="w-3.5 h-3.5" strokeWidth={1.5} /> : <Play className="w-3.5 h-3.5" strokeWidth={1.5} />}
-            </button>
-          )}
+          {/* Global UI Font Scale Control (Senior Readability 90% ~ 145%) */}
+          <div
+            className="flex items-center gap-1.5 px-2 py-1 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] shrink-0"
+            title="앱 전체 화면의 글자 크기를 조절합니다 (90% ~ 145%)"
+          >
+            <span className="hidden md:inline text-[11px] font-medium text-[var(--studio-ink-secondary)] whitespace-nowrap pr-0.5">
+              글자 크기
+            </span>
 
-          {onOpenExporter && (
             <button
               type="button"
-              onClick={onOpenExporter}
-              className="h-8 px-2.5 rounded-[2px] flex items-center gap-1.5 bg-[var(--studio-surface-alt)] hover:bg-[var(--studio-surface-hover)] border border-[var(--studio-border-strong)] text-[var(--studio-ink)] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)]"
-              title="슬라이드 배포 및 내보내기 (E)"
-              aria-label="슬라이드 배포 및 내보내기"
+              onClick={() => onChangeUiFontScale?.(Math.max(0.9, uiFontScale - 0.1))}
+              disabled={uiFontScale <= 0.9}
+              className="w-6 h-6 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] disabled:opacity-30 transition-colors cursor-pointer shrink-0"
+              title="글자 축소 (-10%)"
+              aria-label="글자 크기 축소"
             >
-              <Download className="w-3.5 h-3.5 text-[var(--studio-accent)]" strokeWidth={1.5} />
-              <span className="hidden md:inline text-[11.5px] font-medium">내보내기</span>
+              <Minus className="w-3.5 h-3.5" strokeWidth={1.8} />
             </button>
-          )}
 
-          {onToggleFullscreen && (
+            <input
+              type="range"
+              min="0.9"
+              max="1.45"
+              step="0.05"
+              value={uiFontScale}
+              onChange={(e) => onChangeUiFontScale?.(parseFloat(e.target.value))}
+              className="w-16 sm:w-24 h-1.5 bg-[var(--studio-border-strong)] rounded-[2px] appearance-none cursor-pointer accent-[var(--studio-accent)]"
+              aria-label="앱 전체 글자 크기 슬라이더"
+              title={`현재 글자 크기: ${Math.round(uiFontScale * 100)}%`}
+            />
+
             <button
               type="button"
-              onClick={onToggleFullscreen}
-              className="w-8 h-8 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-alt)] transition-colors cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)]"
-              title="전체화면 프레젠테이션 (F / Ctrl+Enter)"
-              aria-label="전체화면 프레젠테이션"
+              onClick={() => onChangeUiFontScale?.(Math.min(1.45, uiFontScale + 0.1))}
+              disabled={uiFontScale >= 1.45}
+              className="w-6 h-6 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] disabled:opacity-30 transition-colors cursor-pointer shrink-0"
+              title="글자 확대 (+10%)"
+              aria-label="글자 크기 확대"
             >
-              <Maximize2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <Plus className="w-3.5 h-3.5" strokeWidth={1.8} />
             </button>
-          )}
+
+            <button
+              type="button"
+              onClick={() => onChangeUiFontScale?.(1)}
+              className={`px-1.5 py-0.5 rounded-[2px] font-mono text-[11px] tabular-nums transition-colors cursor-pointer min-w-[42px] text-center ${
+                Math.abs(uiFontScale - 1) > 0.01
+                  ? 'text-[var(--studio-accent)] font-semibold hover:bg-[var(--studio-surface-hover)]'
+                  : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
+              }`}
+              title="클릭 시 기본 크기(100%)로 복원"
+              aria-label="글자 크기 기본값으로 복원"
+            >
+              {Math.round(uiFontScale * 100)}%
+            </button>
+          </div>
         </div>
       </div>
     </div>

@@ -26,7 +26,7 @@ export const TransitionDrawer: React.FC<TransitionDrawerProps> = ({
             key={item.id}
             type="button"
             onClick={() => onChangeTransitionEffect(item.id)}
-            className={`w-[140px] shrink-0 p-2.5 rounded-[2px] text-left transition-colors duration-150 cursor-pointer flex flex-col justify-between group h-full border focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
+            className={`flex-1 min-w-[132px] p-2.5 rounded-[2px] text-left transition-colors duration-150 cursor-pointer flex flex-col justify-between group h-full border focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
               isSelected
                 ? 'bg-[var(--studio-surface-hover)] border-[var(--studio-accent)]'
                 : 'bg-[var(--studio-surface-alt)] border-[var(--studio-border)] hover:border-[var(--studio-border-strong)] hover:bg-[var(--studio-surface-hover)]'
@@ -80,8 +80,8 @@ export const TransitionDrawer: React.FC<TransitionDrawerProps> = ({
                     transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
                     className="flex items-center justify-center"
                   >
-                    <div className="w-10 h-10 rounded-full bg-[var(--studio-accent)]/25 flex items-center justify-center">
-                      <div className="w-4 h-4 rounded-full bg-[var(--studio-accent)]" />
+                    <div className="w-10 h-10 rounded-[2px] bg-[var(--studio-accent)]/25 flex items-center justify-center">
+                      <div className="w-4 h-4 rounded-[2px] bg-[var(--studio-accent)]" />
                     </div>
                   </motion.div>
                 </div>
@@ -129,8 +129,8 @@ export const TransitionDrawer: React.FC<TransitionDrawerProps> = ({
                   transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
                   className="flex items-center justify-center"
                 >
-                  <div className="w-9 h-9 rounded-full bg-[var(--studio-accent)]/25 flex items-center justify-center">
-                    <div className="w-3.5 h-3.5 rounded-full bg-[var(--studio-accent)]" />
+                  <div className="w-9 h-9 rounded-[2px] bg-[var(--studio-accent)]/25 flex items-center justify-center">
+                    <div className="w-3.5 h-3.5 rounded-[2px] bg-[var(--studio-accent)]" />
                   </div>
                 </motion.div>
               )}

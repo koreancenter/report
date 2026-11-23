@@ -80,7 +80,7 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                   선교 사역 보고 · 설교 슬라이드 스튜디오
                 </p>
                 <h1 className="text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] text-[var(--studio-ink)] font-serif">
-                  SlideOS
+                  Report M
                 </h1>
                 <p className="text-xs sm:text-sm text-[var(--studio-ink-secondary)] mt-2 leading-relaxed max-w-lg">
                   인터넷 접속이 제한된 현장과 강단에서도 즉각적으로 작동하는 텍스트 중심 에디토리얼 프레젠테이션 스튜디오입니다.
@@ -189,7 +189,7 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                 onClick={handleStart}
                 className="w-full sm:w-auto px-6 py-2 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] font-medium text-xs tracking-wide transition-opacity flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
               >
-                <span>스튜디오 시작하기</span>
+                <span>Report M 시작하기</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>

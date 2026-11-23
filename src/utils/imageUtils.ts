@@ -242,3 +242,36 @@ export const formatBytes = (bytes: number): string => {
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
 };
+
+/**
+ * Re-encodes any raw embedded data:image/* DataURL onto a fresh Canvas (WebP preferred)
+ * to strip embedded binary EXIF/GPS/camera metadata cleanly.
+ */
+export const reencodeDataUrlWithoutExif = (
+  dataUrl: string,
+  maxWidth: number = 1920,
+  quality: number = 0.84
+): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    if (!dataUrl.startsWith('data:image/')) {
+      resolve(dataUrl);
+      return;
+    }
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        const scale = Math.min(1, maxWidth / Math.max(1, w));
+        const targetW = Math.max(1, Math.round(w * scale));
+        const targetH = Math.max(1, Math.round(h * scale));
+        const format = supportsWebPExport() ? 'image/webp' : 'image/jpeg';
+        resolve(renderToCanvasDataUrl(img, targetW, targetH, format, quality));
+      } catch (err) {
+        reject(err);
+      }
+    };
+    img.onerror = () => reject(new Error('이미지 EXIF 제거 처리에 실패했습니다.'));
+    img.src = dataUrl;
+  });
+};

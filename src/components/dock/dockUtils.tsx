@@ -286,12 +286,21 @@ export const HorizontalScrollShelf: React.FC<HorizontalScrollShelfProps> = ({
     el.addEventListener('scroll', checkScroll, { passive: true });
     window.addEventListener('resize', checkScroll);
 
+    const observer =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => checkScroll())
+        : null;
+    if (observer) {
+      observer.observe(el);
+    }
+
     return () => {
       el.removeEventListener('wheel', onWheel);
       el.removeEventListener('scroll', checkScroll);
       window.removeEventListener('resize', checkScroll);
+      observer?.disconnect();
     };
-  }, [checkScroll]);
+  }, [checkScroll, children]);
 
   return (
     <div className="relative flex-1 min-h-0 w-full overflow-hidden flex flex-col justify-center">
@@ -310,7 +319,7 @@ export const HorizontalScrollShelf: React.FC<HorizontalScrollShelfProps> = ({
 
       <div
         ref={scrollRef}
-        className={`flex items-center gap-3 overflow-x-auto flex-1 min-h-0 luxury-stealth-scroll ${className}`}
+        className={`w-full flex items-center gap-3 overflow-x-auto flex-1 min-h-0 luxury-stealth-scroll ${className}`}
         {...props}
       >
         {children}

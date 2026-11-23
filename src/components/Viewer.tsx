@@ -3,7 +3,7 @@ import { SlideData, ThemeId, ExporterConfig } from '../types';
 import { SLIDE_THEMES } from '../exporter';
 import { SlideRenderer } from './SlideRenderer';
 import { parseMarkdownToSlides } from '../parser';
-import { ChevronLeft, ChevronRight, Maximize2, Minimize2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 import { 
@@ -142,10 +142,10 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
     return (
       <div
         data-studio-tone={studioTone}
-        className="w-screen h-screen flex flex-col items-center justify-center bg-[var(--studio-bg)] text-[var(--studio-ink)]"
+        className="w-screen h-screen flex flex-col items-center justify-center bg-[var(--studio-bg)] text-[var(--studio-ink)] gap-3"
       >
-        <div className="w-7 h-7 rounded-full border-2 border-[var(--studio-accent)] border-t-transparent animate-spin mb-4" />
-        <p className="text-sm text-[var(--studio-ink-secondary)]">슬라이드를 불러오는 중입니다...</p>
+        <Loader2 className="w-6 h-6 text-[var(--studio-accent)] animate-spin" strokeWidth={1.5} />
+        <p className="font-serif text-base text-[var(--studio-ink-secondary)]">전시 슬라이드를 준비하고 있습니다</p>
       </div>
     );
   }
@@ -203,32 +203,32 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
                 allSlides={slides}
                 fontSetId={exportConfig?.fontSetId}
               />
-
-              {(!exportConfig?.masterConfig || !exportConfig.masterConfig.enabled) && (
-                <div className="absolute bottom-[35px] left-[100px] right-[100px] flex items-center justify-between text-[16px] opacity-40 tracking-wider uppercase pointer-events-none select-none">
-                  <span>{currentTheme.name}</span>
-                  <span className="font-mono font-bold">
-                    {String(currentSlideIdx + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
-                  </span>
-                </div>
-              )}
             </motion.div>
           </AnimatePresence>
         </div>
       </div>
 
-      {/* Anchored Legible Viewer Footer Bar */}
-      <div className="relative h-11 px-4 sm:px-6 bg-[var(--studio-surface)] border-t border-[var(--studio-border)] flex items-center justify-between text-xs select-none shrink-0">
+      {/* Anchored Sejong Exhibition Viewer Footer Bar */}
+      <div className="relative h-12 px-4 sm:px-6 bg-[var(--studio-surface)] border-t border-[var(--studio-border)] flex items-center justify-between text-xs select-none shrink-0">
         <div
           className="absolute top-0 left-0 h-[2px] bg-[var(--studio-accent)] transition-all duration-300 ease-out"
           style={{ width: `${progressPercent}%` }}
         />
 
-        <div className="text-[11.5px] text-[var(--studio-ink-secondary)] truncate max-w-[50%]">
-          {activeSlide?.title || currentTheme.name}
+        <div className="flex items-center gap-2.5 min-w-0 max-w-[55%]">
+          <span className="font-serif text-[13.5px] font-medium text-[var(--studio-ink)] truncate">
+            {activeSlide?.title || currentTheme.name}
+          </span>
+          <span className="hidden sm:inline text-[var(--studio-ink-muted)] opacity-45" aria-hidden="true">·</span>
+          <span className="hidden sm:inline text-[11px] text-[var(--studio-ink-muted)] truncate shrink-0">
+            {currentTheme.name.split('(')[0].trim()}
+          </span>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span className="hidden md:inline text-[10.5px] font-mono text-[var(--studio-ink-muted)] mr-2">
+            ← / → · F
+          </span>
           <div className="px-2 text-[11.5px] text-[var(--studio-ink-muted)] font-mono tabular-nums">
             <span className="text-[var(--studio-ink)] font-semibold">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
             <span className="opacity-45 mx-1">/</span>

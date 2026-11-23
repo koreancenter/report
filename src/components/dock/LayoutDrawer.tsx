@@ -73,7 +73,7 @@ export const LayoutDrawer: React.FC<LayoutDrawerProps> = ({
               key={layout.id}
               type="button"
               onClick={() => onApplyLayoutToCurrent(layout.id, layout.sample)}
-              className={`group relative w-[116px] shrink-0 p-2.5 rounded-[2px] text-center transition-colors duration-150 cursor-pointer flex flex-col items-center justify-center gap-2 h-full border focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
+              className={`group relative flex-1 min-w-[104px] p-2.5 rounded-[2px] text-center transition-colors duration-150 cursor-pointer flex flex-col items-center justify-center gap-2 h-full border focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
                 isSelected
                   ? 'bg-[var(--studio-surface-hover)] border-[var(--studio-accent)]'
                   : isRecommended

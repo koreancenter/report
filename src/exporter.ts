@@ -959,12 +959,17 @@ export function generateSingleHtmlCode(
     ? `.slide, .slide-interior, .slide h1, .slide h2, .slide h3, .slide p, .slide div { font-family: ${getMasterFontFamilyCss(config.masterConfig.globalFontFamily)} !important; }`
     : typographyOverride;
 
+  const safeHtmlTitle = (customTitle || 'Presentation').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const robotsMetaTag = config.preventSearchIndexing
+    ? `\n  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">\n  <meta name="googlebot" content="noindex, nofollow">`
+    : '';
+
   return `<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${customTitle}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">${robotsMetaTag}
+  <title>${safeHtmlTitle}</title>
   <!-- 오프라인 제로 지연 시스템 우선 타이포그래피 -->
   <style>
     ${slideStyles}

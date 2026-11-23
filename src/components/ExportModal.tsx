@@ -18,8 +18,20 @@ import {
   ExternalLink,
   Loader2,
   Sparkles,
-  RefreshCw
+  RefreshCw,
+  ShieldCheck,
+  ShieldOff,
+  AlertTriangle,
+  CheckCircle2,
+  Image as ImageIcon
 } from 'lucide-react';
+import { SlideData } from '../types';
+import {
+  MissionSecurityConfig,
+  DEFAULT_MISSION_SECURITY_CONFIG,
+  runExportSecurityAudit,
+  generateNeutralSlug,
+} from '../utils/missionSecurity';
 
 export interface ExportModalProps {
   isOpen: boolean;
@@ -36,9 +48,20 @@ export interface ExportModalProps {
   htmlSizeKb?: number;
   htmlContent?: string;
   docTitle?: string;
+  slides?: SlideData[];
+  securityConfig?: MissionSecurityConfig;
+  onChangeSecurityConfig?: (next: MissionSecurityConfig) => void;
+  isSecurityEnabled?: boolean;
+  securityMatchCount?: number;
+  onToggleSecurity?: () => void;
+  onOpenSecuritySettings?: () => void;
+  onScrubEmbeddedExif?: () => Promise<number>;
 }
 
-function generateSlugFromTitle(title?: string): string {
+function generateSlugFromTitle(title?: string, preferNeutral = false): string {
+  if (preferNeutral) {
+    return generateNeutralSlug(title);
+  }
   if (!title) return `mission-${new Date().getFullYear()}`;
 
   const clean = title
@@ -80,10 +103,19 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
   onDownloadMarkdown,
   htmlSizeKb = 0,
   htmlContent = '',
-  docTitle = ''
+  docTitle = '',
+  slides = [],
+  securityConfig = DEFAULT_MISSION_SECURITY_CONFIG,
+  onChangeSecurityConfig,
+  isSecurityEnabled = false,
+  securityMatchCount = 0,
+  onToggleSecurity,
+  onOpenSecuritySettings,
+  onScrubEmbeddedExif
 }) => {
   // 1-Click Cloudflare Publishing State
   const [slug, setSlug] = useState<string>('');
+  const [hasCustomizedSlug, setHasCustomizedSlug] = useState<boolean>(false);
   const [isPublishing, setIsPublishing] = useState<boolean>(false);
   const [publishedUrl, setPublishedUrl] = useState<string | null>(null);
   const [publishedLocalUrl, setPublishedLocalUrl] = useState<string | null>(null);
@@ -91,16 +123,22 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
   const [isCopiedPublishedUrl, setIsCopiedPublishedUrl] = useState<boolean>(false);
   const [kakaoShareCopied, setKakaoShareCopied] = useState<boolean>(false);
   const [showQrModal, setShowQrModal] = useState<boolean>(false);
+  const [isScrubbingExif, setIsScrubbingExif] = useState<boolean>(false);
 
-  // Initialize slug when opening or when docTitle changes
+  const exportAudit = React.useMemo(
+    () => runExportSecurityAudit(slides, docTitle, slug, securityConfig),
+    [slides, docTitle, slug, securityConfig]
+  );
+
+  // Initialize or switch default slug safely when opening or toggling security
   useEffect(() => {
     if (isOpen) {
-      if (!slug || slug === 'report-2026' || slug === 'mission-2026') {
-        const initialSlug = generateSlugFromTitle(docTitle);
+      if (!slug || (!hasCustomizedSlug && (isSecurityEnabled || slug === 'report-2026' || slug === 'mission-2026'))) {
+        const initialSlug = generateSlugFromTitle(docTitle, isSecurityEnabled);
         setSlug(initialSlug);
       }
     }
-  }, [isOpen, docTitle]);
+  }, [isOpen, docTitle, isSecurityEnabled, hasCustomizedSlug]);
 
   // ESC key to close
   useEffect(() => {
@@ -241,6 +279,192 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
             {/* Modal Body */}
             <div className="p-6 space-y-5 max-h-[78vh] overflow-y-auto custom-scrollbar">
 
+              {/* Phase 2: Pre-Flight Mission Security Audit Panel */}
+              {onToggleSecurity && (
+                <div className="rounded-[2px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)] overflow-hidden">
+                  {/* Top Summary Header */}
+                  <div className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--studio-border)]">
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      {isSecurityEnabled ? (
+                        <ShieldCheck className="w-4 h-4 text-[var(--studio-accent)] mt-0.5 shrink-0" strokeWidth={1.8} />
+                      ) : (
+                        <ShieldOff className="w-4 h-4 text-[var(--studio-ink-muted)] mt-0.5 shrink-0" strokeWidth={1.6} />
+                      )}
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-[var(--studio-ink)]">
+                          {isSecurityEnabled
+                            ? `출고 전 선교 보안 점검 · ${exportAudit.issueCount === 0 ? '모든 항목 안전' : `${exportAudit.issueCount}개 확인 권장`}`
+                            : `출고 전 보안 점검 · 기독교 용어 ${securityMatchCount}곳 원본 상태`}
+                        </div>
+                        <div className="text-[11px] text-[var(--studio-ink-secondary)] mt-0.5">
+                          {isSecurityEnabled
+                            ? '웹 링크 · HTML · PDF 파일명과 본문, 발표자 메모까지 마스킹이 적용됩니다.'
+                            : '창의적 접근 지역이나 외부 공유 시 아래 항목을 점검해 주세요.'}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={onToggleSecurity}
+                        className={`px-3 py-1.5 rounded-[2px] border text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+                          isSecurityEnabled
+                            ? 'bg-[var(--studio-accent)] border-[var(--studio-accent)] text-[var(--studio-accent-ink)]'
+                            : 'bg-[var(--studio-surface)] border-[var(--studio-border-strong)] text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
+                        }`}
+                      >
+                        {isSecurityEnabled ? '보안 ON' : '보안 켜기'}
+                      </button>
+                      {onOpenSecuritySettings && (
+                        <button
+                          type="button"
+                          onClick={onOpenSecuritySettings}
+                          className="px-2.5 py-1.5 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] text-xs text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] cursor-pointer transition-colors whitespace-nowrap"
+                        >
+                          사전 설정
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Pre-Flight Checklist Items */}
+                  <div className="divide-y divide-[var(--studio-border)] text-[11.5px] bg-[var(--studio-surface)]">
+                    {/* Row 1: Text & Speaker Notes Masking */}
+                    <div className="px-4 py-2.5 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        {isSecurityEnabled || securityMatchCount === 0 ? (
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" />
+                        ) : (
+                          <AlertTriangle className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" />
+                        )}
+                        <span className="text-[var(--studio-ink-secondary)] truncate">
+                          본문 · 제목{exportAudit.speakerNotesWithTermsCount > 0 ? ` · 발표자 메모(${exportAudit.speakerNotesWithTermsCount}장)` : ''}:{' '}
+                          <strong className="text-[var(--studio-ink)] font-medium">
+                            {isSecurityEnabled
+                              ? `${securityMatchCount}곳 안전 치환 적용됨`
+                              : securityMatchCount > 0
+                              ? `민감 용어 ${securityMatchCount}곳 원문 노출`
+                              : '민감 용어 없음'}
+                          </strong>
+                        </span>
+                      </div>
+                      {!isSecurityEnabled && securityMatchCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={onToggleSecurity}
+                          className="text-[11px] font-semibold text-[var(--studio-accent)] hover:underline cursor-pointer shrink-0 whitespace-nowrap"
+                        >
+                          마스킹 적용
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Row 2: Slug Safety */}
+                    <div className="px-4 py-2.5 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        {exportAudit.riskySlugTerms.length === 0 ? (
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" />
+                        ) : (
+                          <AlertTriangle className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" />
+                        )}
+                        <span className="text-[var(--studio-ink-secondary)] truncate">
+                          웹 주소(Slug):{' '}
+                          <strong className="text-[var(--studio-ink)] font-medium">
+                            {exportAudit.riskySlugTerms.length > 0
+                              ? `민감 키워드(${exportAudit.riskySlugTerms.join(', ')}) 포함됨`
+                              : `중립 주소 사용 중 (/${slug || '...'})`}
+                          </strong>
+                        </span>
+                      </div>
+                      {exportAudit.riskySlugTerms.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSlug(exportAudit.recommendedNeutralSlug);
+                            setHasCustomizedSlug(true);
+                          }}
+                          className="text-[11px] font-semibold text-[var(--studio-accent)] hover:underline cursor-pointer shrink-0 whitespace-nowrap"
+                        >
+                          중립 주소로 변경
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Row 3: Photo EXIF GPS Metadata Hygiene */}
+                    <div className="px-4 py-2.5 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        {exportAudit.mediaAudit.exifSafe ? (
+                          <ImageIcon className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" />
+                        ) : (
+                          <AlertTriangle className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" />
+                        )}
+                        <span className="text-[var(--studio-ink-secondary)] truncate">
+                          사진 EXIF 위치·기기 정보:{' '}
+                          <strong className="text-[var(--studio-ink)] font-medium">
+                            {exportAudit.mediaAudit.totalImages === 0
+                              ? '첨부 이미지 없음'
+                              : exportAudit.mediaAudit.rawDataImageCount > 0
+                              ? `미변환 이미지 ${exportAudit.mediaAudit.rawDataImageCount}장 EXIF 제거 필요`
+                              : exportAudit.mediaAudit.safeWebpOrCanvasCount > 0
+                              ? `로컬 사진 ${exportAudit.mediaAudit.safeWebpOrCanvasCount}장 위치정보 자동 제거 완료`
+                              : `외부 이미지 ${exportAudit.mediaAudit.externalImageCount}장 사용 중`}
+                          </strong>
+                        </span>
+                      </div>
+                      {exportAudit.mediaAudit.rawDataImageCount > 0 && onScrubEmbeddedExif && (
+                        <button
+                          type="button"
+                          disabled={isScrubbingExif}
+                          onClick={async () => {
+                            setIsScrubbingExif(true);
+                            try {
+                              await onScrubEmbeddedExif();
+                            } finally {
+                              setIsScrubbingExif(false);
+                            }
+                          }}
+                          className="text-[11px] font-semibold text-[var(--studio-accent)] hover:underline cursor-pointer shrink-0 whitespace-nowrap disabled:opacity-50"
+                        >
+                          {isScrubbingExif ? '제거 중...' : 'EXIF 즉시 제거'}
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Row 4: Search Engine Indexing Block */}
+                    {isSecurityEnabled && onChangeSecurityConfig && (
+                      <div className="px-4 py-2.5 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          {securityConfig.preventSearchIndexing ? (
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" />
+                          ) : (
+                            <AlertTriangle className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" />
+                          )}
+                          <span className="text-[var(--studio-ink-secondary)] truncate">
+                            검색엔진 크롤러 차단 (noindex):{' '}
+                            <strong className="text-[var(--studio-ink)] font-medium">
+                              {securityConfig.preventSearchIndexing ? '적용됨 (검색 노출 방지)' : '꺼짐'}
+                            </strong>
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChangeSecurityConfig({
+                              ...securityConfig,
+                              preventSearchIndexing: !securityConfig.preventSearchIndexing,
+                            })
+                          }
+                          className="text-[11px] font-semibold text-[var(--studio-accent)] hover:underline cursor-pointer shrink-0 whitespace-nowrap"
+                        >
+                          {securityConfig.preventSearchIndexing ? '해제' : '차단 켜기'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* HERO SECTION: 1-Click URL Publishing */}
               <div className="p-5 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border-strong)] space-y-4">
                 <div className="flex items-center justify-between">
@@ -272,6 +496,7 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                         onChange={(e) => {
                           const val = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '');
                           setSlug(val);
+                          setHasCustomizedSlug(true);
                           setPublishError(null);
                         }}
                         placeholder="custom-slug"

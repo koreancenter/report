@@ -58,7 +58,7 @@ export const IconDrawer: React.FC<IconDrawerProps> = ({
 
       <div className="flex-1 overflow-y-auto custom-scrollbar bg-[var(--studio-bg)] border border-[var(--studio-border)] rounded-[2px] p-2.5">
         {filteredIcons.length > 0 ? (
-          <div className="grid grid-cols-6 sm:grid-cols-10 md:grid-cols-12 gap-2">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2">
             {filteredIcons.map((icon: SlideIconDefinition) => (
               <button
                 key={icon.id}

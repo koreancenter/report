@@ -35,7 +35,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { desc: '집중 읽기 모드 토글 (Focus Read)', keys: ['R'] },
       { desc: '전체화면 프레젠테이션', keys: ['F', 'Ctrl + Enter'] },
       { desc: '엣지 투 엣지 / 카드 프레임 토글', keys: ['T'] },
-      { desc: '스튜디오 세션 즉시 잠금 (PIN)', keys: ['Ctrl + L'] },
+      { desc: 'Report M 세션 즉시 잠금 (PIN)', keys: ['Ctrl + L'] },
       { desc: '하단 도크 서랍 닫기 / 모달 닫기', keys: ['ESC'] }
     ]
   },
@@ -98,7 +98,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
                     키보드 단축키 가이드
                   </h3>
                   <p className="text-[11px] text-[var(--studio-ink-muted)] mt-0.5 font-sans">
-                    작업 효율을 높이는 슬라이드 스튜디오 핵심 단축키 목록입니다.
+                    작업 효율을 높이는 Report M 핵심 단축키 목록입니다.
                   </p>
                 </div>
               </div>

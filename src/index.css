@@ -8,6 +8,10 @@
   --font-nanum: "Nanum Gothic", "Pretendard", ui-sans-serif, system-ui, sans-serif;
 }
 
+:root {
+  --ui-font-scale: 1;
+}
+
 :root,
 [data-studio-tone="dark"] {
   --studio-bg: #0a0a0b;
@@ -51,10 +55,34 @@ body {
   background-color: var(--studio-bg);
   color: var(--studio-ink);
   font-family: var(--font-sans);
+  font-size: calc(16px * var(--ui-font-scale, 1));
   letter-spacing: 0.01em;
   line-height: 1.65;
   transition: background-color 0.25s ease, color 0.25s ease;
+  --text-xs: calc(0.75rem * var(--ui-font-scale, 1));
+  --text-sm: calc(0.875rem * var(--ui-font-scale, 1));
+  --text-base: calc(1rem * var(--ui-font-scale, 1));
+  --text-lg: calc(1.125rem * var(--ui-font-scale, 1));
+  --text-xl: calc(1.25rem * var(--ui-font-scale, 1));
+  --text-2xl: calc(1.5rem * var(--ui-font-scale, 1));
+  --text-3xl: calc(1.875rem * var(--ui-font-scale, 1));
 }
+
+/* 앱 전역 문자 크기 배율 대응 (고정 px 텍스트 유틸리티 포함) */
+.text-\[9\.5px\] { font-size: calc(9.5px * var(--ui-font-scale, 1)); }
+.text-\[10px\] { font-size: calc(10px * var(--ui-font-scale, 1)); }
+.text-\[10\.5px\] { font-size: calc(10.5px * var(--ui-font-scale, 1)); }
+.text-\[11px\] { font-size: calc(11px * var(--ui-font-scale, 1)); }
+.text-\[11\.5px\] { font-size: calc(11.5px * var(--ui-font-scale, 1)); }
+.text-\[12px\] { font-size: calc(12px * var(--ui-font-scale, 1)); }
+.text-\[13px\] { font-size: calc(13px * var(--ui-font-scale, 1)); }
+.text-\[13\.5px\] { font-size: calc(13.5px * var(--ui-font-scale, 1)); }
+.text-\[14px\] { font-size: calc(14px * var(--ui-font-scale, 1)); }
+.text-\[14\.5px\] { font-size: calc(14.5px * var(--ui-font-scale, 1)); }
+.text-\[15px\] { font-size: calc(15px * var(--ui-font-scale, 1)); }
+.text-\[17px\] { font-size: calc(17px * var(--ui-font-scale, 1)); }
+.text-\[20px\] { font-size: calc(20px * var(--ui-font-scale, 1)); }
+.text-\[28px\] { font-size: calc(28px * var(--ui-font-scale, 1)); }
 
 /* ==========================================================================
    스튜디오 모노크롬 스크롤바
@@ -179,6 +207,15 @@ body {
 
 [data-slide-renderer] {
   font-family: var(--slide-font-family, serif);
+  font-size: 16px;
+  --ui-font-scale: 1;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
 }
 
 [data-slide-renderer] h1,

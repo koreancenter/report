@@ -63,7 +63,7 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({ isOpen, onCl
                 <ShieldCheck className="w-4 h-4 text-[var(--studio-accent)] mt-1 shrink-0" strokeWidth={1.6} />
                 <div>
                   <h3 className="font-serif text-[17px] sm:text-lg font-semibold text-[var(--studio-ink)] tracking-[-0.015em]">
-                    스튜디오 정보 및 법적 고지
+                    Report M 정보 및 법적 고지
                   </h3>
                   <p className="text-[11px] text-[var(--studio-ink-muted)] mt-0.5 font-sans">
                     데이터 주권 보장, 면책 고지 및 오픈소스 라이선스 안내
@@ -119,7 +119,7 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({ isOpen, onCl
                         로컬 브라우저 완결형 저장 구조
                       </h4>
                       <p className="text-xs text-[var(--studio-ink-secondary)] mt-1.5 leading-relaxed">
-                        본 스튜디오에서 작성되는 모든 설교문, 강연 대본, 프레젠테이션 슬라이드 및 업로드 이미지는
+                        Report M에서 작성되는 모든 설교문, 강연 대본, 프레젠테이션 슬라이드 및 업로드 이미지는
                         <strong className="text-[var(--studio-ink)] font-medium"> 사용자의 기기(브라우저 메모리 및 로컬 저장소)에만 안전하게 보관</strong>되며,
                         외부 원격 서버나 클라우드로 일체 전송되지 않습니다.
                       </p>
@@ -197,7 +197,7 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({ isOpen, onCl
                     <div className="p-4 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)]">
                       <h5 className="font-medium text-[var(--studio-ink)] mb-1.5">서비스 제공 및 보증의 한계</h5>
                       <p>
-                        본 스튜디오는 사역자와 강연자를 위해 무상 제공되는 오픈 소프트웨어입니다. 사용자의 기기 고장, 브라우저 업데이트 충돌, 사용자 실수로 인한 데이터 손실에 대해 법적 책임을 지지 않으므로 정기적인 파일 백업을 권장합니다.
+                        Report M은 사역자와 강연자를 위해 무상 제공되는 오픈 소프트웨어입니다. 사용자의 기기 고장, 브라우저 업데이트 충돌, 사용자 실수로 인한 데이터 손실에 대해 법적 책임을 지지 않으므로 정기적인 파일 백업을 권장합니다.
                       </p>
                     </div>
                   </div>
@@ -309,7 +309,7 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({ isOpen, onCl
                       비침해적 클라이언트 보안
                     </h4>
                     <p className="text-xs text-[var(--studio-ink-secondary)] leading-relaxed">
-                      본 스튜디오는 사용자의 저작 자유와 프라이버시를 침해하지 않는 클라이언트 보안 설계를 채택하고 있습니다.
+                      Report M은 사용자의 저작 자유와 프라이버시를 침해하지 않는 클라이언트 보안 설계를 채택하고 있습니다.
                       사용자의 대본 내용 분석이나 무단 추적을 일체 수행하지 않습니다.
                     </p>
                   </div>

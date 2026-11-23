@@ -53,7 +53,7 @@ export const SlidesDrawer: React.FC<SlidesDrawerProps> = ({
             onDragEnd={handleDragEnd}
             onDrop={(e) => handleDrop?.(e, idx)}
             onClick={() => onSelectSlide?.(idx)}
-            className={`group relative w-[168px] shrink-0 text-left transition-all duration-150 cursor-pointer flex flex-col gap-2 select-none ${
+            className={`group relative flex-1 min-w-[160px] max-w-[212px] text-left transition-all duration-150 cursor-pointer flex flex-col gap-2 select-none ${
               isDragging ? 'opacity-30' : ''
             } ${isOver ? 'scale-[1.02]' : ''}`}
             title={`${idx + 1}번 슬라이드: ${s.title || '제목 없음'}`}
@@ -135,7 +135,7 @@ export const SlidesDrawer: React.FC<SlidesDrawerProps> = ({
         <button
           type="button"
           onClick={() => onAddSlide()}
-          className="group w-[148px] shrink-0 text-left transition-colors cursor-pointer flex flex-col gap-2 focus:outline-none"
+          className="group flex-1 min-w-[152px] max-w-[205px] text-left transition-colors cursor-pointer flex flex-col gap-2 focus:outline-none"
           title="새 슬라이드 추가"
         >
           <div className="w-full aspect-video rounded-[2px] border border-dashed border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)]/40 group-hover:bg-[var(--studio-surface-alt)] group-hover:border-[var(--studio-accent)] flex items-center justify-center transition-colors">

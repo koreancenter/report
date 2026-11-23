@@ -36,7 +36,7 @@ export const PaletteDrawer: React.FC<PaletteDrawerProps> = ({
               <div className="flex items-center justify-between w-full mb-1">
                 <div className="flex items-center gap-2 min-w-0">
                   <span
-                    className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 border border-black/15"
+                    className="w-5 h-5 rounded-[2px] flex items-center justify-center shrink-0 border border-black/15"
                     style={{ backgroundColor: accent.hex }}
                   >
                     {isSelected && <Check className="w-3 h-3" style={{ color: checkColor }} />}

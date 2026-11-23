@@ -1,11 +1,11 @@
 import React, { useRef, useState } from 'react';
-import { CheckCircle2, Bold, Italic, Heading1, Heading2, List, Plus } from 'lucide-react';
+import { CheckCircle2, Bold, Italic, Heading1, Heading2, List, Plus, PenLine, Code2 } from 'lucide-react';
 import { SlideData, ThemeId } from '../types';
 import { findSlideRangeInMarkdown } from '../utils/slideUtils';
 import { resizeImageFile } from '../utils/imageUtils';
 import { RetroTiptapEditor } from './RetroTiptapEditor';
 
-export type SidebarViewMode = 'outline' | 'tiptap' | 'markdown' | 'split';
+export type SidebarViewMode = 'outline' | 'tiptap' | 'markdown';
 
 export interface LeftSidebarProps {
   markdown: string;
@@ -144,11 +144,10 @@ export function LeftSidebar({
     }
   };
 
-  const modeTabs: { id: SidebarViewMode; label: string; title: string }[] = [
-    { id: 'outline', label: '목차', title: '타이포그래피 중심 프로그램 목차' },
-    { id: 'tiptap', label: '원고 편집', title: '비주얼 위지윅 에디터' },
-    { id: 'markdown', label: '마크다운', title: '마크다운 원문 에디터' },
-    { id: 'split', label: '분할', title: '위지윅 · 마크다운 동시 보기' },
+  const modeTabs: { id: SidebarViewMode; label: string; title: string; icon: React.ReactNode }[] = [
+    { id: 'outline', label: '목차', title: '타이포그래피 중심 프로그램 목차', icon: <List className="w-3.5 h-3.5 shrink-0" strokeWidth={1.7} /> },
+    { id: 'tiptap', label: '원고 편집', title: '비주얼 위지윅 에디터', icon: <PenLine className="w-3.5 h-3.5 shrink-0" strokeWidth={1.7} /> },
+    { id: 'markdown', label: '마크다운', title: '마크다운 원문 에디터', icon: <Code2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.7} /> },
   ];
 
   return (
@@ -161,51 +160,45 @@ export function LeftSidebar({
         </div>
       )}
 
-      {/* Navigation Header Rail */}
-      <div className="flex items-center justify-between px-5 pt-3.5 pb-2.5 border-b border-[var(--studio-border)] shrink-0">
-        <nav className="flex items-center gap-4" aria-label="사이드바 보기 전환">
-          {modeTabs.map((tab) => {
-            const isActive = editorMode === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => {
-                  setEditorMode(tab.id);
-                  if (tab.id === 'outline') {
-                    onEditingFocusChange?.(false);
-                  }
-                }}
-                title={tab.title}
-                className={`relative pb-1.5 text-[12px] tracking-[0.02em] whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
-                  isActive
-                    ? 'text-[var(--studio-ink)] font-semibold'
-                    : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
+      {/* Equal 3-Column Navigation Header Rail */}
+      <nav
+        className="grid grid-cols-3 divide-x divide-[var(--studio-border)] border-b border-[var(--studio-border)] bg-[var(--studio-surface-alt)] shrink-0"
+        aria-label="사이드바 보기 전환"
+      >
+        {modeTabs.map((tab) => {
+          const isActive = editorMode === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => {
+                setEditorMode(tab.id);
+                if (tab.id === 'outline') {
+                  onEditingFocusChange?.(false);
+                }
+              }}
+              title={tab.title}
+              aria-current={isActive ? 'page' : undefined}
+              className={`relative flex items-center justify-center gap-1.5 py-2.5 px-2 text-[13px] tracking-[0.01em] whitespace-nowrap transition-colors duration-150 cursor-pointer focus-visible:outline-1 focus-visible:outline-inset focus-visible:outline-[var(--studio-accent)] ${
+                isActive
+                  ? 'bg-[var(--studio-surface)] text-[var(--studio-ink)] font-semibold'
+                  : 'text-[var(--studio-ink-secondary)] font-medium hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]/65'
+              }`}
+            >
+              <span className={isActive ? 'text-[var(--studio-accent)]' : 'opacity-80'}>
+                {tab.icon}
+              </span>
+              <span>{tab.label}</span>
+              <span
+                aria-hidden="true"
+                className={`absolute left-0 right-0 bottom-0 h-[2px] bg-[var(--studio-accent)] transition-opacity duration-150 ${
+                  isActive ? 'opacity-100' : 'opacity-0'
                 }`}
-              >
-                <span>{tab.label}</span>
-                <span
-                  className={`absolute left-0 right-0 -bottom-[11px] h-[2px] bg-[var(--studio-accent)] transition-opacity duration-150 ${
-                    isActive ? 'opacity-100' : 'opacity-0'
-                  }`}
-                />
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* Quiet Tabular Folio Counter */}
-        <button
-          type="button"
-          onClick={() => setEditorMode(editorMode === 'outline' ? 'tiptap' : 'outline')}
-          title={editorMode === 'outline' ? '현재 슬라이드 원고 편집' : '전체 프로그램 목차 보기'}
-          className="text-[11.5px] font-mono tabular-nums text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer shrink-0 pb-1.5 focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)]"
-        >
-          <span className="text-[var(--studio-ink)] font-medium">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
-          <span className="mx-1 opacity-50">/</span>
-          <span>{String(slides.length).padStart(2, '0')}</span>
-        </button>
-      </div>
+              />
+            </button>
+          );
+        })}
+      </nav>
 
       {/* Workspace Content */}
       <div className="flex-1 flex flex-col min-h-0 px-4 pt-3 pb-4 gap-3 overflow-hidden">
@@ -346,8 +339,8 @@ export function LeftSidebar({
         )}
 
         {/* View 1: Tiptap Visual Editor */}
-        {(editorMode === 'tiptap' || editorMode === 'split') && (
-          <div className={`flex flex-col min-h-0 ${editorMode === 'split' ? 'h-1/2' : 'flex-1'}`}>
+        {editorMode === 'tiptap' && (
+          <div className="flex flex-col min-h-0 flex-1">
             <RetroTiptapEditor
               activeSlide={activeSlide}
               onUpdateSlideContent={handleUpdateActiveSlideMarkdown}
@@ -358,12 +351,8 @@ export function LeftSidebar({
         )}
 
         {/* View 2: Stationary-Toolbar Markdown Raw Editor */}
-        {(editorMode === 'markdown' || editorMode === 'split') && (
-          <div
-            className={`flex flex-col min-h-0 ${
-              editorMode === 'split' ? 'h-1/2 pt-2 border-t border-[var(--studio-border)]' : 'flex-1'
-            } bg-transparent overflow-hidden`}
-          >
+        {editorMode === 'markdown' && (
+          <div className="flex flex-col min-h-0 flex-1 bg-transparent overflow-hidden">
             {/* Stationary Clean Formatting Bar */}
             <div className="mb-1 px-2 py-1.5 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] flex items-center justify-between text-xs select-none shrink-0">
               <div className="flex items-center gap-0.5">
