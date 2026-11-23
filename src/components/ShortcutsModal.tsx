@@ -91,12 +91,10 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
           >
             {/* Modal Header */}
             <div className="flex items-center justify-between px-6 py-4 bg-[var(--studio-surface-alt)] border-b border-[var(--studio-border)]">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-[2px] bg-[var(--studio-surface)] border border-[var(--studio-border)] flex items-center justify-center text-[var(--studio-accent)]">
-                  <Keyboard className="w-4 h-4" />
-                </div>
+              <div className="flex items-start gap-3">
+                <Keyboard className="w-4 h-4 text-[var(--studio-accent)] mt-1 shrink-0" strokeWidth={1.6} />
                 <div>
-                  <h3 className="text-sm font-medium text-[var(--studio-ink)] tracking-tight">
+                  <h3 className="font-serif text-[17px] font-semibold text-[var(--studio-ink)] tracking-[-0.015em]">
                     키보드 단축키 가이드
                   </h3>
                   <p className="text-[11px] text-[var(--studio-ink-muted)] mt-0.5 font-sans">
@@ -120,7 +118,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
             <div className="p-6 max-h-[70vh] overflow-y-auto custom-scrollbar space-y-5">
               {SHORTCUT_GROUPS.map((group, groupIdx) => (
                 <div key={groupIdx} className="space-y-2">
-                  <div className="text-xs font-medium tracking-wide text-[var(--studio-accent)] px-1">
+                  <div className="text-[11px] font-semibold tracking-wider text-[var(--studio-accent)] px-1">
                     {group.category}
                   </div>
 
@@ -156,7 +154,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-1.5 rounded-[2px] bg-[var(--studio-ink)] hover:opacity-90 text-[var(--studio-bg)] text-xs font-medium transition-opacity cursor-pointer"
+                className="px-5 py-1.5 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-xs font-medium transition-opacity cursor-pointer"
               >
                 확인
               </button>

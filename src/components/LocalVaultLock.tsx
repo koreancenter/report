@@ -98,12 +98,11 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({ isLocked, onUnlo
           transition={{ duration: 0.5 }}
           className="relative w-full max-w-sm bg-[var(--studio-surface)] border border-[var(--studio-border-strong)] rounded-[2px] shadow-[0_24px_64px_rgba(0,0,0,0.45)] p-7 sm:p-9 flex flex-col items-center text-center text-[var(--studio-ink)]"
         >
-          {/* Lock Icon Emblem */}
-          <div className="w-12 h-12 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] flex items-center justify-center text-[var(--studio-accent)] mb-5">
-            <Lock className="w-5 h-5 stroke-[1.6]" />
-          </div>
+          {/* Architectural Accent Rule & Lock Emblem */}
+          <div className="h-[2px] w-10 bg-[var(--studio-accent)] mb-5" aria-hidden="true" />
+          <Lock className="w-5 h-5 stroke-[1.6] text-[var(--studio-accent)] mb-3.5" />
 
-          <h2 className="text-lg font-medium tracking-tight text-[var(--studio-ink)]">
+          <h2 className="font-serif text-xl font-semibold tracking-[-0.015em] text-[var(--studio-ink)]">
             스튜디오 세션 잠금
           </h2>
           <p className="text-xs text-[var(--studio-ink-secondary)] mt-2 leading-relaxed max-w-[260px]">
@@ -130,7 +129,7 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({ isLocked, onUnlo
           {/* Error Message */}
           <div className="h-6 flex items-center justify-center mb-2">
             {errorMsg ? (
-              <p className="text-xs text-rose-500 font-medium animate-in fade-in flex items-center gap-1.5">
+              <p className="text-xs text-[var(--studio-accent)] font-medium animate-in fade-in flex items-center gap-1.5">
                 <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
                 <span>{errorMsg}</span>
               </p>

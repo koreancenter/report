@@ -8,10 +8,11 @@ import {
   Clock,
   Sparkles,
   Scan,
-  BookOpen
+  BookOpen,
+  Maximize2
 } from 'lucide-react';
 import { Header } from './components/Header';
-import { LeftSidebar } from './components/LeftSidebar';
+import { LeftSidebar, SidebarViewMode } from './components/LeftSidebar';
 import { SlideRenderer } from './components/SlideRenderer';
 import { Viewer } from './components/Viewer';
 import { BottomDock, TransitionVisualIcon } from './components/BottomDock';
@@ -65,8 +66,14 @@ export default function App() {
 
   // 2. Sidebar visibility (Zen Focus Mode), Focus Mode & Active Editing Dimming
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true);
+  const [sidebarMode, setSidebarMode] = useState<SidebarViewMode>('outline');
   const [isFocusReadMode, setIsFocusReadMode] = useState<boolean>(false);
   const [isEditingText, setIsEditingText] = useState<boolean>(false);
+
+  const handleSelectSidebarMode = useCallback((mode: SidebarViewMode) => {
+    setIsSidebarOpen(true);
+    setSidebarMode(mode);
+  }, []);
 
   const toggleFocusReadMode = useCallback(() => {
     const nextMode = !isFocusReadMode;
@@ -147,11 +154,11 @@ export default function App() {
 
   // 4. Export & Theme config
   const [exportConfig, setExportConfig] = useState<ExporterConfig>(() => {
-    let savedTheme: ThemeId = 'calm-monochrome';
+    let savedTheme: ThemeId = 'sejong-editorial';
     let savedAccent: string | undefined = undefined;
     let savedDuration = 0.3;
     try {
-      savedTheme = (localStorage.getItem('atelier_slide_theme_id') as ThemeId) || 'calm-monochrome';
+      savedTheme = (localStorage.getItem('atelier_slide_theme_id') as ThemeId) || 'sejong-editorial';
       savedAccent = localStorage.getItem('atelier_slide_accent_color') || undefined;
       const d = localStorage.getItem('atelier_slide_transition_duration');
       if (d) savedDuration = parseFloat(d);
@@ -463,13 +470,13 @@ export default function App() {
     const updated = loadCustomThemes();
     setCustomThemes(updated);
     if (exportConfig.themeId === id) {
-      handleChangeTheme('calm-monochrome');
+      handleChangeTheme('sejong-editorial');
     }
     addToast('info', '커스텀 테마가 삭제되었습니다.', '테마 삭제');
   }, [exportConfig.themeId, handleChangeTheme, addToast]);
 
   // 13. Standalone HTML & PDF compilation
-  const baseTheme = allThemes[exportConfig.themeId] || SLIDE_THEMES['calm-monochrome'];
+  const baseTheme = allThemes[exportConfig.themeId] || SLIDE_THEMES['sejong-editorial'];
   const currentTheme = useMemo(() => {
     return customAccentColor ? createThemeWithCustomAccent(baseTheme, customAccentColor) : baseTheme;
   }, [baseTheme, customAccentColor]);
@@ -629,6 +636,8 @@ export default function App() {
             isFocusReadMode={isFocusReadMode}
             onToggleFocusReadMode={toggleFocusReadMode}
             isDimmed={isEditingText}
+            sidebarMode={sidebarMode}
+            onSelectSidebarMode={handleSelectSidebarMode}
           />
         )}
 
@@ -647,6 +656,8 @@ export default function App() {
                 currentSlideIdx={currentSlideIdx}
                 setCurrentSlideIdx={changeSlideIdx}
                 currentThemeId={exportConfig.themeId}
+                viewMode={sidebarMode}
+                onChangeViewMode={setSidebarMode}
                 onAddSlide={() => handleAddSlide()}
                 onDuplicateSlide={(idx) => handleDuplicateSlide(idx)}
                 onDeleteSlide={(idx) => handleDeleteSlide(idx)}
@@ -676,6 +687,52 @@ export default function App() {
 
           {/* Center / Right Editorial Slide Stage */}
           <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden relative bg-[var(--studio-bg)]">
+
+            {/* Exhibition Folio Context Strip (Unobstructed Stage Metadata & Controls) */}
+            {!isFullscreen && !isFocusReadMode && (
+              <div className="h-10 px-4 sm:px-6 bg-[var(--studio-surface)] border-b border-[var(--studio-border)] flex items-center justify-between gap-4 shrink-0 text-[12px] select-none">
+                <div className="flex items-center gap-2.5 min-w-0 text-[var(--studio-ink-secondary)]">
+                  <span className="font-mono tabular-nums text-[var(--studio-ink)] font-semibold shrink-0">
+                    {String(currentSlideIdx + 1).padStart(2, '0')}
+                    <span className="text-[var(--studio-ink-muted)] font-normal mx-1">/</span>
+                    <span className="text-[var(--studio-ink-muted)] font-normal">{String(slides.length).padStart(2, '0')}</span>
+                  </span>
+                  <span className="text-[var(--studio-ink-muted)] opacity-50" aria-hidden="true">·</span>
+                  <span className="truncate font-medium text-[var(--studio-ink)]">
+                    {activeSlide?.title?.trim() || '제목 없는 장면'}
+                  </span>
+                  <span className="hidden sm:inline text-[var(--studio-ink-muted)] opacity-50" aria-hidden="true">·</span>
+                  <span className="hidden sm:inline text-[11.5px] text-[var(--studio-ink-muted)] truncate">
+                    {currentTheme.name.split('(')[0].trim()}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  {activeSlideAnalysis?.shouldRecommendSwitch && (
+                    <button
+                      type="button"
+                      onClick={() => handleApplyLayoutToCurrent(activeSlideAnalysis.recommendedLayout as string)}
+                      className="h-7 px-2.5 rounded-[2px] bg-[var(--studio-surface-alt)] hover:bg-[var(--studio-surface-hover)] border border-[var(--studio-border-strong)] text-[11.5px] text-[var(--studio-ink)] flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                      title={`컨텐츠 분석: ${activeSlideAnalysis.reason}\n클릭 시 '${activeSlideAnalysis.recommendedLayoutName}' 레이아웃이 즉시 적용됩니다`}
+                    >
+                      <Sparkles className="w-3 h-3 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
+                      <span>{activeSlideAnalysis.recommendedLayoutName} 추천</span>
+                      <span className="text-[var(--studio-accent)] font-medium">적용</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={toggleFocusReadMode}
+                    className="h-7 px-2.5 rounded-[2px] text-[11.5px] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                    title="집중 모드 전환 (R)"
+                  >
+                    <Maximize2 className="w-3 h-3 shrink-0" strokeWidth={1.5} />
+                    <span>집중 모드</span>
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* 16:9 Presentation Stage */}
             <div 
@@ -814,26 +871,6 @@ export default function App() {
                       marginTop: '-540px',
                     }}
                   >
-                    {!isFullscreen && !isFocusReadMode && activeSlideAnalysis?.shouldRecommendSwitch && (
-                      <div className="absolute top-[24px] right-[32px] z-40 pointer-events-auto flex items-center">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleApplyLayoutToCurrent(activeSlideAnalysis.recommendedLayout as string);
-                          }}
-                          className="px-3.5 py-1.5 rounded-[2px] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] border border-[var(--studio-border-strong)] text-[var(--studio-ink)] text-xs font-medium shadow-[0_8px_20px_rgba(0,0,0,0.18)] flex items-center gap-2 opacity-90 hover:opacity-100 focus-visible:opacity-100 transition-all duration-150 cursor-pointer group"
-                          title={`컨텐츠 분석: ${activeSlideAnalysis.reason}\n클릭 시 '${activeSlideAnalysis.recommendedLayoutName}' 레이아웃이 즉시 적용됩니다`}
-                        >
-                          <Sparkles className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
-                          <span>{activeSlideAnalysis.recommendedLayoutName} 추천</span>
-                          <span className="text-[11px] text-[var(--studio-ink-muted)] group-hover:text-[var(--studio-ink)] transition-colors">
-                            적용
-                          </span>
-                        </button>
-                      </div>
-                    )}
-
                     {exportConfig.transition === 'none' ? (
                       <div key={currentSlideIdx} className="absolute inset-0 duration-0">
                         <SlideRenderer 
@@ -848,9 +885,11 @@ export default function App() {
                           transitionDuration={transitionDuration}
                           fontSetId={activeFontSetId}
                         />
-                        <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-end text-[14px] opacity-35 tracking-[0.25em] font-mono pointer-events-none select-none uppercase">
-                          <span>{String(currentSlideIdx + 1).padStart(2, '0')} — {String(slides.length).padStart(2, '0')}</span>
-                        </div>
+                        {(isFullscreen || isFocusReadMode) && !exportConfig.masterConfig?.enabled && (
+                          <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-end text-[14px] opacity-40 tracking-[0.22em] font-mono tabular-nums pointer-events-none select-none">
+                            <span>{String(currentSlideIdx + 1).padStart(2, '0')} — {String(slides.length).padStart(2, '0')}</span>
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <AnimatePresence mode="wait" custom={slideDirection}>
@@ -914,9 +953,11 @@ export default function App() {
                             transitionDuration={transitionDuration}
                             fontSetId={activeFontSetId}
                           />
-                          <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-end text-[14px] opacity-35 tracking-[0.25em] font-mono pointer-events-none select-none uppercase">
-                            <span>{String(currentSlideIdx + 1).padStart(2, '0')} — {String(slides.length).padStart(2, '0')}</span>
-                          </div>
+                          {(isFullscreen || isFocusReadMode) && !exportConfig.masterConfig?.enabled && (
+                            <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-end text-[14px] opacity-40 tracking-[0.22em] font-mono tabular-nums pointer-events-none select-none">
+                              <span>{String(currentSlideIdx + 1).padStart(2, '0')} — {String(slides.length).padStart(2, '0')}</span>
+                            </div>
+                          )}
                         </motion.div>
                       </AnimatePresence>
                     )}

@@ -32,17 +32,17 @@ export const SlideImageView = React.memo(function SlideImageView({
 
   if (hasError) {
     return (
-      <div className={`w-full ${maxHeight} min-h-[160px] rounded-[2px] border border-current/12 flex flex-col items-center justify-center p-8 text-center transition-all ${className}`}>
-        <ImageIcon className={`w-8 h-8 mb-3 opacity-30 ${currentTheme.accent}`} strokeWidth={1.3} />
-        <p className="text-base font-medium opacity-75 font-sans mb-1 leading-relaxed">{image.alt || '이미지를 불러올 수 없습니다'}</p>
-        <p className="text-xs opacity-40 truncate max-w-xs">{image.url}</p>
+      <div className={`w-full ${maxHeight} min-h-[160px] rounded-[2px] border border-current/15 bg-current/[0.025] flex flex-col items-center justify-center p-8 text-center transition-all ${className}`}>
+        <ImageIcon className={`w-7 h-7 mb-3 opacity-35 ${currentTheme.accent}`} strokeWidth={1.3} />
+        <p className="text-base font-medium opacity-80 font-serif mb-1 leading-relaxed">{image.alt || '전시 아카이브 도판'}</p>
+        <p className="text-xs opacity-45 tracking-[0.06em] font-sans">도판 이미지를 준비 중입니다</p>
       </div>
     );
   }
 
   return (
     <figure className={`flex flex-col items-center justify-center w-full h-full relative group ${className}`}>
-      <div className={`w-full h-full ${maxHeight} rounded-[2px] overflow-hidden flex items-center justify-center relative shadow-[0_22px_54px_rgba(0,0,0,0.4)]`}>
+      <div className={`w-full h-full ${maxHeight} rounded-[2px] border border-current/12 overflow-hidden flex items-center justify-center relative shadow-[0_14px_34px_-12px_rgba(0,0,0,0.28)]`}>
         {isLoading && (
           <div className="absolute inset-0 flex items-center justify-center bg-current/[0.03]">
             <ImageIcon className="w-7 h-7 opacity-20" strokeWidth={1.3} />
@@ -51,6 +51,7 @@ export const SlideImageView = React.memo(function SlideImageView({
         <img
           src={image.url}
           alt={image.alt || 'Slide visual'}
+          referrerPolicy="no-referrer"
           loading="lazy"
           decoding="async"
           onLoad={() => setIsLoading(false)}
@@ -62,7 +63,7 @@ export const SlideImageView = React.memo(function SlideImageView({
         />
       </div>
       {showCaption && image.alt && (
-        <figcaption className="mt-3.5 text-[13px] tracking-[0.07em] opacity-55 text-center leading-relaxed truncate max-w-full">
+        <figcaption className="mt-3.5 text-[14px] tracking-[0.03em] opacity-70 font-serif italic text-center leading-relaxed truncate max-w-full">
           {image.alt}
         </figcaption>
       )}
@@ -218,15 +219,20 @@ function SlideRendererComponent({
   const renderBadge = (isCover: boolean = false) => {
     if (!showBadge && !hasIcon) return null;
     return (
-      <div className={`flex items-center gap-3.5 mb-7 shrink-0 ${slideAlign === 'center' ? 'self-center justify-center' : slideAlign === 'right' ? 'self-end justify-end' : 'self-start justify-start'}`}>
+      <div className={`flex items-center gap-3 mb-7 shrink-0 ${slideAlign === 'center' ? 'self-center justify-center' : slideAlign === 'right' ? 'self-end justify-end' : 'self-start justify-start'}`}>
         {hasIcon && (
           <div className={`flex items-center justify-center transition-transform ${currentTheme.accent}`}>
-            <SlideIconSvg id={slide.icon!} size={isCover ? 32 : 22} strokeWidth={1.4} />
+            <SlideIconSvg id={slide.icon!} size={isCover ? 30 : 22} strokeWidth={1.4} />
           </div>
         )}
         {showBadge && (
-          <div className={`text-[14px] tracking-[0.24em] uppercase font-medium opacity-70 transition-all ${currentTheme.accent}`} style={{ fontFamily: bodyFontFamily }}>
-            {badgeText}
+          <div className={`flex items-center gap-2.5 text-[13px] tracking-[0.18em] uppercase font-medium opacity-85 ${currentTheme.accent}`} style={{ fontFamily: bodyFontFamily }}>
+            <span
+              className="w-5 h-[2px] inline-block shrink-0"
+              style={{ backgroundColor: currentTheme.accentHex || currentTheme.previewColors?.accent || 'currentColor' }}
+              aria-hidden="true"
+            />
+            <span>{badgeText}</span>
           </div>
         )}
       </div>
@@ -292,7 +298,10 @@ function SlideRendererComponent({
           )}
 
           <div className="relative py-2">
-            <div className="w-14 h-px bg-current opacity-20 mb-12" />
+            <div
+              className={`w-12 h-[2px] mb-11 ${slideAlign === 'center' ? 'mx-auto' : slideAlign === 'right' ? 'ml-auto' : ''}`}
+              style={{ backgroundColor: currentTheme.accentHex || currentTheme.previewColors?.accent || 'currentColor' }}
+            />
             <p
               className={`italic leading-[1.42] tracking-[-0.005em] text-balance slide-heading ${currentTheme.text}`}
               style={{ fontSize: getFontSize(50), fontFamily: headingFontFamily }}
@@ -405,9 +414,9 @@ function SlideRendererComponent({
               )}
             </div>
 
-            <div className="pt-8 border-t border-current/12 flex items-baseline justify-between opacity-45">
-              <span className="font-mono text-[12px] tracking-[0.2em] uppercase">Editorial Index</span>
-              <span className="font-mono text-[13px] tabular-nums">{String(cards.length).padStart(2, '0')} Entries</span>
+            <div className="pt-8 border-t border-current/14 flex items-baseline justify-between opacity-55">
+              <span className="font-sans text-[12px] tracking-[0.12em]">목차 색인</span>
+              <span className="font-mono text-[13px] tabular-nums">{String(cards.length).padStart(2, '0')} 항목</span>
             </div>
           </div>
 
@@ -571,11 +580,11 @@ function SlideRendererComponent({
           <div className="w-full flex items-baseline justify-between pb-5 mb-8 border-b border-current/15">
             <div>
               {renderBadge()}
-              <h2 className="text-[44px] font-semibold tracking-[-0.015em] leading-[1.2] slide-heading" style={{ fontFamily: headingFontFamily }}>
+              <h2 className="text-[44px] font-semibold tracking-[-0.015em] leading-[1.2] text-balance slide-heading" style={{ fontFamily: headingFontFamily }}>
                 {slide.title || '명세 및 기록'}
               </h2>
             </div>
-            <span className="font-mono text-[12px] tracking-[0.2em] uppercase opacity-45">Architecture Spec</span>
+            <span className="font-sans text-[12px] tracking-[0.12em] opacity-55 shrink-0">세부 명세</span>
           </div>
 
           {slide.subtitle && (
@@ -744,11 +753,11 @@ function SlideRendererComponent({
       return (
         <div className={`w-full h-full flex flex-col justify-start ${alignClass}`}>
           {renderBadge()}
-          <h2 className="font-bold mb-2 tracking-tight slide-heading" style={{ fontSize: getFontSize(65), fontFamily: headingFontFamily }}>
+          <h2 className="font-bold mb-2 tracking-tight text-balance slide-heading" style={{ fontSize: getFontSize(65), fontFamily: headingFontFamily }}>
             {renderTextWithIcons(slide.title, 55, `${currentTheme.accent} inline-block mr-2`)}
           </h2>
           {slide.subtitle && (
-            <p className="opacity-60 mb-6 font-normal" style={{ fontSize: getFontSize(32), fontFamily: bodyFontFamily }}>
+            <p className="opacity-65 mb-6 font-normal text-balance" style={{ fontSize: getFontSize(32), fontFamily: bodyFontFamily }}>
               {renderTextWithIcons(slide.subtitle, 28, `${currentTheme.accent} inline-block mr-2`)}
             </p>
           )}
@@ -798,7 +807,10 @@ function SlideRendererComponent({
             <div className="col-span-7 flex flex-col justify-center pr-4">
               {renderBadge(true)}
               {!showBadge && !hasIcon && (
-                <div className="w-14 h-px mb-10 bg-current opacity-25"></div>
+                <div
+                  className="w-16 h-[2px] mb-10"
+                  style={{ backgroundColor: currentTheme.accentHex || currentTheme.previewColors?.accent || 'currentColor' }}
+                />
               )}
               <h1
                 className="font-semibold leading-[1.12] mb-8 tracking-[-0.025em] text-balance slide-heading"
@@ -851,7 +863,10 @@ function SlideRendererComponent({
           <div className={`my-auto max-w-5xl ${slideAlign === 'center' ? 'mx-auto' : ''}`}>
             {renderBadge(true)}
             {!showBadge && !hasIcon && (
-              <div className={`w-14 h-px mb-12 bg-current opacity-25 ${slideAlign === 'center' ? 'mx-auto' : slideAlign === 'right' ? 'ml-auto' : ''}`}></div>
+              <div
+                className={`w-16 h-[2px] mb-12 ${slideAlign === 'center' ? 'mx-auto' : slideAlign === 'right' ? 'ml-auto' : ''}`}
+                style={{ backgroundColor: currentTheme.accentHex || currentTheme.previewColors?.accent || 'currentColor' }}
+              />
             )}
             <h1
               className="font-semibold leading-[1.12] mb-8 tracking-[-0.025em] text-balance slide-heading"
@@ -942,8 +957,8 @@ function SlideRendererComponent({
 
             {heroMetric && (
               <div className="border-t border-current/18 pt-8 mt-6">
-                <span className="font-mono text-[12px] tracking-[0.22em] uppercase opacity-45 block mb-4">
-                  Primary Figure · 01
+                <span className="font-mono text-[12px] tracking-[0.16em] opacity-55 tabular-nums block mb-4">
+                  01 · 주요 지표
                 </span>
                 <div
                   className={`font-semibold tabular-nums leading-[0.95] tracking-[-0.03em] mb-4 ${currentTheme.accent}`}
@@ -1113,10 +1128,17 @@ function SlideRendererComponent({
                   );
                 }
                 const isFirst = pIdx === 0;
+                const useDropCap = isFirst && para.trim().length > 32 && !para.startsWith('![');
                 return (
                   <p
                     key={pIdx}
-                    className={`leading-[1.92] tracking-[0.012em] font-sans ${isFirst ? 'opacity-95 text-[26px] font-medium' : 'opacity-82 text-[23px]'}`}
+                    className={`max-w-[70ch] leading-[1.92] tracking-[0.012em] font-sans ${
+                      isFirst ? 'opacity-95 text-[26px] font-medium' : 'opacity-82 text-[23px]'
+                    } ${
+                      useDropCap
+                        ? 'first-letter:float-left first-letter:text-[68px] first-letter:leading-[0.84] first-letter:mr-4 first-letter:mt-1.5 first-letter:font-serif first-letter:font-semibold'
+                        : ''
+                    }`}
                     style={{ fontFamily: bodyFontFamily }}
                   >
                     {renderContentWithLinks(para, currentTheme, onNavigateToSlide)}
@@ -1202,8 +1224,8 @@ function SlideRendererComponent({
                 </p>
               )}
             </div>
-            <span className="font-mono text-[12px] tracking-[0.2em] uppercase opacity-40 tabular-nums shrink-0 pb-1">
-              {String(slideImages.length).padStart(2, '0')} Plates
+            <span className="font-mono text-[12px] tracking-[0.14em] opacity-50 tabular-nums shrink-0 pb-1">
+              {String(slideImages.length).padStart(2, '0')} 도판
             </span>
           </div>
 

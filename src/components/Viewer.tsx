@@ -27,7 +27,7 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
   const [scaleFactor, setScaleFactor] = useState<number>(0.5);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const currentTheme = SLIDE_THEMES[themeId] || SLIDE_THEMES['calm-monochrome'];
+  const currentTheme = SLIDE_THEMES[themeId] || SLIDE_THEMES['sejong-editorial'];
   const studioTone = getStudioToneFromTheme(currentTheme);
 
   const transitionType = exportConfig?.transition || 'slide';

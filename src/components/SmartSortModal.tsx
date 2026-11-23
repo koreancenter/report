@@ -210,12 +210,10 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
       >
         {/* Modal Header */}
         <div className="flex items-center justify-between px-7 py-5 bg-[var(--studio-surface-alt)] border-b border-[var(--studio-border)] shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-[2px] bg-[var(--studio-surface)] border border-[var(--studio-border)] flex items-center justify-center text-[var(--studio-accent)]">
-              <Sparkles className="w-4 h-4" />
-            </div>
+          <div className="flex items-start gap-3">
+            <Sparkles className="w-4 h-4 text-[var(--studio-accent)] mt-1 shrink-0" strokeWidth={1.6} />
             <div>
-              <h2 id="smart-sort-title" className="text-sm font-medium text-[var(--studio-ink)] tracking-tight flex items-center gap-2">
+              <h2 id="smart-sort-title" className="font-serif text-[17px] sm:text-lg font-semibold text-[var(--studio-ink)] tracking-[-0.015em] flex items-center gap-2">
                 <span>슬라이드 스마트 정렬</span>
                 <span className="text-xs font-normal text-[var(--studio-ink-secondary)] font-mono tabular-nums">
                   · {slides.length}장

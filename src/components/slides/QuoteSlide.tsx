@@ -46,7 +46,10 @@ export const QuoteSlide: React.FC<SlideLayoutProps> = ({
       )}
 
       <div className="relative py-2">
-        <div className="w-14 h-px bg-current opacity-20 mb-12" />
+        <div
+          className="w-12 h-[2px] mb-11"
+          style={{ backgroundColor: currentTheme.accentHex || currentTheme.previewColors?.accent || 'currentColor' }}
+        />
         <p
           className={`italic leading-[1.42] tracking-[-0.005em] text-balance ${currentTheme.text}`}
           style={{ fontSize: getFontSize(50), fontFamily: headingFontFamily }}

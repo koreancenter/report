@@ -59,12 +59,10 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({ isOpen, onCl
           >
             {/* Modal Header */}
             <div className="flex items-center justify-between px-6 py-4 bg-[var(--studio-surface-alt)] border-b border-[var(--studio-border)] shrink-0">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-[2px] bg-[var(--studio-surface)] border border-[var(--studio-border)] flex items-center justify-center text-[var(--studio-accent)]">
-                  <ShieldCheck className="w-4 h-4 stroke-[1.8]" />
-                </div>
+              <div className="flex items-start gap-3">
+                <ShieldCheck className="w-4 h-4 text-[var(--studio-accent)] mt-1 shrink-0" strokeWidth={1.6} />
                 <div>
-                  <h3 className="text-sm sm:text-base font-medium text-[var(--studio-ink)] tracking-tight">
+                  <h3 className="font-serif text-[17px] sm:text-lg font-semibold text-[var(--studio-ink)] tracking-[-0.015em]">
                     스튜디오 정보 및 법적 고지
                   </h3>
                   <p className="text-[11px] text-[var(--studio-ink-muted)] mt-0.5 font-sans">
@@ -99,7 +97,7 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({ isOpen, onCl
                   onClick={() => setActiveTab(key as TabKey)}
                   className={`px-3 py-1.5 rounded-[2px] border text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     activeTab === key
-                      ? 'bg-[var(--studio-ink)] border-[var(--studio-ink)] text-[var(--studio-bg)]'
+                      ? 'bg-[var(--studio-accent)] border-[var(--studio-accent)] text-[var(--studio-accent-ink)]'
                       : 'border-transparent text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
                   }`}
                 >
@@ -131,7 +129,7 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({ isOpen, onCl
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     <div className="p-4 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)]">
                       <div className="flex items-center gap-2 text-[var(--studio-ink)] font-medium mb-1.5">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                        <CheckCircle2 className="w-4 h-4 text-[var(--studio-accent)]" />
                         <span>원격 추적 및 텔레메트리 없음</span>
                       </div>
                       <p className="text-[var(--studio-ink-secondary)] leading-relaxed">
@@ -141,7 +139,7 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({ isOpen, onCl
 
                     <div className="p-4 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)]">
                       <div className="flex items-center gap-2 text-[var(--studio-ink)] font-medium mb-1.5">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                        <CheckCircle2 className="w-4 h-4 text-[var(--studio-accent)]" />
                         <span>오프라인 독립 구동</span>
                       </div>
                       <p className="text-[var(--studio-ink-secondary)] leading-relaxed">
@@ -151,7 +149,7 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({ isOpen, onCl
 
                     <div className="p-4 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)]">
                       <div className="flex items-center gap-2 text-[var(--studio-ink)] font-medium mb-1.5">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                        <CheckCircle2 className="w-4 h-4 text-[var(--studio-accent)]" />
                         <span>단일 영구 보존 HTML</span>
                       </div>
                       <p className="text-[var(--studio-ink-secondary)] leading-relaxed">
@@ -161,7 +159,7 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({ isOpen, onCl
 
                     <div className="p-4 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)]">
                       <div className="flex items-center gap-2 text-[var(--studio-ink)] font-medium mb-1.5">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                        <CheckCircle2 className="w-4 h-4 text-[var(--studio-accent)]" />
                         <span>로컬 세션 PIN 잠금 지원</span>
                       </div>
                       <p className="text-[var(--studio-ink-secondary)] leading-relaxed">
@@ -307,7 +305,7 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({ isOpen, onCl
                 <div className="space-y-4">
                   <div className="p-5 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] space-y-2">
                     <h4 className="text-sm font-medium text-[var(--studio-ink)] flex items-center gap-2">
-                      <ShieldCheck className="w-4 h-4 text-emerald-500" />
+                      <ShieldCheck className="w-4 h-4 text-[var(--studio-accent)]" />
                       비침해적 클라이언트 보안
                     </h4>
                     <p className="text-xs text-[var(--studio-ink-secondary)] leading-relaxed">
@@ -345,7 +343,7 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({ isOpen, onCl
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-1.5 rounded-[2px] bg-[var(--studio-ink)] hover:opacity-90 text-[var(--studio-bg)] text-xs font-medium transition-opacity cursor-pointer"
+                className="px-5 py-1.5 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-xs font-medium transition-opacity cursor-pointer"
               >
                 닫기
               </button>

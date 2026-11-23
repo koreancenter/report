@@ -5,6 +5,8 @@ import { findSlideRangeInMarkdown } from '../utils/slideUtils';
 import { resizeImageFile } from '../utils/imageUtils';
 import { RetroTiptapEditor } from './RetroTiptapEditor';
 
+export type SidebarViewMode = 'outline' | 'tiptap' | 'markdown' | 'split';
+
 export interface LeftSidebarProps {
   markdown: string;
   setMarkdown: React.Dispatch<React.SetStateAction<string>>;
@@ -12,13 +14,28 @@ export interface LeftSidebarProps {
   currentSlideIdx: number;
   setCurrentSlideIdx: (val: number) => void;
   currentThemeId?: ThemeId;
+  viewMode?: SidebarViewMode;
+  onChangeViewMode?: (mode: SidebarViewMode) => void;
   onAddSlide?: () => void;
   onDuplicateSlide?: (idx: number) => void;
   onDeleteSlide?: (idx: number) => void;
   onEditingFocusChange?: (isEditing: boolean) => void;
 }
 
-type SidebarViewMode = 'outline' | 'tiptap' | 'markdown' | 'split';
+const SLIDE_TYPE_LABEL_MAP: Record<string, string> = {
+  cover: '표지',
+  quote: '인용문',
+  stats: '핵심 지표',
+  split: '이미지 분할',
+  'content-focus': '본문 집중',
+  gallery: '갤러리',
+  chart: '데이터 차트',
+  'two-column': '2단 구성',
+  list: '목록',
+  text: '아티클',
+  lookbook: '룩북',
+  terminal: '코드'
+};
 
 export function LeftSidebar({
   markdown,
@@ -26,15 +43,24 @@ export function LeftSidebar({
   slides,
   currentSlideIdx,
   setCurrentSlideIdx,
-  currentThemeId = 'calm-monochrome',
+  currentThemeId = 'sejong-editorial',
+  viewMode,
+  onChangeViewMode,
   onAddSlide,
   onDuplicateSlide,
   onDeleteSlide,
   onEditingFocusChange,
 }: LeftSidebarProps) {
   const editorRef = useRef<HTMLTextAreaElement>(null);
-  const [editorMode, setEditorMode] = useState<SidebarViewMode>('outline');
+  const [internalMode, setInternalMode] = useState<SidebarViewMode>('outline');
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  const editorMode = viewMode ?? internalMode;
+  const setEditorMode = (next: SidebarViewMode | ((prev: SidebarViewMode) => SidebarViewMode)) => {
+    const resolved = typeof next === 'function' ? next(editorMode) : next;
+    setInternalMode(resolved);
+    onChangeViewMode?.(resolved);
+  };
 
   const activeSlide = slides[currentSlideIdx];
 
@@ -119,7 +145,7 @@ export function LeftSidebar({
   };
 
   const modeTabs: { id: SidebarViewMode; label: string; title: string }[] = [
-    { id: 'outline', label: '목차', title: '타이포그래피 중심 슬라이드 목차' },
+    { id: 'outline', label: '목차', title: '타이포그래피 중심 프로그램 목차' },
     { id: 'tiptap', label: '원고 편집', title: '비주얼 위지윅 에디터' },
     { id: 'markdown', label: '마크다운', title: '마크다운 원문 에디터' },
     { id: 'split', label: '분할', title: '위지윅 · 마크다운 동시 보기' },
@@ -171,8 +197,8 @@ export function LeftSidebar({
         {/* Quiet Tabular Folio Counter */}
         <button
           type="button"
-          onClick={() => setEditorMode((prev) => (prev === 'outline' ? 'tiptap' : 'outline'))}
-          title={editorMode === 'outline' ? '현재 슬라이드 원고 편집' : '전체 목차 보기'}
+          onClick={() => setEditorMode(editorMode === 'outline' ? 'tiptap' : 'outline')}
+          title={editorMode === 'outline' ? '현재 슬라이드 원고 편집' : '전체 프로그램 목차 보기'}
           className="text-[11.5px] font-mono tabular-nums text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer shrink-0 pb-1.5 focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)]"
         >
           <span className="text-[var(--studio-ink)] font-medium">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
@@ -183,14 +209,20 @@ export function LeftSidebar({
 
       {/* Workspace Content */}
       <div className="flex-1 flex flex-col min-h-0 px-4 pt-3 pb-4 gap-3 overflow-hidden">
-        {/* View 0: Typography-Focused Outline */}
+        {/* View 0: Sejong Editorial Program Index */}
         {editorMode === 'outline' && (
           <div className="flex-1 flex flex-col min-h-0 overflow-y-auto custom-scrollbar pr-1">
+            <div className="flex items-center justify-between px-3 pb-2.5 mb-1 border-b border-[var(--studio-border)] text-[11px] tracking-[0.04em] text-[var(--studio-ink-muted)] shrink-0">
+              <span>프로그램 목차</span>
+              <span className="font-mono tabular-nums">총 {String(slides.length).padStart(2, '0')}장</span>
+            </div>
+
             <div className="divide-y divide-[var(--studio-border)]">
               {slides.map((s, idx) => {
                 const isActive = idx === currentSlideIdx;
                 const cleanTitle = s.title?.trim() || '제목 없는 장면';
                 const cleanSub = s.subtitle?.trim();
+                const typeLabel = SLIDE_TYPE_LABEL_MAP[s.type] || '장면';
 
                 return (
                   <div
@@ -219,8 +251,14 @@ export function LeftSidebar({
                       </span>
 
                       <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5 text-[10.5px] tracking-[0.03em] text-[var(--studio-ink-muted)] mb-0.5">
+                          <span className={isActive ? 'text-[var(--studio-accent)] font-medium' : ''}>
+                            {typeLabel}
+                          </span>
+                        </div>
+
                         <div
-                          className={`font-serif text-[15px] leading-[1.45] tracking-[-0.01em] truncate transition-colors ${
+                          className={`font-serif text-[15px] leading-[1.42] tracking-[-0.01em] truncate transition-colors ${
                             isActive
                               ? 'text-[var(--studio-ink)] font-medium'
                               : 'text-[var(--studio-ink-secondary)] group-hover:text-[var(--studio-ink)]'

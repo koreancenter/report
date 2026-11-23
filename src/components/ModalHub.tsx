@@ -98,12 +98,10 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
               className="w-full max-w-5xl bg-[var(--studio-surface)] border border-[var(--studio-border-strong)] rounded-[2px] shadow-[0_20px_56px_rgba(0,0,0,0.45)] flex flex-col overflow-hidden max-h-[92vh] font-sans text-[var(--studio-ink)]"
             >
               <div className="flex items-center justify-between px-6 py-4 bg-[var(--studio-surface-alt)] border-b border-[var(--studio-border)] shrink-0">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-[2px] bg-[var(--studio-surface)] border border-[var(--studio-border)] flex items-center justify-center">
-                    <Eye className="w-4 h-4 text-[var(--studio-accent)]" />
-                  </div>
+                <div className="flex items-start gap-3">
+                  <Eye className="w-4 h-4 text-[var(--studio-accent)] mt-1 shrink-0" strokeWidth={1.6} />
                   <div>
-                    <h2 className="text-sm font-medium text-[var(--studio-ink)] tracking-tight">
+                    <h2 className="font-serif text-[17px] font-semibold text-[var(--studio-ink)] tracking-[-0.015em]">
                       단일 HTML 실시간 시뮬레이터
                     </h2>
                     <p className="text-[11px] text-[var(--studio-ink-muted)] mt-0.5">
@@ -164,7 +162,7 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
                 <button
                   type="button"
                   onClick={props.onDownloadHtmlFile}
-                  className="px-4 py-2 rounded-[2px] bg-[var(--studio-ink)] hover:opacity-90 text-[var(--studio-bg)] font-medium text-xs tracking-wide transition-opacity cursor-pointer whitespace-nowrap shrink-0"
+                  className="px-5 py-2 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] font-medium text-xs tracking-wide transition-opacity cursor-pointer whitespace-nowrap shrink-0"
                 >
                   지금 다운로드
                 </button>

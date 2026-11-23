@@ -141,7 +141,7 @@ export function getThemeById(themeId: string): SlideTheme {
   if (found) {
     return customThemeToSlideTheme(found);
   }
-  return SLIDE_THEMES['calm-monochrome'];
+  return SLIDE_THEMES['sejong-editorial'];
 }
 
 /**

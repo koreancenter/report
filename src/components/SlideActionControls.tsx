@@ -117,7 +117,7 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
           aria-label="슬라이드 삭제"
           className={`w-7 h-7 rounded-[2px] flex items-center justify-center transition-colors ${
             canDelete
-              ? 'text-[var(--studio-ink-secondary)] hover:text-rose-400 hover:bg-[var(--studio-surface-hover)] cursor-pointer'
+              ? 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-accent)] hover:bg-[var(--studio-surface-hover)] cursor-pointer'
               : 'text-[var(--studio-ink-muted)] opacity-35 cursor-not-allowed pointer-events-none'
           }`}
         >
@@ -194,7 +194,7 @@ export const SlideActionControls: React.FC<SlideActionControlsProps> = React.mem
         aria-label="슬라이드 삭제"
         className={`p-1 rounded-[2px] transition-colors ${
           canDelete
-            ? 'text-[var(--studio-ink-secondary)] hover:text-rose-400 hover:bg-[var(--studio-surface-hover)] cursor-pointer'
+            ? 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-accent)] hover:bg-[var(--studio-surface-hover)] cursor-pointer'
             : 'text-[var(--studio-ink-muted)] opacity-35 cursor-not-allowed pointer-events-none'
         }`}
       >

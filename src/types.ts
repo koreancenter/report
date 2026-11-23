@@ -1,4 +1,5 @@
 export type ThemeId = 
+  | 'sejong-editorial'
   | 'sumi-azure'
   | 'sacred-ivory'
   | 'deep-mission'

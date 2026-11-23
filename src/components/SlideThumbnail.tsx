@@ -15,7 +15,7 @@ interface SlideThumbnailProps {
 // 1920x1080 슬라이드를 작은 썸네일 박스 안에 완벽한 16:9 비율로 스케일링하여 렌더링
 export const SlideThumbnail: React.FC<SlideThumbnailProps> = React.memo(({
   slide,
-  themeId = 'calm-monochrome',
+  themeId = 'sejong-editorial',
   className = '',
   isActive = false,
   fontSetId

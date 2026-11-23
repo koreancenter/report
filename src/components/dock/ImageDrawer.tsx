@@ -129,6 +129,7 @@ export const ImageDrawer: React.FC<ImageDrawerProps> = ({
                 src={img.thumbUrl || img.dataUrl}
                 alt={img.name}
                 loading="lazy"
+                referrerPolicy="no-referrer"
                 className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                 onClick={() => onSelectUserImage(img, 'smart-fit')}
               />
@@ -136,7 +137,7 @@ export const ImageDrawer: React.FC<ImageDrawerProps> = ({
               <button
                 type="button"
                 onClick={(e) => onDeleteUserImage(e, img.id)}
-                className="absolute top-2 right-2 z-20 w-6 h-6 rounded-[2px] flex items-center justify-center bg-black/75 hover:bg-black/90 text-[#C8C3B8] hover:text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                className="absolute top-2 right-2 z-20 w-6 h-6 rounded-[2px] flex items-center justify-center bg-black/75 hover:bg-[#B81D24] text-[#C8C3B8] hover:text-white opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
                 title="내 갤러리에서 삭제"
                 aria-label="사진 삭제"
               >
@@ -183,9 +184,7 @@ export const ImageDrawer: React.FC<ImageDrawerProps> = ({
 
         {selectedImageCategory === 'user' && userImages.length === 0 && !isOptimizingImages && (
           <div className="flex items-center gap-4 px-6 py-4 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] text-[var(--studio-ink-secondary)] text-xs my-auto mx-auto max-w-md">
-            <div className="w-10 h-10 rounded-[2px] bg-[var(--studio-surface)] border border-[var(--studio-border)] flex items-center justify-center text-[var(--studio-accent)] shrink-0">
-              <UploadCloud className="w-5 h-5" strokeWidth={1.5} />
-            </div>
+            <UploadCloud className="w-5 h-5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.6} />
             <div className="flex flex-col flex-1">
               <span className="text-[var(--studio-ink)] font-medium">등록된 사용자 사진이 없습니다</span>
               <span className="text-[var(--studio-ink-muted)] text-[11px] mt-0.5 leading-relaxed">
@@ -195,7 +194,7 @@ export const ImageDrawer: React.FC<ImageDrawerProps> = ({
             <button
               type="button"
               onClick={() => userImageInputRef.current?.click()}
-              className="px-3.5 py-1.5 rounded-[2px] bg-[var(--studio-surface-hover)] hover:border-[var(--studio-accent)] border border-[var(--studio-border-strong)] text-[var(--studio-ink)] font-medium text-xs transition-colors shrink-0 cursor-pointer"
+              className="px-3.5 py-1.5 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] font-medium text-xs transition-opacity shrink-0 cursor-pointer"
             >
               사진 등록
             </button>
@@ -215,6 +214,7 @@ export const ImageDrawer: React.FC<ImageDrawerProps> = ({
                 src={img.thumbUrl || img.url}
                 alt={img.title}
                 loading="lazy"
+                referrerPolicy="no-referrer"
                 className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-2.5 flex flex-col justify-end text-left">

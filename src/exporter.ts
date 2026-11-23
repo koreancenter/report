@@ -6,6 +6,26 @@ import { getCuratedFontSet } from './utils/typography';
 
 // 럭셔리 미니멀리즘 테마 정의 맵
 export const SLIDE_THEMES: Record<ThemeId, SlideTheme> = {
+  'sejong-editorial': {
+    id: 'sejong-editorial',
+    name: '세종 에디토리얼 화이트 (Sejong Editorial)',
+    bg: 'bg-[#FFFFFF]',
+    text: 'text-[#111111]',
+    accent: 'text-[#B81D24]',
+    muted: 'text-[#666662]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#F5F4EF]',
+    accentBg: 'bg-[#B81D24]/10',
+    accentBorder: 'border-[#B81D24]/25',
+    categoryBadge: 'EDITORIAL',
+    previewColors: {
+      bg: '#FFFFFF',
+      card: '#F5F4EF',
+      text: '#111111',
+      accent: '#B81D24'
+    }
+  },
   'sumi-azure': {
     id: 'sumi-azure',
     name: '수미 블랙 & 럭셔리 블루 (Sumi Azure)',
@@ -361,7 +381,7 @@ export function generateSingleHtmlCode(
   fontSetId?: string,
   themeOverride?: SlideTheme
 ): string {
-  const currentTheme = themeOverride || SLIDE_THEMES[config.themeId] || SLIDE_THEMES['sumi-azure'];
+  const currentTheme = themeOverride || SLIDE_THEMES[config.themeId] || SLIDE_THEMES['sejong-editorial'];
   const activeFontId = fontSetId || config.fontSetId;
   const activeFontSet = activeFontId ? getCuratedFontSet(activeFontId) : null;
   const slideStyles = getEmbeddedStyles();
@@ -378,8 +398,8 @@ export function generateSingleHtmlCode(
     const badgeText = getSlideCategory(slide);
     const hasBadge = badgeText && badgeText !== '없음' && badgeText !== 'none';
     const hasIcon = Boolean(slide.icon);
-    const iconSvg = hasIcon ? getSlideIconSvgString(slide.icon!, { size: 30, strokeWidth: 1.8 }) : '';
-    const iconBadgeHtml = hasIcon ? `<div class="hero-icon-badge" style="display: inline-flex; align-items: center; justify-content: center; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(142,197,252,0.22); background: rgba(142,197,252,0.08); color: var(--accent-color, #8EC5FC); margin-bottom: 20px;">${iconSvg}</div>` : '';
+    const iconSvg = hasIcon ? getSlideIconSvgString(slide.icon!, { size: 28, strokeWidth: 1.6 }) : '';
+    const iconBadgeHtml = hasIcon ? `<div class="hero-icon-badge" style="display: inline-flex; align-items: center; justify-content: center; color: var(--accent-color, #B81D24); margin-bottom: 16px;">${iconSvg}</div>` : '';
     const badgeHtml = hasBadge ? `<div class="bible-badge">${badgeText}</div>` : '';
     const headerBadgesHtml = (hasIcon || hasBadge) ? `<div class="slide-header-badges" style="display: flex; align-items: center; gap: 14px; margin-bottom: 24px;">${iconBadgeHtml}${badgeHtml}</div>` : '';
 
@@ -396,8 +416,8 @@ export function generateSingleHtmlCode(
           <h1 class="cover-title">${title}</h1>
           ${subtitle ? `<h2 class="cover-subtitle">${subtitle}</h2>` : ''}
           ${items.length > 0 ? `
-            <div style="margin-top: 56px; padding-top: 28px; border-top: 1px solid rgba(255,255,255,0.12); display: flex; flex-wrap: wrap; gap: 16px 48px; justify-content: center; opacity: 0.72; font-size: 18px;">
-              ${items.map((it, iIdx) => `<div style="display: flex; align-items: baseline; gap: 10px;"><span style="font-family: monospace; font-size: 12px; opacity: 0.45;">0${iIdx + 1}</span><span>${it}</span></div>`).join('')}
+            <div style="margin-top: 56px; padding-top: 28px; border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); display: flex; flex-wrap: wrap; gap: 16px 48px; justify-content: center; opacity: 0.78; font-size: 18px;">
+              ${items.map((it, iIdx) => `<div style="display: flex; align-items: baseline; gap: 10px;"><span style="font-family: monospace; font-size: 12px; opacity: 0.5;">0${iIdx + 1}</span><span>${it}</span></div>`).join('')}
             </div>
           ` : ''}
         </div>
@@ -974,6 +994,8 @@ export function generateSingleHtmlCode(
     </div>
     <div class="control-right">
       <select class="theme-select" id="theme-select-box">
+        <option value="sejong-editorial" ${config.themeId === 'sejong-editorial' ? 'selected' : ''}>세종 에디토리얼 화이트</option>
+        <option value="calm-monochrome" ${config.themeId === 'calm-monochrome' ? 'selected' : ''}>세종 모노크롬 다크</option>
         <option value="sumi-azure" ${config.themeId === 'sumi-azure' ? 'selected' : ''}>수미 블랙 & 럭셔리 블루</option>
         <option value="deep-mission" ${config.themeId === 'deep-mission' ? 'selected' : ''}>경건한 사역 테마</option>
         <option value="sacred-ivory" ${config.themeId === 'sacred-ivory' ? 'selected' : ''}>클래식 크림 테마</option>
@@ -1278,7 +1300,63 @@ function getEmbeddedStyles(): string {
     }
 
     /* 테마별 색상셋 설정 */
-    /* 0. 수미 블랙 & 럭셔리 블루 (Flagship) */
+    /* 0-A. 세종 에디토리얼 화이트 (Sejong Flagship) */
+    body.theme-sejong-editorial {
+      background-color: #F4F3EE;
+      font-family: "Pretendard", "Cormorant Garamond", "Noto Serif KR", ui-sans-serif, system-ui, sans-serif;
+      color: #111111;
+    }
+    body.theme-sejong-editorial .presentation-stage {
+      background: #F4F3EE;
+    }
+    body.theme-sejong-editorial .slide-interior {
+      background-color: #FFFFFF;
+      border-radius: 2px;
+      border: 1px solid rgba(17, 17, 17, 0.14);
+      box-shadow: 0 24px 60px rgba(17, 17, 17, 0.1);
+    }
+    body.theme-sejong-editorial .church-accent-line {
+      background: #B81D24;
+    }
+    body.theme-sejong-editorial .cover-title {
+      color: #111111;
+    }
+    body.theme-sejong-editorial .verse-num,
+    body.theme-sejong-editorial .bible-badge,
+    body.theme-sejong-editorial .stat-number,
+    body.theme-sejong-editorial .list-bullet {
+      color: #B81D24;
+    }
+
+    /* 0-B. 세종 모노크롬 다크 */
+    body.theme-calm-monochrome {
+      background-color: #0A0A0B;
+      font-family: "Pretendard", "Cormorant Garamond", "Noto Serif KR", ui-sans-serif, system-ui, sans-serif;
+      color: #F2EFE9;
+    }
+    body.theme-calm-monochrome .presentation-stage {
+      background: #0A0A0B;
+    }
+    body.theme-calm-monochrome .slide-interior {
+      background-color: #0C0C0E;
+      border-radius: 2px;
+      border: 1px solid rgba(242, 239, 233, 0.14);
+      box-shadow: 0 40px 100px rgba(0, 0, 0, 0.72);
+    }
+    body.theme-calm-monochrome .church-accent-line {
+      background: #DFD6C7;
+    }
+    body.theme-calm-monochrome .cover-title {
+      color: #F2EFE9;
+    }
+    body.theme-calm-monochrome .verse-num,
+    body.theme-calm-monochrome .bible-badge,
+    body.theme-calm-monochrome .stat-number,
+    body.theme-calm-monochrome .list-bullet {
+      color: #DFD6C7;
+    }
+
+    /* 0. 수미 블랙 & 럭셔리 블루 (Dark Tech) */
     body.theme-sumi-azure {
       background-color: #08090C;
       font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", Roboto, 'Pretendard', 'Plus Jakarta Sans', sans-serif;

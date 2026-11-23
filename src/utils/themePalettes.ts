@@ -9,6 +9,44 @@ export interface ComplementaryAccent {
 }
 
 export const THEME_COMPLEMENTARY_PALETTES: Record<ThemeId, ComplementaryAccent[]> = {
+  'sejong-editorial': [
+    {
+      id: 'sejong-vermilion',
+      name: '세종 버밀리언 (기본)',
+      harmonyType: 'Primary Cultural',
+      hex: '#B81D24',
+      description: '세종문화회관 포스터와 프로그램북의 절제된 시그니처 주홍빛 포인트'
+    },
+    {
+      id: 'sumi-charcoal',
+      name: '수미 차콜',
+      harmonyType: 'Pure Monochrome',
+      hex: '#111111',
+      description: '색채를 극도로 절제한 순수 타이포그래피 중심 무채색 포인트'
+    },
+    {
+      id: 'heritage-bronze',
+      name: '헤리티지 브론즈',
+      harmonyType: 'Warm Cultural',
+      hex: '#8C6239',
+      description: '고전 음악당과 전시 도록의 품격을 더하는 깊은 브론즈 골드'
+    },
+    {
+      id: 'celadon-deep',
+      name: '청자 딥 그린',
+      harmonyType: 'Gallery Cool',
+      hex: '#1E4D4B',
+      description: '한국적 미감과 현대 미술관의 정갈함이 공존하는 깊은 청자빛'
+    },
+    {
+      id: 'royal-lapis',
+      name: '로열 라피스',
+      harmonyType: 'Institutional',
+      hex: '#1E3A8A',
+      description: '공식 보고서와 공공 아카이브에 신뢰감을 부여하는 딥 블루'
+    }
+  ],
+
   'sumi-azure': [
     {
       id: 'luxury-light-blue',

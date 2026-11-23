@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ChartConfig, SlideTheme } from '../types';
 import { BarChart3, TrendingUp } from 'lucide-react';
+import { isLightHex } from '../utils/studioTheme';
 
 interface SlideChartProps {
   chart: ChartConfig;
@@ -84,12 +85,14 @@ export const SlideChart = React.memo(function SlideChart({
   const areaPathD = `${linePathD} L ${linePoints[linePoints.length - 1].x} ${baselineY} L ${linePoints[0].x} ${baselineY} Z`;
 
   // 테마별 브랜드 액센트 컬러 추출 (동적 팔레트 실시간 반영)
-  const isLight = currentTheme.id === 'swiss-light' || currentTheme.id === 'modern-business' || currentTheme.id === 'sacred-ivory';
+  const isLight = currentTheme.previewColors?.bg
+    ? isLightHex(currentTheme.previewColors.bg)
+    : (currentTheme.id === 'sejong-editorial' || currentTheme.id === 'swiss-light' || currentTheme.id === 'modern-business' || currentTheme.id === 'sacred-ivory');
   const customHex = currentTheme.accentHex || currentTheme.previewColors?.accent;
-  const primaryAccent = customHex || (isLight ? '#2C2A26' : '#DFD6C7');
-  const secondaryAccent = customHex || (isLight ? '#57534E' : '#F2EFE9');
-  const gridColor = isLight ? 'rgba(0,0,0,0.07)' : 'rgba(242,239,233,0.08)';
-  const textColor = isLight ? '#3F3C36' : '#E7E2D9';
+  const primaryAccent = customHex || (isLight ? '#B81D24' : '#DFD6C7');
+  const secondaryAccent = customHex || (isLight ? '#434343' : '#F2EFE9');
+  const gridColor = isLight ? 'rgba(17,17,17,0.08)' : 'rgba(242,239,233,0.08)';
+  const textColor = isLight ? '#1C1B18' : '#E7E2D9';
 
   return (
     <div className="w-full flex flex-col items-center select-none animate-in fade-in duration-300" style={{ fontFamily: 'var(--slide-body-font, sans-serif)' }}>
@@ -231,10 +234,10 @@ export const SlideChart = React.memo(function SlideChart({
                       y={barTopY}
                       width={barWidth}
                       height={barHeight}
-                      rx="3"
-                      ry="3"
+                      rx="2"
+                      ry="2"
                       fill={isMax ? 'url(#barGradientHighlight)' : 'url(#barGradientNormal)'}
-                      stroke={isHovered ? '#F2EFE9' : 'none'}
+                      stroke={isHovered ? (isLight ? '#111111' : '#F2EFE9') : 'none'}
                       strokeWidth={isHovered ? 1.5 : 0}
                       filter={isHovered || isMax ? 'url(#chartGlow)' : undefined}
                       className="transition-all duration-300"
@@ -259,10 +262,10 @@ export const SlideChart = React.memo(function SlideChart({
                         textAnchor="middle"
                         fill={primaryAccent}
                         fontSize="11"
-                        fontWeight="500"
-                        letterSpacing="0.2em"
+                        fontWeight="600"
+                        letterSpacing="0.14em"
                       >
-                        PEAK
+                        최고치
                       </text>
                     )}
 

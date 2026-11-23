@@ -132,7 +132,7 @@ export function BottomDock({
   onToggleSlidesDrawer,
   currentFontSetId = 'editorial-minimal',
   onChangeFontSet,
-  currentThemeId = 'calm-monochrome',
+  currentThemeId = 'sejong-editorial',
   onChangeTheme,
   customThemes = [],
   onOpenCustomThemeModal,
@@ -274,7 +274,7 @@ export function BottomDock({
         accentHex: customThemeObj.accentHex,
         isCustom: true
       }
-    : SLIDE_THEMES[currentThemeId] || SLIDE_THEMES['calm-monochrome'];
+    : SLIDE_THEMES[currentThemeId] || SLIDE_THEMES['sejong-editorial'];
 
   const complementaryAccents = getComplementaryAccentsForTheme(currentThemeId);
   const activeAccentHex = customAccentColor || currentTheme.previewColors?.accent || '#DFD6C7';

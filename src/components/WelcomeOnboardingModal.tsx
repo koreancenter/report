@@ -75,13 +75,14 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
             {/* Modal Header */}
             <div className="px-7 pt-7 pb-5 border-b border-[var(--studio-border)] flex items-start justify-between">
               <div>
-                <p className="text-[11px] text-[var(--studio-accent)] tracking-wider mb-2 font-medium">
+                <div className="h-[2px] w-10 bg-[var(--studio-accent)] mb-3.5" aria-hidden="true" />
+                <p className="text-[11px] text-[var(--studio-accent)] tracking-wider mb-1.5 font-medium">
                   선교 사역 보고 · 설교 슬라이드 스튜디오
                 </p>
-                <h1 className="text-2xl sm:text-[26px] font-medium tracking-tight text-[var(--studio-ink)] font-serif">
+                <h1 className="text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] text-[var(--studio-ink)] font-serif">
                   SlideOS
                 </h1>
-                <p className="text-xs sm:text-sm text-[var(--studio-ink-secondary)] mt-2 leading-relaxed">
+                <p className="text-xs sm:text-sm text-[var(--studio-ink-secondary)] mt-2 leading-relaxed max-w-lg">
                   인터넷 접속이 제한된 현장과 강단에서도 즉각적으로 작동하는 텍스트 중심 에디토리얼 프레젠테이션 스튜디오입니다.
                 </p>
               </div>
@@ -96,16 +97,17 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
               </button>
             </div>
 
-            {/* 3 Key Features & Quick Guide */}
-            <div className="px-7 pt-5 pb-2 space-y-3">
+            {/* 3 Key Features: Editorial Hairline Index */}
+            <div className="px-7 divide-y divide-[var(--studio-border)]">
               {/* Feature 1 */}
-              <div className="flex items-start gap-4 p-4 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] transition-colors">
-                <div className="w-9 h-9 rounded-[2px] bg-[var(--studio-surface)] border border-[var(--studio-border)] flex items-center justify-center text-[var(--studio-accent)] shrink-0 mt-0.5">
-                  <WifiOff className="w-4 h-4" />
-                </div>
+              <div className="flex items-start gap-4 py-4">
+                <span className="font-mono text-xs font-medium text-[var(--studio-accent)] tabular-nums pt-0.5 shrink-0">
+                  01
+                </span>
                 <div className="flex-1 min-w-0">
-                  <h3 className="text-sm font-medium text-[var(--studio-ink)]">
-                    로컬 우선 저장 · 완전 오프라인
+                  <h3 className="font-serif text-[15px] font-semibold text-[var(--studio-ink)] flex items-center gap-2">
+                    <WifiOff className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.6} />
+                    <span>로컬 우선 저장 · 완전 오프라인</span>
                   </h3>
                   <p className="text-xs text-[var(--studio-ink-secondary)] mt-1 leading-relaxed">
                     네트워크 환경과 무관하게 브라우저만 열면 즉시 작동하며, 모든 대본과 슬라이드는 사용자 기기에 실시간 안전 보관됩니다.
@@ -114,13 +116,14 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
               </div>
 
               {/* Feature 2 */}
-              <div className="flex items-start gap-4 p-4 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] transition-colors">
-                <div className="w-9 h-9 rounded-[2px] bg-[var(--studio-surface)] border border-[var(--studio-border)] flex items-center justify-center text-[var(--studio-accent)] shrink-0 mt-0.5">
-                  <Type className="w-4 h-4" />
-                </div>
+              <div className="flex items-start gap-4 py-4">
+                <span className="font-mono text-xs font-medium text-[var(--studio-accent)] tabular-nums pt-0.5 shrink-0">
+                  02
+                </span>
                 <div className="flex-1 min-w-0">
-                  <h3 className="text-sm font-medium text-[var(--studio-ink)]">
-                    에디토리얼 타이포그래피 · 16:9 포스터 프레임
+                  <h3 className="font-serif text-[15px] font-semibold text-[var(--studio-ink)] flex items-center gap-2">
+                    <Type className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.6} />
+                    <span>에디토리얼 타이포그래피 · 16:9 포스터 프레임</span>
                   </h3>
                   <p className="text-xs text-[var(--studio-ink-secondary)] mt-1 leading-relaxed">
                     인용문, 사역 통계, 현장 기록 사진을 큐레이션된 한글 서체와 16:9 와이드 규격으로 차분하고 품격 있게 표현합니다.
@@ -129,28 +132,27 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
               </div>
 
               {/* Feature 3 */}
-              <div className="flex items-start gap-4 p-4 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] transition-colors">
-                <div className="w-9 h-9 rounded-[2px] bg-[var(--studio-surface)] border border-[var(--studio-border)] flex items-center justify-center text-[var(--studio-accent)] shrink-0 mt-0.5">
-                  <Globe className="w-4 h-4" />
-                </div>
+              <div className="flex items-start gap-4 py-4">
+                <span className="font-mono text-xs font-medium text-[var(--studio-accent)] tabular-nums pt-0.5 shrink-0">
+                  03
+                </span>
                 <div className="flex-1 min-w-0">
-                  <h3 className="text-sm font-medium text-[var(--studio-ink)]">
-                    웹 링크 즉시 공유 · 단일 HTML 추출
+                  <h3 className="font-serif text-[15px] font-semibold text-[var(--studio-ink)] flex items-center gap-2">
+                    <Globe className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.6} />
+                    <span>웹 링크 즉시 공유 · 단일 HTML 추출</span>
                   </h3>
                   <p className="text-xs text-[var(--studio-ink-secondary)] mt-1 leading-relaxed">
-                    복잡한 로그인 없이 <code className="text-[var(--studio-accent)] bg-[var(--studio-surface)] border border-[var(--studio-border)] px-1.5 py-0.5 rounded-[2px] font-mono text-[11px]">kwavemission.org/[슬러그]</code> 주소로 공유하거나, 독립 실행형 HTML 파일로 내려받을 수 있습니다.
+                    복잡한 로그인 없이 <code className="text-[var(--studio-accent)] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] px-1.5 py-0.5 rounded-[2px] font-mono text-[11px]">kwavemission.org/[슬러그]</code> 주소로 공유하거나, 독립 실행형 HTML 파일로 내려받을 수 있습니다.
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* Privacy & Legal Guarantee Box */}
-            <div className="mx-7 my-4 p-4 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] flex items-start gap-3.5">
-              <div className="w-8 h-8 rounded-[2px] bg-[var(--studio-surface)] border border-[var(--studio-border)] flex items-center justify-center text-[var(--studio-accent)] shrink-0 mt-0.5">
-                <ShieldCheck className="w-4 h-4" />
-              </div>
+            {/* Privacy & Legal Guarantee Callout */}
+            <div className="mx-7 mb-5 mt-1 p-4 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] flex items-start gap-3">
+              <ShieldCheck className="w-4 h-4 text-[var(--studio-accent)] shrink-0 mt-0.5" strokeWidth={1.6} />
               <div className="flex-1 text-xs text-[var(--studio-ink-secondary)] leading-relaxed">
-                <div className="font-medium text-[var(--studio-ink)] mb-1">
+                <div className="font-medium text-[var(--studio-ink)] mb-0.5">
                   프라이버시 보호 · 로컬 암호화 보관
                 </div>
                 <p className="text-xs text-[var(--studio-ink-secondary)]">

@@ -22,7 +22,8 @@ import {
   Image as ImageIcon,
   Check,
   Loader2,
-  Maximize2
+  Maximize2,
+  Play
 } from 'lucide-react';
 import { DEFAULT_MARKDOWN } from '../defaultMarkdown';
 import { SlideData } from '../types';
@@ -63,6 +64,8 @@ export interface HeaderProps {
   isFocusReadMode?: boolean;
   onToggleFocusReadMode?: () => void;
   isDimmed?: boolean;
+  sidebarMode?: 'outline' | 'tiptap' | 'markdown' | 'split';
+  onSelectSidebarMode?: (mode: 'outline' | 'tiptap' | 'markdown' | 'split') => void;
 }
 
 export const Header = React.memo(function Header({
@@ -83,8 +86,8 @@ export const Header = React.memo(function Header({
   onPrintVectorPdf,
   isPlaying: _isPlaying,
   onTogglePlay: _onTogglePlay,
-  onToggleFullscreen: _onToggleFullscreen,
-  onOpenExporter: _onOpenExporter,
+  onToggleFullscreen,
+  onOpenExporter,
   onOpenPrompter,
   onManualSave,
   onOpenShortcuts,
@@ -99,6 +102,8 @@ export const Header = React.memo(function Header({
   isFocusReadMode = false,
   onToggleFocusReadMode,
   isDimmed = false,
+  sidebarMode = 'outline',
+  onSelectSidebarMode,
   activeSlide: _activeSlide,
   onApplyLayout: _onApplyLayout
 }: HeaderProps) {
@@ -148,9 +153,77 @@ export const Header = React.memo(function Header({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isMenuOpen, isShortcutsOpen]);
 
+  const isOutlineActive = isSidebarOpen && sidebarMode === 'outline';
+  const isEditorActive = isSidebarOpen && sidebarMode !== 'outline';
+
+  const navLinks: {
+    id: string;
+    label: string;
+    isActive?: boolean;
+    onClick?: () => void;
+    title?: string;
+  }[] = [
+    {
+      id: 'outline',
+      label: '장면 목차',
+      isActive: isOutlineActive,
+      onClick: () => {
+        if (onSelectSidebarMode) {
+          onSelectSidebarMode('outline');
+        } else if (!isSidebarOpen) {
+          onToggleSidebar();
+        }
+      },
+      title: '장면 목차 패널 보기'
+    },
+    {
+      id: 'editor',
+      label: '원고 편집',
+      isActive: isEditorActive,
+      onClick: () => {
+        if (onSelectSidebarMode) {
+          onSelectSidebarMode(sidebarMode !== 'outline' ? sidebarMode : 'tiptap');
+        } else if (!isSidebarOpen) {
+          onToggleSidebar();
+        }
+      },
+      title: '현재 슬라이드 원고 편집'
+    },
+    ...(onOpenImageGallery
+      ? [
+          {
+            id: 'archive',
+            label: '아카이브',
+            onClick: onOpenImageGallery,
+            title: '이미지 아카이브 갤러리 열기'
+          }
+        ]
+      : []),
+    ...(onOpenPrompter
+      ? [
+          {
+            id: 'prompter',
+            label: '프롬프터',
+            onClick: onOpenPrompter,
+            title: '발표자 프롬프터 모드 (P)'
+          }
+        ]
+      : []),
+    ...(onOpenExporter
+      ? [
+          {
+            id: 'export',
+            label: '내보내기',
+            onClick: onOpenExporter,
+            title: 'HTML · PDF 배포 및 내보내기 (E)'
+          }
+        ]
+      : [])
+  ];
+
   return (
     <header
-      className={`h-12 px-4 sm:px-6 bg-[var(--studio-surface)] border-b border-[var(--studio-border)] flex items-center justify-between shrink-0 z-40 select-none font-sans text-[var(--studio-ink)] transition-opacity duration-200 ${
+      className={`h-14 px-4 sm:px-6 bg-[var(--studio-surface)] border-b border-[var(--studio-border)] flex items-center justify-between gap-4 shrink-0 z-40 select-none font-sans text-[var(--studio-ink)] transition-opacity duration-200 ${
         isMenuOpen
           ? 'opacity-100'
           : isDimmed
@@ -158,8 +231,8 @@ export const Header = React.memo(function Header({
           : 'opacity-100'
       }`}
     >
-      {/* Left Brand, Sidebar Toggle & Save Status */}
-      <div className="flex items-center gap-3 min-w-0">
+      {/* Zone 1 (Left): Sidebar Toggle & Single-Line Editorial Wordmark */}
+      <div className="flex items-center gap-3 shrink-0">
         <button
           type="button"
           onClick={onToggleSidebar}
@@ -176,12 +249,41 @@ export const Header = React.memo(function Header({
 
         <span className="h-4 w-px bg-[var(--studio-border)] shrink-0" aria-hidden="true" />
 
-        <span className="font-serif text-[13.5px] font-medium tracking-[0.2em] uppercase text-[var(--studio-ink)] whitespace-nowrap shrink-0">
-          MISSION REPORT
+        <span className="font-serif text-[20px] font-semibold tracking-[-0.02em] text-[var(--studio-ink)] whitespace-nowrap shrink-0 leading-none">
+          SlideOS
         </span>
+      </div>
 
-        <span className="h-4 w-px bg-[var(--studio-border)] shrink-0 hidden sm:block" aria-hidden="true" />
+      {/* Zone 2 (Center): Sejong Editorial Single-Line Navigation */}
+      <nav
+        className="hidden md:flex items-center justify-center gap-6 lg:gap-8 h-full"
+        aria-label="주요 스튜디오 메뉴"
+      >
+        {navLinks.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={item.onClick}
+            title={item.title}
+            className={`relative h-full flex items-center text-[13px] tracking-[0.01em] whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
+              item.isActive
+                ? 'text-[var(--studio-ink)] font-semibold'
+                : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)]'
+            }`}
+          >
+            <span>{item.label}</span>
+            <span
+              className={`absolute left-0 right-0 bottom-0 h-[2px] bg-[var(--studio-accent)] transition-opacity duration-150 ${
+                item.isActive ? 'opacity-100' : 'opacity-0'
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+        ))}
+      </nav>
 
+      {/* Zone 3 (Right): Quiet Save Status, Compact Menu Trigger & 1 Primary CTA */}
+      <div className="flex items-center gap-2 shrink-0">
         <button
           type="button"
           onClick={onManualSave}
@@ -190,7 +292,7 @@ export const Header = React.memo(function Header({
               ? '변경사항 입력 중... (3초간 멈추면 자동 저장됩니다)'
               : '모든 변경사항이 안전하게 자동 저장되었습니다 (클릭 시 즉시 저장 / Ctrl+S)'
           }
-          className={`flex items-center gap-1.5 px-2 py-1 rounded-[2px] text-[11.5px] tracking-wide transition-colors cursor-pointer select-none whitespace-nowrap focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
+          className={`hidden sm:flex items-center gap-1.5 px-2 h-8 rounded-[2px] text-[11.5px] tracking-wide transition-colors cursor-pointer select-none whitespace-nowrap focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
             saveStatus === 'saving' || isPulsing
               ? 'text-[var(--studio-accent)] font-medium'
               : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
@@ -202,41 +304,22 @@ export const Header = React.memo(function Header({
             {saveStatus === 'saving' ? '저장 중' : isPulsing ? '저장 완료' : '저장됨'}
           </span>
         </button>
-      </div>
-
-      {/* Right Action Bar */}
-      <div className="flex items-center gap-1.5 shrink-0">
-        {onToggleFocusReadMode && (
-          <button
-            type="button"
-            onClick={onToggleFocusReadMode}
-            className={`px-2.5 h-8 rounded-[2px] text-[12px] tracking-[0.02em] transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
-              isFocusReadMode
-                ? 'bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] font-medium border border-[var(--studio-border-strong)]'
-                : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
-            }`}
-            title="집중 모드 전환 (R)"
-            aria-label="집중 모드 전환"
-          >
-            <Maximize2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span className="hidden sm:inline">집중 모드</span>
-          </button>
-        )}
 
         <div className="relative" ref={menuRef}>
           <button
             type="button"
             onClick={() => setIsMenuOpen((prev) => !prev)}
-            className={`w-8 h-8 rounded-[2px] flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
+            className={`h-8 px-2.5 rounded-[2px] flex items-center gap-1.5 text-[12px] whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
               isMenuOpen
                 ? 'bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] border border-[var(--studio-border-strong)]'
-                : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
+                : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] border border-transparent'
             }`}
-            title="메인 메뉴"
-            aria-label="메인 메뉴 열기"
+            title="전체 메뉴"
+            aria-label="전체 메뉴 열기"
             aria-expanded={isMenuOpen}
           >
-            <Menu className="w-4 h-4" strokeWidth={1.5} />
+            <Menu className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span className="hidden sm:inline">메뉴</span>
           </button>
 
           {isMenuOpen && (
@@ -513,6 +596,18 @@ export const Header = React.memo(function Header({
             </div>
           )}
         </div>
+
+        {onToggleFullscreen && (
+          <button
+            type="button"
+            onClick={onToggleFullscreen}
+            className="h-8 px-3.5 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-[12px] font-medium tracking-[0.01em] whitespace-nowrap shrink-0 transition-opacity cursor-pointer flex items-center gap-1.5 focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-accent)]"
+            title="전체화면 발표 시작 (F)"
+          >
+            <Play className="w-3 h-3 fill-current shrink-0" strokeWidth={1.5} />
+            <span>발표 시작</span>
+          </button>
+        )}
       </div>
 
       {/* Fallback Keyboard Shortcuts Guide Modal */}
