@@ -201,9 +201,9 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--studio-backdrop)] p-4 animate-in fade-in duration-150">
       <div
-        className="w-full max-w-2xl bg-[var(--studio-surface)] border border-[var(--studio-border-strong)] rounded-[2px] shadow-[0_24px_64px_rgba(0,0,0,0.45)] flex flex-col max-h-[88vh] overflow-hidden text-[var(--studio-ink)] font-sans"
+        className="w-full max-w-2xl bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[0_24px_64px_rgba(0,0,0,0.22)] flex flex-col max-h-[88vh] overflow-hidden text-[var(--studio-ink)] font-sans"
         role="dialog"
         aria-modal="true"
         aria-labelledby="smart-sort-title"
@@ -213,7 +213,7 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
           <div className="flex items-start gap-3">
             <Sparkles className="w-4 h-4 text-[var(--studio-accent)] mt-1 shrink-0" strokeWidth={1.6} />
             <div>
-              <h2 id="smart-sort-title" className="font-serif text-[17px] sm:text-lg font-semibold text-[var(--studio-ink)] tracking-[-0.015em] flex items-center gap-2">
+              <h2 id="smart-sort-title" className="font-sans text-[17px] sm:text-lg font-semibold text-[var(--studio-ink)] tracking-[-0.02em] flex items-center gap-2">
                 <span>슬라이드 스마트 정렬</span>
                 <span className="text-xs font-normal text-[var(--studio-ink-secondary)] font-mono tabular-nums">
                   · {slides.length}장

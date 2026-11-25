@@ -187,11 +187,11 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/70"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[var(--studio-backdrop)] font-sans"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-3xl bg-[var(--studio-surface)] border border-[var(--studio-border-strong)] rounded-[2px] shadow-[0_20px_56px_rgba(0,0,0,0.45)] overflow-hidden flex flex-col max-h-[92vh] text-[var(--studio-ink)]"
+        className="relative w-full max-w-3xl bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[0_20px_56px_rgba(0,0,0,0.22)] overflow-hidden flex flex-col max-h-[92vh] text-[var(--studio-ink)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* 1. Header */}
@@ -199,7 +199,7 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
           <div className="flex items-start gap-3">
             <Palette className="w-4 h-4 text-[var(--studio-accent)] mt-1 shrink-0" strokeWidth={1.6} />
             <div>
-              <h3 className="font-serif text-[17px] sm:text-lg font-semibold text-[var(--studio-ink)] tracking-[-0.015em]">
+              <h3 className="font-sans text-[17px] sm:text-lg font-semibold text-[var(--studio-ink)] tracking-[-0.02em]">
                 {editingTheme ? '커스텀 테마 수정 및 서체 매칭' : '새 커스텀 테마 만들기'}
               </h3>
               <p className="text-[11px] text-[var(--studio-ink-muted)] mt-0.5">

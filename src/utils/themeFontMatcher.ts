@@ -5,6 +5,26 @@ import { CURATED_FONT_SETS } from './typography';
  * 16종 기본 큐레이티드 테마와 분위기에 가장 잘 어울리는 추천 폰트 세트 매핑
  */
 export const THEME_RECOMMENDED_FONT_MAP: Record<string, { fontSetId: CuratedFontSetId; reason: string }> = {
+  'studio-bw': {
+    fontSetId: 'editorial-minimal',
+    reason: '순수 흑백 갤러리 매거진 톤에 명쾌한 웨이트 대비와 여유로운 행간을 더하는 산세리프 서체입니다.'
+  },
+  'studio-spring': {
+    fontSetId: 'editorial-minimal',
+    reason: '따스한 미백 지면과 로즈 포인트 위에 경쾌하고 정갈하게 자리 잡는 에디토리얼 산세리프입니다.'
+  },
+  'studio-summer': {
+    fontSetId: 'modernist',
+    reason: '청량한 라임스톤과 코발트 잉크의 선명도를 살려주는 기하학적 모던 산세리프입니다.'
+  },
+  'studio-autumn': {
+    fontSetId: 'precision-sans',
+    reason: '차분한 리넨 질감과 테라코타 색조를 단정하게 정돈하는 고품격 산세리프입니다.'
+  },
+  'studio-winter': {
+    fontSetId: 'modern-grotesque',
+    reason: '깊은 밤의 슬레이트와 아이스 블루 위에서 탁월한 가독성을 유지하는 모던 그로테스크 산스입니다.'
+  },
   'sejong-editorial': {
     fontSetId: 'editorial-minimal',
     reason: '갤러리 화이트 여백과 버밀리언 포인트에 세리프 헤드라인과 정제된 본문을 조화시킨 에디토리얼 서체입니다.'

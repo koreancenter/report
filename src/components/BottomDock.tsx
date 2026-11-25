@@ -37,6 +37,7 @@ import {
 import { detectMinistryGenre } from '../utils/missionLayoutOptimizer';
 import { CustomThemeData } from '../utils/customThemes';
 import { analyzeSlideContent } from '../utils/slideContentAnalyzer';
+import { StudioThemeId } from '../utils/studioTheme';
 import {
   DrawerType,
   TRANSITION_LABEL_MAP,
@@ -73,6 +74,9 @@ export interface BottomDockProps {
   onToggleSlidesDrawer?: (open: boolean) => void;
   currentFontSetId?: CuratedFontSetId;
   onChangeFontSet?: (fontSetId: CuratedFontSetId) => void;
+  studioThemeId?: StudioThemeId;
+  onChangeStudioTheme?: (themeId: StudioThemeId) => void;
+  onPreviewStudioTheme?: (themeId: StudioThemeId | null) => void;
   currentThemeId?: ThemeId;
   onChangeTheme?: (themeId: ThemeId) => void;
   customThemes?: CustomThemeData[];
@@ -127,7 +131,10 @@ export function BottomDock({
   onToggleSlidesDrawer,
   currentFontSetId = 'editorial-minimal',
   onChangeFontSet,
-  currentThemeId = 'sejong-editorial',
+  studioThemeId = 'bw',
+  onChangeStudioTheme,
+  onPreviewStudioTheme,
+  currentThemeId = 'studio-bw',
   onChangeTheme,
   customThemes = [],
   onOpenCustomThemeModal,
@@ -400,7 +407,7 @@ export function BottomDock({
             style={{
               height: 'clamp(222px, calc(222px * var(--ui-font-scale, 1)), 304px)'
             }}
-            className="absolute bottom-full left-0 right-0 z-40 bg-[var(--studio-surface)] border-t border-[var(--studio-border-strong)] shadow-[0_-14px_36px_rgba(0,0,0,0.22)] px-4 sm:px-6 py-3.5 flex flex-col overflow-hidden"
+            className="absolute bottom-full left-0 right-0 z-40 bg-[var(--studio-surface)] border-t border-[var(--studio-border)] shadow-[0_-14px_36px_rgba(0,0,0,0.12)] px-4 sm:px-6 py-3.5 flex flex-col overflow-hidden"
           >
             <div className="w-full flex-1 flex flex-col min-h-0">
               {/* Drawer Header */}
@@ -422,10 +429,10 @@ export function BottomDock({
                     {activeDrawer === 'icon' && <Shapes className="w-4 h-4" strokeWidth={1.5} />}
                     {activeDrawer === 'image' && <ImageIcon className="w-4 h-4" strokeWidth={1.5} />}
                   </span>
-                  <span className="font-serif text-[14.5px] font-semibold text-[var(--studio-ink)] tracking-[-0.01em]">
+                  <span className="font-sans text-[14.5px] font-semibold text-[var(--studio-ink)] tracking-[-0.02em]">
                     {activeDrawer === 'slides' && `슬라이드 · ${slidesCount}장`}
                     {activeDrawer === 'typography' && '서체 큐레이션'}
-                    {activeDrawer === 'theme' && '테마 팔레트'}
+                    {activeDrawer === 'theme' && '스튜디오 · 슬라이드 테마'}
                     {activeDrawer === 'palette' && `강조 색조 · ${currentTheme.name.split('(')[0].trim()}`}
                     {activeDrawer === 'layout' && '레이아웃 구성'}
                     {activeDrawer === 'transition' && '장면 전환'}
@@ -575,6 +582,9 @@ export function BottomDock({
 
               {activeDrawer === 'theme' && (
                 <ThemeDrawer
+                  studioThemeId={studioThemeId}
+                  onChangeStudioTheme={onChangeStudioTheme}
+                  onPreviewStudioTheme={onPreviewStudioTheme}
                   currentThemeId={currentThemeId}
                   customThemes={customThemes}
                   onChangeTheme={onChangeTheme}

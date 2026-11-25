@@ -136,7 +136,7 @@ export const PresenterPrompterModal: React.FC<PresenterPrompterModalProps> = ({
         <div className="flex items-center gap-3 sm:gap-5">
           <div className="flex items-center gap-2 text-[var(--studio-ink)] whitespace-nowrap shrink-0">
             <Tv className="w-4 h-4 text-[var(--studio-accent)]" strokeWidth={1.6} />
-            <span className="font-serif text-[15px] sm:text-base font-semibold tracking-[-0.015em]">발표자 프롬프터</span>
+            <span className="font-sans text-[15px] sm:text-base font-semibold tracking-[-0.02em]">발표자 프롬프터</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -264,14 +264,14 @@ export const PresenterPrompterModal: React.FC<PresenterPrompterModalProps> = ({
               </span>
             </div>
 
-            <div className="aspect-[16/9] w-full rounded-[2px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface)] p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden">
+            <div className="aspect-[16/9] w-full rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden">
               <div>
                 {activeSlide?.category && (
                   <span className="text-[11px] text-[var(--studio-accent)] tracking-wider block mb-2 font-medium">
                     {activeSlide.category}
                   </span>
                 )}
-                <h3 className="font-serif text-base sm:text-[17px] font-semibold text-[var(--studio-ink)] line-clamp-2 leading-snug tracking-[-0.01em]">
+                <h3 className="font-sans text-base sm:text-[17px] font-semibold text-[var(--studio-ink)] line-clamp-2 leading-snug tracking-[-0.02em]">
                   {activeSlide?.title || '제목 없음'}
                 </h3>
                 {activeSlide?.subtitle && (
@@ -314,7 +314,7 @@ export const PresenterPrompterModal: React.FC<PresenterPrompterModalProps> = ({
                       {nextSlide.category}
                     </span>
                   )}
-                  <h4 className="font-serif text-sm sm:text-[15px] font-semibold text-[var(--studio-ink)] line-clamp-2 leading-snug tracking-[-0.01em]">
+                  <h4 className="font-sans text-sm sm:text-[15px] font-semibold text-[var(--studio-ink)] line-clamp-2 leading-snug tracking-[-0.015em]">
                     {nextSlide.title}
                   </h4>
                   {nextSlide.subtitle && (
@@ -343,7 +343,7 @@ export const PresenterPrompterModal: React.FC<PresenterPrompterModalProps> = ({
           {/* Script Header */}
           <div className="flex items-center justify-between pb-4 border-b border-[var(--studio-border)] shrink-0">
             <div className="flex items-center gap-2.5 text-xs">
-              <span className="font-serif text-sm font-semibold text-[var(--studio-ink)]">발표자 강연 대본</span>
+              <span className="font-sans text-sm font-semibold tracking-[-0.015em] text-[var(--studio-ink)]">발표자 강연 대본</span>
               <span aria-hidden="true" className="text-[var(--studio-ink-muted)]">·</span>
               <span className="text-[var(--studio-ink-secondary)]">
                 {activeSlide?.speakerNotes ? '전용 대본 등록됨' : '슬라이드 요약 표시 중'}

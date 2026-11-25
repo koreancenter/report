@@ -265,7 +265,7 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/70"
+            className="fixed inset-0 bg-[var(--studio-backdrop)]"
             aria-hidden="true"
           />
 
@@ -275,14 +275,14 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.98, y: 8 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="relative w-full max-w-xl bg-[var(--studio-surface)] border border-[var(--studio-border-strong)] rounded-[2px] shadow-[0_20px_56px_rgba(0,0,0,0.45)] overflow-hidden z-10 text-[var(--studio-ink)]"
+            className="relative w-full max-w-xl bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[0_20px_56px_rgba(0,0,0,0.22)] overflow-hidden z-10 text-[var(--studio-ink)]"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 bg-[var(--studio-surface-alt)] border-b border-[var(--studio-border)]">
               <div className="flex items-start gap-3">
                 <Share2 className="w-4 h-4 text-[var(--studio-accent)] mt-1 shrink-0" strokeWidth={1.6} />
                 <div>
-                  <h2 className="font-serif text-[17px] sm:text-lg font-semibold tracking-[-0.015em] text-[var(--studio-ink)]">
+                  <h2 className="font-sans text-[17px] sm:text-lg font-semibold tracking-[-0.02em] text-[var(--studio-ink)]">
                     슬라이드 내보내기 및 웹 공유
                   </h2>
                   <p className="text-[11px] text-[var(--studio-ink-muted)] mt-0.5 font-normal">
@@ -307,7 +307,7 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
 
               {/* Phase 2: Pre-Flight Mission Security Audit Panel */}
               {onToggleSecurity && (
-                <div className="rounded-[2px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)] overflow-hidden">
+                <div className="rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] overflow-hidden">
                   {/* Top Summary Header */}
                   <div className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--studio-border)]">
                     <div className="flex items-start gap-2.5 min-w-0">
@@ -615,11 +615,11 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
               )}
 
               {/* HERO SECTION: 1-Click URL Publishing */}
-              <div className="p-5 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border-strong)] space-y-4">
+              <div className="p-5 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Globe className="w-4 h-4 text-[var(--studio-accent)]" strokeWidth={1.6} />
-                    <h3 className="font-serif text-sm font-semibold text-[var(--studio-ink)] tracking-tight">
+                    <h3 className="font-sans text-sm font-semibold text-[var(--studio-ink)] tracking-[-0.015em]">
                       웹 링크로 바로 공유
                     </h3>
                   </div>
@@ -634,7 +634,7 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
 
                 {!publishedUrl ? (
                   <div className="space-y-3">
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center rounded-[2px] border border-[var(--studio-border-strong)] bg-[var(--studio-bg)] overflow-hidden">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-bg)] overflow-hidden">
                       <div className="flex items-center gap-1.5 px-3.5 py-2.5 bg-[var(--studio-surface)] border-b sm:border-b-0 sm:border-r border-[var(--studio-border)] text-[var(--studio-accent)] text-xs font-mono shrink-0">
                         <LinkIcon className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
                         <span>kwavemission.org/</span>
@@ -904,12 +904,12 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
 
           {/* QR Code Presentation Modal */}
           {showQrModal && (
-            <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/75">
-              <div className="relative w-full max-w-sm bg-[var(--studio-surface)] border border-[var(--studio-border-strong)] rounded-[2px] p-6 text-center shadow-[0_20px_56px_rgba(0,0,0,0.45)] space-y-4">
+            <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-[var(--studio-backdrop)]">
+              <div className="relative w-full max-w-sm bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] p-6 text-center shadow-[0_20px_56px_rgba(0,0,0,0.22)] space-y-4">
                 <div className="flex items-center justify-between pb-2.5 border-b border-[var(--studio-border)]">
                   <div className="flex items-center gap-2">
                     <QrCode className="w-4 h-4 text-[var(--studio-accent)]" />
-                    <span className="font-serif text-sm font-semibold text-[var(--studio-ink)]">모바일 QR코드 공유</span>
+                    <span className="font-sans text-sm font-semibold tracking-[-0.015em] text-[var(--studio-ink)]">모바일 QR코드 공유</span>
                   </div>
                   <button
                     type="button"

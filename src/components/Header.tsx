@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { DEFAULT_MARKDOWN } from '../defaultMarkdown';
 import { SlideData } from '../types';
+import { STUDIO_THEMES, STUDIO_THEME_ORDER, StudioThemeId } from '../utils/studioTheme';
 
 export interface HeaderProps {
   activeSlide?: SlideData;
@@ -68,6 +69,9 @@ export interface HeaderProps {
   onSelectSidebarMode?: (mode: 'outline' | 'tiptap' | 'markdown') => void;
   onOpenMissionSecurity?: () => void;
   isMissionSecurityEnabled?: boolean;
+  studioThemeId?: StudioThemeId;
+  onChangeStudioTheme?: (themeId: StudioThemeId) => void;
+  onPreviewStudioTheme?: (themeId: StudioThemeId | null) => void;
 }
 
 export const Header = React.memo(function Header({
@@ -109,11 +113,16 @@ export const Header = React.memo(function Header({
   activeSlide: _activeSlide,
   onApplyLayout: _onApplyLayout,
   onOpenMissionSecurity,
-  isMissionSecurityEnabled = false
+  isMissionSecurityEnabled = false,
+  studioThemeId = 'bw',
+  onChangeStudioTheme,
+  onPreviewStudioTheme
 }: HeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const themeMenuRef = useRef<HTMLDivElement>(null);
 
   // AutoSave Visual Pulse State
   const [isPulsing, setIsPulsing] = useState(false);
@@ -136,38 +145,48 @@ export const Header = React.memo(function Header({
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setIsMenuOpen(false);
       }
+      if (themeMenuRef.current && !themeMenuRef.current.contains(e.target as Node)) {
+        setIsThemeMenuOpen(false);
+        onPreviewStudioTheme?.(null);
+      }
     };
-    if (isMenuOpen) {
+    if (isMenuOpen || isThemeMenuOpen) {
       document.addEventListener('mousedown', handleClickOutside);
     }
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [isMenuOpen]);
+  }, [isMenuOpen, isThemeMenuOpen, onPreviewStudioTheme]);
 
   // Close menu and modals on Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (isMenuOpen) setIsMenuOpen(false);
+        if (isThemeMenuOpen) {
+          setIsThemeMenuOpen(false);
+          onPreviewStudioTheme?.(null);
+        }
         if (isShortcutsOpen) setIsShortcutsOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isMenuOpen, isShortcutsOpen]);
+  }, [isMenuOpen, isThemeMenuOpen, isShortcutsOpen, onPreviewStudioTheme]);
+
+  const activeStudioTheme = STUDIO_THEMES[studioThemeId] || STUDIO_THEMES.bw;
 
   return (
     <header
       className={`min-h-14 py-1 px-4 sm:px-6 bg-[var(--studio-surface)] border-b border-[var(--studio-border)] flex items-center justify-between gap-4 shrink-0 z-40 select-none font-sans text-[var(--studio-ink)] transition-opacity duration-200 ${
-        isMenuOpen
+        isMenuOpen || isThemeMenuOpen
           ? 'opacity-100'
           : isDimmed
           ? 'opacity-65 hover:opacity-100 focus-within:opacity-100'
           : 'opacity-100'
       }`}
     >
-      {/* Zone 1 (Left): Sidebar Toggle & Single-Line Editorial Wordmark */}
+      {/* Zone 1 (Left): Sidebar Toggle & Single-Line Editorial Sans-Serif Wordmark */}
       <div className="flex items-center gap-3 shrink-0">
         <button
           type="button"
@@ -185,7 +204,7 @@ export const Header = React.memo(function Header({
 
         <span className="h-4 w-px bg-[var(--studio-border)] shrink-0" aria-hidden="true" />
 
-        <span className="font-serif text-[20px] font-semibold tracking-[-0.02em] text-[var(--studio-ink)] whitespace-nowrap shrink-0 leading-none">
+        <span className="font-sans text-[17px] font-bold tracking-[-0.03em] text-[var(--studio-ink)] whitespace-nowrap shrink-0 leading-none">
           Report M
         </span>
       </div>
@@ -213,13 +232,111 @@ export const Header = React.memo(function Header({
           </span>
         </button>
 
+        {/* Global 5-Theme Switcher (Spring / Summer / Autumn / Winter / Black & White) */}
+        {onChangeStudioTheme && (
+          <div className="relative" ref={themeMenuRef}>
+            <button
+              type="button"
+              onClick={() => {
+                setIsThemeMenuOpen((prev) => {
+                  const next = !prev;
+                  if (!next) onPreviewStudioTheme?.(null);
+                  return next;
+                });
+              }}
+              className={`h-8 px-2.5 rounded-[2px] flex items-center gap-2 text-[12px] whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
+                isThemeMenuOpen
+                  ? 'bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] border border-[var(--studio-border-strong)]'
+                  : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] border border-transparent'
+              }`}
+              title={`스튜디오 테마: ${activeStudioTheme.displayName}`}
+              aria-label="스튜디오 테마 선택"
+              aria-expanded={isThemeMenuOpen}
+            >
+              <span className="flex items-center gap-0.5 shrink-0" aria-hidden="true">
+                <span
+                  className="w-2.5 h-2.5 rounded-[1px] border border-[var(--studio-border-strong)]"
+                  style={{ backgroundColor: activeStudioTheme.swatches.surface }}
+                />
+                <span
+                  className="w-2.5 h-2.5 rounded-[1px]"
+                  style={{ backgroundColor: activeStudioTheme.swatches.accent }}
+                />
+              </span>
+              <span className="hidden md:inline font-medium tracking-[-0.01em]">{activeStudioTheme.displayName}</span>
+              <span className="md:hidden font-medium">{activeStudioTheme.shortLabel}</span>
+            </button>
+
+            {isThemeMenuOpen && (
+              <div
+                onMouseLeave={() => onPreviewStudioTheme?.(null)}
+                className="absolute right-0 top-full mt-2 w-72 bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[0_14px_36px_rgba(0,0,0,0.16)] p-2 z-50 text-xs"
+              >
+                <div className="px-2.5 pt-1.5 pb-2 border-b border-[var(--studio-border)] flex items-center justify-between">
+                  <span className="text-[11px] font-semibold tracking-[0.04em] text-[var(--studio-ink-muted)]">
+                    스튜디오 테마 · 5 EDITIONS
+                  </span>
+                  <span className="text-[10.5px] text-[var(--studio-ink-muted)]">미리보기</span>
+                </div>
+
+                <div className="pt-1.5 space-y-0.5">
+                  {STUDIO_THEME_ORDER.map((id) => {
+                    const item = STUDIO_THEMES[id];
+                    const isSelected = studioThemeId === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onMouseEnter={() => onPreviewStudioTheme?.(id)}
+                        onFocus={() => onPreviewStudioTheme?.(id)}
+                        onClick={() => {
+                          onPreviewStudioTheme?.(null);
+                          onChangeStudioTheme(id);
+                          setIsThemeMenuOpen(false);
+                        }}
+                        className={`w-full text-left px-2.5 py-2 rounded-[2px] flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                          isSelected
+                            ? 'bg-[var(--studio-accent-soft)] text-[var(--studio-ink)]'
+                            : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className="w-6 h-6 rounded-[2px] border border-[var(--studio-border-strong)] flex items-center justify-center shrink-0 overflow-hidden"
+                            style={{ backgroundColor: item.swatches.bg }}
+                          >
+                            <span
+                              className="w-2.5 h-2.5 rounded-[1px]"
+                              style={{ backgroundColor: item.swatches.accent }}
+                            />
+                          </span>
+                          <div className="min-w-0">
+                            <div className={`text-[12.5px] leading-tight truncate ${isSelected ? 'font-semibold text-[var(--studio-ink)]' : 'font-medium'}`}>
+                              {item.displayName}
+                            </div>
+                            <div className="text-[10.5px] text-[var(--studio-ink-muted)] truncate mt-0.5">
+                              {item.subtitle}
+                            </div>
+                          </div>
+                        </div>
+
+                        {isSelected && <Check className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={2} />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="relative" ref={menuRef}>
           <button
             type="button"
             onClick={() => setIsMenuOpen((prev) => !prev)}
             className={`h-8 px-2.5 rounded-[2px] flex items-center gap-1.5 text-[12px] whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
               isMenuOpen
-                ? 'bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] border border-[var(--studio-border-strong)]'
+                ? 'bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] border border-[var(--studio-border)]'
                 : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] border border-transparent'
             }`}
             title="전체 메뉴"
@@ -231,7 +348,7 @@ export const Header = React.memo(function Header({
           </button>
 
           {isMenuOpen && (
-            <div className="absolute right-0 top-full mt-2 w-68 bg-[var(--studio-surface)] border border-[var(--studio-border-strong)] rounded-[2px] shadow-[0_14px_36px_rgba(0,0,0,0.28)] p-2.5 z-50 text-xs space-y-3 max-h-[80vh] overflow-y-auto custom-scrollbar">
+            <div className="absolute right-0 top-full mt-2 w-68 bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[0_14px_36px_rgba(0,0,0,0.16)] p-2.5 z-50 text-xs space-y-3 max-h-[80vh] overflow-y-auto custom-scrollbar">
               {/* Category 1 */}
               <div className="space-y-0.5">
                 <div className="px-2.5 py-1 text-[11px] font-medium tracking-wider text-[var(--studio-ink-muted)]">
@@ -566,17 +683,17 @@ export const Header = React.memo(function Header({
       {/* Fallback Keyboard Shortcuts Guide Modal */}
       {isShortcutsOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--studio-backdrop)] p-4"
           onClick={() => setIsShortcutsOpen(false)}
         >
           <div
-            className="w-full max-w-md bg-[var(--studio-surface)] border border-[var(--studio-border-strong)] rounded-[2px] p-6 shadow-[0_18px_48px_rgba(0,0,0,0.45)] relative select-none text-[var(--studio-ink)]"
+            className="w-full max-w-md bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] p-6 shadow-[0_18px_48px_rgba(0,0,0,0.22)] relative select-none text-[var(--studio-ink)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-4 border-b border-[var(--studio-border)]">
               <div className="flex items-center gap-2.5">
                 <Keyboard className="w-4 h-4 text-[var(--studio-accent)]" strokeWidth={1.5} />
-                <h3 className="font-serif text-lg text-[var(--studio-ink)]">키보드 단축키 가이드</h3>
+                <h3 className="font-sans text-[17px] font-semibold tracking-[-0.02em] text-[var(--studio-ink)]">키보드 단축키 가이드</h3>
               </div>
               <button
                 type="button"

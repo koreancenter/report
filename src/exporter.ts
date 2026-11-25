@@ -6,6 +6,106 @@ import { getCuratedFontSet } from './utils/typography';
 
 // 럭셔리 미니멀리즘 테마 정의 맵
 export const SLIDE_THEMES: Record<ThemeId, SlideTheme> = {
+  'studio-bw': {
+    id: 'studio-bw',
+    name: 'Black & White (모노크롬 에디션)',
+    bg: 'bg-[#FFFFFF]',
+    text: 'text-[#0A0A0A]',
+    accent: 'text-[#0A0A0A]',
+    muted: 'text-[#666666]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#F3F3F3]',
+    accentBg: 'bg-[#0A0A0A]/6',
+    accentBorder: 'border-[#0A0A0A]/18',
+    categoryBadge: 'BLACK & WHITE',
+    previewColors: {
+      bg: '#FFFFFF',
+      card: '#F3F3F3',
+      text: '#0A0A0A',
+      accent: '#0A0A0A'
+    }
+  },
+  'studio-spring': {
+    id: 'studio-spring',
+    name: 'Spring (봄 · 알라바스터 로즈)',
+    bg: 'bg-[#FFFEFA]',
+    text: 'text-[#18201B]',
+    accent: 'text-[#B54B58]',
+    muted: 'text-[#636D65]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#F3F0E8]',
+    accentBg: 'bg-[#B54B58]/10',
+    accentBorder: 'border-[#B54B58]/22',
+    categoryBadge: 'SPRING',
+    previewColors: {
+      bg: '#FFFEFA',
+      card: '#F3F0E8',
+      text: '#18201B',
+      accent: '#B54B58'
+    }
+  },
+  'studio-summer': {
+    id: 'studio-summer',
+    name: 'Summer (여름 · 라임스톤 코발트)',
+    bg: 'bg-[#FFFFFF]',
+    text: 'text-[#0F1824]',
+    accent: 'text-[#14599D]',
+    muted: 'text-[#5A6B7D]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#EFF4F9]',
+    accentBg: 'bg-[#14599D]/10',
+    accentBorder: 'border-[#14599D]/22',
+    categoryBadge: 'SUMMER',
+    previewColors: {
+      bg: '#FFFFFF',
+      card: '#EFF4F9',
+      text: '#0F1824',
+      accent: '#14599D'
+    }
+  },
+  'studio-autumn': {
+    id: 'studio-autumn',
+    name: 'Autumn (가을 · 아카이브 테라코타)',
+    bg: 'bg-[#FBF8F3]',
+    text: 'text-[#211915]',
+    accent: 'text-[#9A3B1E]',
+    muted: 'text-[#6E5C52]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#F0E7DC]',
+    accentBg: 'bg-[#9A3B1E]/10',
+    accentBorder: 'border-[#9A3B1E]/24',
+    categoryBadge: 'AUTUMN',
+    previewColors: {
+      bg: '#FBF8F3',
+      card: '#F0E7DC',
+      text: '#211915',
+      accent: '#9A3B1E'
+    }
+  },
+  'studio-winter': {
+    id: 'studio-winter',
+    name: 'Winter (겨울 · 미드나잇 슬레이트)',
+    bg: 'bg-[#0F141D]',
+    text: 'text-[#EBF0F7]',
+    accent: 'text-[#7CC4FA]',
+    muted: 'text-[#8D9DB0]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#171F2C]',
+    accentBg: 'bg-[#7CC4FA]/12',
+    accentBorder: 'border-[#7CC4FA]/26',
+    categoryBadge: 'WINTER',
+    previewColors: {
+      bg: '#0F141D',
+      card: '#171F2C',
+      text: '#EBF0F7',
+      accent: '#7CC4FA'
+    }
+  },
   'sejong-editorial': {
     id: 'sejong-editorial',
     name: '세종 에디토리얼 화이트 (Sejong Editorial)',
@@ -408,20 +508,62 @@ export function generateSingleHtmlCode(
       layoutClass = `layout-cover`.trim();
       const coverIconSvg = hasIcon ? getSlideIconSvgString(slide.icon!, { size: 36, strokeWidth: 1.4 }) : '';
       const coverIconBadge = hasIcon ? `<div class="hero-icon-badge cover-icon" style="display: inline-flex; align-items: center; justify-content: center; color: var(--accent-color, #DFD6C7); margin-bottom: 24px;">${coverIconSvg}</div>` : '';
-      contentHtml = `
-        <div class="cover-container">
-          ${coverIconBadge}
-          ${badgeHtml}
-          ${!hasBadge && !hasIcon ? `<div class="church-accent-line"></div>` : ''}
-          <h1 class="cover-title">${title}</h1>
-          ${subtitle ? `<h2 class="cover-subtitle">${subtitle}</h2>` : ''}
-          ${items.length > 0 ? `
-            <div style="margin-top: 56px; padding-top: 28px; border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); display: flex; flex-wrap: wrap; gap: 16px 48px; justify-content: center; opacity: 0.78; font-size: 18px;">
-              ${items.map((it, iIdx) => `<div style="display: flex; align-items: baseline; gap: 10px;"><span style="font-family: monospace; font-size: 12px; opacity: 0.5;">0${iIdx + 1}</span><span>${it}</span></div>`).join('')}
+      const coverImages = slide.images || [];
+      const nonImgCoverContent = content.filter(p => !p.match(/^!\[(.*?)\]\s*\((.*?)\)$/));
+      const coverBodyHtml = nonImgCoverContent.map(c => {
+        if (c.startsWith('### ')) {
+          return `<h3 style="font-size: 24px; font-weight: 600; color: var(--accent-color, #DFD6C7); margin: 16px 0 8px;">${c.replace(/^###\s+/, '')}</h3>`;
+        }
+        return `<p style="font-size: 21px; line-height: 1.78; opacity: 0.82; margin-bottom: 10px;">${c}</p>`;
+      }).join('');
+
+      if (coverImages.length > 0) {
+        const rightCoverMediaHtml = coverImages.length === 1
+          ? `<figure style="width: 100%; max-height: 580px;"><div style="width: 100%; height: 540px; border-radius: 2px; overflow: hidden;"><img src="${coverImages[0].url}" alt="${coverImages[0].alt || 'Cover visual'}" style="width: 100%; height: 100%; object-fit: cover;" /></div>${coverImages[0].alt ? `<figcaption style="margin-top: 12px; font-size: 13px; opacity: 0.6; text-align: center;">${coverImages[0].alt}</figcaption>` : ''}</figure>`
+          : coverImages.length === 2
+          ? `<div style="display: flex; flex-direction: column; gap: 20px;">${coverImages.map(img => `<figure><div style="width: 100%; height: 270px; border-radius: 2px; overflow: hidden;"><img src="${img.url}" alt="${img.alt || 'Cover visual'}" style="width: 100%; height: 100%; object-fit: cover;" /></div>${img.alt ? `<figcaption style="margin-top: 8px; font-size: 12px; opacity: 0.6; text-align: center;">${img.alt}</figcaption>` : ''}</figure>`).join('')}</div>`
+          : `<div style="display: flex; flex-direction: column; gap: 16px;">
+              <figure><div style="width: 100%; height: 320px; border-radius: 2px; overflow: hidden;"><img src="${coverImages[0].url}" alt="${coverImages[0].alt || 'Cover visual'}" style="width: 100%; height: 100%; object-fit: cover;" /></div>${coverImages[0].alt ? `<figcaption style="margin-top: 8px; font-size: 12px; opacity: 0.6; text-align: center;">${coverImages[0].alt}</figcaption>` : ''}</figure>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                ${coverImages.slice(1, 3).map(img => `<figure><div style="width: 100%; height: 200px; border-radius: 2px; overflow: hidden;"><img src="${img.url}" alt="${img.alt || 'Cover visual'}" style="width: 100%; height: 100%; object-fit: cover;" /></div>${img.alt ? `<figcaption style="margin-top: 6px; font-size: 11px; opacity: 0.6; text-align: center;">${img.alt}</figcaption>` : ''}</figure>`).join('')}
+              </div>
+            </div>`;
+
+        contentHtml = `
+          <div class="cover-container" style="display: grid; grid-template-columns: 7fr 5fr; gap: 56px; align-items: center; text-align: left; width: 100%; height: 100%;">
+            <div style="min-width: 0;">
+              ${coverIconBadge}
+              ${badgeHtml}
+              ${!hasBadge && !hasIcon ? `<div class="church-accent-line"></div>` : ''}
+              <h1 class="cover-title" style="font-size: 68px; margin-bottom: 22px;">${title}</h1>
+              ${subtitle ? `<h2 class="cover-subtitle" style="font-size: 26px; margin-bottom: 26px;">${subtitle}</h2>` : ''}
+              ${coverBodyHtml}
+              ${items.length > 0 ? `
+                <div style="margin-top: 22px; padding-top: 20px; border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); display: flex; flex-direction: column; gap: 10px; opacity: 0.8; font-size: 19px;">
+                  ${items.map((it, iIdx) => `<div style="display: flex; align-items: baseline; gap: 14px;"><span style="font-family: monospace; font-size: 12px; opacity: 0.5;">0${iIdx + 1}</span><span>${it}</span></div>`).join('')}
+                </div>
+              ` : ''}
             </div>
-          ` : ''}
-        </div>
-      `;
+            <div style="min-width: 0;">${rightCoverMediaHtml}</div>
+          </div>
+        `;
+      } else {
+        contentHtml = `
+          <div class="cover-container">
+            ${coverIconBadge}
+            ${badgeHtml}
+            ${!hasBadge && !hasIcon ? `<div class="church-accent-line"></div>` : ''}
+            <h1 class="cover-title">${title}</h1>
+            ${subtitle ? `<h2 class="cover-subtitle">${subtitle}</h2>` : ''}
+            ${coverBodyHtml}
+            ${items.length > 0 ? `
+              <div style="margin-top: 56px; padding-top: 28px; border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); display: flex; flex-wrap: wrap; gap: 16px 48px; justify-content: center; opacity: 0.78; font-size: 18px;">
+                ${items.map((it, iIdx) => `<div style="display: flex; align-items: baseline; gap: 10px;"><span style="font-family: monospace; font-size: 12px; opacity: 0.5;">0${iIdx + 1}</span><span>${it}</span></div>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
     } else if (slide.type === 'stats') {
       layoutClass = `layout-stats`.trim();
       const combinedItems = [...items, ...content.filter(p => !p.match(/^!\[(.*?)\]\((.*?)\)$/))];
@@ -550,7 +692,7 @@ export function generateSingleHtmlCode(
             </div>
             ${footerLines.length > 0 ? `
               <div class="list-footer-desc" style="margin-top: 24px; border-top: 1px solid rgba(255,255,255,0.12); padding-top: 20px; font-size: 18px; opacity: 0.68;">
-                ${footerLines.map(c => `<p>${c}</p>`).join('')}
+                ${footerLines.map(c => c.startsWith('### ') ? `<h3 style="font-size: 20px; font-weight: 600; color: var(--accent-color, #DFD6C7); margin-bottom: 6px;">${c.replace(/^###\s+/, '')}</h3>` : `<p>${c}</p>`).join('')}
               </div>
             ` : ''}
           </div>
@@ -600,7 +742,7 @@ export function generateSingleHtmlCode(
           </div>
           ${normalLines.length > 0 ? `
             <div style="margin-top: 40px; padding-top: 28px; border-top: 1px solid rgba(255,255,255,0.12); opacity: 0.72; font-size: 21px; line-height: 1.8;">
-              ${normalLines.map(l => `<p style="margin-bottom: 8px;">${l}</p>`).join('')}
+              ${normalLines.map(l => l.startsWith('### ') ? `<h3 style="font-size: 24px; font-weight: 600; color: var(--accent-color, #DFD6C7); margin-bottom: 8px;">${l.replace(/^###\s+/, '')}</h3>` : `<p style="margin-bottom: 8px;">${l}</p>`).join('')}
             </div>
           ` : ''}
         </div>
@@ -700,7 +842,7 @@ export function generateSingleHtmlCode(
             </div>
           </div>
           <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 26px;">
-            ${content.map(p => `<p style="font-size: 24px; line-height: 1.84; opacity: 0.9;">${p}</p>`).join('')}
+            ${content.map(p => p.startsWith('### ') ? `<h3 style="font-size: 29px; font-weight: 600; color: var(--accent-color, #DFD6C7);">${p.replace(/^###\s+/, '')}</h3>` : `<p style="font-size: 24px; line-height: 1.84; opacity: 0.9;">${p}</p>`).join('')}
             ${items.map((it, i) => `
               <div style="display: flex; gap: 20px; font-size: 23px; opacity: 0.88; align-items: baseline; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 18px;">
                 <span style="font-family: monospace; font-size: 13px; opacity: 0.55; color: var(--accent-color, #DFD6C7);">0${i + 1}</span>
@@ -999,6 +1141,11 @@ export function generateSingleHtmlCode(
     </div>
     <div class="control-right">
       <select class="theme-select" id="theme-select-box">
+        <option value="studio-bw" ${config.themeId === 'studio-bw' ? 'selected' : ''}>Black & White</option>
+        <option value="studio-spring" ${config.themeId === 'studio-spring' ? 'selected' : ''}>Spring (봄)</option>
+        <option value="studio-summer" ${config.themeId === 'studio-summer' ? 'selected' : ''}>Summer (여름)</option>
+        <option value="studio-autumn" ${config.themeId === 'studio-autumn' ? 'selected' : ''}>Autumn (가을)</option>
+        <option value="studio-winter" ${config.themeId === 'studio-winter' ? 'selected' : ''}>Winter (겨울)</option>
         <option value="sejong-editorial" ${config.themeId === 'sejong-editorial' ? 'selected' : ''}>세종 에디토리얼 화이트</option>
         <option value="calm-monochrome" ${config.themeId === 'calm-monochrome' ? 'selected' : ''}>세종 모노크롬 다크</option>
         <option value="sumi-azure" ${config.themeId === 'sumi-azure' ? 'selected' : ''}>수미 블랙 & 럭셔리 블루</option>
@@ -1305,6 +1452,102 @@ function getEmbeddedStyles(): string {
     }
 
     /* 테마별 색상셋 설정 */
+    /* Studio 5-Theme Editorial Editions */
+    body.theme-studio-bw {
+      background-color: #F4F4F4;
+      font-family: "Pretendard", "Plus Jakarta Sans", "Noto Sans KR", ui-sans-serif, system-ui, sans-serif;
+      color: #0A0A0A;
+    }
+    body.theme-studio-bw .presentation-stage { background: #F4F4F4; }
+    body.theme-studio-bw .slide-interior {
+      background-color: #FFFFFF;
+      border-radius: 2px;
+      border: 1px solid rgba(10, 10, 10, 0.1);
+      box-shadow: 0 22px 48px rgba(10, 10, 10, 0.1);
+    }
+    body.theme-studio-bw .church-accent-line { background: #0A0A0A; }
+    body.theme-studio-bw .cover-title { color: #0A0A0A; }
+    body.theme-studio-bw .verse-num,
+    body.theme-studio-bw .bible-badge,
+    body.theme-studio-bw .stat-number,
+    body.theme-studio-bw .list-bullet { color: #0A0A0A; }
+
+    body.theme-studio-spring {
+      background-color: #F7F5F0;
+      font-family: "Pretendard", "Plus Jakarta Sans", "Noto Sans KR", ui-sans-serif, system-ui, sans-serif;
+      color: #18201B;
+    }
+    body.theme-studio-spring .presentation-stage { background: #F7F5F0; }
+    body.theme-studio-spring .slide-interior {
+      background-color: #FFFEFA;
+      border-radius: 2px;
+      border: 1px solid rgba(24, 32, 27, 0.1);
+      box-shadow: 0 22px 48px rgba(24, 32, 27, 0.1);
+    }
+    body.theme-studio-spring .church-accent-line { background: #B54B58; }
+    body.theme-studio-spring .cover-title { color: #18201B; }
+    body.theme-studio-spring .verse-num,
+    body.theme-studio-spring .bible-badge,
+    body.theme-studio-spring .stat-number,
+    body.theme-studio-spring .list-bullet { color: #B54B58; }
+
+    body.theme-studio-summer {
+      background-color: #F2F5F8;
+      font-family: "Pretendard", "Plus Jakarta Sans", "Noto Sans KR", ui-sans-serif, system-ui, sans-serif;
+      color: #0F1824;
+    }
+    body.theme-studio-summer .presentation-stage { background: #F2F5F8; }
+    body.theme-studio-summer .slide-interior {
+      background-color: #FFFFFF;
+      border-radius: 2px;
+      border: 1px solid rgba(15, 24, 36, 0.1);
+      box-shadow: 0 22px 48px rgba(15, 24, 36, 0.1);
+    }
+    body.theme-studio-summer .church-accent-line { background: #14599D; }
+    body.theme-studio-summer .cover-title { color: #0F1824; }
+    body.theme-studio-summer .verse-num,
+    body.theme-studio-summer .bible-badge,
+    body.theme-studio-summer .stat-number,
+    body.theme-studio-summer .list-bullet { color: #14599D; }
+
+    body.theme-studio-autumn {
+      background-color: #F3ECE4;
+      font-family: "Pretendard", "Plus Jakarta Sans", "Noto Sans KR", ui-sans-serif, system-ui, sans-serif;
+      color: #211915;
+    }
+    body.theme-studio-autumn .presentation-stage { background: #F3ECE4; }
+    body.theme-studio-autumn .slide-interior {
+      background-color: #FBF8F3;
+      border-radius: 2px;
+      border: 1px solid rgba(33, 25, 21, 0.11);
+      box-shadow: 0 22px 48px rgba(33, 25, 21, 0.12);
+    }
+    body.theme-studio-autumn .church-accent-line { background: #9A3B1E; }
+    body.theme-studio-autumn .cover-title { color: #211915; }
+    body.theme-studio-autumn .verse-num,
+    body.theme-studio-autumn .bible-badge,
+    body.theme-studio-autumn .stat-number,
+    body.theme-studio-autumn .list-bullet { color: #9A3B1E; }
+
+    body.theme-studio-winter {
+      background-color: #0B0F15;
+      font-family: "Pretendard", "Plus Jakarta Sans", "Noto Sans KR", ui-sans-serif, system-ui, sans-serif;
+      color: #EBF0F7;
+    }
+    body.theme-studio-winter .presentation-stage { background: #0B0F15; }
+    body.theme-studio-winter .slide-interior {
+      background-color: #0F141D;
+      border-radius: 2px;
+      border: 1px solid rgba(235, 240, 247, 0.12);
+      box-shadow: 0 36px 88px rgba(0, 0, 0, 0.7);
+    }
+    body.theme-studio-winter .church-accent-line { background: #7CC4FA; }
+    body.theme-studio-winter .cover-title { color: #EBF0F7; }
+    body.theme-studio-winter .verse-num,
+    body.theme-studio-winter .bible-badge,
+    body.theme-studio-winter .stat-number,
+    body.theme-studio-winter .list-bullet { color: #7CC4FA; }
+
     /* 0-A. 세종 에디토리얼 화이트 (Sejong Flagship) */
     body.theme-sejong-editorial {
       background-color: #F4F3EE;

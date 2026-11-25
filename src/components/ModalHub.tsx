@@ -16,6 +16,7 @@ import {
   SecurityScanResult,
   ExportPasscodeConfig,
 } from '../utils/missionSecurity';
+import { StudioThemeId } from '../utils/studioTheme';
 
 export interface ModalHubProps {
 
@@ -90,6 +91,10 @@ export interface ModalHubProps {
   isVaultLockedState: boolean;
   onUnlockVault: () => void;
 
+  // Theme
+  studioThemeId?: StudioThemeId;
+  onChangeStudioTheme?: (themeId: StudioThemeId) => void;
+
   // Toasts
   toasts: ToastMessage[];
   onDismissToast: (id: string) => void;
@@ -107,20 +112,20 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 md:p-8"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--studio-backdrop)] p-4 md:p-8"
           >
             <motion.div
               initial={{ scale: 0.98, y: 8, opacity: 0 }}
               animate={{ scale: 1, y: 0, opacity: 1 }}
               exit={{ scale: 0.98, y: 8, opacity: 0 }}
               transition={{ duration: 0.16 }}
-              className="w-full max-w-5xl bg-[var(--studio-surface)] border border-[var(--studio-border-strong)] rounded-[2px] shadow-[0_20px_56px_rgba(0,0,0,0.45)] flex flex-col overflow-hidden max-h-[92vh] font-sans text-[var(--studio-ink)]"
+              className="w-full max-w-5xl bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[0_20px_56px_rgba(0,0,0,0.22)] flex flex-col overflow-hidden max-h-[92vh] font-sans text-[var(--studio-ink)]"
             >
               <div className="flex items-center justify-between px-6 py-4 bg-[var(--studio-surface-alt)] border-b border-[var(--studio-border)] shrink-0">
                 <div className="flex items-start gap-3">
                   <Eye className="w-4 h-4 text-[var(--studio-accent)] mt-1 shrink-0" strokeWidth={1.6} />
                   <div>
-                    <h2 className="font-serif text-[17px] font-semibold text-[var(--studio-ink)] tracking-[-0.015em]">
+                    <h2 className="font-sans text-[17px] font-semibold text-[var(--studio-ink)] tracking-[-0.02em]">
                       단일 HTML 실시간 시뮬레이터
                     </h2>
                     <p className="text-[11px] text-[var(--studio-ink-muted)] mt-0.5">
@@ -278,6 +283,8 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
         onClose={props.onCloseOnboarding}
         onOpenVaultSetup={props.onOpenVaultSetup}
         onOpenLegalNotice={props.onOpenLegalNotice}
+        studioThemeId={props.studioThemeId}
+        onChangeStudioTheme={props.onChangeStudioTheme}
       />
 
       {/* Local Session Passcode Lock Screen */}

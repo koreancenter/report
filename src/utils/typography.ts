@@ -166,16 +166,16 @@ export const CURATED_FONT_SETS: Record<CuratedFontSetId, CuratedFontSet> = {
   },
   'editorial-minimal': {
     id: 'editorial-minimal',
-    name: '에디토리얼 미니멀 (Editorial Minimal)',
-    shortName: '에디토리얼 미니멀',
-    englishPair: 'Cormorant Garamond + Noto Serif KR · Pretendard',
-    description: '세련된 감각의 하이엔드 세리프 헤드라인과 정제된 미니멀 본문의 조화',
+    name: '에디토리얼 매거진 (Editorial Minimal)',
+    shortName: '에디토리얼 매거진',
+    englishPair: 'Plus Jakarta Sans + Pretendard',
+    description: '정제된 웨이트 대비와 여유로운 행간이 돋보이는 미니멀리스트 매거진 산세리프',
     badge: 'EDITORIAL',
     previewSpecimen: '태초에 말씀이 계시니라',
     englishSpecimen: 'Minimalist Editorial & Refined Form',
-    fontFamily: `"Cormorant Garamond", "Noto Serif KR", ${SYS_SERIF}, serif`,
-    headingFont: `"Cormorant Garamond", "Noto Serif KR", ${SYS_SERIF}, serif`,
-    bodyFont: `"Pretendard", "Plus Jakarta Sans", "Inter", ${SYS_SANS}, sans-serif`
+    fontFamily: `"Pretendard", "Plus Jakarta Sans", "IBM Plex Sans KR", ${SYS_SANS}, sans-serif`,
+    headingFont: `"Plus Jakarta Sans", "Pretendard", "IBM Plex Sans KR", ${SYS_SANS}, sans-serif`,
+    bodyFont: `"Pretendard", "Plus Jakarta Sans", "Noto Sans KR", ${SYS_SANS}, sans-serif`
   },
   'classic-gothic': {
     id: 'classic-gothic',

@@ -566,21 +566,13 @@ export function getSlideIconSvgString(
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${icon.viewBox || '0 0 24 24'}" width="${size}" height="${size}" fill="none" stroke="${color}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round"${className} style="vertical-align: middle; display: inline-block;"><path d="${icon.pathD}" />${icon.fillD ? `<path d="${icon.fillD}" fill="${color}" fill-opacity="0.2" />` : ''}</svg>`;
 }
 
-/**
- * 텍스트 문자열 내의 숏코드 패턴을 감지하여 React 요소 배열로 분할 렌더링
- * 지원 패턴:
- * - `:icon-cross:`, `:icon-bible:`
- * - `:cross:`, `:bible:`
- * - `:십자가:`, `:성경:`
- */
-export function renderTextWithIcons(
+function renderIconTokensOnly(
   text: string,
-  iconSize: number = 28,
-  iconClassName: string = 'mr-1.5 align-middle text-[#8EC5FC]'
+  iconSize: number,
+  iconClassName: string,
+  keyPrefix: string
 ): React.ReactNode {
-  if (!text || typeof text !== 'string') return text;
-
-  // :icon-cross:, :cross:, :십자가: 등 매칭 정규식 (한글 및 영문/숫자/하이픈 지원)
+  if (!text) return text;
   const tokenRegex = /:([a-zA-Z0-9가-힣_-]+):/g;
   if (!tokenRegex.test(text)) {
     return text;
@@ -589,7 +581,6 @@ export function renderTextWithIcons(
   const parts: React.ReactNode[] = [];
   let lastIndex = 0;
   let match: RegExpExecArray | null;
-
   tokenRegex.lastIndex = 0;
 
   while ((match = tokenRegex.exec(text)) !== null) {
@@ -601,7 +592,7 @@ export function renderTextWithIcons(
     const resolvedId = resolveIconId(rawToken);
     if (resolvedId && SLIDE_ICONS[resolvedId]) {
       parts.push(
-        <span key={`icon-${match.index}`} className="inline-flex items-center align-middle mx-1">
+        <span key={`${keyPrefix}-icon-${match.index}`} className="inline-flex items-center align-middle mx-1">
           <SlideIconSvg
             id={resolvedId}
             size={iconSize}
@@ -610,7 +601,7 @@ export function renderTextWithIcons(
         </span>
       );
     } else {
-      parts.push(match[0]); // 일치하는 아이콘이 없으면 원본 텍스트 유지
+      parts.push(match[0]);
     }
 
     lastIndex = tokenRegex.lastIndex;
@@ -621,6 +612,76 @@ export function renderTextWithIcons(
   }
 
   return <>{parts}</>;
+}
+
+/**
+ * 텍스트 문자열 내의 인라인 마크다운(**굵게**, *기울임*, ~~취소선~~, `코드`) 및
+ * 아이콘 숏코드(:icon-cross:, :십자가: 등)를 감지하여 React 요소로 안전하게 분할 렌더링
+ */
+export function renderTextWithIcons(
+  text: string,
+  iconSize: number = 28,
+  iconClassName: string = 'mr-1.5 align-middle text-[#8EC5FC]'
+): React.ReactNode {
+  if (!text || typeof text !== 'string') return text;
+
+  const inlineMdRegex = /(\*\*([^*\n]+)\*\*|~~([^~\n]+)~~|`([^`\n]+)`|\*([^*\n]+)\*)/g;
+  if (!inlineMdRegex.test(text)) {
+    return renderIconTokensOnly(text, iconSize, iconClassName, 'root');
+  }
+
+  inlineMdRegex.lastIndex = 0;
+  const nodes: React.ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = inlineMdRegex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(
+        <React.Fragment key={`txt-${lastIndex}`}>
+          {renderIconTokensOnly(text.substring(lastIndex, match.index), iconSize, iconClassName, `t${lastIndex}`)}
+        </React.Fragment>
+      );
+    }
+
+    if (match[2] !== undefined) {
+      nodes.push(
+        <strong key={`b-${match.index}`} className="font-semibold">
+          {renderIconTokensOnly(match[2], iconSize, iconClassName, `b${match.index}`)}
+        </strong>
+      );
+    } else if (match[3] !== undefined) {
+      nodes.push(
+        <del key={`s-${match.index}`} className="line-through opacity-70">
+          {renderIconTokensOnly(match[3], iconSize, iconClassName, `s${match.index}`)}
+        </del>
+      );
+    } else if (match[4] !== undefined) {
+      nodes.push(
+        <code key={`c-${match.index}`} className="font-mono text-[0.86em] px-1.5 py-0.5 rounded-[2px] bg-current/[0.08] border border-current/15">
+          {match[4]}
+        </code>
+      );
+    } else if (match[5] !== undefined) {
+      nodes.push(
+        <em key={`i-${match.index}`} className="italic">
+          {renderIconTokensOnly(match[5], iconSize, iconClassName, `i${match.index}`)}
+        </em>
+      );
+    }
+
+    lastIndex = inlineMdRegex.lastIndex;
+  }
+
+  if (lastIndex < text.length) {
+    nodes.push(
+      <React.Fragment key={`tail-${lastIndex}`}>
+        {renderIconTokensOnly(text.substring(lastIndex), iconSize, iconClassName, `tail${lastIndex}`)}
+      </React.Fragment>
+    );
+  }
+
+  return <>{nodes}</>;
 }
 
 /**

@@ -96,16 +96,16 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({ isLocked, onUnlo
         <motion.div
           animate={shake ? { x: [-10, 10, -8, 8, -4, 4, 0] } : {}}
           transition={{ duration: 0.5 }}
-          className="relative w-full max-w-sm bg-[var(--studio-surface)] border border-[var(--studio-border-strong)] rounded-[2px] shadow-[0_24px_64px_rgba(0,0,0,0.45)] p-7 sm:p-9 flex flex-col items-center text-center text-[var(--studio-ink)]"
+          className="relative w-full max-w-sm bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[0_24px_64px_rgba(0,0,0,0.22)] p-7 sm:p-9 flex flex-col items-center text-center text-[var(--studio-ink)]"
         >
           {/* Architectural Accent Rule & Lock Emblem */}
           <div className="h-[2px] w-10 bg-[var(--studio-accent)] mb-5" aria-hidden="true" />
           <Lock className="w-5 h-5 stroke-[1.6] text-[var(--studio-accent)] mb-3.5" />
 
-          <h2 className="font-serif text-xl font-semibold tracking-[-0.015em] text-[var(--studio-ink)]">
+          <h2 className="font-sans text-xl font-bold tracking-[-0.025em] text-[var(--studio-ink)]">
             Report M 세션 잠금
           </h2>
-          <p className="text-xs text-[var(--studio-ink-secondary)] mt-2 leading-relaxed max-w-[260px]">
+          <p className="text-xs text-[var(--studio-ink-secondary)] mt-2 leading-[1.65] max-w-[260px]">
             공용 강연대 및 방송실 보호를 위해 4자리 보안 PIN 번호를 입력해 주세요.
           </p>
 

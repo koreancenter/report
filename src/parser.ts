@@ -1,4 +1,4 @@
-import { SlideData, SlideType, SlideImage } from './types';
+import { SlideData, SlideType, SlideImage, SlideBodyBlock } from './types';
 import { extractChartData } from './utils/chartUtils';
 import { resolveIconId } from './utils/slideIcons';
 
@@ -30,12 +30,15 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
     block = block.trim();
     if (block === '') continue;
 
-    const lines = block.split(/\r?\n/).map(line => line.trim()).filter(line => line !== '');
+    // 줄바꿈으로 쪼개진 이미지 마크다운 문법 (![alt]\n(url)) 정규화
+    const normalizedBlock = block.replace(/!\[([^\]]*)\]\s*\r?\n\s*\(([^)\r\n]+)\)/g, '![$1]($2)');
+    const lines = normalizedBlock.split(/\r?\n/).map(line => line.trim()).filter(line => line !== '');
     
     let title = '';
     let subtitle: string | undefined = undefined;
     const items: string[] = [];
     const content: string[] = [];
+    const bodyBlocks: SlideBodyBlock[] = [];
     let align: 'left' | 'center' | 'right' = 'left';
     let fontSize: 'normal' | 'large' | 'xl' | 'xxl' = 'normal';
     let category: string | undefined = undefined;
@@ -141,7 +144,7 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
       }
       
       // 마크다운 이미지 태그 감지 및 추출: ![설명](url)
-      const imageRegex = /!\[(.*?)\]\((.*?)\)/g;
+      const imageRegex = /!\[(.*?)\]\s*\((.*?)\)/g;
       let imgMatch: RegExpExecArray | null;
       while ((imgMatch = imageRegex.exec(line)) !== null) {
         const alt = imgMatch[1]?.trim() || '';
@@ -151,9 +154,15 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
         }
       }
 
-      const standaloneImageMatch = line.match(/^!\[(.*?)\]\((.*?)\)$/);
+      const standaloneImageMatch = line.match(/^!\[(.*?)\]\s*\((.*?)\)$/);
       if (standaloneImageMatch) {
-        content.push(line);
+        const alt = standaloneImageMatch[1]?.trim() || '';
+        const url = standaloneImageMatch[2]?.trim() || '';
+        const canonicalToken = `![${alt}](${url})`;
+        content.push(canonicalToken);
+        if (url) {
+          bodyBlocks.push({ kind: 'image', text: canonicalToken, image: { alt, url, caption: alt || undefined } });
+        }
         continue;
       }
 
@@ -170,26 +179,44 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
             }
           }
         } else {
-          content.push(line.replace('# ', '').trim());
+          const textVal = line.replace('# ', '').trim();
+          content.push(textVal);
+          bodyBlocks.push({ kind: 'heading', text: textVal });
         }
       } else if (line.startsWith('## ')) {
         if (!subtitle) {
           subtitle = line.replace('## ', '').trim();
         } else {
-          content.push(line.replace('## ', '').trim());
+          const textVal = line.replace('## ', '').trim();
+          content.push(textVal);
+          bodyBlocks.push({ kind: 'heading', text: textVal });
         }
       } else if (line.startsWith('### ') || line.startsWith('#### ')) {
         const headingText = line.replace(/^#{3,4}\s+/, '').trim();
-        content.push(`### ${headingText}`);
+        const headingLine = `### ${headingText}`;
+        content.push(headingLine);
+        bodyBlocks.push({ kind: 'heading', text: headingLine });
       } else if (line.startsWith('- ') || line.startsWith('* ')) {
-        items.push(line.substring(2).trim());
+        const itemText = line.substring(2).trim();
+        items.push(itemText);
+        bodyBlocks.push({ kind: 'item', text: itemText });
+      } else if (/^\d+\.\s+/.test(line)) {
+        const itemText = line.trim();
+        items.push(itemText);
+        bodyBlocks.push({ kind: 'item', text: itemText });
       } else if (line.startsWith('-') && line.length > 1) {
-        items.push(line.substring(1).trim());
+        const itemText = line.substring(1).trim();
+        items.push(itemText);
+        bodyBlocks.push({ kind: 'item', text: itemText });
       } else {
         content.push(line);
         const noteMatch = line.match(/^(?:notes?|대본|스크립트|메모)\s*:\s*([\s\S]+)$/i);
         if (noteMatch && !speakerNotes) {
           speakerNotes = noteMatch[1].trim();
+        } else if (line.startsWith('> ')) {
+          bodyBlocks.push({ kind: 'quote', text: line });
+        } else {
+          bodyBlocks.push({ kind: 'text', text: line });
         }
       }
     }
@@ -197,6 +224,10 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
     if (!title && content.length > 0) {
       title = content[0];
       content.shift();
+      const firstNonImgIdx = bodyBlocks.findIndex(b => b.kind === 'text' && b.text === title);
+      if (firstNonImgIdx !== -1) {
+        bodyBlocks.splice(firstNonImgIdx, 1);
+      }
     }
 
     // 슬라이드 형태(Type) 판단
@@ -265,6 +296,7 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
       subtitle,
       items,
       content,
+      bodyBlocks: bodyBlocks.length > 0 ? bodyBlocks : undefined,
       rawText: block,
       highlightWords,
       align,

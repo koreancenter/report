@@ -1,4 +1,9 @@
 export type ThemeId = 
+  | 'studio-spring'
+  | 'studio-summer'
+  | 'studio-autumn'
+  | 'studio-winter'
+  | 'studio-bw'
   | 'sejong-editorial'
   | 'sumi-azure'
   | 'sacred-ivory'
@@ -111,6 +116,12 @@ export interface SlideImage {
   caption?: string;
 }
 
+export interface SlideBodyBlock {
+  kind: 'heading' | 'text' | 'quote' | 'item' | 'image';
+  text: string;
+  image?: SlideImage;
+}
+
 export interface SlideData {
   id: number;
   type: SlideType;
@@ -118,6 +129,7 @@ export interface SlideData {
   subtitle?: string;
   items: string[];
   content: string[];
+  bodyBlocks?: SlideBodyBlock[];
   rawText: string;
   highlightWords?: string[];
   align?: 'left' | 'center' | 'right';

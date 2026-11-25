@@ -11,7 +11,7 @@ import {
   getSlideTransitionConfig 
 } from '../utils/transitionVariants';
 
-import { getStudioToneFromTheme } from '../utils/studioTheme';
+import { getStudioToneFromTheme, loadStudioTheme, STUDIO_THEMES } from '../utils/studioTheme';
 
 interface ViewerProps {
   markdown: string;
@@ -27,7 +27,8 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
   const [scaleFactor, setScaleFactor] = useState<number>(0.5);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const currentTheme = SLIDE_THEMES[themeId] || SLIDE_THEMES['sejong-editorial'];
+  const studioThemeId = loadStudioTheme();
+  const currentTheme = SLIDE_THEMES[themeId] || SLIDE_THEMES[STUDIO_THEMES[studioThemeId].slideThemeId] || SLIDE_THEMES['studio-bw'];
   const studioTone = getStudioToneFromTheme(currentTheme);
 
   const transitionType = exportConfig?.transition || 'slide';
@@ -141,11 +142,12 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
   if (slides.length === 0) {
     return (
       <div
+        data-studio-theme={studioThemeId}
         data-studio-tone={studioTone}
-        className="w-screen h-screen flex flex-col items-center justify-center bg-[var(--studio-bg)] text-[var(--studio-ink)] gap-3"
+        className="w-screen h-screen flex flex-col items-center justify-center bg-[var(--studio-bg)] text-[var(--studio-ink)] gap-3 font-sans"
       >
         <Loader2 className="w-6 h-6 text-[var(--studio-accent)] animate-spin" strokeWidth={1.5} />
-        <p className="font-serif text-base text-[var(--studio-ink-secondary)]">전시 슬라이드를 준비하고 있습니다</p>
+        <p className="font-sans text-sm font-medium text-[var(--studio-ink-secondary)]">전시 슬라이드를 준비하고 있습니다</p>
       </div>
     );
   }
@@ -155,8 +157,9 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
 
   return (
     <div
+      data-studio-theme={studioThemeId}
       data-studio-tone={studioTone}
-      className="group/viewer relative w-screen h-screen flex flex-col bg-[var(--studio-bg)] text-[var(--studio-ink)] overflow-hidden"
+      className="group/viewer relative w-screen h-screen flex flex-col bg-[var(--studio-bg)] text-[var(--studio-ink)] overflow-hidden font-sans"
     >
       <div
         ref={containerRef}
@@ -216,7 +219,7 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
         />
 
         <div className="flex items-center gap-2.5 min-w-0 max-w-[55%]">
-          <span className="font-serif text-[13.5px] font-medium text-[var(--studio-ink)] truncate">
+          <span className="font-sans text-[13.5px] font-semibold tracking-[-0.015em] text-[var(--studio-ink)] truncate">
             {activeSlide?.title || currentTheme.name}
           </span>
           <span className="hidden sm:inline text-[var(--studio-ink-muted)] opacity-45" aria-hidden="true">·</span>

@@ -286,7 +286,127 @@ export const THEME_COMPLEMENTARY_PALETTES: Record<ThemeId, ComplementaryAccent[]
   'midnight-sapphire': [],
   'desert-sand': [],
   'espresso-bronze': [],
-  'nordic-frost': []
+  'nordic-frost': [],
+
+  'studio-bw': [
+    {
+      id: 'bw-ink',
+      name: '에디토리얼 잉크 (기본)',
+      harmonyType: 'Pure Monochrome',
+      hex: '#111111',
+      description: '순백 여백 위에서 가장 정갈하게 읽히는 무채색 타이포그래피 잉크'
+    },
+    {
+      id: 'bw-vermilion',
+      name: '갤러리 버밀리언',
+      harmonyType: 'Editorial Spot',
+      hex: '#B81D24',
+      description: '흑백 지면 위 핵심 수치를 절제 있게 강조하는 주홍 포인트'
+    },
+    {
+      id: 'bw-graphite',
+      name: '그래파이트 슬레이트',
+      harmonyType: 'Muted Neutral',
+      hex: '#4A4A4E',
+      description: '표제와 본문 사이의 계층을 부드럽게 나누는 중간 톤'
+    }
+  ],
+
+  'studio-spring': [
+    {
+      id: 'spring-sage',
+      name: '세이지 리프 (기본)',
+      harmonyType: 'Botanical Primary',
+      hex: '#4F775A',
+      description: '따뜻한 크림 지면 위에 산뜻하게 스며드는 봄 세이지 그린'
+    },
+    {
+      id: 'spring-blossom',
+      name: '블라썸 테라코타',
+      harmonyType: 'Warm Complement',
+      hex: '#B8665A',
+      description: '봄꽃의 생기 있는 온기를 전하는 절제된 로즈 테라코타'
+    },
+    {
+      id: 'spring-olive',
+      name: '올리브 모스',
+      harmonyType: 'Earth Tone',
+      hex: '#6B7448',
+      description: '차분한 자연의 균형을 잡아주는 올리브 톤'
+    }
+  ],
+
+  'studio-summer': [
+    {
+      id: 'summer-cobalt',
+      name: '코발트 브리즈 (기본)',
+      harmonyType: 'Coastal Primary',
+      hex: '#1C5F8C',
+      description: '시원한 페일 아이스 캔버스 위를 수놓는 딥 코발트'
+    },
+    {
+      id: 'summer-teal',
+      name: '에게해 틸',
+      harmonyType: 'Cool Analogous',
+      hex: '#1E7A82',
+      description: '맑고 청량한 여름 바다빛 틸 포인트'
+    },
+    {
+      id: 'summer-coral',
+      name: '선릿 코랄',
+      harmonyType: 'Warm Complement',
+      hex: '#C45B47',
+      description: '차가운 블루 계열에 생동감을 불어넣는 포인트 컬러'
+    }
+  ],
+
+  'studio-autumn': [
+    {
+      id: 'autumn-terracotta',
+      name: '번트 테라코타 (기본)',
+      harmonyType: 'Harvest Primary',
+      hex: '#9E472A',
+      description: '오트밀 지면 위에 깊이를 더하는 가을 테라코타'
+    },
+    {
+      id: 'autumn-ochre',
+      name: '골든 오커',
+      harmonyType: 'Warm Analogous',
+      hex: '#A87028',
+      description: '가을 햇살을 머금은 차분한 황토 골드'
+    },
+    {
+      id: 'autumn-espresso',
+      name: '로스트 에스프레소',
+      harmonyType: 'Deep Neutral',
+      hex: '#5A3E31',
+      description: '중후하고 안정감 있는 브라운 잉크'
+    }
+  ],
+
+  'studio-winter': [
+    {
+      id: 'winter-ice',
+      name: '글래시어 스틸 (기본)',
+      harmonyType: 'Nocturne Primary',
+      hex: '#9BBAD8',
+      description: '깊은 슬레이트 블랙 위에서 맑게 빛나는 겨울 아이스 블루'
+    },
+    {
+      id: 'winter-silver',
+      name: '윈터 실버',
+      harmonyType: 'Pure Contrast',
+      hex: '#D4D9E2',
+      description: '선명한 시인성과 차분한 여백을 강조하는 실버 톤'
+    },
+    {
+      id: 'winter-amber',
+      name: '웜 캔들 앰버',
+      harmonyType: 'Warm Contrast',
+      hex: '#D4A366',
+      description: '차가운 밤빛 화면 위에 따뜻한 초점을 더하는 앰버'
+    }
+  ]
 };
 
 THEME_COMPLEMENTARY_PALETTES['deep-mission'] = THEME_COMPLEMENTARY_PALETTES['sacred-ivory'];
@@ -305,7 +425,7 @@ THEME_COMPLEMENTARY_PALETTES['nordic-frost'] = THEME_COMPLEMENTARY_PALETTES['mod
  * Returns suggested complementary accents for a given theme id
  */
 export function getComplementaryAccentsForTheme(themeId: ThemeId): ComplementaryAccent[] {
-  return THEME_COMPLEMENTARY_PALETTES[themeId] || THEME_COMPLEMENTARY_PALETTES['sumi-azure'];
+  return THEME_COMPLEMENTARY_PALETTES[themeId] || THEME_COMPLEMENTARY_PALETTES['studio-bw'];
 }
 
 /**

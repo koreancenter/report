@@ -202,7 +202,7 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3 sm:p-5 select-none font-sans"
+          className="fixed inset-0 z-50 bg-[var(--studio-backdrop)] flex items-center justify-center p-3 sm:p-5 select-none font-sans"
           onClick={onClose}
         >
           <motion.div
@@ -210,7 +210,7 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.98, opacity: 0, y: 8 }}
             transition={{ duration: 0.16, ease: 'easeOut' }}
-            className="w-full max-w-3xl bg-[var(--studio-surface)] border border-[var(--studio-border-strong)] rounded-[2px] shadow-[0_20px_56px_rgba(0,0,0,0.45)] overflow-hidden flex flex-col max-h-[90vh] text-[var(--studio-ink)]"
+            className="w-full max-w-3xl bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[0_20px_56px_rgba(0,0,0,0.22)] overflow-hidden flex flex-col max-h-[90vh] text-[var(--studio-ink)]"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
@@ -218,7 +218,7 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
               <div className="flex items-start gap-3">
                 <ShieldCheck className="w-5 h-5 text-[var(--studio-accent)] mt-0.5 shrink-0" strokeWidth={1.6} />
                 <div>
-                  <h3 className="font-serif text-[18px] font-semibold text-[var(--studio-ink)] tracking-[-0.015em]">
+                  <h3 className="font-sans text-[18px] font-semibold text-[var(--studio-ink)] tracking-[-0.02em]">
                     선교 보안 · 기독교 용어 마스킹
                   </h3>
                   <p className="text-[12px] text-[var(--studio-ink-secondary)] mt-0.5">

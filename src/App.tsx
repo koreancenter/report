@@ -40,7 +40,14 @@ import {
   analyzeSlideContent, 
   autoOptimizeAllSlides 
 } from './utils/slideContentAnalyzer';
-import { getStudioToneFromTheme } from './utils/studioTheme';
+import {
+  StudioThemeId,
+  STUDIO_THEMES,
+  loadStudioTheme,
+  saveStudioTheme,
+  applyStudioThemeToRoot,
+  getStudioThemeFromSlideThemeId,
+} from './utils/studioTheme';
 import {
   MissionSecurityConfig,
   loadMissionSecurityConfig,
@@ -76,15 +83,66 @@ export default function App() {
     setToasts(prev => prev.filter(t => t.id !== id));
   }, []);
 
-  // 2. Sidebar visibility (Zen Focus Mode), Focus Mode & Active Editing Dimming
+  // 2. Sidebar visibility (Zen Focus Mode), Focus Mode, Active Editing Dimming & Resizable Width (+20% expanded base)
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true);
   const [sidebarMode, setSidebarMode] = useState<SidebarViewMode>('outline');
   const [isFocusReadMode, setIsFocusReadMode] = useState<boolean>(false);
   const [isEditingText, setIsEditingText] = useState<boolean>(false);
+  const [sidebarCustomWidth, setSidebarCustomWidth] = useState<number | null>(() => {
+    try {
+      const saved = localStorage.getItem('slideos_sidebar_width');
+      if (saved) {
+        const parsed = parseInt(saved, 10);
+        if (!Number.isNaN(parsed) && parsed >= 384 && parsed <= 640) {
+          return parsed;
+        }
+      }
+    } catch (_) {}
+    return null;
+  });
+  const [isResizingSidebar, setIsResizingSidebar] = useState<boolean>(false);
 
   const handleSelectSidebarMode = useCallback((mode: SidebarViewMode) => {
     setIsSidebarOpen(true);
     setSidebarMode(mode);
+  }, []);
+
+  const handleStartSidebarResize = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const asideEl = (e.currentTarget.parentElement as HTMLElement | null);
+    const startWidth = asideEl ? asideEl.getBoundingClientRect().width : (sidebarCustomWidth ?? 428);
+    setIsResizingSidebar(true);
+
+    const onMouseMove = (moveEvt: MouseEvent) => {
+      const maxAllowed = Math.min(640, Math.max(460, Math.floor(window.innerWidth * 0.48)));
+      const nextWidth = Math.round(Math.min(maxAllowed, Math.max(384, startWidth + (moveEvt.clientX - startX))));
+      setSidebarCustomWidth(nextWidth);
+    };
+
+    const onMouseUp = () => {
+      setIsResizingSidebar(false);
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+      setSidebarCustomWidth((latest) => {
+        if (latest !== null) {
+          try {
+            localStorage.setItem('slideos_sidebar_width', String(latest));
+          } catch (_) {}
+        }
+        return latest;
+      });
+    };
+
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+  }, [sidebarCustomWidth]);
+
+  const handleResetSidebarWidth = useCallback(() => {
+    setSidebarCustomWidth(null);
+    try {
+      localStorage.removeItem('slideos_sidebar_width');
+    } catch (_) {}
   }, []);
 
   const toggleFocusReadMode = useCallback(() => {
@@ -190,13 +248,20 @@ export default function App() {
     }
   });
 
+  // Global 5-Theme Editorial State (spring | summer | autumn | winter | bw)
+  const [studioThemeId, setStudioThemeId] = useState<StudioThemeId>(() => loadStudioTheme());
+  const [previewStudioThemeId, setPreviewStudioThemeId] = useState<StudioThemeId | null>(null);
+  const effectiveStudioThemeId = previewStudioThemeId || studioThemeId;
+  const effectiveStudioThemeDef = STUDIO_THEMES[effectiveStudioThemeId] || STUDIO_THEMES.bw;
+
   // 4. Export & Theme config
   const [exportConfig, setExportConfig] = useState<ExporterConfig>(() => {
-    let savedTheme: ThemeId = 'sejong-editorial';
+    const initialStudioTheme = STUDIO_THEMES[loadStudioTheme()] || STUDIO_THEMES.bw;
+    let savedTheme: ThemeId = initialStudioTheme.slideThemeId;
     let savedAccent: string | undefined = undefined;
     let savedDuration = 0.3;
     try {
-      savedTheme = (localStorage.getItem('atelier_slide_theme_id') as ThemeId) || 'sejong-editorial';
+      savedTheme = (localStorage.getItem('atelier_slide_theme_id') as ThemeId) || initialStudioTheme.slideThemeId;
       savedAccent = localStorage.getItem('atelier_slide_accent_color') || undefined;
       const d = localStorage.getItem('atelier_slide_transition_duration');
       if (d) savedDuration = parseFloat(d);
@@ -268,7 +333,7 @@ export default function App() {
     onToast: addToast
   });
 
-  // Re-scale canvas when Focus Read Mode or UI Font Scale changes
+  // Re-scale canvas when Focus Read Mode, UI Font Scale, or Sidebar Width changes
   useEffect(() => {
     resizeSlides();
     const t1 = setTimeout(resizeSlides, 60);
@@ -279,7 +344,7 @@ export default function App() {
       clearTimeout(t2);
       clearTimeout(t3);
     };
-  }, [isFocusReadMode, uiFontScale, resizeSlides]);
+  }, [isFocusReadMode, uiFontScale, sidebarCustomWidth, resizeSlides]);
 
   // 6. Presentation Transition Indicator
   const [showTransitionIndicator, setShowTransitionIndicator] = useState<boolean>(false);
@@ -399,8 +464,32 @@ export default function App() {
     localStorage.setItem('atelier_slide_font_set', fontSetId);
   }, []);
 
+  const handleChangeStudioTheme = useCallback((nextThemeId: StudioThemeId) => {
+    setStudioThemeId(nextThemeId);
+    setPreviewStudioThemeId(null);
+    saveStudioTheme(nextThemeId);
+    const def = applyStudioThemeToRoot(nextThemeId);
+    setCustomAccentColor(null);
+    setExportConfig((prev) => ({
+      ...prev,
+      themeId: def.slideThemeId,
+      customAccentColor: undefined,
+    }));
+    try {
+      localStorage.setItem('atelier_slide_theme_id', def.slideThemeId);
+      localStorage.removeItem('atelier_slide_accent_color');
+    } catch (_) {}
+    addToast('info', `${def.displayName} 테마가 적용되었습니다.`, '스튜디오 테마');
+  }, [addToast]);
+
   const handleChangeTheme = useCallback((themeId: ThemeId) => {
     setExportConfig(prev => ({ ...prev, themeId }));
+    const matchedStudio = getStudioThemeFromSlideThemeId(themeId);
+    if (matchedStudio) {
+      setStudioThemeId(matchedStudio);
+      saveStudioTheme(matchedStudio);
+      applyStudioThemeToRoot(matchedStudio);
+    }
     try {
       localStorage.setItem('atelier_slide_theme_id', themeId);
     } catch (_) {}
@@ -515,16 +604,21 @@ export default function App() {
     addToast('info', '커스텀 테마가 삭제되었습니다.', '테마 삭제');
   }, [exportConfig.themeId, handleChangeTheme, addToast]);
 
-  // 13. Standalone HTML & PDF compilation
-  const baseTheme = allThemes[exportConfig.themeId] || SLIDE_THEMES['sejong-editorial'];
+  // 13. Standalone HTML & PDF compilation (supports live hover preview when switching global 5-theme)
+  const previewSlideThemeId = previewStudioThemeId
+    ? STUDIO_THEMES[previewStudioThemeId]?.slideThemeId
+    : undefined;
+  const activeCanvasThemeId = previewSlideThemeId || exportConfig.themeId;
+  const baseTheme = allThemes[activeCanvasThemeId] || SLIDE_THEMES['studio-bw'];
   const currentTheme = useMemo(() => {
-    return customAccentColor ? createThemeWithCustomAccent(baseTheme, customAccentColor) : baseTheme;
-  }, [baseTheme, customAccentColor]);
-  const studioTone = useMemo(() => getStudioToneFromTheme(currentTheme), [currentTheme]);
+    return !previewStudioThemeId && customAccentColor
+      ? createThemeWithCustomAccent(baseTheme, customAccentColor)
+      : baseTheme;
+  }, [baseTheme, customAccentColor, previewStudioThemeId]);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-studio-tone', studioTone);
-  }, [studioTone]);
+    applyStudioThemeToRoot(effectiveStudioThemeId);
+  }, [effectiveStudioThemeId]);
 
   // Mission Security Masking State (Non-Destructive Presentation & Export Layer)
   const [securityConfig, setSecurityConfig] = useState<MissionSecurityConfig>(() =>
@@ -781,9 +875,13 @@ export default function App() {
   return (
     <>
       <div
-        data-studio-tone={studioTone}
+        data-studio-theme={effectiveStudioThemeId}
+        data-studio-tone={effectiveStudioThemeDef.tone}
         style={{
-          ['--studio-sidebar-lg-w' as any]: 'clamp(356px, calc(356px * max(1, var(--ui-font-scale, 1) * 0.9)), 448px)'
+          ['--studio-sidebar-lg-w' as any]:
+            sidebarCustomWidth !== null
+              ? `clamp(384px, ${sidebarCustomWidth}px, min(640px, 48vw))`
+              : 'clamp(428px, calc(428px * max(1, var(--ui-font-scale, 1) * 0.92)), 538px)'
         }}
         className="app-workspace-layout flex flex-col h-screen w-full bg-[var(--studio-bg)] text-[var(--studio-ink)] overflow-hidden font-sans transition-colors duration-200"
       >
@@ -845,17 +943,24 @@ export default function App() {
             onSelectSidebarMode={handleSelectSidebarMode}
             onOpenMissionSecurity={() => setIsMissionSecurityOpen(true)}
             isMissionSecurityEnabled={securityConfig.enabled}
+            studioThemeId={studioThemeId}
+            onChangeStudioTheme={handleChangeStudioTheme}
+            onPreviewStudioTheme={setPreviewStudioThemeId}
           />
         )}
 
         {/* 2. Workspace: Left Sidebar + Center Stage */}
         <main className="flex flex-1 overflow-hidden relative bg-[var(--studio-bg)] select-none">
           
-          {/* Left Sidebar with Crisp 1px Hairline Separation */}
-          <aside className={`h-full shrink-0 bg-[var(--studio-surface)] z-20 flex flex-col overflow-hidden transition-all duration-300 ease-in-out ${
-            (isSidebarOpen && !isFocusReadMode) ? 'w-72 md:w-[320px] lg:w-[var(--studio-sidebar-lg-w)] opacity-100' : 'w-0 opacity-0 pointer-events-none'
+          {/* Left Sidebar with Crisp 1px Hairline Separation & Min Width (>=384px) */}
+          <aside className={`relative h-full shrink-0 bg-[var(--studio-surface)] z-20 flex flex-col overflow-hidden ${
+            isResizingSidebar ? '' : 'transition-all duration-300 ease-in-out'
+          } ${
+            (isSidebarOpen && !isFocusReadMode)
+              ? 'w-[min(86vw,384px)] md:w-[384px] lg:w-[var(--studio-sidebar-lg-w)] opacity-100'
+              : 'w-0 opacity-0 pointer-events-none'
           }`}>
-            <div className="w-72 md:w-[320px] lg:w-[var(--studio-sidebar-lg-w)] h-full flex flex-col overflow-hidden shrink-0">
+            <div className="w-[min(86vw,384px)] md:w-[384px] lg:w-[var(--studio-sidebar-lg-w)] h-full flex flex-col overflow-hidden shrink-0">
               <LeftSidebar
                 markdown={markdown}
                 setMarkdown={setMarkdown}
@@ -871,6 +976,23 @@ export default function App() {
                 onEditingFocusChange={setIsEditingText}
               />
             </div>
+
+            {/* Interactive Sidebar Width Drag Handle (Desktop) */}
+            {isSidebarOpen && !isFocusReadMode && !isFullscreen && (
+              <div
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="사이드바 폭 조절"
+                onMouseDown={handleStartSidebarResize}
+                onDoubleClick={handleResetSidebarWidth}
+                title="드래그하여 패널 폭 조절 (최소 384px ~ 최대 640px · 더블클릭 시 기본 폭 복원)"
+                className={`hidden lg:block absolute top-0 right-0 bottom-0 w-1.5 z-20 cursor-col-resize transition-colors ${
+                  isResizingSidebar
+                    ? 'bg-[var(--studio-accent)]/60'
+                    : 'hover:bg-[var(--studio-accent)]/35'
+                }`}
+              />
+            )}
           </aside>
 
           {/* Legible Editorial Boundary Toggle Trigger */}
@@ -878,8 +1000,10 @@ export default function App() {
             <button
               type="button"
               onClick={() => setIsSidebarOpen(prev => !prev)}
-              className={`absolute top-1/2 -translate-y-1/2 z-30 w-5 h-14 bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] border border-l-0 border-[var(--studio-border-strong)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] flex items-center justify-center rounded-r-[2px] transition-all duration-200 opacity-75 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--studio-accent)] cursor-pointer group ${
-                isSidebarOpen ? 'left-72 md:left-[320px] lg:left-[var(--studio-sidebar-lg-w)]' : 'left-0 opacity-95'
+              className={`absolute top-1/2 -translate-y-1/2 z-30 w-5 h-14 bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] border border-l-0 border-[var(--studio-border-strong)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] flex items-center justify-center rounded-r-[2px] opacity-75 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--studio-accent)] cursor-pointer group ${
+                isResizingSidebar ? '' : 'transition-all duration-200'
+              } ${
+                isSidebarOpen ? 'left-[min(86vw,384px)] md:left-[384px] lg:left-[var(--studio-sidebar-lg-w)]' : 'left-0 opacity-95'
               }`}
               title={isSidebarOpen ? "사이드바 접기 (Ctrl+\\ / Cmd+\\)" : "사이드바 열기 (Ctrl+\\ / Cmd+\\)"}
               aria-label="사이드바 토글"
@@ -1054,7 +1178,7 @@ export default function App() {
                       ? (isEdgeToEdge 
                           ? 'rounded-none shadow-none' 
                           : 'rounded-[2px] ring-1 ring-white/15')
-                      : 'rounded-[2px] ring-1 ring-[var(--studio-border-strong)]'
+                      : 'rounded-[2px] ring-1 ring-[var(--studio-border)]'
                   } ${currentTheme.bg} ${currentTheme.text}`}
                   style={{
                     width: isFullscreen 
@@ -1273,7 +1397,10 @@ export default function App() {
                 onToggleSlidesDrawer={setIsSlidesDrawerOpen}
                 currentFontSetId={activeFontSetId}
                 onChangeFontSet={handleChangeFontSet}
-                currentThemeId={exportConfig.themeId}
+                studioThemeId={studioThemeId}
+                onChangeStudioTheme={handleChangeStudioTheme}
+                onPreviewStudioTheme={setPreviewStudioThemeId}
+                currentThemeId={activeCanvasThemeId}
                 onChangeTheme={handleChangeTheme}
                 customAccentColor={customAccentColor || undefined}
                 onChangeAccentColor={handleChangeAccentColor}
@@ -1369,6 +1496,8 @@ export default function App() {
           onOpenLegalNotice={() => setIsLegalModalOpen(true)}
           isVaultLockedState={isVaultLockedState}
           onUnlockVault={handleUnlockVault}
+          studioThemeId={studioThemeId}
+          onChangeStudioTheme={handleChangeStudioTheme}
           toasts={toasts}
           onDismissToast={dismissToast}
         />

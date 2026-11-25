@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { CheckCircle2, Bold, Italic, Heading1, Heading2, List, Plus, PenLine, Code2 } from 'lucide-react';
+import { CheckCircle2, Bold, Italic, Heading1, Heading2, List, Plus, PenLine, Code2, Pencil, Copy, Trash2 } from 'lucide-react';
 import { SlideData, ThemeId } from '../types';
 import { findSlideRangeInMarkdown } from '../utils/slideUtils';
 import { resizeImageFile } from '../utils/imageUtils';
@@ -251,10 +251,10 @@ export function LeftSidebar({
                         </div>
 
                         <div
-                          className={`font-serif text-[15px] leading-[1.42] tracking-[-0.01em] truncate transition-colors ${
+                          className={`font-sans text-[14.5px] leading-[1.45] tracking-[-0.02em] truncate transition-colors ${
                             isActive
-                              ? 'text-[var(--studio-ink)] font-medium'
-                              : 'text-[var(--studio-ink-secondary)] group-hover:text-[var(--studio-ink)]'
+                              ? 'text-[var(--studio-ink)] font-semibold'
+                              : 'text-[var(--studio-ink-secondary)] font-medium group-hover:text-[var(--studio-ink)]'
                           }`}
                         >
                           {cleanTitle}
@@ -276,7 +276,7 @@ export function LeftSidebar({
 
                     {/* Visible on active row or hover/focus */}
                     <div
-                      className={`absolute right-2.5 top-3 flex items-center gap-2 px-1.5 py-0.5 rounded-[2px] bg-[var(--studio-surface)] border border-[var(--studio-border)] transition-opacity duration-150 ${
+                      className={`absolute right-2.5 top-2.5 flex items-center divide-x divide-[var(--studio-border)] rounded-[2px] bg-[var(--studio-surface)] border border-[var(--studio-border)] overflow-hidden transition-opacity duration-150 ${
                         isActive
                           ? 'opacity-100'
                           : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
@@ -289,9 +289,11 @@ export function LeftSidebar({
                           setCurrentSlideIdx(idx);
                           setEditorMode('tiptap');
                         }}
-                        className="text-[11px] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+                        title="편집"
+                        aria-label="슬라이드 편집"
+                        className="w-6 h-6 flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer"
                       >
-                        편집
+                        <Pencil className="w-3 h-3" strokeWidth={1.7} />
                       </button>
                       {onDuplicateSlide && (
                         <button
@@ -300,9 +302,11 @@ export function LeftSidebar({
                             e.stopPropagation();
                             onDuplicateSlide(idx);
                           }}
-                          className="text-[11px] text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+                          title="복제"
+                          aria-label="슬라이드 복제"
+                          className="w-6 h-6 flex items-center justify-center text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer"
                         >
-                          복제
+                          <Copy className="w-3 h-3" strokeWidth={1.7} />
                         </button>
                       )}
                       {onDeleteSlide && slides.length > 1 && (
@@ -312,9 +316,11 @@ export function LeftSidebar({
                             e.stopPropagation();
                             onDeleteSlide(idx);
                           }}
-                          className="text-[11px] text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+                          title="삭제"
+                          aria-label="슬라이드 삭제"
+                          className="w-6 h-6 flex items-center justify-center text-[var(--studio-ink-muted)] hover:text-[var(--studio-accent)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer"
                         >
-                          삭제
+                          <Trash2 className="w-3 h-3" strokeWidth={1.7} />
                         </button>
                       )}
                     </div>
@@ -354,8 +360,8 @@ export function LeftSidebar({
         {editorMode === 'markdown' && (
           <div className="flex flex-col min-h-0 flex-1 bg-transparent overflow-hidden">
             {/* Stationary Clean Formatting Bar */}
-            <div className="mb-1 px-2 py-1.5 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] flex items-center justify-between text-xs select-none shrink-0">
-              <div className="flex items-center gap-0.5">
+            <div className="mb-1 px-2 py-1.5 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] flex flex-wrap items-center justify-between gap-1 text-xs select-none shrink-0">
+              <div className="flex flex-wrap items-center gap-0.5">
                 <button
                   type="button"
                   onClick={() => applyMarkdownFormat('**', '**', '강조')}
@@ -410,7 +416,7 @@ export function LeftSidebar({
                 </button>
               </div>
 
-              <span className="text-[11px] text-[var(--studio-ink-muted)] font-mono tabular-nums">
+              <span className="text-[11px] text-[var(--studio-ink-muted)] font-mono tabular-nums shrink-0">
                 {markdown.length}자
               </span>
             </div>

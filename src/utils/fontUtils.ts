@@ -346,7 +346,7 @@ export function loadCuratedFontSet(fontSetId: string) {
   } else if (fontSetId === 'modernist') {
     fontIds.push('pretendard', 'plus-jakarta-sans', 'inter');
   } else if (fontSetId === 'editorial-minimal') {
-    fontIds.push('cormorant-garamond', 'inter', 'noto-serif-kr', 'pretendard');
+    fontIds.push('pretendard', 'plus-jakarta-sans', 'ibm-plex-sans-kr', 'noto-sans-kr');
   } else if (fontSetId === 'classic-gothic') {
     fontIds.push('nanum-gothic', 'oswald', 'noto-sans-kr');
   }

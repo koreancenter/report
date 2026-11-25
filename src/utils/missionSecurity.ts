@@ -418,6 +418,17 @@ export function applyMissionSecurityToSlide(
     category: mask(slide.category),
     items: slide.items.map(item => applyMissionSecurityToText(item, config, rules)),
     content: slide.content.map(c => applyMissionSecurityToText(c, config, rules)),
+    bodyBlocks: slide.bodyBlocks?.map(b => ({
+      ...b,
+      text: b.kind === 'image' ? b.text : applyMissionSecurityToText(b.text, config, rules),
+      image: b.image
+        ? {
+            ...b.image,
+            alt: mask(b.image.alt),
+            caption: mask(b.image.caption),
+          }
+        : undefined,
+    })),
     highlightWords: slide.highlightWords?.map(w => applyMissionSecurityToText(w, config, rules)),
     speakerNotes: mask(slide.speakerNotes),
     images: slide.images?.map(img => ({

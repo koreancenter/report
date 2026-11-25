@@ -34,7 +34,7 @@ export const SlideImageView = React.memo(function SlideImageView({
     return (
       <div className={`w-full ${maxHeight} min-h-[160px] rounded-[2px] border border-current/15 bg-current/[0.025] flex flex-col items-center justify-center p-8 text-center transition-all ${className}`}>
         <ImageIcon className={`w-7 h-7 mb-3 opacity-35 ${currentTheme.accent}`} strokeWidth={1.3} />
-        <p className="text-base font-medium opacity-80 font-serif mb-1 leading-relaxed">{image.alt || '전시 아카이브 도판'}</p>
+        <p className="text-base font-semibold tracking-[-0.01em] opacity-85 font-sans mb-1 leading-relaxed">{image.alt || '전시 아카이브 도판'}</p>
         <p className="text-xs opacity-45 tracking-[0.06em] font-sans">도판 이미지를 준비 중입니다</p>
       </div>
     );
@@ -63,7 +63,7 @@ export const SlideImageView = React.memo(function SlideImageView({
         />
       </div>
       {showCaption && image.alt && (
-        <figcaption className="mt-3.5 text-[14px] tracking-[0.03em] opacity-70 font-serif italic text-center leading-relaxed truncate max-w-full">
+        <figcaption className="mt-3.5 text-[13px] tracking-[0.02em] opacity-65 font-sans font-medium text-center leading-relaxed truncate max-w-full">
           {image.alt}
         </figcaption>
       )}
@@ -72,7 +72,7 @@ export const SlideImageView = React.memo(function SlideImageView({
 });
 
 export function parseMarkdownImageToken(str: string): SlideImage | null {
-  const match = str.match(/^!\[(.*?)\]\((.*?)\)$/);
+  const match = str.match(/^!\[(.*?)\]\s*\((.*?)\)$/);
   if (match) {
     return { alt: match[1]?.trim() || '', url: match[2]?.trim() || '', caption: match[1]?.trim() || undefined };
   }
@@ -325,9 +325,20 @@ function SlideRendererComponent({
 
           {normalLines.length > 0 && (
             <div className="mt-12 pt-8 border-t border-current/12 space-y-3 text-[21px] leading-[1.85] opacity-72 font-sans max-w-3xl">
-              {normalLines.map((nl, nIdx) => (
-                <p key={nIdx}>{renderTextWithIcons(nl, 20, `${currentTheme.accent} inline-block mr-2`)}</p>
-              ))}
+              {normalLines.map((nl, nIdx) => {
+                if (nl.startsWith('### ')) {
+                  return (
+                    <h3
+                      key={nIdx}
+                      className={`font-semibold text-[24px] tracking-[-0.01em] ${currentTheme.accent}`}
+                      style={{ fontFamily: headingFontFamily }}
+                    >
+                      {renderTextWithIcons(nl.replace(/^###\s+/, ''), 22, `${currentTheme.accent} inline-block mr-2`)}
+                    </h3>
+                  );
+                }
+                return <p key={nIdx}>{renderTextWithIcons(nl, 20, `${currentTheme.accent} inline-block mr-2`)}</p>;
+              })}
             </div>
           )}
         </div>
@@ -594,12 +605,15 @@ function SlideRendererComponent({
           )}
 
           <div className="py-8 border-y border-current/12 flex flex-col justify-start gap-5 overflow-hidden font-mono">
-            {slide.content.map((line, lIdx) => (
-              <div key={lIdx} className="text-[22px] leading-[1.8] flex items-baseline gap-5">
-                <span className={`text-xs opacity-45 tabular-nums select-none ${currentTheme.accent}`}>{String(lIdx + 1).padStart(2, '0')}</span>
-                <span className="opacity-92">{renderTextWithIcons(line, 22, `${currentTheme.accent} inline-block mr-2`)}</span>
-              </div>
-            ))}
+            {slide.content.map((line, lIdx) => {
+              const cleanLine = line.startsWith('### ') ? line.replace(/^###\s+/, '') : line;
+              return (
+                <div key={lIdx} className={`text-[22px] leading-[1.8] flex items-baseline gap-5 ${line.startsWith('### ') ? currentTheme.accent + ' font-semibold' : ''}`}>
+                  <span className={`text-xs opacity-45 tabular-nums select-none ${currentTheme.accent}`}>{String(lIdx + 1).padStart(2, '0')}</span>
+                  <span className="opacity-92">{renderTextWithIcons(cleanLine, 22, `${currentTheme.accent} inline-block mr-2`)}</span>
+                </div>
+              );
+            })}
             {slide.items.map((it, iIdx) => (
               <div key={iIdx} className="text-[22px] leading-[1.8] flex items-baseline gap-5">
                 <span className={`text-xs opacity-45 tabular-nums select-none ${currentTheme.accent}`}>{String(slide.content.length + iIdx + 1).padStart(2, '0')}</span>
@@ -783,9 +797,16 @@ function SlideRendererComponent({
                       <span>{it}</span>
                     </div>
                   ))}
-                  {slide.content.map((c, cIdx) => (
-                    <p key={cIdx}>{c}</p>
-                  ))}
+                  {slide.content.map((c, cIdx) => {
+                    if (c.startsWith('### ')) {
+                      return (
+                        <h3 key={cIdx} className={`font-semibold text-[22px] ${currentTheme.accent}`} style={{ fontFamily: headingFontFamily }}>
+                          {renderTextWithIcons(c.replace(/^###\s+/, ''), 20, `${currentTheme.accent} inline-block mr-2`)}
+                        </h3>
+                      );
+                    }
+                    return <p key={cIdx}>{renderTextWithIcons(c, 20, `${currentTheme.accent} inline-block mr-2`)}</p>;
+                  })}
                 </div>
               )}
             </div>
@@ -798,61 +819,206 @@ function SlideRendererComponent({
     if (slide.type === 'cover' || slide.layoutPreset === 'cover' || slide.layoutPreset === 'title') {
       const coverImages = slide.images || [];
       const hasCoverImage = coverImages.length > 0;
-      const nonImageContent = slide.content.filter(p => !p.match(/^!\[(.*?)\]\((.*?)\)$/));
+      const nonImageContent = slide.content.filter(p => !p.match(/^!\[(.*?)\]\s*\((.*?)\)$/));
+      const orderedNonImageBlocks = (slide.bodyBlocks || []).filter(b => b.kind !== 'image');
+
+      const renderCoverTextSection = (compact: boolean) => {
+        if (orderedNonImageBlocks.length > 0) {
+          // Group consecutive 'item' blocks so numbered agenda items stay together cleanly
+          const groups: Array<{ type: 'items'; items: string[] } | { type: 'block'; block: (typeof orderedNonImageBlocks)[number] }> = [];
+          for (const b of orderedNonImageBlocks) {
+            if (b.kind === 'item') {
+              const last = groups[groups.length - 1];
+              if (last && last.type === 'items') {
+                last.items.push(b.text);
+              } else {
+                groups.push({ type: 'items', items: [b.text] });
+              }
+            } else {
+              groups.push({ type: 'block', block: b });
+            }
+          }
+
+          return (
+            <div className="space-y-4">
+              {groups.map((grp, gIdx) => {
+                if (grp.type === 'items') {
+                  return (
+                    <div
+                      key={`grp-${gIdx}`}
+                      className={`pt-5 border-t border-current/12 space-y-2.5 opacity-80 ${compact ? 'text-[19px]' : 'text-[20px]'} leading-[1.72] font-sans`}
+                      style={{ fontFamily: bodyFontFamily }}
+                    >
+                      {grp.items.map((it, iIdx) => (
+                        <div key={iIdx} className="flex items-baseline gap-4">
+                          <span className="font-mono text-xs opacity-45 tabular-nums shrink-0">0{iIdx + 1}</span>
+                          <span>{renderContentWithLinks(it, currentTheme, onNavigateToSlide)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                }
+
+                const b = grp.block;
+                if (b.kind === 'heading' || b.text.startsWith('### ')) {
+                  const headingTitle = b.text.replace(/^###\s+/, '');
+                  return (
+                    <h3
+                      key={`grp-${gIdx}`}
+                      className={`font-semibold tracking-[-0.01em] leading-[1.35] pt-2 ${compact ? 'text-[23px]' : 'text-[26px]'} ${currentTheme.accent}`}
+                      style={{ fontFamily: headingFontFamily }}
+                    >
+                      {renderTextWithIcons(headingTitle, 22, `${currentTheme.accent} inline-block mr-2`)}
+                    </h3>
+                  );
+                }
+                if (b.kind === 'quote' || b.text.startsWith('> ')) {
+                  return (
+                    <blockquote
+                      key={`grp-${gIdx}`}
+                      className="py-3 border-y border-current/12 text-[21px] leading-[1.75] italic opacity-88"
+                      style={{ fontFamily: headingFontFamily }}
+                    >
+                      {renderTextWithIcons(b.text.replace(/^>\s*/, ''), 20, `${currentTheme.accent} inline-block mr-2`)}
+                    </blockquote>
+                  );
+                }
+                return (
+                  <p
+                    key={`grp-${gIdx}`}
+                    className={`opacity-82 ${compact ? 'text-[20px]' : 'text-[22px]'} leading-[1.78] font-sans`}
+                    style={{ fontFamily: bodyFontFamily }}
+                  >
+                    {renderContentWithLinks(b.text, currentTheme, onNavigateToSlide)}
+                  </p>
+                );
+              })}
+            </div>
+          );
+        }
+
+        return (
+          <>
+            {nonImageContent.length > 0 && (
+              <div className="mb-5 space-y-3 opacity-82 text-[21px] leading-[1.78] font-sans" style={{ fontFamily: bodyFontFamily }}>
+                {nonImageContent.map((c, cIdx) => {
+                  if (c.startsWith('### ')) {
+                    return (
+                      <h3 key={cIdx} className={`font-semibold text-[24px] tracking-[-0.01em] ${currentTheme.accent}`} style={{ fontFamily: headingFontFamily }}>
+                        {renderTextWithIcons(c.replace(/^###\s+/, ''), 22, `${currentTheme.accent} inline-block mr-2`)}
+                      </h3>
+                    );
+                  }
+                  return <p key={cIdx}>{renderContentWithLinks(c, currentTheme, onNavigateToSlide)}</p>;
+                })}
+              </div>
+            )}
+            {slide.items.length > 0 && (
+              <div className="pt-6 border-t border-current/12 space-y-2.5 opacity-78 text-[20px] leading-[1.75] font-sans" style={{ fontFamily: bodyFontFamily }}>
+                {slide.items.map((it, iIdx) => (
+                  <div key={iIdx} className="flex items-baseline gap-4">
+                    <span className="font-mono text-xs opacity-45 tabular-nums">0{iIdx + 1}</span>
+                    <span>{renderContentWithLinks(it, currentTheme, onNavigateToSlide)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        );
+      };
 
       if (hasCoverImage) {
         return (
-          <div className="w-full h-full grid grid-cols-12 gap-16 items-center text-left">
+          <div className="w-full h-full grid grid-cols-12 gap-14 items-center text-left">
             {/* Left Column (7/12): Editorial Display Typography */}
-            <div className="col-span-7 flex flex-col justify-center pr-4">
+            <div className="col-span-7 min-w-0 flex flex-col justify-center pr-2">
               {renderBadge(true)}
               {!showBadge && !hasIcon && (
                 <div
-                  className="w-16 h-[2px] mb-10"
+                  className="w-16 h-[2px] mb-8"
                   style={{ backgroundColor: currentTheme.accentHex || currentTheme.previewColors?.accent || 'currentColor' }}
                 />
               )}
               <h1
-                className="font-semibold leading-[1.12] mb-8 tracking-[-0.025em] text-balance slide-heading"
-                style={{ fontSize: getFontSize(74), fontFamily: headingFontFamily }}
+                className="font-semibold leading-[1.12] mb-6 tracking-[-0.025em] text-balance slide-heading"
+                style={{ fontSize: getFontSize(70), fontFamily: headingFontFamily }}
               >
-                {renderTextWithIcons(slide.title, 64, `${currentTheme.accent} inline-block mr-3`)}
+                {renderTextWithIcons(slide.title, 62, `${currentTheme.accent} inline-block mr-3`)}
               </h1>
               {slide.subtitle && (
                 <h2
-                  className="font-normal opacity-78 leading-[1.72] tracking-[0.01em] max-w-2xl mb-10 slide-desc"
-                  style={{ fontSize: getFontSize(28), fontFamily: bodyFontFamily }}
+                  className="font-normal opacity-78 leading-[1.68] tracking-[0.01em] max-w-2xl mb-7 slide-desc"
+                  style={{ fontSize: getFontSize(26), fontFamily: bodyFontFamily }}
                 >
-                  {renderTextWithIcons(slide.subtitle, 26, `${currentTheme.accent} inline-block mr-2`)}
+                  {renderTextWithIcons(slide.subtitle, 24, `${currentTheme.accent} inline-block mr-2`)}
                 </h2>
               )}
-              {slide.items.length > 0 && (
-                <div className="pt-7 border-t border-current/12 space-y-2.5 opacity-72 text-[20px] leading-[1.75] font-sans" style={{ fontFamily: bodyFontFamily }}>
-                  {slide.items.map((it, iIdx) => (
-                    <div key={iIdx} className="flex items-baseline gap-4">
-                      <span className="font-mono text-xs opacity-45 tabular-nums">0{iIdx + 1}</span>
-                      <span>{it}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {nonImageContent.length > 0 && (
-                <div className="mt-5 space-y-3 opacity-78 text-[21px] leading-[1.78] font-sans" style={{ fontFamily: bodyFontFamily }}>
-                  {nonImageContent.map((c, cIdx) => (
-                    <p key={cIdx}>{renderTextWithIcons(c, 20, `${currentTheme.accent} inline-block mr-2`)}</p>
-                  ))}
-                </div>
-              )}
+              {renderCoverTextSection(true)}
             </div>
 
-            {/* Right Column (5/12): Borderless Gallery Plate */}
-            <div className="col-span-5 h-full max-h-[620px] flex items-center justify-center">
-              <SlideImageView
-                image={coverImages[0]}
-                currentTheme={currentTheme}
-                maxHeight="max-h-[620px]"
-                imageClassName="object-cover"
-              />
+            {/* Right Column (5/12): Single or Multi-Plate Editorial Gallery */}
+            <div className="col-span-5 min-w-0 h-full max-h-[680px] flex flex-col justify-center">
+              {coverImages.length === 1 ? (
+                <SlideImageView
+                  image={coverImages[0]}
+                  currentTheme={currentTheme}
+                  maxHeight="max-h-[620px]"
+                  imageClassName="object-cover"
+                />
+              ) : coverImages.length === 2 ? (
+                <div className="w-full h-full flex flex-col gap-5 justify-center">
+                  <div className="flex-1 min-h-0">
+                    <SlideImageView
+                      image={coverImages[0]}
+                      currentTheme={currentTheme}
+                      maxHeight="max-h-[290px]"
+                      imageClassName="object-cover"
+                    />
+                  </div>
+                  <div className="flex-1 min-h-0">
+                    <SlideImageView
+                      image={coverImages[1]}
+                      currentTheme={currentTheme}
+                      maxHeight="max-h-[290px]"
+                      imageClassName="object-cover"
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="w-full h-full flex flex-col gap-4 justify-center">
+                  <div className="min-h-0">
+                    <SlideImageView
+                      image={coverImages[0]}
+                      currentTheme={currentTheme}
+                      maxHeight="max-h-[340px]"
+                      imageClassName="object-cover"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4 min-h-0">
+                    <div className="min-w-0 min-h-0">
+                      <SlideImageView
+                        image={coverImages[1]}
+                        currentTheme={currentTheme}
+                        maxHeight="max-h-[220px]"
+                        imageClassName="object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0 min-h-0 relative">
+                      <SlideImageView
+                        image={coverImages[2]}
+                        currentTheme={currentTheme}
+                        maxHeight="max-h-[220px]"
+                        imageClassName="object-cover"
+                      />
+                      {coverImages.length > 3 && (
+                        <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-[2px] bg-black/75 text-white font-mono text-[12px]">
+                          +{coverImages.length - 3}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         );
@@ -884,9 +1050,16 @@ function SlideRendererComponent({
             )}
             {nonImageContent.length > 0 && (
               <div className="mt-8 space-y-3 opacity-78 text-[23px] leading-[1.8] font-sans max-w-3xl" style={{ fontFamily: bodyFontFamily }}>
-                {nonImageContent.map((c, cIdx) => (
-                  <p key={cIdx}>{renderTextWithIcons(c, 22, `${currentTheme.accent} inline-block mr-2`)}</p>
-                ))}
+                {nonImageContent.map((c, cIdx) => {
+                  if (c.startsWith('### ')) {
+                    return (
+                      <h3 key={cIdx} className={`font-semibold text-[28px] tracking-[-0.01em] pt-2 ${currentTheme.accent}`} style={{ fontFamily: headingFontFamily }}>
+                        {renderTextWithIcons(c.replace(/^###\s+/, ''), 24, `${currentTheme.accent} inline-block mr-2`)}
+                      </h3>
+                    );
+                  }
+                  return <p key={cIdx}>{renderContentWithLinks(c, currentTheme, onNavigateToSlide)}</p>;
+                })}
               </div>
             )}
           </div>
@@ -901,7 +1074,7 @@ function SlideRendererComponent({
               {slide.items.map((it, iIdx) => (
                 <div key={iIdx} className="flex items-baseline gap-2.5">
                   <span className="font-mono text-[11px] opacity-45 tabular-nums">0{iIdx + 1}</span>
-                  <span>{it}</span>
+                  <span>{renderContentWithLinks(it, currentTheme, onNavigateToSlide)}</span>
                 </div>
               ))}
             </div>
@@ -1046,16 +1219,23 @@ function SlideRendererComponent({
             </div>
 
             {remainingContent.length > 0 && (
-              <div className="border-t border-current/12 pt-6 opacity-70 text-[18px] leading-[1.8]" style={{ fontFamily: bodyFontFamily }}>
-                {remainingContent.map((c, cIdx) => (
-                  <p key={cIdx}>{renderContentWithLinks(c, currentTheme, onNavigateToSlide)}</p>
-                ))}
+              <div className="border-t border-current/12 pt-6 opacity-75 text-[18px] leading-[1.8] space-y-2" style={{ fontFamily: bodyFontFamily }}>
+                {remainingContent.map((c, cIdx) => {
+                  if (c.startsWith('### ')) {
+                    return (
+                      <h3 key={cIdx} className={`font-semibold text-[21px] ${currentTheme.accent}`} style={{ fontFamily: headingFontFamily }}>
+                        {renderTextWithIcons(c.replace(/^###\s+/, ''), 20, `${currentTheme.accent} inline-block mr-2`)}
+                      </h3>
+                    );
+                  }
+                  return <p key={cIdx}>{renderContentWithLinks(c, currentTheme, onNavigateToSlide)}</p>;
+                })}
               </div>
             )}
           </div>
 
           {/* Right Ruled List Column (8/12) */}
-          <div className="col-span-8 flex flex-col justify-center">
+          <div className="col-span-8 min-w-0 flex flex-col justify-center">
             <div className="w-full flex flex-col">
               {listItems.map((itm, iIdx) => (
                 <div
@@ -1136,7 +1316,7 @@ function SlideRendererComponent({
                       isFirst ? 'opacity-95 text-[26px] font-medium' : 'opacity-82 text-[23px]'
                     } ${
                       useDropCap
-                        ? 'first-letter:float-left first-letter:text-[68px] first-letter:leading-[0.84] first-letter:mr-4 first-letter:mt-1.5 first-letter:font-serif first-letter:font-semibold'
+                        ? 'first-letter:float-left first-letter:text-[64px] first-letter:leading-[0.86] first-letter:mr-4 first-letter:mt-1 first-letter:font-sans first-letter:font-bold first-letter:tracking-[-0.03em]'
                         : ''
                     }`}
                     style={{ fontFamily: bodyFontFamily }}
@@ -1275,7 +1455,9 @@ function SlideRendererComponent({
           {(nonImageContent.length > 0 || slide.items.length > 0) && (
             <div className="mt-6 pt-4 border-t border-current/10 flex flex-wrap items-center gap-6 opacity-78 text-[19px] leading-[1.7] font-sans" style={{ fontFamily: bodyFontFamily }}>
               {nonImageContent.map((c, cIdx) => (
-                <span key={cIdx}>{renderTextWithIcons(c, 20, `${currentTheme.accent} inline-block mr-1`)}</span>
+                <span key={cIdx} className={c.startsWith('### ') ? `font-semibold ${currentTheme.accent}` : ''}>
+                  {renderTextWithIcons(c.startsWith('### ') ? c.replace(/^###\s+/, '') : c, 20, `${currentTheme.accent} inline-block mr-1`)}
+                </span>
               ))}
               {slide.items.map((it, iIdx) => (
                 <span key={iIdx} className="flex items-center gap-2.5">
