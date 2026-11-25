@@ -294,6 +294,8 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
         onClose={props.onCloseOnboarding}
         onOpenVaultSetup={props.onOpenVaultSetup}
         onOpenLegalNotice={props.onOpenLegalNotice}
+        onAccountConfigured={props.onPinConfigured}
+        onToast={props.onToast}
         studioThemeId={props.studioThemeId}
         onChangeStudioTheme={props.onChangeStudioTheme}
         localAccount={props.localAccount}

@@ -386,25 +386,25 @@ export const THEME_COMPLEMENTARY_PALETTES: Record<ThemeId, ComplementaryAccent[]
 
   'studio-winter': [
     {
+      id: 'winter-fjord',
+      name: '피오르드 블루 (기본)',
+      harmonyType: 'Nordic Primary',
+      hex: '#1D5D8E',
+      description: '서리 슬레이트 지면 위에서 선명하게 읽히는 겨울 피오르드 블루'
+    },
+    {
       id: 'winter-ice',
-      name: '글래시어 스틸 (기본)',
-      harmonyType: 'Nocturne Primary',
-      hex: '#9BBAD8',
-      description: '깊은 슬레이트 블랙 위에서 맑게 빛나는 겨울 아이스 블루'
+      name: '글래시어 아이스 블루',
+      harmonyType: 'Frost Analogous',
+      hex: '#2F74A6',
+      description: '차분하고 맑은 겨울 빙하빛을 담은 아이스 블루'
     },
     {
-      id: 'winter-silver',
-      name: '윈터 실버',
-      harmonyType: 'Pure Contrast',
-      hex: '#D4D9E2',
-      description: '선명한 시인성과 차분한 여백을 강조하는 실버 톤'
-    },
-    {
-      id: 'winter-amber',
-      name: '웜 캔들 앰버',
-      harmonyType: 'Warm Contrast',
-      hex: '#D4A366',
-      description: '차가운 밤빛 화면 위에 따뜻한 초점을 더하는 앰버'
+      id: 'winter-slate',
+      name: '딥 슬레이트 잉크',
+      harmonyType: 'Editorial Neutral',
+      hex: '#111C28',
+      description: '겨울 호수의 정적을 닮은 깊이 있는 슬레이트 모노톤'
     }
   ]
 };

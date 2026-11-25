@@ -28,82 +28,82 @@ export const SLIDE_THEMES: Record<ThemeId, SlideTheme> = {
   },
   'studio-spring': {
     id: 'studio-spring',
-    name: 'Spring (봄 · 알라바스터 로즈)',
+    name: 'Spring (봄 · 알라바스터 포레스트)',
     bg: 'bg-[#FFFEFA]',
-    text: 'text-[#18201B]',
-    accent: 'text-[#B54B58]',
-    muted: 'text-[#636D65]',
+    text: 'text-[#17241C]',
+    accent: 'text-[#B2404F]',
+    muted: 'text-[#627266]',
     fontFamily: '',
     fontClass: '',
-    cardBg: 'bg-[#F3F0E8]',
-    accentBg: 'bg-[#B54B58]/10',
-    accentBorder: 'border-[#B54B58]/22',
+    cardBg: 'bg-[#EDE9DE]',
+    accentBg: 'bg-[#B2404F]/10',
+    accentBorder: 'border-[#B2404F]/22',
     categoryBadge: 'SPRING',
     previewColors: {
       bg: '#FFFEFA',
-      card: '#F3F0E8',
-      text: '#18201B',
-      accent: '#B54B58'
+      card: '#EDE9DE',
+      text: '#17241C',
+      accent: '#B2404F'
     }
   },
   'studio-summer': {
     id: 'studio-summer',
     name: 'Summer (여름 · 라임스톤 코발트)',
     bg: 'bg-[#FFFFFF]',
-    text: 'text-[#0F1824]',
+    text: 'text-[#0E1B2A]',
     accent: 'text-[#14599D]',
     muted: 'text-[#5A6B7D]',
     fontFamily: '',
     fontClass: '',
-    cardBg: 'bg-[#EFF4F9]',
+    cardBg: 'bg-[#E8EEF4]',
     accentBg: 'bg-[#14599D]/10',
     accentBorder: 'border-[#14599D]/22',
     categoryBadge: 'SUMMER',
     previewColors: {
       bg: '#FFFFFF',
-      card: '#EFF4F9',
-      text: '#0F1824',
+      card: '#E8EEF4',
+      text: '#0E1B2A',
       accent: '#14599D'
     }
   },
   'studio-autumn': {
     id: 'studio-autumn',
-    name: 'Autumn (가을 · 아카이브 테라코타)',
+    name: 'Autumn (가을 · 한지 테라코타)',
     bg: 'bg-[#FBF8F3]',
-    text: 'text-[#211915]',
+    text: 'text-[#221914]',
     accent: 'text-[#9A3B1E]',
     muted: 'text-[#6E5C52]',
     fontFamily: '',
     fontClass: '',
-    cardBg: 'bg-[#F0E7DC]',
+    cardBg: 'bg-[#EAE0D3]',
     accentBg: 'bg-[#9A3B1E]/10',
     accentBorder: 'border-[#9A3B1E]/24',
     categoryBadge: 'AUTUMN',
     previewColors: {
       bg: '#FBF8F3',
-      card: '#F0E7DC',
-      text: '#211915',
+      card: '#EAE0D3',
+      text: '#221914',
       accent: '#9A3B1E'
     }
   },
   'studio-winter': {
     id: 'studio-winter',
-    name: 'Winter (겨울 · 미드나잇 슬레이트)',
-    bg: 'bg-[#0F141D]',
-    text: 'text-[#EBF0F7]',
-    accent: 'text-[#7CC4FA]',
-    muted: 'text-[#8D9DB0]',
+    name: 'Winter (겨울 · 프로스트 피오르드)',
+    bg: 'bg-[#FAFBFD]',
+    text: 'text-[#111C28]',
+    accent: 'text-[#1D5D8E]',
+    muted: 'text-[#5D7085]',
     fontFamily: '',
     fontClass: '',
-    cardBg: 'bg-[#171F2C]',
-    accentBg: 'bg-[#7CC4FA]/12',
-    accentBorder: 'border-[#7CC4FA]/26',
+    cardBg: 'bg-[#E3E9F0]',
+    accentBg: 'bg-[#1D5D8E]/10',
+    accentBorder: 'border-[#1D5D8E]/22',
     categoryBadge: 'WINTER',
     previewColors: {
-      bg: '#0F141D',
-      card: '#171F2C',
-      text: '#EBF0F7',
-      accent: '#7CC4FA'
+      bg: '#FAFBFD',
+      card: '#E3E9F0',
+      text: '#111C28',
+      accent: '#1D5D8E'
     }
   },
   'sejong-editorial': {
@@ -1473,38 +1473,38 @@ function getEmbeddedStyles(): string {
     body.theme-studio-bw .list-bullet { color: #0A0A0A; }
 
     body.theme-studio-spring {
-      background-color: #F7F5F0;
-      font-family: "Pretendard", "Plus Jakarta Sans", "Noto Sans KR", ui-sans-serif, system-ui, sans-serif;
-      color: #18201B;
+      background-color: #F6F4EE;
+      font-family: "Pretendard", "Plus Jakarta Sans", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", ui-sans-serif, system-ui, sans-serif;
+      color: #17241C;
     }
-    body.theme-studio-spring .presentation-stage { background: #F7F5F0; }
+    body.theme-studio-spring .presentation-stage { background: #F6F4EE; }
     body.theme-studio-spring .slide-interior {
       background-color: #FFFEFA;
       border-radius: 2px;
-      border: 1px solid rgba(24, 32, 27, 0.1);
-      box-shadow: 0 22px 48px rgba(24, 32, 27, 0.1);
+      border: 1px solid rgba(23, 36, 28, 0.1);
+      box-shadow: 0 22px 48px rgba(23, 36, 28, 0.1);
     }
-    body.theme-studio-spring .church-accent-line { background: #B54B58; }
-    body.theme-studio-spring .cover-title { color: #18201B; }
+    body.theme-studio-spring .church-accent-line { background: #B2404F; }
+    body.theme-studio-spring .cover-title { color: #17241C; }
     body.theme-studio-spring .verse-num,
     body.theme-studio-spring .bible-badge,
     body.theme-studio-spring .stat-number,
-    body.theme-studio-spring .list-bullet { color: #B54B58; }
+    body.theme-studio-spring .list-bullet { color: #B2404F; }
 
     body.theme-studio-summer {
       background-color: #F2F5F8;
-      font-family: "Pretendard", "Plus Jakarta Sans", "Noto Sans KR", ui-sans-serif, system-ui, sans-serif;
-      color: #0F1824;
+      font-family: "Pretendard", "Plus Jakarta Sans", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", ui-sans-serif, system-ui, sans-serif;
+      color: #0E1B2A;
     }
     body.theme-studio-summer .presentation-stage { background: #F2F5F8; }
     body.theme-studio-summer .slide-interior {
       background-color: #FFFFFF;
       border-radius: 2px;
-      border: 1px solid rgba(15, 24, 36, 0.1);
-      box-shadow: 0 22px 48px rgba(15, 24, 36, 0.1);
+      border: 1px solid rgba(14, 27, 42, 0.1);
+      box-shadow: 0 22px 48px rgba(14, 27, 42, 0.1);
     }
     body.theme-studio-summer .church-accent-line { background: #14599D; }
-    body.theme-studio-summer .cover-title { color: #0F1824; }
+    body.theme-studio-summer .cover-title { color: #0E1B2A; }
     body.theme-studio-summer .verse-num,
     body.theme-studio-summer .bible-badge,
     body.theme-studio-summer .stat-number,
@@ -1512,41 +1512,41 @@ function getEmbeddedStyles(): string {
 
     body.theme-studio-autumn {
       background-color: #F3ECE4;
-      font-family: "Pretendard", "Plus Jakarta Sans", "Noto Sans KR", ui-sans-serif, system-ui, sans-serif;
-      color: #211915;
+      font-family: "Pretendard", "Plus Jakarta Sans", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", ui-sans-serif, system-ui, sans-serif;
+      color: #221914;
     }
     body.theme-studio-autumn .presentation-stage { background: #F3ECE4; }
     body.theme-studio-autumn .slide-interior {
       background-color: #FBF8F3;
       border-radius: 2px;
-      border: 1px solid rgba(33, 25, 21, 0.11);
-      box-shadow: 0 22px 48px rgba(33, 25, 21, 0.12);
+      border: 1px solid rgba(34, 25, 20, 0.11);
+      box-shadow: 0 22px 48px rgba(34, 25, 20, 0.12);
     }
     body.theme-studio-autumn .church-accent-line { background: #9A3B1E; }
-    body.theme-studio-autumn .cover-title { color: #211915; }
+    body.theme-studio-autumn .cover-title { color: #221914; }
     body.theme-studio-autumn .verse-num,
     body.theme-studio-autumn .bible-badge,
     body.theme-studio-autumn .stat-number,
     body.theme-studio-autumn .list-bullet { color: #9A3B1E; }
 
     body.theme-studio-winter {
-      background-color: #0B0F15;
-      font-family: "Pretendard", "Plus Jakarta Sans", "Noto Sans KR", ui-sans-serif, system-ui, sans-serif;
-      color: #EBF0F7;
+      background-color: #EEF2F6;
+      font-family: "Pretendard", "Plus Jakarta Sans", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", ui-sans-serif, system-ui, sans-serif;
+      color: #111C28;
     }
-    body.theme-studio-winter .presentation-stage { background: #0B0F15; }
+    body.theme-studio-winter .presentation-stage { background: #EEF2F6; }
     body.theme-studio-winter .slide-interior {
-      background-color: #0F141D;
+      background-color: #FAFBFD;
       border-radius: 2px;
-      border: 1px solid rgba(235, 240, 247, 0.12);
-      box-shadow: 0 36px 88px rgba(0, 0, 0, 0.7);
+      border: 1px solid rgba(17, 28, 40, 0.1);
+      box-shadow: 0 22px 48px rgba(17, 28, 40, 0.1);
     }
-    body.theme-studio-winter .church-accent-line { background: #7CC4FA; }
-    body.theme-studio-winter .cover-title { color: #EBF0F7; }
+    body.theme-studio-winter .church-accent-line { background: #1D5D8E; }
+    body.theme-studio-winter .cover-title { color: #111C28; }
     body.theme-studio-winter .verse-num,
     body.theme-studio-winter .bible-badge,
     body.theme-studio-winter .stat-number,
-    body.theme-studio-winter .list-bullet { color: #7CC4FA; }
+    body.theme-studio-winter .list-bullet { color: #1D5D8E; }
 
     /* 0-A. 세종 에디토리얼 화이트 (Sejong Flagship) */
     body.theme-sejong-editorial {

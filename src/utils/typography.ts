@@ -17,7 +17,7 @@ export interface CuratedFontSet {
   bodyFont: string;
 }
 
-const SYS_SANS = '"Pretendard", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic"';
+const SYS_SANS = '"Pretendard", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", ui-sans-serif, system-ui';
 const SYS_SERIF = '"Cormorant Garamond", "Noto Serif KR", ui-serif, Georgia, "AppleMyungjo", "Batang"';
 
 export const CURATED_FONT_SETS: Record<CuratedFontSetId, CuratedFontSet> = {

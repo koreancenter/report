@@ -7,6 +7,30 @@
     <meta name="description" content="0ms 지연 시간의 텍스트 중심 럭셔리 미니멀리즘 슬라이드 저작 및 단일 HTML 배포 스튜디오" />
     <meta property="og:title" content="Report M — 0ms 지연 시간의 텍스트 중심 럭셔리 미니멀리즘 슬라이드 저작 및 단일 HTML 배포 스튜디오" />
     <meta property="og:description" content="0ms 지연 시간의 텍스트 중심 럭셔리 미니멀리즘 슬라이드 저작 및 단일 HTML 배포 스튜디오" />
+    <style>
+      :root {
+        --font-editorial-sans: "Pretendard", "Plus Jakarta Sans", "IBM Plex Sans KR", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", ui-sans-serif, system-ui, sans-serif;
+      }
+      html, body {
+        margin: 0;
+        background-color: #f4f4f4;
+        color: #0a0a0a;
+        font-family: var(--font-editorial-sans);
+      }
+    </style>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('reportm_studio_theme');
+          if (t === 'spring' || t === 'summer' || t === 'autumn' || t === 'winter' || t === 'bw') {
+            document.documentElement.setAttribute('data-studio-theme', t);
+          } else {
+            document.documentElement.setAttribute('data-studio-theme', 'bw');
+          }
+          document.documentElement.setAttribute('data-studio-tone', 'light');
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body class="bg-[var(--studio-bg)] text-[var(--studio-ink)] antialiased overflow-hidden">
     <div id="root"></div>
