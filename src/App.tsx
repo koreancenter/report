@@ -16,7 +16,9 @@ import { SlideRenderer } from './components/SlideRenderer';
 import { Viewer } from './components/Viewer';
 import { BottomDock, TransitionVisualIcon } from './components/BottomDock';
 import { ModalHub } from './components/ModalHub';
-import { ToastMessage } from './components/Toast';
+import { ToastMessage, ToastContainer } from './components/Toast';
+import { WelcomeOnboardingModal } from './components/WelcomeOnboardingModal';
+import { LegalNoticeModal } from './components/LegalNoticeModal';
 import {
   isVaultPinSet,
   isLocalSessionLoggedOut,
@@ -397,7 +399,8 @@ export default function App() {
     isMissionSecurityOpen,
     setIsMissionSecurityOpen,
     isOnboardingOpen,
-    setIsOnboardingOpen
+    setIsOnboardingOpen,
+    closeAllModals
   } = useStudioModals();
 
   const [isSlidesDrawerOpen, setIsSlidesDrawerOpen] = useState(false);
@@ -428,7 +431,8 @@ export default function App() {
     }
   }, [slides, markdown, setMarkdown, addToast]);
 
-  // 8. Vault Startup, Login & Logout Handlers
+  // 8. Vault Startup, Login, Guest & Logout Session Gating
+  const GUEST_SESSION_KEY = 'reportm_guest_session';
   const isPinSetInitial = isVaultPinSet();
   const [isVaultLockedState, setIsVaultLockedState] = useState<boolean>(
     () => isPinSetInitial || isLocalSessionLoggedOut()
@@ -437,9 +441,57 @@ export default function App() {
   const [localAccountState, setLocalAccountState] = useState<LocalAccountProfile | null>(() =>
     getLocalAccountProfile()
   );
+  const [isGuestSession, setIsGuestSession] = useState<boolean>(() => {
+    if (isPinSetInitial) return false;
+    try {
+      return sessionStorage.getItem(GUEST_SESSION_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [gateRequestedTab, setGateRequestedTab] = useState<'login' | 'create' | null>(null);
+
+  const hasAccountOrPin = Boolean(localAccountState) || isPinSetState;
+  const isAuthenticated =
+    (hasAccountOrPin && !isVaultLockedState) || (!isPinSetState && isGuestSession);
+
+  // Re-scale canvas when workspace mounts or layout parameters change
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    resizeSlides();
+    const t1 = setTimeout(resizeSlides, 60);
+    const t2 = setTimeout(resizeSlides, 180);
+    const t3 = setTimeout(resizeSlides, 320);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
+    };
+  }, [isAuthenticated, isFocusReadMode, uiFontScale, sidebarCustomWidth, resizeSlides]);
+
+  const handleEnterGuest = useCallback(() => {
+    if (isVaultPinSet()) {
+      addToast('error', 'PIN 잠금이 활성화된 계정은 먼저 PIN으로 로그인해야 합니다.');
+      return;
+    }
+    try {
+      sessionStorage.setItem(GUEST_SESSION_KEY, 'true');
+    } catch (_) {}
+    setIsGuestSession(true);
+    setIsLegalModalOpen(false);
+    addToast(
+      'info',
+      '게스트 미리보기 모드로 입장했습니다. 상단에서 언제든 로컬 계정을 만들 수 있습니다.',
+      '게스트 모드'
+    );
+  }, [addToast, setIsLegalModalOpen]);
 
   const handleUnlockVault = useCallback(() => {
     unlockVaultSession();
+    try {
+      sessionStorage.removeItem(GUEST_SESSION_KEY);
+    } catch (_) {}
+    setIsGuestSession(false);
     setIsVaultLockedState(false);
     const nextPinSet = isVaultPinSet();
     const nextProfile = getLocalAccountProfile();
@@ -452,39 +504,61 @@ export default function App() {
         : 'Report M 세션 잠금이 해제되었습니다.',
       '로그인 완료'
     );
-    try {
-      const hasSeen = localStorage.getItem('slideos_welcome_completed') === 'true' || 
-                      localStorage.getItem('atelier_has_seen_onboarding') === 'true';
-      if (!hasSeen) {
-        setIsOnboardingOpen(true);
-      }
-    } catch (_) {}
-  }, [addToast, setIsOnboardingOpen]);
+  }, [addToast]);
 
   const handleLockSession = useCallback(() => {
-    if (isVaultPinSet()) {
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+    closeAllModals();
+    setIsCustomThemeModalOpen(false);
+    const pinWasSet = isVaultPinSet();
+    const hadAccount = Boolean(getLocalAccountProfile());
+    if (pinWasSet) {
       lockVaultSession();
       setIsVaultLockedState(true);
-      return;
-    }
-    if (getLocalAccountProfile()) {
+    } else if (hadAccount) {
       logoutLocalSession();
+      setIsVaultLockedState(true);
+    }
+    try {
+      sessionStorage.removeItem(GUEST_SESSION_KEY);
+    } catch (_) {}
+    setIsGuestSession(false);
+    addToast(
+      'info',
+      pinWasSet
+        ? '로그아웃되어 세션이 잠겼습니다. 다시 로그인해 주세요.'
+        : hadAccount
+        ? '로컬 계정에서 로그아웃되어 시작 화면으로 이동했습니다.'
+        : '게스트 미리보기가 종료되어 시작 화면으로 이동했습니다.',
+      '로그아웃'
+    );
+  }, [addToast, closeAllModals]);
+
+  const handlePinConfigured = useCallback(() => {
+    const nextPinSet = isVaultPinSet();
+    const nextProfile = getLocalAccountProfile();
+    setIsPinSetState(nextPinSet);
+    setLocalAccountState(nextProfile);
+    try {
+      sessionStorage.removeItem(GUEST_SESSION_KEY);
+    } catch (_) {}
+    setIsGuestSession(false);
+
+    if (!nextPinSet && !nextProfile) {
+      closeAllModals();
       setIsVaultLockedState(true);
       return;
     }
-    setIsVaultSetupModalOpen(true);
-  }, [setIsVaultSetupModalOpen]);
 
-  const handlePinConfigured = useCallback(() => {
-    const isSet = isVaultPinSet();
-    setIsPinSetState(isSet);
-    setLocalAccountState(getLocalAccountProfile());
+    unlockVaultSession();
     try {
       localStorage.setItem('slideos_welcome_completed', 'true');
       localStorage.setItem('atelier_has_seen_onboarding', 'true');
     } catch (_) {}
     setIsVaultLockedState(false);
-  }, []);
+  }, [closeAllModals]);
 
   const handleChangeFontSet = useCallback((fontSetId: CuratedFontSetId) => {
     setActiveFontSetId(fontSetId);
@@ -541,6 +615,7 @@ export default function App() {
 
   // 12. Keyboard Shortcuts & Wheel Listeners (Streamlined via useSlideHotkeys Hook)
   useSlideHotkeys({
+    enabled: isAuthenticated,
     slidesLength: slides.length,
     isFullscreen,
     isSidebarOpen,
@@ -914,73 +989,108 @@ export default function App() {
         }}
         className="app-workspace-layout flex flex-col h-screen w-full bg-[var(--studio-bg)] text-[var(--studio-ink)] overflow-hidden font-sans transition-colors duration-200"
       >
-        
-        {/* Hidden File Input */}
-        <input
-          type="file"
-          ref={fileInputRef}
-          onChange={handleFileImport}
-          accept=".md,.txt,.markdown"
-          className="hidden"
-        />
+        {!isAuthenticated ? (
+          <>
+            <WelcomeOnboardingModal
+              isOpen={true}
+              mode="gate"
+              requestedTab={gateRequestedTab}
+              onRequestedTabHandled={() => setGateRequestedTab(null)}
+              onClose={() => {}}
+              onOpenVaultSetup={() => setGateRequestedTab('create')}
+              onOpenLegalNotice={() => setIsLegalModalOpen(true)}
+              onAccountConfigured={handlePinConfigured}
+              onLoginExistingAccount={handleUnlockVault}
+              onEnterGuest={handleEnterGuest}
+              onToast={addToast}
+              studioThemeId={studioThemeId}
+              onChangeStudioTheme={handleChangeStudioTheme}
+              localAccount={localAccountState}
+              isPinSet={isPinSetState}
+            />
 
-        {/* 1. Main Header (hidden in Focus Mode for complete canvas immersion) */}
-        {!isFocusReadMode && (
-          <Header
-            activeSlide={activeSlide}
-            onApplyLayout={handleApplyLayoutToCurrent}
-            slidesCount={slides.length}
-            currentSlideIdx={currentSlideIdx}
-            setCurrentSlideIdx={changeSlideIdx}
-            onNewProject={handleNewProject}
-            onResetMarkdown={(val) => {
-              setMarkdown(val);
-              changeSlideIdx(0);
-              handleUpdateDocTitle('2026 동남아시아 선교 사역 보고');
-              localStorage.setItem('atelier_slide_markdown', val);
-              addToast('success', '선교 사역 보고서 템플릿으로 복원되었습니다.');
-            }}
-            docTitle={docTitle}
-            setDocTitle={handleUpdateDocTitle}
-            saveStatus={saveStatus}
-            isSidebarOpen={isSidebarOpen}
-            onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
-            onAddSlide={handleAddSlide}
-            onOpenFileImport={() => fileInputRef.current?.click()}
-            onDownloadMarkdown={handleDownloadRawMarkdown}
-            onExportPdf={handleExportToPdf}
-            onPrintVectorPdf={handlePrintVectorPdf}
-            isPlaying={isPlaying}
-            onTogglePlay={togglePlay}
-            onToggleFullscreen={toggleFullscreen}
-            onOpenExporter={() => setIsExportModalOpen(true)}
-            onOpenPrompter={() => setShowPrompterModal(true)}
-            onManualSave={handleManualSave}
-            onOpenShortcuts={() => setIsShortcutsOpen(true)}
-            isEdgeToEdge={isEdgeToEdge}
-            onToggleEdgeToEdge={toggleEdgeToEdge}
-            onOpenLegalNotice={() => setIsLegalModalOpen(true)}
-            onOpenVaultSetup={() => setIsVaultSetupModalOpen(true)}
-            onOpenOnboarding={() => setIsOnboardingOpen(true)}
-            onLockSession={handleLockSession}
-            isPinSet={isPinSetState}
-            localAccount={localAccountState}
-            onOpenImageGallery={() => setIsImageGalleryOpen(true)}
-            isFocusReadMode={isFocusReadMode}
-            onToggleFocusReadMode={toggleFocusReadMode}
-            isDimmed={isEditingText}
-            sidebarMode={sidebarMode}
-            onSelectSidebarMode={handleSelectSidebarMode}
-            onOpenMissionSecurity={() => setIsMissionSecurityOpen(true)}
-            isMissionSecurityEnabled={securityConfig.enabled}
-            studioThemeId={studioThemeId}
-            onChangeStudioTheme={handleChangeStudioTheme}
-            onPreviewStudioTheme={setPreviewStudioThemeId}
-          />
-        )}
+            <LegalNoticeModal
+              isOpen={isLegalModalOpen}
+              onClose={() => setIsLegalModalOpen(false)}
+              localAccount={localAccountState}
+              isPinSet={isPinSetState}
+              onOpenLocalAccount={() => {
+                setIsLegalModalOpen(false);
+                setGateRequestedTab('create');
+              }}
+            />
 
-        {/* 2. Workspace: Left Sidebar + Center Stage */}
-        <main className="flex flex-1 overflow-hidden relative bg-[var(--studio-bg)] select-none">
+            <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+          </>
+        ) : (
+          <>
+            {/* Hidden File Input */}
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleFileImport}
+              accept=".md,.txt,.markdown"
+              className="hidden"
+            />
+
+            {/* 1. Main Header (hidden in Focus Mode for complete canvas immersion) */}
+            {!isFocusReadMode && (
+              <Header
+                activeSlide={activeSlide}
+                onApplyLayout={handleApplyLayoutToCurrent}
+                slidesCount={slides.length}
+                currentSlideIdx={currentSlideIdx}
+                setCurrentSlideIdx={changeSlideIdx}
+                onNewProject={handleNewProject}
+                onResetMarkdown={(val) => {
+                  setMarkdown(val);
+                  changeSlideIdx(0);
+                  handleUpdateDocTitle('2026 동남아시아 선교 사역 보고');
+                  localStorage.setItem('atelier_slide_markdown', val);
+                  addToast('success', '선교 사역 보고서 템플릿으로 복원되었습니다.');
+                }}
+                docTitle={docTitle}
+                setDocTitle={handleUpdateDocTitle}
+                saveStatus={saveStatus}
+                isSidebarOpen={isSidebarOpen}
+                onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
+                onAddSlide={handleAddSlide}
+                onOpenFileImport={() => fileInputRef.current?.click()}
+                onDownloadMarkdown={handleDownloadRawMarkdown}
+                onExportPdf={handleExportToPdf}
+                onPrintVectorPdf={handlePrintVectorPdf}
+                isPlaying={isPlaying}
+                onTogglePlay={togglePlay}
+                onToggleFullscreen={toggleFullscreen}
+                onOpenExporter={() => setIsExportModalOpen(true)}
+                onOpenPrompter={() => setShowPrompterModal(true)}
+                onManualSave={handleManualSave}
+                onOpenShortcuts={() => setIsShortcutsOpen(true)}
+                isEdgeToEdge={isEdgeToEdge}
+                onToggleEdgeToEdge={toggleEdgeToEdge}
+                onOpenLegalNotice={() => setIsLegalModalOpen(true)}
+                onOpenVaultSetup={() => setIsVaultSetupModalOpen(true)}
+                onOpenOnboarding={() => setIsOnboardingOpen(true)}
+                onLockSession={handleLockSession}
+                isPinSet={isPinSetState}
+                localAccount={localAccountState}
+                isGuestSession={isGuestSession}
+                onOpenImageGallery={() => setIsImageGalleryOpen(true)}
+                isFocusReadMode={isFocusReadMode}
+                onToggleFocusReadMode={toggleFocusReadMode}
+                isDimmed={isEditingText}
+                sidebarMode={sidebarMode}
+                onSelectSidebarMode={handleSelectSidebarMode}
+                onOpenMissionSecurity={() => setIsMissionSecurityOpen(true)}
+                isMissionSecurityEnabled={securityConfig.enabled}
+                studioThemeId={studioThemeId}
+                onChangeStudioTheme={handleChangeStudioTheme}
+                onPreviewStudioTheme={setPreviewStudioThemeId}
+              />
+            )}
+
+            {/* 2. Workspace: Left Sidebar + Center Stage */}
+            <main className="flex flex-1 overflow-hidden relative bg-[var(--studio-bg)] select-none">
           
           {/* Left Sidebar with Crisp 1px Hairline Separation & Min Width (>=384px) */}
           <aside className={`relative h-full shrink-0 bg-[var(--studio-surface)] z-20 flex flex-col overflow-hidden ${
@@ -1061,10 +1171,6 @@ export default function App() {
                   <span className="text-[var(--studio-ink-muted)] opacity-50" aria-hidden="true">·</span>
                   <span className="truncate font-medium text-[var(--studio-ink)]">
                     {activeSlide?.title?.trim() || '제목 없는 장면'}
-                  </span>
-                  <span className="hidden sm:inline text-[var(--studio-ink-muted)] opacity-50" aria-hidden="true">·</span>
-                  <span className="hidden sm:inline text-[11.5px] text-[var(--studio-ink-muted)] truncate">
-                    {currentTheme.name.split('(')[0].trim()}
                   </span>
                 </div>
 
@@ -1520,38 +1626,38 @@ export default function App() {
           onPinConfigured={handlePinConfigured}
           onSessionLocked={handleLockSession}
           onToast={addToast}
-          isOnboardingOpen={isOnboardingOpen}
-          onCloseOnboarding={() => setIsOnboardingOpen(false)}
-          onOpenVaultSetup={() => setIsVaultSetupModalOpen(true)}
-          onOpenLegalNotice={() => setIsLegalModalOpen(true)}
-          isVaultLockedState={isVaultLockedState}
-          onUnlockVault={handleUnlockVault}
-          localAccount={localAccountState}
-          isPinSet={isPinSetState}
-          studioThemeId={studioThemeId}
-          onChangeStudioTheme={handleChangeStudioTheme}
-          toasts={toasts}
-          onDismissToast={dismissToast}
-        />
+              isOnboardingOpen={isOnboardingOpen}
+              onCloseOnboarding={() => setIsOnboardingOpen(false)}
+              onOpenVaultSetup={() => setIsVaultSetupModalOpen(true)}
+              onOpenLegalNotice={() => setIsLegalModalOpen(true)}
+              localAccount={localAccountState}
+              isPinSet={isPinSetState}
+              studioThemeId={studioThemeId}
+              onChangeStudioTheme={handleChangeStudioTheme}
+              toasts={toasts}
+              onDismissToast={dismissToast}
+            />
 
-        {/* Custom Theme Creation & Edit Modal */}
-        <CustomThemeModal
-          isOpen={isCustomThemeModalOpen}
-          onClose={() => {
-            setIsCustomThemeModalOpen(false);
-            setEditingCustomTheme(null);
-          }}
-          onSaveTheme={handleSaveCustomTheme}
-          onDeleteTheme={handleDeleteCustomTheme}
-          editingTheme={editingCustomTheme}
-          currentFontSetId={activeFontSetId}
-          onChangeFontSet={handleChangeFontSet}
-        />
+            {/* Custom Theme Creation & Edit Modal */}
+            <CustomThemeModal
+              isOpen={isCustomThemeModalOpen}
+              onClose={() => {
+                setIsCustomThemeModalOpen(false);
+                setEditingCustomTheme(null);
+              }}
+              onSaveTheme={handleSaveCustomTheme}
+              onDeleteTheme={handleDeleteCustomTheme}
+              editingTheme={editingCustomTheme}
+              currentFontSetId={activeFontSetId}
+              onChangeFontSet={handleChangeFontSet}
+            />
+          </>
+        )}
 
       </div>
 
       {/* PDF Offscreen Render Canvas */}
-      {isExportingPdf && (
+      {isAuthenticated && isExportingPdf && (
         <div 
           id="pdf-offscreen-stage" 
           style={{
@@ -1595,28 +1701,30 @@ export default function App() {
       )}
 
       {/* Vector Print Deck (Active only during native browser print via CSS @media print) */}
-      <div 
-        className="vector-print-stage hidden" 
-        aria-hidden="true"
-        style={{
-          ['--accent-color' as any]: activeAccentHex,
-          ['--accent-bg' as any]: hexToRgba(activeAccentHex, 0.12),
-          ['--accent-border' as any]: hexToRgba(activeAccentHex, 0.32),
-        }}
-      >
-        {displaySlides.map((slide, sIdx) => (
-          <div key={sIdx} className="vector-print-slide">
-            <SlideRenderer 
-              slide={slide} 
-              currentTheme={currentTheme} 
-              slideIndex={sIdx}
-              totalSlides={displaySlides.length}
-              masterConfig={displayMasterConfig}
-              fontSetId={activeFontSetId}
-            />
-          </div>
-        ))}
-      </div>
+      {isAuthenticated && (
+        <div 
+          className="vector-print-stage hidden" 
+          aria-hidden="true"
+          style={{
+            ['--accent-color' as any]: activeAccentHex,
+            ['--accent-bg' as any]: hexToRgba(activeAccentHex, 0.12),
+            ['--accent-border' as any]: hexToRgba(activeAccentHex, 0.32),
+          }}
+        >
+          {displaySlides.map((slide, sIdx) => (
+            <div key={sIdx} className="vector-print-slide">
+              <SlideRenderer 
+                slide={slide} 
+                currentTheme={currentTheme} 
+                slideIndex={sIdx}
+                totalSlides={displaySlides.length}
+                masterConfig={displayMasterConfig}
+                fontSetId={activeFontSetId}
+              />
+            </div>
+          ))}
+        </div>
+      )}
     </>
   );
 }

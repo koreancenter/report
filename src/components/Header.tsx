@@ -21,7 +21,6 @@ import {
   Play,
   UserPlus,
   UserCheck,
-  ChevronDown,
   LogOut
 } from 'lucide-react';
 import { DEFAULT_MARKDOWN } from '../defaultMarkdown';
@@ -62,6 +61,7 @@ export interface HeaderProps {
   onLockSession?: () => void;
   isPinSet?: boolean;
   localAccount?: LocalAccountProfile | null;
+  isGuestSession?: boolean;
   onOpenImageGallery?: () => void;
   isFocusReadMode?: boolean;
   onToggleFocusReadMode?: () => void;
@@ -106,6 +106,7 @@ export const Header = React.memo(function Header({
   onLockSession,
   isPinSet,
   localAccount = null,
+  isGuestSession = false,
   onOpenImageGallery,
   isFocusReadMode: _isFocusReadMode = false,
   onToggleFocusReadMode,
@@ -121,10 +122,8 @@ export const Header = React.memo(function Header({
   onPreviewStudioTheme
 }: HeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const themeMenuRef = useRef<HTMLDivElement>(null);
 
   // AutoSave Visual Pulse State
   const [isPulsing, setIsPulsing] = useState(false);
@@ -147,41 +146,31 @@ export const Header = React.memo(function Header({
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setIsMenuOpen(false);
       }
-      if (themeMenuRef.current && !themeMenuRef.current.contains(e.target as Node)) {
-        setIsThemeMenuOpen(false);
-        onPreviewStudioTheme?.(null);
-      }
     };
-    if (isMenuOpen || isThemeMenuOpen) {
+    if (isMenuOpen) {
       document.addEventListener('mousedown', handleClickOutside);
     }
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [isMenuOpen, isThemeMenuOpen, onPreviewStudioTheme]);
+  }, [isMenuOpen]);
 
   // Close menu and modals on Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (isMenuOpen) setIsMenuOpen(false);
-        if (isThemeMenuOpen) {
-          setIsThemeMenuOpen(false);
-          onPreviewStudioTheme?.(null);
-        }
         if (isShortcutsOpen) setIsShortcutsOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isMenuOpen, isThemeMenuOpen, isShortcutsOpen, onPreviewStudioTheme]);
-
-  const activeStudioTheme = STUDIO_THEMES[studioThemeId] || STUDIO_THEMES.bw;
+  }, [isMenuOpen, isShortcutsOpen]);
 
   return (
     <header
       className={`min-h-14 py-1 px-4 sm:px-6 bg-[var(--studio-surface)] border-b border-[var(--studio-border)] flex items-center justify-between gap-4 shrink-0 z-40 select-none font-[family-name:var(--font-editorial-sans)] text-[var(--studio-ink)] transition-opacity duration-200 ${
-        isMenuOpen || isThemeMenuOpen
+        isMenuOpen
           ? 'opacity-100'
           : isDimmed
           ? 'opacity-65 hover:opacity-100 focus-within:opacity-100'
@@ -234,7 +223,7 @@ export const Header = React.memo(function Header({
           </span>
         </button>
 
-        {/* Quiet Local Account / My Account / Login Trigger */}
+        {/* Quiet Local Account / My Account / Guest Status Trigger */}
         {onOpenVaultSetup && (
           <button
             type="button"
@@ -243,6 +232,8 @@ export const Header = React.memo(function Header({
             title={
               localAccount || isPinSet
                 ? `내 계정 (${localAccount?.accountName || 'PIN 활성'})`
+                : isGuestSession
+                ? '게스트 모드 이용 중 · 클릭하여 로컬 계정 만들기'
                 : '로컬 계정 만들기 · 로그인'
             }
           >
@@ -252,136 +243,80 @@ export const Header = React.memo(function Header({
               <UserPlus className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.6} />
             )}
             <span className="truncate">
-              {localAccount ? localAccount.accountName : isPinSet ? '내 계정' : '로그인'}
+              {localAccount
+                ? localAccount.accountName
+                : isPinSet
+                ? '내 계정'
+                : isGuestSession
+                ? '게스트 모드'
+                : '로그인'}
             </span>
           </button>
         )}
 
-        {/* Global 5-Theme Switcher (Spring / Summer / Autumn / Winter / Black & White) */}
+        {/* Quiet Logout / Return to Welcome Gate Trigger */}
+        {onLockSession && (localAccount || isPinSet || isGuestSession) && (
+          <button
+            type="button"
+            onClick={onLockSession}
+            className="hidden lg:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[2px] text-[12px] font-medium text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            title={
+              isPinSet
+                ? '로그아웃하고 세션 잠금 (Ctrl+L)'
+                : isGuestSession
+                ? '게스트 미리보기 종료 · 시작 화면으로 이동'
+                : '로그아웃 · 시작 화면으로 이동 (Ctrl+L)'
+            }
+          >
+            <LogOut className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+            <span>로그아웃</span>
+          </button>
+        )}
+
+        {/* Global 5-Theme Inline Icon Switcher (Spring / Summer / Autumn / Winter / Black & White) */}
         {onChangeStudioTheme && (
-          <div className="relative" ref={themeMenuRef}>
-            <button
-              type="button"
-              onClick={() => {
-                setIsMenuOpen(false);
-                setIsThemeMenuOpen((prev) => {
-                  const next = !prev;
-                  if (!next) onPreviewStudioTheme?.(null);
-                  return next;
-                });
-              }}
-              className={`h-8 px-2.5 sm:px-3 rounded-[2px] flex items-center gap-2 text-[12.5px] whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
-                isThemeMenuOpen
-                  ? 'bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] border border-[var(--studio-border-strong)]'
-                  : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] border border-transparent'
-              }`}
-              title={`스튜디오 테마: ${activeStudioTheme.displayName}`}
-              aria-label="스튜디오 테마 선택"
-              aria-expanded={isThemeMenuOpen}
-            >
-              <span className="flex items-center gap-0.5 shrink-0" aria-hidden="true">
-                <span
-                  className="w-2.5 h-2.5 rounded-[1px] border border-[var(--studio-border-strong)]"
-                  style={{ backgroundColor: activeStudioTheme.swatches.bg }}
-                />
-                <span
-                  className="w-2.5 h-2.5 rounded-[1px]"
-                  style={{ backgroundColor: activeStudioTheme.swatches.accent }}
-                />
-              </span>
-              <span className="hidden md:inline font-medium tracking-[-0.01em] whitespace-nowrap">
-                {activeStudioTheme.displayName}
-              </span>
-              <span className="md:hidden font-medium whitespace-nowrap">
-                {activeStudioTheme.shortLabel}
-              </span>
-              <ChevronDown
-                className={`w-3.5 h-3.5 text-[var(--studio-ink-muted)] transition-transform duration-150 shrink-0 ${
-                  isThemeMenuOpen ? 'rotate-180' : ''
-                }`}
-                strokeWidth={1.6}
-              />
-            </button>
-
-            {isThemeMenuOpen && (
-              <div
-                onMouseLeave={() => onPreviewStudioTheme?.(null)}
-                className="absolute right-0 top-full mt-2 w-[336px] sm:w-[364px] bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[var(--studio-canvas-shadow)] p-2.5 z-50"
-              >
-                <div className="px-3 pt-1 pb-2.5 border-b border-[var(--studio-border)] flex items-center justify-between gap-3">
-                  <span className="text-[11px] font-semibold tracking-[0.04em] text-[var(--studio-ink-muted)] whitespace-nowrap">
-                    스튜디오 테마
+          <div
+            role="group"
+            aria-label="스튜디오 테마 선택"
+            onMouseLeave={() => onPreviewStudioTheme?.(null)}
+            className="flex items-center gap-1.5 px-1 shrink-0"
+          >
+            {STUDIO_THEME_ORDER.map((id) => {
+              const item = STUDIO_THEMES[id];
+              const isSelected = studioThemeId === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onMouseEnter={() => onPreviewStudioTheme?.(id)}
+                  onFocus={() => onPreviewStudioTheme?.(id)}
+                  onBlur={() => onPreviewStudioTheme?.(null)}
+                  onClick={() => {
+                    onPreviewStudioTheme?.(null);
+                    onChangeStudioTheme(id);
+                  }}
+                  title={`${item.displayName} — ${item.subtitle}`}
+                  aria-label={`${item.displayName} 테마`}
+                  aria-pressed={isSelected}
+                  className={`w-7 h-7 rounded-[2px] flex items-center justify-center transition-all cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
+                    isSelected
+                      ? 'border border-[var(--studio-accent)] bg-[var(--studio-surface-hover)] ring-1 ring-[var(--studio-accent)]'
+                      : 'border border-[var(--studio-border)] hover:border-[var(--studio-border-strong)] bg-transparent hover:bg-[var(--studio-surface-hover)]'
+                  }`}
+                >
+                  <span
+                    className="w-4 h-4 rounded-[1px] border border-black/15 flex items-center justify-center overflow-hidden"
+                    style={{ backgroundColor: item.swatches.bg }}
+                    aria-hidden="true"
+                  >
+                    <span
+                      className="w-2 h-2 rounded-[1px]"
+                      style={{ backgroundColor: item.swatches.accent }}
+                    />
                   </span>
-                  <span className="text-[11px] text-[var(--studio-ink-muted)] whitespace-nowrap">
-                    마우스를 올려 미리보기
-                  </span>
-                </div>
-
-                <div className="pt-1.5 divide-y divide-[var(--studio-border)]/60">
-                  {STUDIO_THEME_ORDER.map((id) => {
-                    const item = STUDIO_THEMES[id];
-                    const isSelected = studioThemeId === id;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        onMouseEnter={() => onPreviewStudioTheme?.(id)}
-                        onFocus={() => onPreviewStudioTheme?.(id)}
-                        onClick={() => {
-                          onPreviewStudioTheme?.(null);
-                          onChangeStudioTheme(id);
-                          setIsThemeMenuOpen(false);
-                        }}
-                        className={`w-full text-left px-3 py-2.5 rounded-[2px] flex items-center justify-between gap-3 transition-colors cursor-pointer ${
-                          isSelected
-                            ? 'bg-[var(--studio-accent-soft)] text-[var(--studio-ink)]'
-                            : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <span
-                            className="w-7 h-7 rounded-[2px] border border-[var(--studio-border-strong)] flex flex-col justify-between p-1 shrink-0 overflow-hidden"
-                            style={{ backgroundColor: item.swatches.bg }}
-                            aria-hidden="true"
-                          >
-                            <span
-                              className="w-3 h-[2px]"
-                              style={{ backgroundColor: item.swatches.accent }}
-                            />
-                            <span
-                              className="w-full h-2 rounded-[1px] border border-black/10"
-                              style={{ backgroundColor: item.swatches.surface }}
-                            />
-                          </span>
-
-                          <div className="min-w-0">
-                            <div
-                              className={`text-[13px] leading-snug tracking-[-0.01em] whitespace-nowrap ${
-                                isSelected
-                                  ? 'font-semibold text-[var(--studio-ink)]'
-                                  : 'font-medium text-[var(--studio-ink)]'
-                              }`}
-                            >
-                              {item.displayName}
-                            </div>
-                            <div className="text-[11.5px] leading-[1.45] text-[var(--studio-ink-muted)] mt-0.5 whitespace-nowrap">
-                              {item.subtitle}
-                            </div>
-                          </div>
-                        </div>
-
-                        {isSelected && (
-                          <Check
-                            className="w-4 h-4 text-[var(--studio-accent)] shrink-0"
-                            strokeWidth={2}
-                          />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+                </button>
+              );
+            })}
           </div>
         )}
 
@@ -390,7 +325,6 @@ export const Header = React.memo(function Header({
           <button
             type="button"
             onClick={() => {
-              setIsThemeMenuOpen(false);
               onPreviewStudioTheme?.(null);
               setIsMenuOpen((prev) => !prev);
             }}
@@ -581,7 +515,7 @@ export const Header = React.memo(function Header({
                           ? `내 계정 · ${localAccount.accountName}`
                           : isPinSet
                           ? '내 계정 · PIN 보안 관리'
-                          : '로컬 계정 만들기 · 로그인'}
+                          : '로컬 계정 만들기'}
                       </span>
                     </div>
                     {isPinSet && (
@@ -592,7 +526,7 @@ export const Header = React.memo(function Header({
                   </button>
                 )}
 
-                {(isPinSet || localAccount) && onLockSession && (
+                {onLockSession && (isPinSet || localAccount || isGuestSession) && (
                   <button
                     type="button"
                     onClick={() => {
@@ -603,10 +537,16 @@ export const Header = React.memo(function Header({
                   >
                     <div className="flex items-center gap-3">
                       <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.6} />
-                      <span>{isPinSet ? '로그아웃 · 화면 잠금' : '로그아웃'}</span>
+                      <span>
+                        {isPinSet
+                          ? '로그아웃 · 화면 잠금'
+                          : isGuestSession
+                          ? '게스트 종료 · 시작 화면'
+                          : '로그아웃'}
+                      </span>
                     </div>
                     <span className="text-[11px] font-mono text-[var(--studio-ink-muted)]/80 shrink-0">
-                      {isPinSet ? 'PIN' : '세션'}
+                      {isPinSet ? 'PIN' : isGuestSession ? '게스트' : '세션'}
                     </span>
                   </button>
                 )}

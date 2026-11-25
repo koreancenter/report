@@ -1,5 +1,4 @@
 import { useState, useCallback } from 'react';
-import { isVaultPinSet } from '../utils/vaultCrypto';
 
 export function useStudioModals() {
   const [copied, setCopied] = useState<boolean>(false);
@@ -12,16 +11,7 @@ export function useStudioModals() {
   const [isImageGalleryOpen, setIsImageGalleryOpen] = useState<boolean>(false);
   const [isMissionSecurityOpen, setIsMissionSecurityOpen] = useState<boolean>(false);
 
-  const [isOnboardingOpen, setIsOnboardingOpen] = useState<boolean>(() => {
-    const isPinSet = isVaultPinSet();
-    try {
-      const hasSeen = localStorage.getItem('slideos_welcome_completed') === 'true' || 
-                      localStorage.getItem('atelier_has_seen_onboarding') === 'true';
-      return !isPinSet && !hasSeen;
-    } catch {
-      return !isPinSet;
-    }
-  });
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState<boolean>(false);
 
   const closeAllModals = useCallback(() => {
     setShowHtmlPreview(false);

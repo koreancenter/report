@@ -9,7 +9,6 @@ import { ShortcutsModal } from './ShortcutsModal';
 import { LegalNoticeModal } from './LegalNoticeModal';
 import { VaultPinSetupModal } from './VaultPinSetupModal';
 import { WelcomeOnboardingModal } from './WelcomeOnboardingModal';
-import { LocalVaultLock } from './LocalVaultLock';
 import { MissionSecurityModal } from './MissionSecurityModal';
 import {
   MissionSecurityConfig,
@@ -88,9 +87,7 @@ export interface ModalHubProps {
   onOpenVaultSetup: () => void;
   onOpenLegalNotice: () => void;
 
-  // Local Vault Lock & Account
-  isVaultLockedState: boolean;
-  onUnlockVault: () => void;
+  // Local Account
   localAccount?: LocalAccountProfile | null;
   isPinSet?: boolean;
 
@@ -289,9 +286,10 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
         onDownloadMarkdown={props.onDownloadMarkdown}
       />
 
-      {/* Welcome Onboarding Modal */}
+      {/* Welcome Onboarding Modal (when opened manually inside workspace) */}
       <WelcomeOnboardingModal
         isOpen={props.isOnboardingOpen}
+        mode="modal"
         onClose={props.onCloseOnboarding}
         onOpenVaultSetup={props.onOpenVaultSetup}
         onOpenLegalNotice={props.onOpenLegalNotice}
@@ -299,14 +297,6 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
         onToast={props.onToast}
         studioThemeId={props.studioThemeId}
         onChangeStudioTheme={props.onChangeStudioTheme}
-        localAccount={props.localAccount}
-        isPinSet={props.isPinSet}
-      />
-
-      {/* Local Session Login / PIN Lock Screen */}
-      <LocalVaultLock
-        isLocked={props.isVaultLockedState}
-        onUnlock={props.onUnlockVault}
         localAccount={props.localAccount}
         isPinSet={props.isPinSet}
       />

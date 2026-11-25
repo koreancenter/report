@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 interface UseSlideHotkeysOptions {
+  enabled?: boolean;
   slidesLength: number;
   isFullscreen: boolean;
   isSidebarOpen: boolean;
@@ -21,6 +22,7 @@ interface UseSlideHotkeysOptions {
 }
 
 export function useSlideHotkeys({
+  enabled = true,
   slidesLength,
   isFullscreen,
   previewContainerRef,
@@ -40,6 +42,7 @@ export function useSlideHotkeys({
 }: UseSlideHotkeysOptions) {
   // 1. Keyboard Shortcuts Listener
   useEffect(() => {
+    if (!enabled) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       const isInput = e.target instanceof HTMLTextAreaElement || 
                       e.target instanceof HTMLInputElement || 
@@ -142,6 +145,7 @@ export function useSlideHotkeys({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
+    enabled,
     isFullscreen,
     handleManualSave,
     toggleFullscreen,
@@ -162,6 +166,7 @@ export function useSlideHotkeys({
   // 2. Mouse Wheel Navigation
   const lastWheelTimeRef = useRef<number>(0);
   useEffect(() => {
+    if (!enabled) return;
     const container = previewContainerRef.current;
     if (!container) return;
 
@@ -187,5 +192,5 @@ export function useSlideHotkeys({
 
     container.addEventListener('wheel', handleWheel, { passive: false });
     return () => container.removeEventListener('wheel', handleWheel);
-  }, [previewContainerRef, slidesLength, changeSlideIdx]);
+  }, [enabled, previewContainerRef, slidesLength, changeSlideIdx]);
 }
