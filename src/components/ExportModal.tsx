@@ -23,7 +23,10 @@ import {
   ShieldOff,
   AlertTriangle,
   CheckCircle2,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Lock,
+  Unlock,
+  EyeOff
 } from 'lucide-react';
 import { SlideData } from '../types';
 import {
@@ -31,6 +34,7 @@ import {
   DEFAULT_MISSION_SECURITY_CONFIG,
   runExportSecurityAudit,
   generateNeutralSlug,
+  ExportPasscodeConfig,
 } from '../utils/missionSecurity';
 
 export interface ExportModalProps {
@@ -56,6 +60,9 @@ export interface ExportModalProps {
   onToggleSecurity?: () => void;
   onOpenSecuritySettings?: () => void;
   onScrubEmbeddedExif?: () => Promise<number>;
+  exportPasscodeConfig?: ExportPasscodeConfig;
+  onChangeExportPasscodeConfig?: (next: ExportPasscodeConfig) => void;
+  isEncryptingHtml?: boolean;
 }
 
 function generateSlugFromTitle(title?: string, preferNeutral = false): string {
@@ -111,7 +118,10 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
   securityMatchCount = 0,
   onToggleSecurity,
   onOpenSecuritySettings,
-  onScrubEmbeddedExif
+  onScrubEmbeddedExif,
+  exportPasscodeConfig,
+  onChangeExportPasscodeConfig,
+  isEncryptingHtml = false
 }) => {
   // 1-Click Cloudflare Publishing State
   const [slug, setSlug] = useState<string>('');
@@ -124,6 +134,13 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
   const [kakaoShareCopied, setKakaoShareCopied] = useState<boolean>(false);
   const [showQrModal, setShowQrModal] = useState<boolean>(false);
   const [isScrubbingExif, setIsScrubbingExif] = useState<boolean>(false);
+  const [showExportPasscode, setShowExportPasscode] = useState<boolean>(false);
+
+  const passcodeEnabled = Boolean(exportPasscodeConfig?.enabled);
+  const cleanPasscode = (exportPasscodeConfig?.passcode || '').trim();
+  const isPasscodeValid = cleanPasscode.length >= 4;
+  const isEncryptionBlocked = passcodeEnabled && (!isPasscodeValid || isEncryptingHtml);
+  const isEncryptionReady = passcodeEnabled && isPasscodeValid && !isEncryptingHtml;
 
   const exportAudit = React.useMemo(
     () => runExportSecurityAudit(slides, docTitle, slug, securityConfig),
@@ -158,6 +175,15 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
 
   // Handle 1-Click Publishing to /api/publish
   const handlePublish = async () => {
+    if (isEncryptionBlocked) {
+      setPublishError(
+        !isPasscodeValid
+          ? '열람 비밀번호 잠금이 켜져 있습니다. 비밀번호를 4자 이상 입력해 주세요.'
+          : 'AES-256-GCM 암호화를 완료하는 중입니다. 잠시 후 다시 시도해 주세요.'
+      );
+      return;
+    }
+
     const cleanSlug = slug.trim().toLowerCase();
     const slugRegex = /^[a-zA-Z0-9-]{3,40}$/;
 
@@ -465,6 +491,129 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                 </div>
               )}
 
+              {/* Phase 3: Zero-Knowledge AES-256-GCM Export Passcode Lock */}
+              {exportPasscodeConfig && onChangeExportPasscodeConfig && (
+                <div className="rounded-[2px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)] overflow-hidden">
+                  <div className="px-4 py-3 flex items-center justify-between gap-3">
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      {passcodeEnabled ? (
+                        <Lock className="w-4 h-4 text-[var(--studio-accent)] mt-0.5 shrink-0" strokeWidth={1.8} />
+                      ) : (
+                        <Unlock className="w-4 h-4 text-[var(--studio-ink-muted)] mt-0.5 shrink-0" strokeWidth={1.6} />
+                      )}
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-[var(--studio-ink)] flex flex-wrap items-center gap-1.5">
+                          <span>열람 비밀번호 잠금 (AES-256-GCM 암호화)</span>
+                          {isEncryptionReady && (
+                            <span className="text-[10.5px] font-mono text-[var(--studio-accent)] font-semibold">
+                              · 암호화 준비 완료
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-[var(--studio-ink-secondary)] mt-0.5 leading-relaxed">
+                          웹 링크와 HTML 파일 전체를 암호화하여, 소스 보기를 해도 원문과 사진이 노출되지 않습니다.
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPublishedUrl(null);
+                        setPublishedLocalUrl(null);
+                        onChangeExportPasscodeConfig({
+                          ...exportPasscodeConfig,
+                          enabled: !passcodeEnabled,
+                        });
+                      }}
+                      className={`px-3 py-1.5 rounded-[2px] border text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+                        passcodeEnabled
+                          ? 'bg-[var(--studio-accent)] border-[var(--studio-accent)] text-[var(--studio-accent-ink)]'
+                          : 'bg-[var(--studio-surface)] border-[var(--studio-border-strong)] text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
+                      }`}
+                    >
+                      {passcodeEnabled ? '잠금 ON' : '잠금 켜기'}
+                    </button>
+                  </div>
+
+                  {passcodeEnabled && (
+                    <div className="px-4 py-3.5 border-t border-[var(--studio-border)] bg-[var(--studio-surface)] space-y-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div className="space-y-1">
+                          <label className="block text-[11px] font-medium text-[var(--studio-ink-secondary)]">
+                            열람 비밀번호 (4자 이상)
+                          </label>
+                          <div className="flex items-center rounded-[2px] border border-[var(--studio-border-strong)] bg-[var(--studio-bg)] overflow-hidden focus-within:border-[var(--studio-accent)]">
+                            <input
+                              type={showExportPasscode ? 'text' : 'password'}
+                              value={exportPasscodeConfig.passcode}
+                              onChange={(e) => {
+                                setPublishedUrl(null);
+                                setPublishedLocalUrl(null);
+                                setPublishError(null);
+                                onChangeExportPasscodeConfig({
+                                  ...exportPasscodeConfig,
+                                  passcode: e.target.value,
+                                });
+                              }}
+                              placeholder="예: mekong2026"
+                              autoComplete="new-password"
+                              className="flex-1 min-w-0 px-3 py-2 bg-transparent text-xs text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none font-mono"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowExportPasscode((prev) => !prev)}
+                              className="px-2.5 py-2 border-l border-[var(--studio-border)] text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] cursor-pointer"
+                              aria-label={showExportPasscode ? '비밀번호 숨기기' : '비밀번호 보기'}
+                            >
+                              {showExportPasscode ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="block text-[11px] font-medium text-[var(--studio-ink-secondary)]">
+                            비밀번호 힌트 (선택)
+                          </label>
+                          <input
+                            type="text"
+                            value={exportPasscodeConfig.hint}
+                            onChange={(e) => {
+                              setPublishedUrl(null);
+                              setPublishedLocalUrl(null);
+                              onChangeExportPasscodeConfig({
+                                ...exportPasscodeConfig,
+                                hint: e.target.value,
+                              });
+                            }}
+                            placeholder="예: 파송교회 전화번호 뒤 4자리"
+                            maxLength={60}
+                            className="w-full px-3 py-2 rounded-[2px] border border-[var(--studio-border-strong)] bg-[var(--studio-bg)] text-xs text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)]"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        {!isPasscodeValid ? (
+                          <span className="text-[var(--studio-accent)] font-medium">
+                            비밀번호를 4자 이상 입력하면 암호화 배포가 활성화됩니다.
+                          </span>
+                        ) : isEncryptingHtml ? (
+                          <span className="text-[var(--studio-ink-secondary)] flex items-center gap-1.5">
+                            <Loader2 className="w-3 h-3 animate-spin text-[var(--studio-accent)]" />
+                            <span>브라우저에서 AES-256-GCM 암호문 생성 중...</span>
+                          </span>
+                        ) : (
+                          <span className="text-[var(--studio-ink-secondary)]">
+                            입력한 비밀번호는 브라우저에 저장되지 않으며 복호화 시에만 사용됩니다.
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* HERO SECTION: 1-Click URL Publishing */}
               <div className="p-5 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border-strong)] space-y-4">
                 <div className="flex items-center justify-between">
@@ -475,7 +624,7 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                     </h3>
                   </div>
                   <span className="text-[11px] text-[var(--studio-ink-muted)] font-mono uppercase tracking-wider">
-                    즉시 배포
+                    {isEncryptionReady ? 'AES-256-GCM 잠금 배포' : '즉시 배포'}
                   </span>
                 </div>
 
@@ -514,8 +663,8 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                     <button
                       type="button"
                       onClick={handlePublish}
-                      disabled={isPublishing || !slug.trim()}
-                      className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] font-medium text-xs tracking-wide transition-opacity disabled:opacity-40 cursor-pointer"
+                      disabled={isPublishing || !slug.trim() || isEncryptionBlocked}
+                      className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] font-medium text-xs tracking-wide transition-opacity disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                     >
                       {isPublishing ? (
                         <>
@@ -524,8 +673,8 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                         </>
                       ) : (
                         <>
-                          <LinkIcon className="w-4 h-4" />
-                          <span>웹 링크 생성 및 배포</span>
+                          {isEncryptionReady ? <Lock className="w-4 h-4" /> : <LinkIcon className="w-4 h-4" />}
+                          <span>{isEncryptionReady ? '암호화된 웹 링크 생성 및 배포' : '웹 링크 생성 및 배포'}</span>
                         </>
                       )}
                     </button>
@@ -637,20 +786,26 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                     <div className="grid grid-cols-3 gap-2">
                       <button
                         type="button"
+                        disabled={isEncryptionBlocked}
                         onClick={() => {
                           onDownloadHtml();
                           onClose();
                         }}
-                        className="col-span-2 flex items-center justify-center gap-2 py-2 px-3 rounded-[2px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] font-medium text-xs tracking-wide transition-colors cursor-pointer"
+                        className="col-span-2 flex items-center justify-center gap-2 py-2 px-3 rounded-[2px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] font-medium text-xs tracking-wide transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       >
-                        <Download className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
-                        <span>index.html 다운로드</span>
+                        {isEncryptionReady ? (
+                          <Lock className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
+                        ) : (
+                          <Download className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
+                        )}
+                        <span>{isEncryptionReady ? '암호화 HTML 다운로드' : 'index.html 다운로드'}</span>
                       </button>
 
                       <button
                         type="button"
+                        disabled={isEncryptionBlocked}
                         onClick={onCopyHtml}
-                        className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] text-xs text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer font-medium"
+                        className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] text-xs text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer font-medium disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         {isCopiedHtml ? (
                           <Check className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
@@ -665,14 +820,19 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
 
                     <button
                       type="button"
+                      disabled={isEncryptionBlocked}
                       onClick={() => {
                         onOpenSimulator();
                         onClose();
                       }}
-                      className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-bg)] hover:bg-[var(--studio-surface-hover)] text-[11px] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+                      className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-bg)] hover:bg-[var(--studio-surface-hover)] text-[11px] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <Eye className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
-                      <span>단일 HTML 시뮬레이터로 미리보기</span>
+                      <span>
+                        {isEncryptionReady
+                          ? '암호화된 HTML 복호화 시뮬레이터 테스트'
+                          : '단일 HTML 시뮬레이터로 미리보기'}
+                      </span>
                     </button>
                   </div>
 

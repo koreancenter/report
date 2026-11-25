@@ -8,10 +8,7 @@ import {
   Clock,
   Sparkles,
   Scan,
-  BookOpen,
-  Maximize2,
-  ShieldCheck,
-  ShieldOff
+  BookOpen
 } from 'lucide-react';
 import { Header } from './components/Header';
 import { LeftSidebar, SidebarViewMode } from './components/LeftSidebar';
@@ -54,6 +51,8 @@ import {
   scanSecurityMatches,
   scrubEmbeddedImagesExifInMarkdown,
   generateNeutralSlug,
+  ExportPasscodeConfig,
+  encryptHtmlForPasscode,
 } from './utils/missionSecurity';
 
 export default function App() {
@@ -599,44 +598,127 @@ export default function App() {
 
   const activeAccentHex = customAccentColor || currentTheme.previewColors?.accent || '#B81D24';
   const activeSlide = displaySlides[currentSlideIdx];
-  const generatedHtml = generateSingleHtmlCode(
-    displaySlides,
-    displayExportConfig,
-    displayDocTitle || "Report M Presentation",
-    activeFontSetId,
-    baseTheme
+  const generatedHtml = useMemo(
+    () =>
+      generateSingleHtmlCode(
+        displaySlides,
+        displayExportConfig,
+        displayDocTitle || "Report M Presentation",
+        activeFontSetId,
+        baseTheme
+      ),
+    [displaySlides, displayExportConfig, displayDocTitle, activeFontSetId, baseTheme]
   );
 
+  // Mission Security Phase 3: Zero-Knowledge Export Passcode Encryption (memory-only, never stored in localStorage)
+  const [exportPasscodeConfig, setExportPasscodeConfig] = useState<ExportPasscodeConfig>({
+    enabled: false,
+    passcode: '',
+    hint: '',
+  });
+  const [encryptedHtml, setEncryptedHtml] = useState<string>('');
+  const [isEncryptingHtml, setIsEncryptingHtml] = useState<boolean>(false);
+
+  useEffect(() => {
+    const cleanPass = exportPasscodeConfig.passcode.trim();
+    if (!exportPasscodeConfig.enabled || cleanPass.length < 4) {
+      setEncryptedHtml('');
+      setIsEncryptingHtml(false);
+      return;
+    }
+
+    let cancelled = false;
+    setIsEncryptingHtml(true);
+
+    const timer = window.setTimeout(async () => {
+      try {
+        const cipherHtml = await encryptHtmlForPasscode(generatedHtml, cleanPass, {
+          hint: exportPasscodeConfig.hint,
+        });
+        if (!cancelled) {
+          setEncryptedHtml(cipherHtml);
+          setIsEncryptingHtml(false);
+        }
+      } catch (err) {
+        console.error('Export encryption error:', err);
+        if (!cancelled) {
+          setEncryptedHtml('');
+          setIsEncryptingHtml(false);
+        }
+      }
+    }, 90);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [exportPasscodeConfig.enabled, exportPasscodeConfig.passcode, exportPasscodeConfig.hint, generatedHtml]);
+
+  const isPasscodeEncryptionActive =
+    exportPasscodeConfig.enabled && exportPasscodeConfig.passcode.trim().length >= 4;
+  const effectiveExportHtml =
+    isPasscodeEncryptionActive && encryptedHtml ? encryptedHtml : generatedHtml;
+
   const handleCopyCode = useCallback(async () => {
+    if (exportPasscodeConfig.enabled && (!isPasscodeEncryptionActive || isEncryptingHtml || !encryptedHtml)) {
+      addToast('error', '열람 비밀번호(4자 이상) 암호화가 완료된 뒤 복사할 수 있습니다.');
+      return;
+    }
     try {
-      await navigator.clipboard.writeText(generatedHtml);
+      await navigator.clipboard.writeText(effectiveExportHtml);
       setCopied(true);
-      addToast('success', '단일 배포용 HTML 코드가 클립보드에 복사되었습니다.', '코드 복사');
+      addToast(
+        'success',
+        isPasscodeEncryptionActive
+          ? 'AES-256-GCM 암호화가 적용된 HTML 코드가 복사되었습니다.'
+          : '단일 배포용 HTML 코드가 클립보드에 복사되었습니다.',
+        '코드 복사'
+      );
       setTimeout(() => setCopied(false), 2400);
     } catch (_) {
       addToast('error', '클립보드 복사 중 오류가 발생했습니다.');
     }
-  }, [generatedHtml, addToast]);
+  }, [effectiveExportHtml, exportPasscodeConfig.enabled, isPasscodeEncryptionActive, isEncryptingHtml, encryptedHtml, addToast]);
 
   const handleDownloadFile = useCallback(() => {
+    if (exportPasscodeConfig.enabled && (!isPasscodeEncryptionActive || isEncryptingHtml || !encryptedHtml)) {
+      addToast('error', '열람 비밀번호(4자 이상) 암호화가 완료된 뒤 다운로드할 수 있습니다.');
+      return;
+    }
     try {
-      const blob = new Blob([generatedHtml], { type: 'text/html;charset=utf-8' });
+      const blob = new Blob([effectiveExportHtml], { type: 'text/html;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
-      const downloadFilename = securityConfig.enabled
-        ? `${generateNeutralSlug(displayDocTitle)}.html`
-        : 'index.html';
+      const downloadFilename =
+        securityConfig.enabled || isPasscodeEncryptionActive
+          ? `${generateNeutralSlug(displayDocTitle)}.html`
+          : 'index.html';
       link.href = url;
       link.download = downloadFilename;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      addToast('success', `${downloadFilename} 다운로드가 시작되었습니다.`, '배포 파일 생성');
+      addToast(
+        'success',
+        isPasscodeEncryptionActive
+          ? `${downloadFilename} (AES-256-GCM 암호화 적용) 다운로드가 시작되었습니다.`
+          : `${downloadFilename} 다운로드가 시작되었습니다.`,
+        '배포 파일 생성'
+      );
     } catch (_) {
       addToast('error', '다운로드 생성 중 오류가 발생했습니다.');
     }
-  }, [generatedHtml, securityConfig.enabled, displayDocTitle, addToast]);
+  }, [
+    effectiveExportHtml,
+    exportPasscodeConfig.enabled,
+    isPasscodeEncryptionActive,
+    isEncryptingHtml,
+    encryptedHtml,
+    securityConfig.enabled,
+    displayDocTitle,
+    addToast,
+  ]);
 
   const handleExportToPdf = useCallback(async () => {
     if (displaySlides.length === 0) return;
@@ -832,8 +914,8 @@ export default function App() {
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  {activeSlideAnalysis?.shouldRecommendSwitch && (
+                {activeSlideAnalysis?.shouldRecommendSwitch && (
+                  <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
                       onClick={() => handleApplyLayoutToCurrent(activeSlideAnalysis.recommendedLayout as string)}
@@ -844,51 +926,8 @@ export default function App() {
                       <span>{activeSlideAnalysis.recommendedLayoutName} 추천</span>
                       <span className="text-[var(--studio-accent)] font-medium">적용</span>
                     </button>
-                  )}
-
-                  {/* Mission Security Quick Toggle & Dictionary Setup */}
-                  <div className="flex items-center rounded-[2px] border border-[var(--studio-border-strong)] overflow-hidden bg-[var(--studio-surface-alt)] shrink-0">
-                    <button
-                      type="button"
-                      onClick={handleToggleSecurityEnabled}
-                      className={`h-7 px-2.5 text-[11.5px] flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-                        securityConfig.enabled
-                          ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] font-semibold'
-                          : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] font-medium'
-                      }`}
-                      title={
-                        securityConfig.enabled
-                          ? `선교 보안 마스킹 켜짐 (${securityScanResult.totalMatches}곳 보호 중 · 클릭 시 해제)`
-                          : '선교 보안 마스킹 켜기 (원본 원고는 보존되며 화면/발표/내보내기만 안전 치환)'
-                      }
-                    >
-                      {securityConfig.enabled ? (
-                        <ShieldCheck className="w-3.5 h-3.5 shrink-0" strokeWidth={1.8} />
-                      ) : (
-                        <ShieldOff className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
-                      )}
-                      <span>{securityConfig.enabled ? `선교 보안 ON · ${securityScanResult.totalMatches}` : '선교 보안'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setIsMissionSecurityOpen(true)}
-                      className="h-7 px-2 border-l border-[var(--studio-border)] text-[11px] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer whitespace-nowrap"
-                      title="선교 보안 사전 및 마스킹 설정 열기"
-                    >
-                      사전
-                    </button>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={toggleFocusReadMode}
-                    className="h-7 px-2.5 rounded-[2px] text-[11.5px] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                    title="집중 모드 전환 (R)"
-                  >
-                    <Maximize2 className="w-3 h-3 shrink-0" strokeWidth={1.5} />
-                    <span>집중 모드</span>
-                  </button>
-                </div>
+                )}
               </div>
             )}
 
@@ -1279,7 +1318,7 @@ export default function App() {
         <ModalHub
           showHtmlPreview={showHtmlPreview}
           onCloseHtmlPreview={() => setShowHtmlPreview(false)}
-          generatedHtml={generatedHtml}
+          generatedHtml={effectiveExportHtml}
           onDownloadHtmlFile={handleDownloadFile}
           showPrompterModal={showPrompterModal}
           onClosePrompter={() => setShowPrompterModal(false)}
@@ -1312,6 +1351,9 @@ export default function App() {
           onToggleSecurityEnabled={handleToggleSecurityEnabled}
           onOpenMissionSecurity={() => setIsMissionSecurityOpen(true)}
           onScrubEmbeddedExif={handleScrubEmbeddedExif}
+          exportPasscodeConfig={exportPasscodeConfig}
+          onChangeExportPasscodeConfig={setExportPasscodeConfig}
+          isEncryptingHtml={isEncryptingHtml}
           isShortcutsOpen={isShortcutsOpen}
           onCloseShortcuts={() => setIsShortcutsOpen(false)}
           isLegalModalOpen={isLegalModalOpen}

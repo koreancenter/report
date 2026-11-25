@@ -11,7 +11,11 @@ import { VaultPinSetupModal } from './VaultPinSetupModal';
 import { WelcomeOnboardingModal } from './WelcomeOnboardingModal';
 import { LocalVaultLock } from './LocalVaultLock';
 import { MissionSecurityModal } from './MissionSecurityModal';
-import { MissionSecurityConfig, SecurityScanResult } from '../utils/missionSecurity';
+import {
+  MissionSecurityConfig,
+  SecurityScanResult,
+  ExportPasscodeConfig,
+} from '../utils/missionSecurity';
 
 export interface ModalHubProps {
 
@@ -57,6 +61,9 @@ export interface ModalHubProps {
   onToggleSecurityEnabled: () => void;
   onOpenMissionSecurity: () => void;
   onScrubEmbeddedExif: () => Promise<number>;
+  exportPasscodeConfig: ExportPasscodeConfig;
+  onChangeExportPasscodeConfig: (next: ExportPasscodeConfig) => void;
+  isEncryptingHtml: boolean;
 
   // Shortcuts Modal
   isShortcutsOpen: boolean;
@@ -117,7 +124,9 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
                       단일 HTML 실시간 시뮬레이터
                     </h2>
                     <p className="text-[11px] text-[var(--studio-ink-muted)] mt-0.5">
-                      외부 서버 없이 브라우저 단독으로 구동되는 독립형 배포 빌드입니다.
+                      {props.exportPasscodeConfig.enabled && props.exportPasscodeConfig.passcode.trim().length >= 4
+                        ? 'AES-256-GCM 암호화 잠금이 적용된 배포 빌드입니다. 비밀번호를 입력해 복호화를 테스트할 수 있습니다.'
+                        : '외부 서버 없이 브라우저 단독으로 구동되는 독립형 배포 빌드입니다.'}
                     </p>
                   </div>
                 </div>
@@ -227,6 +236,9 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
           props.onOpenMissionSecurity();
         }}
         onScrubEmbeddedExif={props.onScrubEmbeddedExif}
+        exportPasscodeConfig={props.exportPasscodeConfig}
+        onChangeExportPasscodeConfig={props.onChangeExportPasscodeConfig}
+        isEncryptingHtml={props.isEncryptingHtml}
       />
 
       {/* Mission Security Term Masking Modal */}

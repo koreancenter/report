@@ -18,9 +18,16 @@ export const onRequestGet = async (context: { request: Request; env: Env; params
     if (typeof env.MISSION_REPORTS.get === "function") {
       const storedHtml = await env.MISSION_REPORTS.get(slug);
       if (storedHtml) {
-        return new Response(storedHtml, {
-          headers: { "Content-Type": "text/html; charset=utf-8" }
-        });
+        const headers: Record<string, string> = {
+          "Content-Type": "text/html; charset=utf-8",
+          "X-Content-Type-Options": "nosniff",
+          "X-Frame-Options": "SAMEORIGIN",
+          "Referrer-Policy": "strict-origin-when-cross-origin",
+        };
+        if (typeof storedHtml === "string" && storedHtml.includes('name="robots" content="noindex')) {
+          headers["X-Robots-Tag"] = "noindex, nofollow, noarchive, nosnippet";
+        }
+        return new Response(storedHtml, { headers });
       }
     }
   }

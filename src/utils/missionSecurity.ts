@@ -698,3 +698,422 @@ export async function scrubEmbeddedImagesExifInMarkdown(
 
   return { updatedMarkdown: updated, scrubbedCount };
 }
+
+export interface ExportPasscodeConfig {
+  enabled: boolean;
+  passcode: string;
+  hint: string;
+}
+
+function uint8ToBase64(bytes: Uint8Array): string {
+  const chunkSize = 0x4000;
+  const parts: string[] = [];
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const slice = bytes.subarray(i, i + chunkSize);
+    parts.push(String.fromCharCode(...slice));
+  }
+  return btoa(parts.join(''));
+}
+
+function escapeHtmlText(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export interface EncryptedHtmlOptions {
+  hint?: string;
+}
+
+export function wrapEncryptedHtmlDocument(params: {
+  saltB64: string;
+  ivB64: string;
+  ctB64: string;
+  hint?: string;
+}): string {
+  const cleanHint = params.hint?.trim() ? params.hint.trim().slice(0, 120) : '';
+  const payloadJson = JSON.stringify({
+    v: 1,
+    iter: 100000,
+    salt: params.saltB64,
+    iv: params.ivB64,
+    ct: params.ctB64,
+    ...(cleanHint ? { hint: cleanHint } : {}),
+  })
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026');
+
+  const safeHint = cleanHint ? escapeHtmlText(cleanHint) : '';
+
+  return `<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
+  <title>Protected Document</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: #121213;
+      color: #F2EFE9;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .gate-card {
+      width: 100%;
+      max-width: 440px;
+      background: #1B1B1D;
+      border: 1px solid #303036;
+      border-radius: 2px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+    .gate-header {
+      padding: 20px 24px 16px;
+      background: #161618;
+      border-bottom: 1px solid #2A2A2F;
+    }
+    .gate-kicker {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #E25B60;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .gate-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #F2EFE9;
+    }
+    .gate-body {
+      padding: 22px 24px 24px;
+    }
+    .gate-desc {
+      margin: 0 0 18px;
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: #B8B3A8;
+    }
+    .gate-hint {
+      margin: 0 0 16px;
+      padding: 10px 12px;
+      background: #141416;
+      border: 1px solid #2C2C32;
+      border-radius: 2px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #D4CFC4;
+    }
+    .gate-hint strong {
+      color: #E25B60;
+      font-weight: 600;
+      margin-right: 6px;
+    }
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: stretch;
+      border: 1px solid #3A3A42;
+      border-radius: 2px;
+      background: #101012;
+      margin-bottom: 12px;
+    }
+    .input-wrap:focus-within {
+      border-color: #E25B60;
+    }
+    .pass-input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: 0;
+      outline: 0;
+      padding: 12px 14px;
+      font-size: 15px;
+      color: #F2EFE9;
+      letter-spacing: 0.08em;
+    }
+    .pass-input::placeholder {
+      letter-spacing: normal;
+      color: #6E6B64;
+      font-size: 13px;
+    }
+    .toggle-btn {
+      background: transparent;
+      border: 0;
+      border-left: 1px solid #2A2A2F;
+      color: #A5A096;
+      padding: 0 12px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .toggle-btn:hover {
+      color: #F2EFE9;
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .submit-btn {
+      width: 100%;
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 2px;
+      background: #B81D24;
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    .submit-btn:hover:not(:disabled) {
+      opacity: 0.92;
+    }
+    .submit-btn:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+    .gate-error {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 2px;
+      border: 1px solid rgba(226, 91, 96, 0.45);
+      background: rgba(184, 29, 36, 0.14);
+      color: #F5B5B8;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .gate-footer {
+      padding: 12px 24px;
+      background: #161618;
+      border-top: 1px solid #2A2A2F;
+      font-size: 11px;
+      color: #7D7970;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <main class="gate-card" role="main" aria-labelledby="gate-heading">
+    <div class="gate-header">
+      <div class="gate-kicker">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="1"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+        <span>AES-256-GCM END-TO-END LOCKED</span>
+      </div>
+      <h1 class="gate-title" id="gate-heading">보호된 보고서 열람 인증</h1>
+    </div>
+
+    <div class="gate-body">
+      <p class="gate-desc">
+        이 문서는 보안을 위해 전체 내용이 암호화되어 있습니다. 전달받으신 열람 비밀번호를 입력하시면 브라우저에서 즉시 복호화되어 열립니다.
+      </p>
+
+      ${safeHint ? `<div class="gate-hint"><strong>힌트</strong><span>${safeHint}</span></div>` : ''}
+
+      <form id="unlock-form" autocomplete="off">
+        <div class="input-wrap">
+          <input
+            id="passcode-input"
+            class="pass-input"
+            type="password"
+            placeholder="열람 비밀번호를 입력하세요"
+            required
+            autofocus
+          />
+          <button type="button" id="toggle-visibility" class="toggle-btn">보기</button>
+        </div>
+        <button type="submit" id="unlock-submit" class="submit-btn">암호 해제 및 문서 열기</button>
+        <div id="gate-error" class="gate-error" role="alert"></div>
+      </form>
+    </div>
+
+    <div class="gate-footer">
+      <span>Zero-Knowledge Client Decryption</span>
+      <span>PBKDF2 · SHA-256</span>
+    </div>
+  </main>
+
+  <script type="application/json" id="rm-encrypted-payload">${payloadJson}</script>
+  <script>
+    (function () {
+      var form = document.getElementById('unlock-form');
+      var input = document.getElementById('passcode-input');
+      var toggleBtn = document.getElementById('toggle-visibility');
+      var submitBtn = document.getElementById('unlock-submit');
+      var errorBox = document.getElementById('gate-error');
+      var payloadEl = document.getElementById('rm-encrypted-payload');
+
+      function showError(msg) {
+        errorBox.textContent = msg;
+        errorBox.style.display = 'block';
+      }
+
+      function clearError() {
+        errorBox.textContent = '';
+        errorBox.style.display = 'none';
+      }
+
+      function base64ToUint8(b64) {
+        var bin = atob(b64);
+        var len = bin.length;
+        var out = new Uint8Array(len);
+        for (var i = 0; i < len; i++) {
+          out[i] = bin.charCodeAt(i);
+        }
+        return out;
+      }
+
+      toggleBtn.addEventListener('click', function () {
+        var isHidden = input.type === 'password';
+        input.type = isHidden ? 'text' : 'password';
+        toggleBtn.textContent = isHidden ? '숨김' : '보기';
+        input.focus();
+      });
+
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        clearError();
+
+        var passcode = (input.value || '').trim();
+        if (!passcode) {
+          showError('비밀번호를 입력해 주세요.');
+          return;
+        }
+
+        if (!window.crypto || !window.crypto.subtle) {
+          showError('현재 브라우저 환경(비보안 HTTP 등)에서는 복호화 엔진을 사용할 수 없습니다. HTTPS 환경에서 열어 주세요.');
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = '브라우저에서 복호화 중...';
+
+        try {
+          var payload = JSON.parse(payloadEl.textContent || '{}');
+          var salt = base64ToUint8(payload.salt);
+          var iv = base64ToUint8(payload.iv);
+          var ct = base64ToUint8(payload.ct);
+          var iterations = payload.iter || 100000;
+
+          var enc = new TextEncoder();
+          var baseKey = await window.crypto.subtle.importKey(
+            'raw',
+            enc.encode(passcode),
+            { name: 'PBKDF2' },
+            false,
+            ['deriveKey']
+          );
+
+          var aesKey = await window.crypto.subtle.deriveKey(
+            {
+              name: 'PBKDF2',
+              salt: salt,
+              iterations: iterations,
+              hash: 'SHA-256'
+            },
+            baseKey,
+            { name: 'AES-GCM', length: 256 },
+            false,
+            ['decrypt']
+          );
+
+          var plainBuffer = await window.crypto.subtle.decrypt(
+            { name: 'AES-GCM', iv: iv },
+            aesKey,
+            ct
+          );
+
+          var decryptedHtml = new TextDecoder('utf-8').decode(plainBuffer);
+          document.open();
+          document.write(decryptedHtml);
+          document.close();
+        } catch (err) {
+          showError('비밀번호가 올바르지 않거나 문서가 손상되었습니다. 대소문자와 공백을 확인해 주세요.');
+          submitBtn.disabled = false;
+          submitBtn.textContent = '암호 해제 및 문서 열기';
+          input.select();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>`;
+}
+
+/**
+ * Encrypts a full standalone presentation HTML document client-side with PBKDF2 + AES-256-GCM.
+ * Viewing source reveals zero plaintext slides, titles, or embedded media.
+ */
+export async function encryptHtmlForPasscode(
+  plainHtml: string,
+  passcode: string,
+  options?: EncryptedHtmlOptions
+): Promise<string> {
+  const cleanPass = passcode.trim();
+  if (cleanPass.length < 4) {
+    throw new Error('Passcode must be at least 4 characters long.');
+  }
+  if (typeof window === 'undefined' || !window.crypto?.subtle) {
+    throw new Error('Web Crypto API is unavailable in this environment.');
+  }
+
+  const encoder = new TextEncoder();
+  const salt = window.crypto.getRandomValues(new Uint8Array(16));
+  const iv = window.crypto.getRandomValues(new Uint8Array(12));
+
+  const baseKey = await window.crypto.subtle.importKey(
+    'raw',
+    encoder.encode(cleanPass),
+    { name: 'PBKDF2' },
+    false,
+    ['deriveKey']
+  );
+
+  const aesKey = await window.crypto.subtle.deriveKey(
+    {
+      name: 'PBKDF2',
+      salt,
+      iterations: 100000,
+      hash: 'SHA-256',
+    },
+    baseKey,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt']
+  );
+
+  const cipherBuffer = await window.crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv },
+    aesKey,
+    encoder.encode(plainHtml)
+  );
+
+  return wrapEncryptedHtmlDocument({
+    saltB64: uint8ToBase64(salt),
+    ivB64: uint8ToBase64(iv),
+    ctB64: uint8ToBase64(new Uint8Array(cipherBuffer)),
+    hint: options?.hint,
+  });
+}
