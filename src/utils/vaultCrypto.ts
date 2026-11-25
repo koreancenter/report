@@ -9,6 +9,7 @@ export const STORAGE_KEYS = {
   PIN_HASH: 'atelier_vault_pin_hash',
   PIN_SALT: 'atelier_vault_pin_salt',
   IS_LOCKED: 'atelier_vault_is_locked',
+  IS_LOGGED_OUT: 'atelier_vault_logged_out',
   AUTO_LOCK: 'atelier_vault_auto_lock',
   VAULT_CIPHERTEXT: 'atelier_vault_ciphertext',
   VAULT_IV: 'atelier_vault_iv',
@@ -166,12 +167,22 @@ export function isVaultPinSet(): boolean {
 }
 
 /**
- * Check if the vault session is currently locked
+ * Check if the local account session has been explicitly logged out
+ */
+export function isLocalSessionLoggedOut(): boolean {
+  if (typeof window === 'undefined') return false;
+  return localStorage.getItem(STORAGE_KEYS.IS_LOGGED_OUT) === 'true';
+}
+
+/**
+ * Check if the vault session is currently locked or logged out
  */
 export function isVaultLocked(): boolean {
   if (typeof window === 'undefined') return false;
-  if (!isVaultPinSet()) return false;
-  return localStorage.getItem(STORAGE_KEYS.IS_LOCKED) === 'true';
+  if (isVaultPinSet() && localStorage.getItem(STORAGE_KEYS.IS_LOCKED) === 'true') {
+    return true;
+  }
+  return Boolean(getLocalAccountProfile()) && isLocalSessionLoggedOut();
 }
 
 /**
@@ -186,6 +197,7 @@ export async function setupVaultPin(pin: string): Promise<boolean> {
   localStorage.setItem(STORAGE_KEYS.PIN_HASH, hash);
   localStorage.setItem(STORAGE_KEYS.PIN_SALT, salt);
   localStorage.setItem(STORAGE_KEYS.AUTO_LOCK, 'true');
+  localStorage.removeItem(STORAGE_KEYS.IS_LOGGED_OUT);
   return true;
 }
 
@@ -218,19 +230,30 @@ export async function removeVaultPin(currentPin: string): Promise<boolean> {
 }
 
 /**
- * Lock the current session
+ * Lock the current session (requires PIN if set)
  */
 export function lockVaultSession(): void {
   if (isVaultPinSet()) {
     localStorage.setItem(STORAGE_KEYS.IS_LOCKED, 'true');
   }
+  if (getLocalAccountProfile() || isVaultPinSet()) {
+    localStorage.setItem(STORAGE_KEYS.IS_LOGGED_OUT, 'true');
+  }
 }
 
 /**
- * Unlock the current session
+ * Log out of the active local session (locks with PIN if enabled, or switches to login screen)
+ */
+export function logoutLocalSession(): void {
+  lockVaultSession();
+}
+
+/**
+ * Unlock / log into the current local session
  */
 export function unlockVaultSession(): void {
   localStorage.setItem(STORAGE_KEYS.IS_LOCKED, 'false');
+  localStorage.removeItem(STORAGE_KEYS.IS_LOGGED_OUT);
 }
 
 /**
@@ -279,6 +302,7 @@ export function saveLocalAccountProfile(input: {
     privacyAcknowledged: input.privacyAcknowledged !== false,
   };
   localStorage.setItem(STORAGE_KEYS.LOCAL_ACCOUNT_PROFILE, JSON.stringify(profile));
+  localStorage.removeItem(STORAGE_KEYS.IS_LOGGED_OUT);
   return profile;
 }
 
@@ -294,6 +318,7 @@ export async function resetLocalAccount(currentPin?: string): Promise<boolean> {
     if (!removed) return false;
   }
   localStorage.removeItem(STORAGE_KEYS.LOCAL_ACCOUNT_PROFILE);
+  localStorage.removeItem(STORAGE_KEYS.IS_LOGGED_OUT);
   return true;
 }
 

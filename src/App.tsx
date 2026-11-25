@@ -19,7 +19,9 @@ import { ModalHub } from './components/ModalHub';
 import { ToastMessage } from './components/Toast';
 import {
   isVaultPinSet,
+  isLocalSessionLoggedOut,
   lockVaultSession,
+  logoutLocalSession,
   unlockVaultSession,
   getLocalAccountProfile,
   LocalAccountProfile,
@@ -426,9 +428,11 @@ export default function App() {
     }
   }, [slides, markdown, setMarkdown, addToast]);
 
-  // 8. Vault Startup & Lock Handlers
+  // 8. Vault Startup, Login & Logout Handlers
   const isPinSetInitial = isVaultPinSet();
-  const [isVaultLockedState, setIsVaultLockedState] = useState<boolean>(isPinSetInitial);
+  const [isVaultLockedState, setIsVaultLockedState] = useState<boolean>(
+    () => isPinSetInitial || isLocalSessionLoggedOut()
+  );
   const [isPinSetState, setIsPinSetState] = useState<boolean>(isPinSetInitial);
   const [localAccountState, setLocalAccountState] = useState<LocalAccountProfile | null>(() =>
     getLocalAccountProfile()
@@ -437,8 +441,17 @@ export default function App() {
   const handleUnlockVault = useCallback(() => {
     unlockVaultSession();
     setIsVaultLockedState(false);
-    setLocalAccountState(getLocalAccountProfile());
-    addToast('success', 'Report M 세션 잠금이 해제되었습니다.', '보안 해제');
+    const nextPinSet = isVaultPinSet();
+    const nextProfile = getLocalAccountProfile();
+    setIsPinSetState(nextPinSet);
+    setLocalAccountState(nextProfile);
+    addToast(
+      'success',
+      nextProfile
+        ? `'${nextProfile.accountName}' 로컬 계정으로 로그인되었습니다.`
+        : 'Report M 세션 잠금이 해제되었습니다.',
+      '로그인 완료'
+    );
     try {
       const hasSeen = localStorage.getItem('slideos_welcome_completed') === 'true' || 
                       localStorage.getItem('atelier_has_seen_onboarding') === 'true';
@@ -449,12 +462,17 @@ export default function App() {
   }, [addToast, setIsOnboardingOpen]);
 
   const handleLockSession = useCallback(() => {
-    if (!isVaultPinSet()) {
-      setIsVaultSetupModalOpen(true);
+    if (isVaultPinSet()) {
+      lockVaultSession();
+      setIsVaultLockedState(true);
       return;
     }
-    lockVaultSession();
-    setIsVaultLockedState(true);
+    if (getLocalAccountProfile()) {
+      logoutLocalSession();
+      setIsVaultLockedState(true);
+      return;
+    }
+    setIsVaultSetupModalOpen(true);
   }, [setIsVaultSetupModalOpen]);
 
   const handlePinConfigured = useCallback(() => {

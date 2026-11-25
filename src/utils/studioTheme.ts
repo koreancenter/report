@@ -31,7 +31,7 @@ export const STUDIO_THEMES: Record<StudioThemeId, StudioThemeDefinition> = {
     labelKo: '봄',
     shortLabel: '봄',
     displayName: 'Spring (봄)',
-    subtitle: '따스한 미백 지면과 포레스트 · 동백 포인트',
+    subtitle: '미백 지면 · 포레스트와 동백',
     tone: 'light',
     slideThemeId: 'studio-spring',
     swatches: {
@@ -48,7 +48,7 @@ export const STUDIO_THEMES: Record<StudioThemeId, StudioThemeDefinition> = {
     labelKo: '여름',
     shortLabel: '여름',
     displayName: 'Summer (여름)',
-    subtitle: '청량한 라임스톤과 코발트 · 마린 잉크',
+    subtitle: '라임스톤 · 코발트와 마린',
     tone: 'light',
     slideThemeId: 'studio-summer',
     swatches: {
@@ -65,7 +65,7 @@ export const STUDIO_THEMES: Record<StudioThemeId, StudioThemeDefinition> = {
     labelKo: '가을',
     shortLabel: '가을',
     displayName: 'Autumn (가을)',
-    subtitle: '따뜻한 한지 · 오트 지면과 에스프레소 · 테라코타',
+    subtitle: '한지 오트 · 에스프레소와 테라코타',
     tone: 'light',
     slideThemeId: 'studio-autumn',
     swatches: {
@@ -82,7 +82,7 @@ export const STUDIO_THEMES: Record<StudioThemeId, StudioThemeDefinition> = {
     labelKo: '겨울',
     shortLabel: '겨울',
     displayName: 'Winter (겨울)',
-    subtitle: '차가운 서리 슬레이트와 피오르드 · 아이스 블루',
+    subtitle: '서리 슬레이트 · 피오르드 블루',
     tone: 'light',
     slideThemeId: 'studio-winter',
     swatches: {
@@ -99,7 +99,7 @@ export const STUDIO_THEMES: Record<StudioThemeId, StudioThemeDefinition> = {
     labelKo: '모노크롬',
     shortLabel: 'B&W',
     displayName: 'Black & White',
-    subtitle: '절제된 흑백 갤러리 매거진 에디션',
+    subtitle: '절제된 흑백 갤러리 매거진',
     tone: 'light',
     slideThemeId: 'studio-bw',
     swatches: {

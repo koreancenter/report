@@ -137,17 +137,17 @@ export const ImageDrawer: React.FC<ImageDrawerProps> = ({
               <button
                 type="button"
                 onClick={(e) => onDeleteUserImage(e, img.id)}
-                className="absolute top-2 right-2 z-20 w-6 h-6 rounded-[2px] flex items-center justify-center bg-black/75 hover:bg-[#B81D24] text-[#C8C3B8] hover:text-white opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
+                className="absolute top-2 right-2 z-20 w-6 h-6 rounded-[2px] flex items-center justify-center bg-black/70 hover:bg-[var(--studio-accent)] text-white/85 hover:text-white opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
                 title="내 갤러리에서 삭제"
                 aria-label="사진 삭제"
               >
                 <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
               </button>
 
-              <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/55 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-2.5 flex flex-col justify-end text-left z-15">
+              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-2.5 flex flex-col justify-end text-left z-15">
                 <div className="mb-2">
-                  <span className="text-xs font-medium text-[#F2EFE9] truncate block">{img.name}</span>
-                  <span className="text-[10px] text-[#C8C3B8] font-mono truncate block">
+                  <span className="text-xs font-medium text-white truncate block">{img.name}</span>
+                  <span className="text-[10px] text-white/80 font-mono truncate block">
                     {img.width}×{img.height} · {formatBytes(img.optimizedSizeBytes)}
                   </span>
                 </div>
@@ -159,7 +159,7 @@ export const ImageDrawer: React.FC<ImageDrawerProps> = ({
                       e.stopPropagation();
                       onSelectUserImage(img, 'smart-fit');
                     }}
-                    className="flex-1 py-1 px-1.5 rounded-[2px] bg-white/[0.16] hover:bg-white/[0.24] text-[#F2EFE9] font-medium text-[10px] flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                    className="flex-1 py-1 px-1.5 rounded-[2px] bg-white hover:bg-white/90 text-[#0A0A0A] font-medium text-[10px] flex items-center justify-center gap-1 transition-colors cursor-pointer"
                     title="현재 슬라이드 내용에 맞게 최적화하여 자동 배치"
                   >
                     <Sparkles className="w-2.5 h-2.5 shrink-0" strokeWidth={1.5} />
@@ -172,7 +172,7 @@ export const ImageDrawer: React.FC<ImageDrawerProps> = ({
                       e.stopPropagation();
                       onSelectUserImage(img, 'append');
                     }}
-                    className="py-1 px-2 rounded-[2px] bg-white/[0.08] hover:bg-white/[0.16] text-[#E6E2DA] hover:text-white text-[10px] transition-colors cursor-pointer shrink-0"
+                    className="py-1 px-2 rounded-[2px] bg-white/15 hover:bg-white/25 text-white text-[10px] transition-colors cursor-pointer shrink-0"
                     title="단순 이미지 삽입"
                   >
                     단순 삽입
@@ -218,8 +218,8 @@ export const ImageDrawer: React.FC<ImageDrawerProps> = ({
                 className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-2.5 flex flex-col justify-end text-left">
-                <span className="text-xs font-medium text-[#F2EFE9] truncate">{img.title}</span>
-                <span className="text-[10px] text-[#DFD6C7] truncate">{img.scripture}</span>
+                <span className="text-xs font-medium text-white truncate">{img.title}</span>
+                <span className="text-[10px] text-white/80 truncate">{img.scripture}</span>
               </div>
             </button>
           ))}

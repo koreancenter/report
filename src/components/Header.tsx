@@ -8,24 +8,21 @@ import {
   Download,
   Menu,
   RotateCcw,
-  FileDown,
   Tv,
   Printer,
   Keyboard,
-  Save,
   X,
   Scan,
   ShieldCheck,
-  Lock,
-  KeyRound,
-  Sparkles,
   Image as ImageIcon,
   Check,
   Loader2,
   Maximize2,
   Play,
   UserPlus,
-  UserCheck
+  UserCheck,
+  ChevronDown,
+  LogOut
 } from 'lucide-react';
 import { DEFAULT_MARKDOWN } from '../defaultMarkdown';
 import { SlideData } from '../types';
@@ -92,7 +89,7 @@ export const Header = React.memo(function Header({
   onAddSlide,
   onOpenFileImport,
   onDownloadMarkdown,
-  onExportPdf,
+  onExportPdf: _onExportPdf,
   onPrintVectorPdf,
   isPlaying: _isPlaying,
   onTogglePlay: _onTogglePlay,
@@ -103,14 +100,14 @@ export const Header = React.memo(function Header({
   onOpenShortcuts,
   isEdgeToEdge,
   onToggleEdgeToEdge,
-  onOpenLegalNotice,
+  onOpenLegalNotice: _onOpenLegalNotice,
   onOpenVaultSetup,
-  onOpenOnboarding,
+  onOpenOnboarding: _onOpenOnboarding,
   onLockSession,
   isPinSet,
   localAccount = null,
   onOpenImageGallery,
-  isFocusReadMode = false,
+  isFocusReadMode: _isFocusReadMode = false,
   onToggleFocusReadMode,
   isDimmed = false,
   sidebarMode: _sidebarMode = 'outline',
@@ -183,7 +180,7 @@ export const Header = React.memo(function Header({
 
   return (
     <header
-      className={`min-h-14 py-1 px-4 sm:px-6 bg-[var(--studio-surface)] border-b border-[var(--studio-border)] flex items-center justify-between gap-4 shrink-0 z-40 select-none font-sans text-[var(--studio-ink)] transition-opacity duration-200 ${
+      className={`min-h-14 py-1 px-4 sm:px-6 bg-[var(--studio-surface)] border-b border-[var(--studio-border)] flex items-center justify-between gap-4 shrink-0 z-40 select-none font-[family-name:var(--font-editorial-sans)] text-[var(--studio-ink)] transition-opacity duration-200 ${
         isMenuOpen || isThemeMenuOpen
           ? 'opacity-100'
           : isDimmed
@@ -237,19 +234,43 @@ export const Header = React.memo(function Header({
           </span>
         </button>
 
+        {/* Quiet Local Account / My Account / Login Trigger */}
+        {onOpenVaultSetup && (
+          <button
+            type="button"
+            onClick={onOpenVaultSetup}
+            className="hidden lg:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[2px] text-[12px] font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer whitespace-nowrap max-w-[168px]"
+            title={
+              localAccount || isPinSet
+                ? `내 계정 (${localAccount?.accountName || 'PIN 활성'})`
+                : '로컬 계정 만들기 · 로그인'
+            }
+          >
+            {localAccount || isPinSet ? (
+              <UserCheck className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.6} />
+            ) : (
+              <UserPlus className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.6} />
+            )}
+            <span className="truncate">
+              {localAccount ? localAccount.accountName : isPinSet ? '내 계정' : '로그인'}
+            </span>
+          </button>
+        )}
+
         {/* Global 5-Theme Switcher (Spring / Summer / Autumn / Winter / Black & White) */}
         {onChangeStudioTheme && (
           <div className="relative" ref={themeMenuRef}>
             <button
               type="button"
               onClick={() => {
+                setIsMenuOpen(false);
                 setIsThemeMenuOpen((prev) => {
                   const next = !prev;
                   if (!next) onPreviewStudioTheme?.(null);
                   return next;
                 });
               }}
-              className={`h-8 px-2.5 rounded-[2px] flex items-center gap-2 text-[12px] whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
+              className={`h-8 px-2.5 sm:px-3 rounded-[2px] flex items-center gap-2 text-[12.5px] whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
                 isThemeMenuOpen
                   ? 'bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] border border-[var(--studio-border-strong)]'
                   : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] border border-transparent'
@@ -261,30 +282,42 @@ export const Header = React.memo(function Header({
               <span className="flex items-center gap-0.5 shrink-0" aria-hidden="true">
                 <span
                   className="w-2.5 h-2.5 rounded-[1px] border border-[var(--studio-border-strong)]"
-                  style={{ backgroundColor: activeStudioTheme.swatches.surface }}
+                  style={{ backgroundColor: activeStudioTheme.swatches.bg }}
                 />
                 <span
                   className="w-2.5 h-2.5 rounded-[1px]"
                   style={{ backgroundColor: activeStudioTheme.swatches.accent }}
                 />
               </span>
-              <span className="hidden md:inline font-medium tracking-[-0.01em]">{activeStudioTheme.displayName}</span>
-              <span className="md:hidden font-medium">{activeStudioTheme.shortLabel}</span>
+              <span className="hidden md:inline font-medium tracking-[-0.01em] whitespace-nowrap">
+                {activeStudioTheme.displayName}
+              </span>
+              <span className="md:hidden font-medium whitespace-nowrap">
+                {activeStudioTheme.shortLabel}
+              </span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-[var(--studio-ink-muted)] transition-transform duration-150 shrink-0 ${
+                  isThemeMenuOpen ? 'rotate-180' : ''
+                }`}
+                strokeWidth={1.6}
+              />
             </button>
 
             {isThemeMenuOpen && (
               <div
                 onMouseLeave={() => onPreviewStudioTheme?.(null)}
-                className="absolute right-0 top-full mt-2 w-72 bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[0_14px_36px_rgba(0,0,0,0.16)] p-2 z-50 text-xs"
+                className="absolute right-0 top-full mt-2 w-[336px] sm:w-[364px] bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[var(--studio-canvas-shadow)] p-2.5 z-50"
               >
-                <div className="px-2.5 pt-1.5 pb-2 border-b border-[var(--studio-border)] flex items-center justify-between">
-                  <span className="text-[11px] font-semibold tracking-[0.04em] text-[var(--studio-ink-muted)]">
-                    스튜디오 테마 · 5 EDITIONS
+                <div className="px-3 pt-1 pb-2.5 border-b border-[var(--studio-border)] flex items-center justify-between gap-3">
+                  <span className="text-[11px] font-semibold tracking-[0.04em] text-[var(--studio-ink-muted)] whitespace-nowrap">
+                    스튜디오 테마
                   </span>
-                  <span className="text-[10.5px] text-[var(--studio-ink-muted)]">미리보기</span>
+                  <span className="text-[11px] text-[var(--studio-ink-muted)] whitespace-nowrap">
+                    마우스를 올려 미리보기
+                  </span>
                 </div>
 
-                <div className="pt-1.5 space-y-0.5">
+                <div className="pt-1.5 divide-y divide-[var(--studio-border)]/60">
                   {STUDIO_THEME_ORDER.map((id) => {
                     const item = STUDIO_THEMES[id];
                     const isSelected = studioThemeId === id;
@@ -299,33 +332,50 @@ export const Header = React.memo(function Header({
                           onChangeStudioTheme(id);
                           setIsThemeMenuOpen(false);
                         }}
-                        className={`w-full text-left px-2.5 py-2 rounded-[2px] flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                        className={`w-full text-left px-3 py-2.5 rounded-[2px] flex items-center justify-between gap-3 transition-colors cursor-pointer ${
                           isSelected
                             ? 'bg-[var(--studio-accent-soft)] text-[var(--studio-ink)]'
                             : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
                         }`}
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex items-center gap-3 min-w-0">
                           <span
-                            className="w-6 h-6 rounded-[2px] border border-[var(--studio-border-strong)] flex items-center justify-center shrink-0 overflow-hidden"
+                            className="w-7 h-7 rounded-[2px] border border-[var(--studio-border-strong)] flex flex-col justify-between p-1 shrink-0 overflow-hidden"
                             style={{ backgroundColor: item.swatches.bg }}
+                            aria-hidden="true"
                           >
                             <span
-                              className="w-2.5 h-2.5 rounded-[1px]"
+                              className="w-3 h-[2px]"
                               style={{ backgroundColor: item.swatches.accent }}
                             />
+                            <span
+                              className="w-full h-2 rounded-[1px] border border-black/10"
+                              style={{ backgroundColor: item.swatches.surface }}
+                            />
                           </span>
+
                           <div className="min-w-0">
-                            <div className={`text-[12.5px] leading-tight truncate ${isSelected ? 'font-semibold text-[var(--studio-ink)]' : 'font-medium'}`}>
+                            <div
+                              className={`text-[13px] leading-snug tracking-[-0.01em] whitespace-nowrap ${
+                                isSelected
+                                  ? 'font-semibold text-[var(--studio-ink)]'
+                                  : 'font-medium text-[var(--studio-ink)]'
+                              }`}
+                            >
                               {item.displayName}
                             </div>
-                            <div className="text-[10.5px] text-[var(--studio-ink-muted)] truncate mt-0.5">
+                            <div className="text-[11.5px] leading-[1.45] text-[var(--studio-ink-muted)] mt-0.5 whitespace-nowrap">
                               {item.subtitle}
                             </div>
                           </div>
                         </div>
 
-                        {isSelected && <Check className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={2} />}
+                        {isSelected && (
+                          <Check
+                            className="w-4 h-4 text-[var(--studio-accent)] shrink-0"
+                            strokeWidth={2}
+                          />
+                        )}
                       </button>
                     );
                   })}
@@ -335,29 +385,34 @@ export const Header = React.memo(function Header({
           </div>
         )}
 
+        {/* Main Studio Menu (High Readability, Grouped & Pruned, No Legal/About Items) */}
         <div className="relative" ref={menuRef}>
           <button
             type="button"
-            onClick={() => setIsMenuOpen((prev) => !prev)}
-            className={`h-8 px-2.5 rounded-[2px] flex items-center gap-1.5 text-[12px] whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
+            onClick={() => {
+              setIsThemeMenuOpen(false);
+              onPreviewStudioTheme?.(null);
+              setIsMenuOpen((prev) => !prev);
+            }}
+            className={`h-8 px-2.5 sm:px-3 rounded-[2px] flex items-center gap-1.5 text-[12.5px] whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
               isMenuOpen
-                ? 'bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] border border-[var(--studio-border)]'
+                ? 'bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] border border-[var(--studio-border-strong)]'
                 : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] border border-transparent'
             }`}
             title="전체 메뉴"
             aria-label="전체 메뉴 열기"
             aria-expanded={isMenuOpen}
           >
-            <Menu className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span className="hidden sm:inline">메뉴</span>
+            <Menu className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+            <span className="hidden sm:inline font-medium">메뉴</span>
           </button>
 
           {isMenuOpen && (
-            <div className="absolute right-0 top-full mt-2 w-68 bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[0_14px_36px_rgba(0,0,0,0.16)] p-2.5 z-50 text-xs space-y-3 max-h-[80vh] overflow-y-auto custom-scrollbar">
-              {/* Category 1 */}
+            <div className="absolute right-0 top-full mt-2 w-72 sm:w-80 bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[var(--studio-canvas-shadow)] p-3 z-50 space-y-3.5 max-h-[82vh] overflow-y-auto custom-scrollbar">
+              {/* Group 1: Document & Draft */}
               <div className="space-y-0.5">
-                <div className="px-2.5 py-1 text-[11px] font-medium tracking-wider text-[var(--studio-ink-muted)]">
-                  슬라이드 편집 및 파일
+                <div className="px-3 pt-0.5 pb-1.5 text-[11px] font-semibold tracking-[0.04em] text-[var(--studio-ink-muted)]">
+                  문서 · 원고
                 </div>
 
                 <button
@@ -366,9 +421,9 @@ export const Header = React.memo(function Header({
                     onNewProject?.();
                     setIsMenuOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-2 rounded-[2px] text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-2.5 cursor-pointer transition-colors"
+                  className="w-full text-left px-3 py-2.5 rounded-[2px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-3 cursor-pointer transition-colors"
                 >
-                  <FilePlus className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
+                  <FilePlus className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.6} />
                   <span>새 프로젝트</span>
                 </button>
 
@@ -378,9 +433,9 @@ export const Header = React.memo(function Header({
                     onAddSlide();
                     setIsMenuOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-2 rounded-[2px] text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-2.5 cursor-pointer transition-colors"
+                  className="w-full text-left px-3 py-2.5 rounded-[2px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-3 cursor-pointer transition-colors"
                 >
-                  <Plus className="w-3.5 h-3.5 text-[var(--studio-ink-secondary)] shrink-0" strokeWidth={1.5} />
+                  <Plus className="w-4 h-4 text-[var(--studio-ink-secondary)] shrink-0" strokeWidth={1.6} />
                   <span>새 슬라이드 추가</span>
                 </button>
 
@@ -391,9 +446,9 @@ export const Header = React.memo(function Header({
                       onOpenImageGallery();
                       setIsMenuOpen(false);
                     }}
-                    className="w-full text-left px-2.5 py-2 rounded-[2px] text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-2.5 cursor-pointer transition-colors"
+                    className="w-full text-left px-3 py-2.5 rounded-[2px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-3 cursor-pointer transition-colors"
                   >
-                    <ImageIcon className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
+                    <ImageIcon className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.6} />
                     <span>성경 · 선교 이미지 갤러리</span>
                   </button>
                 )}
@@ -404,10 +459,10 @@ export const Header = React.memo(function Header({
                     onOpenFileImport();
                     setIsMenuOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-2 rounded-[2px] text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-2.5 cursor-pointer transition-colors"
+                  className="w-full text-left px-3 py-2.5 rounded-[2px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-3 cursor-pointer transition-colors"
                 >
-                  <FolderOpen className="w-3.5 h-3.5 text-[var(--studio-ink-secondary)] shrink-0" strokeWidth={1.5} />
-                  <span>프로젝트 열기 / 가져오기</span>
+                  <FolderOpen className="w-4 h-4 text-[var(--studio-ink-secondary)] shrink-0" strokeWidth={1.6} />
+                  <span>파일 열기 · 가져오기</span>
                 </button>
 
                 <button
@@ -416,54 +471,20 @@ export const Header = React.memo(function Header({
                     onDownloadMarkdown();
                     setIsMenuOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-2 rounded-[2px] text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-2.5 cursor-pointer transition-colors"
+                  className="w-full text-left px-3 py-2.5 rounded-[2px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-3 cursor-pointer transition-colors"
                 >
-                  <Download className="w-3.5 h-3.5 text-[var(--studio-ink-secondary)] shrink-0" strokeWidth={1.5} />
-                  <span>마크다운 대본 다운로드</span>
+                  <Download className="w-4 h-4 text-[var(--studio-ink-secondary)] shrink-0" strokeWidth={1.6} />
+                  <span>마크다운 (.md) 다운로드</span>
                 </button>
-
-                {onManualSave && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onManualSave();
-                      setIsMenuOpen(false);
-                    }}
-                    className="w-full text-left px-2.5 py-2 rounded-[2px] text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center justify-between cursor-pointer transition-colors"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <Save className="w-3.5 h-3.5 text-[var(--studio-ink-secondary)] shrink-0" strokeWidth={1.5} />
-                      <span>대본 즉시 저장</span>
-                    </div>
-                    <span className="text-[10.5px] text-[var(--studio-ink-muted)] font-mono">Ctrl+S</span>
-                  </button>
-                )}
               </div>
 
               <div className="h-px bg-[var(--studio-border)]" />
 
-              {/* Category 2 */}
+              {/* Group 2: Present & Export */}
               <div className="space-y-0.5">
-                <div className="px-2.5 py-1 text-[11px] font-medium tracking-wider text-[var(--studio-ink-muted)]">
-                  발표 도구
+                <div className="px-3 pt-0.5 pb-1.5 text-[11px] font-semibold tracking-[0.04em] text-[var(--studio-ink-muted)]">
+                  발표 · 배포
                 </div>
-
-                {onToggleFocusReadMode && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onToggleFocusReadMode();
-                      setIsMenuOpen(false);
-                    }}
-                    className="w-full text-left px-2.5 py-2 rounded-[2px] text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center justify-between cursor-pointer transition-colors"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <Maximize2 className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
-                      <span>집중 모드</span>
-                    </div>
-                    <span className="text-[10.5px] text-[var(--studio-ink-muted)] font-mono">R</span>
-                  </button>
-                )}
 
                 {onOpenPrompter && (
                   <button
@@ -472,13 +493,47 @@ export const Header = React.memo(function Header({
                       onOpenPrompter();
                       setIsMenuOpen(false);
                     }}
-                    className="w-full text-left px-2.5 py-2 rounded-[2px] text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center justify-between cursor-pointer transition-colors"
+                    className="w-full text-left px-3 py-2.5 rounded-[2px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center justify-between gap-3 cursor-pointer transition-colors"
                   >
-                    <div className="flex items-center gap-2.5">
-                      <Tv className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
-                      <span>발표자 프롬프터 모드</span>
+                    <div className="flex items-center gap-3">
+                      <Tv className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.6} />
+                      <span>발표자 프롬프터</span>
                     </div>
-                    <span className="text-[10.5px] text-[var(--studio-ink-muted)] font-mono">P</span>
+                    <span className="text-[11px] text-[var(--studio-ink-muted)]/80 font-mono">P</span>
+                  </button>
+                )}
+
+                {onToggleFocusReadMode && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onToggleFocusReadMode();
+                      setIsMenuOpen(false);
+                    }}
+                    className="w-full text-left px-3 py-2.5 rounded-[2px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center justify-between gap-3 cursor-pointer transition-colors"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Maximize2 className="w-4 h-4 text-[var(--studio-ink-secondary)] shrink-0" strokeWidth={1.6} />
+                      <span>집중 읽기 모드</span>
+                    </div>
+                    <span className="text-[11px] text-[var(--studio-ink-muted)]/80 font-mono">R</span>
+                  </button>
+                )}
+
+                {onOpenExporter && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onOpenExporter();
+                      setIsMenuOpen(false);
+                    }}
+                    className="w-full text-left px-3 py-2.5 rounded-[2px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center justify-between gap-3 cursor-pointer transition-colors"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Download className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.6} />
+                      <span>HTML · 웹 링크 배포</span>
+                    </div>
+                    <span className="text-[11px] text-[var(--studio-ink-muted)]/80 font-mono">E</span>
                   </button>
                 )}
 
@@ -488,52 +543,119 @@ export const Header = React.memo(function Header({
                     onPrintVectorPdf();
                     setIsMenuOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-2 rounded-[2px] text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center justify-between cursor-pointer transition-colors"
+                  className="w-full text-left px-3 py-2.5 rounded-[2px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center justify-between gap-3 cursor-pointer transition-colors"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <Printer className="w-3.5 h-3.5 text-[var(--studio-ink-secondary)] shrink-0" strokeWidth={1.5} />
-                    <span>고선명 벡터 PDF 인쇄</span>
+                  <div className="flex items-center gap-3">
+                    <Printer className="w-4 h-4 text-[var(--studio-ink-secondary)] shrink-0" strokeWidth={1.6} />
+                    <span>고선명 PDF 인쇄</span>
                   </div>
-                  <span className="text-[10.5px] text-[var(--studio-ink-muted)] font-mono">Ctrl+P</span>
-                </button>
-
-                {onOpenExporter && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onOpenExporter();
-                      setIsMenuOpen(false);
-                    }}
-                    className="w-full text-left px-2.5 py-2 rounded-[2px] text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center justify-between cursor-pointer transition-colors"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <Download className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
-                      <span>HTML · 웹 배포 내보내기</span>
-                    </div>
-                    <span className="text-[10.5px] text-[var(--studio-ink-muted)] font-mono">E</span>
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    onExportPdf();
-                    setIsMenuOpen(false);
-                  }}
-                  className="w-full text-left px-2.5 py-2 rounded-[2px] text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-2.5 cursor-pointer transition-colors"
-                >
-                  <FileDown className="w-3.5 h-3.5 text-[var(--studio-ink-secondary)] shrink-0" strokeWidth={1.5} />
-                  <span>래스터 PDF 일괄 추출</span>
+                  <span className="text-[11px] text-[var(--studio-ink-muted)]/80 font-mono">Ctrl+P</span>
                 </button>
               </div>
 
               <div className="h-px bg-[var(--studio-border)]" />
 
-              {/* Category 3 */}
+              {/* Group 3: Account, Security & View */}
               <div className="space-y-0.5">
-                <div className="px-2.5 py-1 text-[11px] font-medium tracking-wider text-[var(--studio-ink-muted)]">
-                  환경설정 및 안내
+                <div className="px-3 pt-0.5 pb-1.5 text-[11px] font-semibold tracking-[0.04em] text-[var(--studio-ink-muted)]">
+                  계정 · 보안 · 화면
                 </div>
+
+                {onOpenVaultSetup && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onOpenVaultSetup();
+                      setIsMenuOpen(false);
+                    }}
+                    className="w-full text-left px-3 py-2.5 rounded-[2px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center justify-between gap-3 cursor-pointer transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      {localAccount || isPinSet ? (
+                        <UserCheck className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.6} />
+                      ) : (
+                        <UserPlus className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.6} />
+                      )}
+                      <span className="truncate">
+                        {localAccount
+                          ? `내 계정 · ${localAccount.accountName}`
+                          : isPinSet
+                          ? '내 계정 · PIN 보안 관리'
+                          : '로컬 계정 만들기 · 로그인'}
+                      </span>
+                    </div>
+                    {isPinSet && (
+                      <span className="text-[11px] font-mono text-[var(--studio-ink-muted)] shrink-0">
+                        PIN
+                      </span>
+                    )}
+                  </button>
+                )}
+
+                {(isPinSet || localAccount) && onLockSession && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onLockSession();
+                      setIsMenuOpen(false);
+                    }}
+                    className="w-full text-left px-3 py-2.5 rounded-[2px] text-[13px] font-medium text-[var(--studio-accent)] hover:bg-[var(--studio-surface-hover)] flex items-center justify-between gap-3 cursor-pointer transition-colors"
+                  >
+                    <div className="flex items-center gap-3">
+                      <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.6} />
+                      <span>{isPinSet ? '로그아웃 · 화면 잠금' : '로그아웃'}</span>
+                    </div>
+                    <span className="text-[11px] font-mono text-[var(--studio-ink-muted)]/80 shrink-0">
+                      {isPinSet ? 'PIN' : '세션'}
+                    </span>
+                  </button>
+                )}
+
+                {onOpenMissionSecurity && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onOpenMissionSecurity();
+                      setIsMenuOpen(false);
+                    }}
+                    className="w-full text-left px-3 py-2.5 rounded-[2px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center justify-between gap-3 cursor-pointer transition-colors"
+                  >
+                    <div className="flex items-center gap-3">
+                      <ShieldCheck
+                        className={`w-4 h-4 shrink-0 ${
+                          isMissionSecurityEnabled
+                            ? 'text-[var(--studio-accent)]'
+                            : 'text-[var(--studio-ink-secondary)]'
+                        }`}
+                        strokeWidth={1.6}
+                      />
+                      <span>선교 보안 · 용어 마스킹</span>
+                    </div>
+                    <span
+                      className={`text-[11px] font-mono ${
+                        isMissionSecurityEnabled
+                          ? 'text-[var(--studio-accent)]'
+                          : 'text-[var(--studio-ink-muted)]/75'
+                      }`}
+                    >
+                      {isMissionSecurityEnabled ? 'ON' : 'OFF'}
+                    </span>
+                  </button>
+                )}
+
+                {onToggleEdgeToEdge && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onToggleEdgeToEdge();
+                      setIsMenuOpen(false);
+                    }}
+                    className="w-full text-left px-3 py-2.5 rounded-[2px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-3 cursor-pointer transition-colors"
+                  >
+                    <Scan className="w-4 h-4 text-[var(--studio-ink-secondary)] shrink-0" strokeWidth={1.6} />
+                    <span>{isEdgeToEdge ? '포스터 프레임 모드로 전환' : '전체화면 엣지 투 엣지'}</span>
+                  </button>
+                )}
 
                 <button
                   type="button"
@@ -545,129 +667,14 @@ export const Header = React.memo(function Header({
                     }
                     setIsMenuOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-2 rounded-[2px] text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center justify-between cursor-pointer transition-colors"
+                  className="w-full text-left px-3 py-2.5 rounded-[2px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center justify-between gap-3 cursor-pointer transition-colors"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <Keyboard className="w-3.5 h-3.5 text-[var(--studio-ink-secondary)] shrink-0" strokeWidth={1.5} />
+                  <div className="flex items-center gap-3">
+                    <Keyboard className="w-4 h-4 text-[var(--studio-ink-secondary)] shrink-0" strokeWidth={1.6} />
                     <span>단축키 가이드</span>
                   </div>
-                  <span className="text-[10.5px] text-[var(--studio-ink-muted)] font-mono">?</span>
+                  <span className="text-[11px] text-[var(--studio-ink-muted)]/80 font-mono">?</span>
                 </button>
-
-                {onToggleEdgeToEdge && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onToggleEdgeToEdge();
-                      setIsMenuOpen(false);
-                    }}
-                    className="w-full text-left px-2.5 py-2 rounded-[2px] text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-2.5 cursor-pointer transition-colors"
-                  >
-                    <Scan className="w-3.5 h-3.5 text-[var(--studio-ink-secondary)] shrink-0" strokeWidth={1.5} />
-                    <span>{isEdgeToEdge ? '포스터 프레임 모드로 전환' : '전체화면 엣지 투 엣지 모드'}</span>
-                  </button>
-                )}
-
-                {onOpenMissionSecurity && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onOpenMissionSecurity();
-                      setIsMenuOpen(false);
-                    }}
-                    className="w-full text-left px-2.5 py-2 rounded-[2px] text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center justify-between cursor-pointer transition-colors"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <ShieldCheck
-                        className={`w-3.5 h-3.5 shrink-0 ${
-                          isMissionSecurityEnabled ? 'text-[var(--studio-accent)]' : 'text-[var(--studio-ink-secondary)]'
-                        }`}
-                        strokeWidth={1.6}
-                      />
-                      <span>선교 보안 · 용어 마스킹</span>
-                    </div>
-                    <span
-                      className={`text-[10.5px] font-mono ${
-                        isMissionSecurityEnabled ? 'text-[var(--studio-accent)] font-semibold' : 'text-[var(--studio-ink-muted)]'
-                      }`}
-                    >
-                      {isMissionSecurityEnabled ? 'ON' : 'OFF'}
-                    </span>
-                  </button>
-                )}
-
-                {isPinSet && onLockSession && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onLockSession();
-                      setIsMenuOpen(false);
-                    }}
-                    className="w-full text-left px-2.5 py-2 rounded-[2px] text-[var(--studio-accent)] bg-[var(--studio-surface-alt)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-2.5 cursor-pointer transition-colors"
-                  >
-                    <Lock className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
-                    <span className="font-medium">Report M 지금 잠금</span>
-                  </button>
-                )}
-
-                {onOpenVaultSetup && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onOpenVaultSetup();
-                      setIsMenuOpen(false);
-                    }}
-                    className="w-full text-left px-2.5 py-2 rounded-[2px] text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center justify-between gap-2 cursor-pointer transition-colors"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      {localAccount || isPinSet ? (
-                        <UserCheck className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.6} />
-                      ) : (
-                        <UserPlus className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.6} />
-                      )}
-                      <span className="truncate">
-                        {localAccount
-                          ? `로컬 계정 · ${localAccount.accountName}`
-                          : isPinSet
-                          ? '로컬 계정 · PIN 보안 관리'
-                          : '로컬 계정 만들기'}
-                      </span>
-                    </div>
-                    {isPinSet && (
-                      <span className="text-[10.5px] font-mono text-[var(--studio-accent)] shrink-0">
-                        PIN
-                      </span>
-                    )}
-                  </button>
-                )}
-
-                {onOpenLegalNotice && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onOpenLegalNotice();
-                      setIsMenuOpen(false);
-                    }}
-                    className="w-full text-left px-2.5 py-2 rounded-[2px] text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-2.5 cursor-pointer transition-colors"
-                  >
-                    <ShieldCheck className="w-3.5 h-3.5 text-[var(--studio-ink-secondary)] shrink-0" strokeWidth={1.5} />
-                    <span>법적 고지 및 라이선스 전문</span>
-                  </button>
-                )}
-
-                {onOpenOnboarding && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onOpenOnboarding();
-                      setIsMenuOpen(false);
-                    }}
-                    className="w-full text-left px-2.5 py-2 rounded-[2px] text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-2.5 cursor-pointer transition-colors"
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
-                    <span>Report M 소개 및 법적 고지</span>
-                  </button>
-                )}
 
                 <button
                   type="button"
@@ -675,10 +682,10 @@ export const Header = React.memo(function Header({
                     onResetMarkdown(DEFAULT_MARKDOWN);
                     setIsMenuOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-2 rounded-[2px] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-2.5 cursor-pointer transition-colors"
+                  className="w-full text-left px-3 py-2.5 rounded-[2px] text-[13px] font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-3 cursor-pointer transition-colors"
                 >
-                  <RotateCcw className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
-                  <span>선교 보고 기본 템플릿 복원</span>
+                  <RotateCcw className="w-4 h-4 shrink-0" strokeWidth={1.6} />
+                  <span>기본 템플릿으로 복원</span>
                 </button>
               </div>
             </div>

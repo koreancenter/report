@@ -49,7 +49,7 @@ const SlideImageNodeView: React.FC<NodeViewProps> = ({ node, selected, deleteNod
       }`}
       data-drag-handle=""
     >
-      <div className="w-16 h-11 rounded-[2px] overflow-hidden bg-black/20 border border-[var(--studio-border)] shrink-0 flex items-center justify-center">
+      <div className="w-16 h-11 rounded-[2px] overflow-hidden bg-[var(--studio-surface-hover)] border border-[var(--studio-border)] shrink-0 flex items-center justify-center">
         {src ? (
           <img
             src={src}

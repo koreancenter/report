@@ -277,7 +277,7 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
         onOpenLocalAccount={props.onOpenVaultSetup}
       />
 
-      {/* Unified Create Local Account & Vault PIN Setup Modal */}
+      {/* Unified Create Local Account & My Account Modal */}
       <VaultPinSetupModal
         isOpen={props.isVaultSetupModalOpen}
         onClose={props.onCloseVaultSetup}
@@ -286,6 +286,7 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
         onToast={props.onToast}
         onOpenMissionSecurity={props.onOpenMissionSecurity}
         onOpenLegalNotice={props.onOpenLegalNotice}
+        onDownloadMarkdown={props.onDownloadMarkdown}
       />
 
       {/* Welcome Onboarding Modal */}
@@ -302,11 +303,12 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
         isPinSet={props.isPinSet}
       />
 
-      {/* Local Session Passcode Lock Screen */}
+      {/* Local Session Login / PIN Lock Screen */}
       <LocalVaultLock
         isLocked={props.isVaultLockedState}
         onUnlock={props.onUnlockVault}
         localAccount={props.localAccount}
+        isPinSet={props.isPinSet}
       />
 
       {/* Toast Notification Container */}

@@ -13,6 +13,8 @@ import {
   Edit3,
   ArrowRight,
   HardDrive,
+  LogOut,
+  Download,
 } from 'lucide-react';
 import {
   LocalAccountProfile,
@@ -23,7 +25,7 @@ import {
   setupVaultPin,
   verifyVaultPin,
   removeVaultPin,
-  lockVaultSession,
+  logoutLocalSession,
 } from '../utils/vaultCrypto';
 
 export interface VaultPinSetupModalProps {
@@ -34,6 +36,7 @@ export interface VaultPinSetupModalProps {
   onToast: (type: 'success' | 'error' | 'info', message: string, title?: string) => void;
   onOpenMissionSecurity?: () => void;
   onOpenLegalNotice?: () => void;
+  onDownloadMarkdown?: () => void;
 }
 
 type ModalViewMode =
@@ -53,6 +56,7 @@ export const VaultPinSetupModal: React.FC<VaultPinSetupModalProps> = ({
   onToast,
   onOpenMissionSecurity,
   onOpenLegalNotice,
+  onDownloadMarkdown,
 }) => {
   const [profile, setProfile] = useState<LocalAccountProfile | null>(() => getLocalAccountProfile());
   const [pinConfigured, setPinConfigured] = useState<boolean>(() => isVaultPinSet());
@@ -320,18 +324,37 @@ export const VaultPinSetupModal: React.FC<VaultPinSetupModalProps> = ({
     }
   };
 
-  const handleLockNow = () => {
-    lockVaultSession();
+  const handleLogoutOrLock = () => {
+    logoutLocalSession();
     onSessionLocked();
     onClose();
-    onToast('info', 'Report M 세션이 잠겼습니다.', '화면 잠금');
+    onToast(
+      'info',
+      pinConfigured
+        ? '로그아웃되어 4자리 PIN 잠금 화면으로 전환되었습니다.'
+        : '현재 로컬 계정에서 로그아웃되었습니다.',
+      '로그아웃'
+    );
+  };
+
+  const formatCreatedDate = (iso?: string) => {
+    if (!iso) return '';
+    try {
+      return new Date(iso).toLocaleDateString('ko-KR', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      });
+    } catch {
+      return '';
+    }
   };
 
   const headerTitle =
     viewMode === 'create'
       ? '로컬 계정 만들기'
       : viewMode === 'editProfile'
-      ? '로컬 프로필 수정'
+      ? '내 계정 프로필 수정'
       : viewMode === 'setupPin'
       ? '4자리 잠금 PIN 추가'
       : viewMode === 'change'
@@ -340,12 +363,12 @@ export const VaultPinSetupModal: React.FC<VaultPinSetupModalProps> = ({
       ? '잠금 PIN 해제'
       : viewMode === 'deleteAccount'
       ? '로컬 계정 초기화'
-      : '로컬 계정 · 보안 관리';
+      : '내 계정';
 
   const headerSubtitle =
     viewMode === 'create'
       ? '외부 서버 전송 없이 이 브라우저에만 보관되는 개인 프로필과 선택형 잠금 PIN을 설정합니다'
-      : '로컬 프로필 정보와 공용 PC 보호용 Web Crypto PIN 잠금을 관리합니다';
+      : '활성 로컬 프로필, PIN 잠금 상태, 로컬 백업 및 세션 로그아웃을 관리합니다';
 
   return (
     <AnimatePresence>
@@ -587,7 +610,7 @@ export const VaultPinSetupModal: React.FC<VaultPinSetupModalProps> = ({
                 </form>
               )}
 
-              {/* View 1: Manage Local Account & Security */}
+              {/* View 1: My Account (내 계정) */}
               {viewMode === 'manage' && (
                 <div className="space-y-6">
                   {/* Editorial Account Readout */}
@@ -596,7 +619,7 @@ export const VaultPinSetupModal: React.FC<VaultPinSetupModalProps> = ({
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 text-[11px] font-medium text-[var(--studio-accent)]">
                           <HardDrive className="w-3.5 h-3.5 shrink-0" />
-                          <span>브라우저 로컬 계정 활성</span>
+                          <span>브라우저 로컬 계정 로그인 중</span>
                         </div>
                         <h4 className="mt-1.5 text-lg font-semibold tracking-[-0.02em] text-[var(--studio-ink)] truncate">
                           {profile?.accountName || '로컬 스튜디오 사용자'}
@@ -632,61 +655,32 @@ export const VaultPinSetupModal: React.FC<VaultPinSetupModalProps> = ({
                       <span className="text-[var(--studio-ink-secondary)] font-medium">
                         저장 위치: 현재 브라우저 로컬 전용
                       </span>
+                      {profile?.createdAt && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>생성일 {formatCreatedDate(profile.createdAt)}</span>
+                        </>
+                      )}
                       <span aria-hidden="true">·</span>
                       <span className={pinConfigured ? 'text-[var(--studio-accent)] font-medium' : ''}>
-                        {pinConfigured ? 'PIN 잠금 활성 (SHA-256)' : 'PIN 잠금 미설정'}
+                        {pinConfigured ? '4자리 PIN 잠금 활성 (SHA-256)' : 'PIN 잠금 미설정'}
                       </span>
                     </div>
                   </div>
 
-                  {/* PIN Lock Actions */}
+                  {/* Session Logout & PIN Actions */}
                   <div className="space-y-3">
-                    {pinConfigured ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={handleLockNow}
-                          className="w-full py-2.5 px-4 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] font-semibold text-xs flex items-center justify-center gap-2 transition-opacity cursor-pointer whitespace-nowrap"
-                        >
-                          <Lock className="w-3.5 h-3.5" />
-                          <span>지금 Report M 즉시 잠금</span>
-                        </button>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={handleLogoutOrLock}
+                        className="flex-1 min-h-[40px] py-2.5 px-4 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] font-semibold text-xs flex items-center justify-center gap-2 transition-opacity cursor-pointer whitespace-nowrap"
+                      >
+                        <LogOut className="w-3.5 h-3.5" />
+                        <span>{pinConfigured ? '로그아웃 · 화면 잠금' : '로그아웃'}</span>
+                      </button>
 
-                        <div className="grid grid-cols-2 gap-2.5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPin('');
-                              setConfirmPin('');
-                              setCurrentPin('');
-                              setViewMode('change');
-                              setErrorMsg('');
-                            }}
-                            className="py-2.5 px-3 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)]/50 hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                          >
-                            <KeyRound className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
-                            <span>PIN 번호 변경</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCurrentPin('');
-                              setViewMode('remove');
-                              setErrorMsg('');
-                            }}
-                            className="py-2.5 px-3 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                          >
-                            <Trash2 className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
-                            <span>PIN 잠금 해제</span>
-                          </button>
-                        </div>
-                      </>
-                    ) : (
-                      <div className="space-y-2.5">
-                        <p className="text-xs text-[var(--studio-ink-secondary)] leading-[1.7]">
-                          현재 PIN 잠금이 설정되어 있지 않습니다. 공용 강연대나 방송실 사용 시 4자리 잠금 PIN을 추가해 원고를 보호하세요.
-                        </p>
+                      {!pinConfigured && (
                         <button
                           type="button"
                           onClick={() => {
@@ -695,17 +689,78 @@ export const VaultPinSetupModal: React.FC<VaultPinSetupModalProps> = ({
                             setErrorMsg('');
                             setViewMode('setupPin');
                           }}
-                          className="w-full py-2.5 px-4 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] font-semibold text-xs flex items-center justify-center gap-2 transition-opacity cursor-pointer whitespace-nowrap"
+                          className="flex-1 min-h-[40px] py-2.5 px-4 rounded-[2px] border border-[var(--studio-border-strong)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] font-medium text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
                         >
-                          <Lock className="w-3.5 h-3.5" />
-                          <span>4자리 잠금 PIN 추가하기</span>
+                          <Lock className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
+                          <span>4자리 잠금 PIN 추가</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {pinConfigured ? (
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPin('');
+                            setConfirmPin('');
+                            setCurrentPin('');
+                            setViewMode('change');
+                            setErrorMsg('');
+                          }}
+                          className="py-2.5 px-3 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)]/50 hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          <KeyRound className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
+                          <span>PIN 번호 변경</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCurrentPin('');
+                            setViewMode('remove');
+                            setErrorMsg('');
+                          }}
+                          className="py-2.5 px-3 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          <Trash2 className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
+                          <span>PIN 잠금 해제</span>
                         </button>
                       </div>
+                    ) : (
+                      <p className="text-[11.5px] text-[var(--studio-ink-muted)] leading-[1.7]">
+                        현재 PIN 잠금이 설정되어 있지 않습니다. 공용 강연대나 방송실 사용 시 4자리 잠금 PIN을 추가해 원고를 보호할 수 있습니다.
+                      </p>
                     )}
                   </div>
 
+                  {/* Local Storage & Backup Guidance */}
+                  <div className="pt-5 border-t border-[var(--studio-border)] space-y-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-xs font-semibold text-[var(--studio-ink)]">
+                        로컬 저장 및 백업 안내
+                      </span>
+                      {onDownloadMarkdown && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onDownloadMarkdown();
+                            onToast('success', '현재 원고 마크다운 백업 파일을 내려받았습니다.', '로컬 백업');
+                          }}
+                          className="px-2.5 py-1.5 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[11.5px] font-medium text-[var(--studio-ink)] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                        >
+                          <Download className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
+                          <span>마크다운 (.md) 백업</span>
+                        </button>
+                      )}
+                    </div>
+                    <p className="text-[11.5px] text-[var(--studio-ink-secondary)] leading-[1.75]">
+                      모든 슬라이드 원고, 이미지 갤러리, 보안 사전은 외부 클라우드에 저장되지 않고 이 브라우저에만 보관됩니다. 브라우저 캐시를 비우거나 다른 기기로 이동할 때는 마크다운 파일로 백업해 두세요.
+                    </p>
+                  </div>
+
                   {/* Connected Security & Privacy Links */}
-                  <div className="pt-5 border-t border-[var(--studio-border)] divide-y divide-[var(--studio-border)] text-xs">
+                  <div className="pt-4 border-t border-[var(--studio-border)] divide-y divide-[var(--studio-border)] text-xs">
                     {onOpenMissionSecurity && (
                       <button
                         type="button"
