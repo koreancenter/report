@@ -18,7 +18,7 @@ import { BottomDock, TransitionVisualIcon } from './components/BottomDock';
 import { ModalHub } from './components/ModalHub';
 import { ToastMessage, ToastContainer } from './components/Toast';
 import { WelcomeOnboardingModal } from './components/WelcomeOnboardingModal';
-import { LegalNoticeModal } from './components/LegalNoticeModal';
+import { LegalNoticeModal, LegalTabKey } from './components/LegalNoticeModal';
 import {
   isVaultPinSet,
   isLocalSessionLoggedOut,
@@ -450,6 +450,15 @@ export default function App() {
     }
   });
   const [gateRequestedTab, setGateRequestedTab] = useState<'login' | 'create' | null>(null);
+  const [legalInitialTab, setLegalInitialTab] = useState<LegalTabKey>('privacy');
+
+  const handleOpenLegalNotice = useCallback(
+    (tab: LegalTabKey = 'privacy') => {
+      setLegalInitialTab(tab);
+      setIsLegalModalOpen(true);
+    },
+    [setIsLegalModalOpen]
+  );
 
   const hasAccountOrPin = Boolean(localAccountState) || isPinSetState;
   const isAuthenticated =
@@ -998,7 +1007,7 @@ export default function App() {
               onRequestedTabHandled={() => setGateRequestedTab(null)}
               onClose={() => {}}
               onOpenVaultSetup={() => setGateRequestedTab('create')}
-              onOpenLegalNotice={() => setIsLegalModalOpen(true)}
+              onOpenLegalNotice={handleOpenLegalNotice}
               onAccountConfigured={handlePinConfigured}
               onLoginExistingAccount={handleUnlockVault}
               onEnterGuest={handleEnterGuest}
@@ -1011,6 +1020,7 @@ export default function App() {
 
             <LegalNoticeModal
               isOpen={isLegalModalOpen}
+              initialTab={legalInitialTab}
               onClose={() => setIsLegalModalOpen(false)}
               localAccount={localAccountState}
               isPinSet={isPinSetState}
@@ -1620,6 +1630,7 @@ export default function App() {
           isShortcutsOpen={isShortcutsOpen}
           onCloseShortcuts={() => setIsShortcutsOpen(false)}
           isLegalModalOpen={isLegalModalOpen}
+          legalInitialTab={legalInitialTab}
           onCloseLegalModal={() => setIsLegalModalOpen(false)}
           isVaultSetupModalOpen={isVaultSetupModalOpen}
           onCloseVaultSetup={() => setIsVaultSetupModalOpen(false)}
@@ -1629,7 +1640,7 @@ export default function App() {
               isOnboardingOpen={isOnboardingOpen}
               onCloseOnboarding={() => setIsOnboardingOpen(false)}
               onOpenVaultSetup={() => setIsVaultSetupModalOpen(true)}
-              onOpenLegalNotice={() => setIsLegalModalOpen(true)}
+              onOpenLegalNotice={handleOpenLegalNotice}
               localAccount={localAccountState}
               isPinSet={isPinSetState}
               studioThemeId={studioThemeId}

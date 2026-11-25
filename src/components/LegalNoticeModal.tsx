@@ -3,15 +3,16 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   ShieldCheck,
   X,
-  AlertTriangle,
-  Building2,
-  Mail,
-  Globe,
-  ExternalLink,
-  Lock,
+  FileText,
+  Scale,
   Code2,
+  Users,
+  Cookie,
   UserCheck,
   UserPlus,
+  Building2,
+  Mail,
+  Lock,
 } from 'lucide-react';
 import {
   LocalAccountProfile,
@@ -19,37 +20,48 @@ import {
   isVaultPinSet,
 } from '../utils/vaultCrypto';
 
+export type LegalTabKey = 'privacy' | 'terms' | 'licenses' | 'community' | 'cookies';
+
 export interface LegalNoticeModalProps {
   isOpen: boolean;
+  initialTab?: LegalTabKey;
   onClose: () => void;
   localAccount?: LocalAccountProfile | null;
   isPinSet?: boolean;
   onOpenLocalAccount?: () => void;
 }
 
-type TabKey = 'privacy' | 'disclaimer' | 'developer' | 'licenses' | 'security';
-
-const TABS: { key: TabKey; label: string }[] = [
-  { key: 'privacy', label: '로컬 우선 프라이버시' },
-  { key: 'disclaimer', label: '법적 면책 고지' },
-  { key: 'developer', label: '개발 및 사역팀' },
-  { key: 'licenses', label: '서체 & 오픈소스' },
-  { key: 'security', label: '보안 아키텍처' },
+const TABS: { key: LegalTabKey; label: string }[] = [
+  { key: 'privacy', label: '개인정보처리방침' },
+  { key: 'terms', label: '이용약관' },
+  { key: 'licenses', label: '오픈소스 라이선스' },
+  { key: 'community', label: '커뮤니티 이용 규약' },
+  { key: 'cookies', label: '쿠키 정책' },
 ];
 
 export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({
   isOpen,
+  initialTab = 'privacy',
   onClose,
   localAccount = null,
   isPinSet,
   onOpenLocalAccount,
 }) => {
-  const [activeTab, setActiveTab] = useState<TabKey>('privacy');
+  const [activeTab, setActiveTab] = useState<LegalTabKey>(initialTab);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const effectiveAccount = localAccount ?? (isOpen ? getLocalAccountProfile() : null);
   const effectivePinSet = isPinSet ?? (isOpen ? isVaultPinSet() : false);
 
-  const handleSelectTab = (key: TabKey) => {
+  useEffect(() => {
+    if (isOpen) {
+      setActiveTab(initialTab);
+      if (scrollContainerRef.current) {
+        scrollContainerRef.current.scrollTop = 0;
+      }
+    }
+  }, [isOpen, initialTab]);
+
+  const handleSelectTab = (key: LegalTabKey) => {
     setActiveTab(key);
     if (scrollContainerRef.current) {
       scrollContainerRef.current.scrollTop = 0;
@@ -99,10 +111,10 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({
                     id="legal-modal-title"
                     className="text-[17px] sm:text-lg font-semibold text-[var(--studio-ink)] tracking-[-0.02em]"
                   >
-                    Report M 정보 및 법적 고지
+                    Report M 정책 및 법적 고지
                   </h3>
                   <p className="text-xs text-[var(--studio-ink-muted)] mt-1">
-                    데이터 주권 보장, 면책 고지 및 오픈소스 라이선스 안내
+                    개인정보 수집 없음 · 쿠키 미사용 · MIT 오픈소스 라이선스
                   </p>
                 </div>
               </div>
@@ -159,57 +171,56 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({
                   transition={{ duration: 0.14, ease: 'easeOut' }}
                   role="tabpanel"
                 >
-                  {/* Tab 1: Local-First Privacy */}
+                  {/* Tab 1: Privacy Policy (Zero Personal Data Collection) */}
                   {activeTab === 'privacy' && (
                     <div className="space-y-6">
                       <div className="space-y-2.5">
                         <div className="flex items-center gap-2 text-xs font-semibold text-[var(--studio-accent)]">
                           <Lock className="w-3.5 h-3.5" strokeWidth={1.7} />
-                          <span>로컬 브라우저 완결형 저장 구조</span>
+                          <span>개인정보처리방침 · 개인정보 수집 없음 (Zero Collection)</span>
                         </div>
                         <p className="text-[13.5px] text-[var(--studio-ink-secondary)] leading-[1.82]">
-                          Report M에서 작성되는 모든 설교문, 강연 대본, 프레젠테이션 슬라이드 및 업로드 이미지는{' '}
+                          Report M은 별도의 회원 가입 서버나 중앙 데이터베이스를 운영하지 않으며,{' '}
                           <strong className="text-[var(--studio-ink)] font-semibold">
-                            사용자의 기기(브라우저 메모리 및 로컬 저장소)에만 안전하게 보관
+                            성명·이메일·전화번호·IP 주소·작성 원고 등 어떠한 개인정보도 수집, 저장, 전송 또는 제3자에게 제공하지 않습니다.
                           </strong>
-                          되며, 외부 원격 서버나 클라우드로 일체 전송되지 않습니다.
                         </p>
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-6 pt-6 border-t border-[var(--studio-border)]">
                         <div className="space-y-1.5">
                           <h4 className="text-[13px] font-semibold text-[var(--studio-ink)]">
-                            01 · 원격 추적 및 텔레메트리 없음
+                            01 · 브라우저 로컬 완결형 보관
                           </h4>
                           <p className="text-xs text-[var(--studio-ink-secondary)] leading-[1.8]">
-                            사용자의 타이핑 내용, 마우스 이동, 슬라이드 구성 데이터를 수집하는 트래커나 로깅 코드가 존재하지 않습니다.
+                            사용자가 입력한 설교문, 사역 보고서, 로컬 계정 별칭 및 테마 설정은 오직 현재 기기의 브라우저 저장소(`localStorage`) 내부에만 머무릅니다.
                           </p>
                         </div>
 
                         <div className="space-y-1.5">
                           <h4 className="text-[13px] font-semibold text-[var(--studio-ink)]">
-                            02 · 오프라인 독립 구동
+                            02 · 원격 분석·AI 외부 전송 없음
                           </h4>
                           <p className="text-xs text-[var(--studio-ink-secondary)] leading-[1.8]">
-                            인터넷 연결이 불안정한 해외 선교지나 강연장에서도 브라우저 단독으로 안정적인 프레젠테이션이 가능합니다.
+                            사용자 행동을 추적하는 텔레메트리, 광고 트래커, 외부 AI/LLM API 호출 코드가 일절 포함되지 않은 100% 오프라인 호환 앱입니다.
                           </p>
                         </div>
 
                         <div className="space-y-1.5">
                           <h4 className="text-[13px] font-semibold text-[var(--studio-ink)]">
-                            03 · 단일 영구 보존 HTML
+                            03 · 기기 내 Web Crypto 보안
                           </h4>
                           <p className="text-xs text-[var(--studio-ink-secondary)] leading-[1.8]">
-                            단일 파일 내보내기를 통해 스타일과 스크립트가 자체 포함된 독립형 HTML 파일을 내려받으면 플랫폼 종속 없이 영구 보존할 수 있습니다.
+                            선택형 4자리 PIN 잠금(`SHA-256`)과 배포용 단일 HTML 비밀번호 잠금(`AES-256-GCM`)은 외부 서버 없이 브라우저 내장 암호화 API로만 처리됩니다.
                           </p>
                         </div>
 
                         <div className="space-y-1.5">
                           <h4 className="text-[13px] font-semibold text-[var(--studio-ink)]">
-                            04 · 로컬 계정 및 PIN 잠금 지원
+                            04 · 개인정보 보호 문의처
                           </h4>
                           <p className="text-xs text-[var(--studio-ink-secondary)] leading-[1.8]">
-                            공용 강연대나 방송실 PC에서 타인이 원고를 임의로 열람하지 못하도록 브라우저 전용 로컬 계정과 선택형 4자리 PIN 잠금 기능을 제공합니다.
+                            운영 단체: 케이웨이브 미션 선교지원실(고유번호 106-82-76139) · 문의: `admin@kwavemission.org`
                           </p>
                         </div>
                       </div>
@@ -254,198 +265,197 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({
                     </div>
                   )}
 
-                  {/* Tab 2: Disclaimers */}
-                  {activeTab === 'disclaimer' && (
+                  {/* Tab 2: Terms of Service (Zero Personal Data Collection) */}
+                  {activeTab === 'terms' && (
                     <div className="divide-y divide-[var(--studio-border)]">
-                      <div className="pb-6 space-y-2.5">
+                      <div className="pb-5 space-y-2">
                         <div className="flex items-center gap-2 text-xs font-semibold text-[var(--studio-accent)]">
-                          <AlertTriangle className="w-3.5 h-3.5" strokeWidth={1.7} />
-                          <span>브라우저 로컬 저장소 및 캐시 데이터 주의사항</span>
+                          <FileText className="w-3.5 h-3.5" strokeWidth={1.7} />
+                          <span>이용약관 · 개인정보 수집 없음</span>
                         </div>
                         <p className="text-[13px] text-[var(--studio-ink-secondary)] leading-[1.82]">
-                          로컬 우선 아키텍처 특성상 브라우저의 방문 기록 및 캐시 삭제를 실행하거나 시크릿 모드를 닫으면 로컬에 보관된 작업 내역이 초기화될 수 있습니다.{' '}
-                          <strong className="text-[var(--studio-ink)] font-semibold">
-                            정기적으로 마크다운 다운로드 또는 독립형 HTML 내보내기를 통해 외부에 백업
-                          </strong>
-                          하시기 바랍니다.
+                          Report M은 케이웨이브 미션 선교지원실이 선교사·목회자·강연자를 위해 무상으로 제공하는 로컬 우선 프레젠테이션 도구입니다. 회원가입이나 개인정보 제공 없이 즉시 이용할 수 있습니다.
                         </p>
                       </div>
 
-                      <div className="py-6 space-y-2">
-                        <h4 className="text-[13.5px] font-semibold text-[var(--studio-ink)]">
-                          01 · 성경 본문 및 인용문 저작권 안내
+                      <div className="py-5 space-y-1.5">
+                        <h4 className="text-[13px] font-semibold text-[var(--studio-ink)]">
+                          01 · 저작물의 권리 및 소유권
                         </h4>
-                        <p className="text-[13px] text-[var(--studio-ink-secondary)] leading-[1.82]">
-                          기본 예제 대본에 수록된 성경 구절 및 고전 문헌 인용구는 비영리 복음 전파 및 강연 연구 지원 목적의 공정 이용 가이드라인을 따릅니다. 사용자가 작성한 독자적인 강의 원고 및 설교문의 저작권은 전적으로 사용자 본인에게 있습니다.
+                        <p className="text-xs text-[var(--studio-ink-secondary)] leading-[1.8]">
+                          사용자가 Report M을 통해 작성·편집·내보낸 모든 설교문, 사역 보고, 이미지 및 단일 HTML 파일의 저작권과 소유권은 전적으로 사용자 본인에게 있습니다.
                         </p>
                       </div>
 
-                      <div className="pt-6 space-y-2">
-                        <h4 className="text-[13.5px] font-semibold text-[var(--studio-ink)]">
-                          02 · 서비스 제공 및 보증의 한계
+                      <div className="py-5 space-y-1.5">
+                        <h4 className="text-[13px] font-semibold text-[var(--studio-ink)]">
+                          02 · 로컬 데이터 보관 및 백업 의무
                         </h4>
-                        <p className="text-[13px] text-[var(--studio-ink-secondary)] leading-[1.82]">
-                          Report M은 사역자와 강연자를 위해 무상 제공되는 오픈 소프트웨어입니다. 사용자의 기기 고장, 브라우저 업데이트 충돌, 사용자 실수로 인한 데이터 손실에 대해 법적 책임을 지지 않으므로 정기적인 파일 백업을 권장합니다.
+                        <p className="text-xs text-[var(--studio-ink-secondary)] leading-[1.8]">
+                          모든 편집 데이터는 브라우저 내부에만 저장되므로, 브라우저 캐시 삭제·초기화 또는 시크릿 창 종료 시 원고가 사라질 수 있습니다. 중요한 보고서는 `.md` 또는 단일 HTML 파일로 수시 백업해 주시기 바랍니다.
+                        </p>
+                      </div>
+
+                      <div className="pt-5 space-y-1.5">
+                        <h4 className="text-[13px] font-semibold text-[var(--studio-ink)]">
+                          03 · 보증의 제한 및 운영 주체
+                        </h4>
+                        <p className="text-xs text-[var(--studio-ink-secondary)] leading-[1.8]">
+                          본 소프트웨어는 MIT 라이선스 조건에 따라 “있는 그대로(AS-IS)” 제공되며, 기기 장애나 사용자 부주의로 인한 데이터 손실에 대해서는 법적 책임을 부담하지 않습니다. (케이웨이브 미션 선교지원실 · 고유번호 106-82-76139)
                         </p>
                       </div>
                     </div>
                   )}
 
-                  {/* Tab 3: Developer & Ministry Team */}
-                  {activeTab === 'developer' && (
-                    <div className="space-y-6">
-                      <div className="space-y-2.5">
-                        <div className="flex items-center gap-2 text-xs font-semibold text-[var(--studio-accent)]">
-                          <Building2 className="w-3.5 h-3.5" strokeWidth={1.7} />
-                          <span>개발 및 사역 지원</span>
-                        </div>
-                        <h4 className="text-lg font-semibold tracking-[-0.02em] text-[var(--studio-ink)] flex flex-wrap items-baseline gap-2.5">
-                          <span>케이웨이브 미션 사역지원팀</span>
-                          <span className="text-xs font-normal text-[var(--studio-ink-muted)]">
-                            K-Wave Mission Support Team
-                          </span>
-                        </h4>
-                        <p className="text-[13px] text-[var(--studio-ink-secondary)] leading-[1.82]">
-                          크리스천 사역자, 목회자, 문화 선교사 및 강연자를 위한 텍스트 중심 미니멀리즘 프레젠테이션 저작 환경과 독립형 배포 생태계를 지원합니다.
-                        </p>
-                      </div>
-
-                      <div className="border-t border-b border-[var(--studio-border)] divide-y divide-[var(--studio-border)]">
-                        <a
-                          href="https://www.kwavemission.org"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center justify-between gap-4 py-3.5 px-1 text-[var(--studio-ink)] hover:text-[var(--studio-accent)] transition-colors group cursor-pointer"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <Globe className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.6} />
-                            <div className="min-w-0">
-                              <div className="text-xs font-semibold">공식 웹페이지</div>
-                              <div className="text-xs font-mono text-[var(--studio-ink-secondary)] truncate mt-0.5">
-                                www.kwavemission.org
-                              </div>
-                            </div>
-                          </div>
-                          <ExternalLink className="w-3.5 h-3.5 text-[var(--studio-ink-muted)] shrink-0 group-hover:text-[var(--studio-accent)] transition-colors" />
-                        </a>
-
-                        <a
-                          href="mailto:admin@kwavemission.org"
-                          className="flex items-center justify-between gap-4 py-3.5 px-1 text-[var(--studio-ink)] hover:text-[var(--studio-accent)] transition-colors group cursor-pointer"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <Mail className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.6} />
-                            <div className="min-w-0">
-                              <div className="text-xs font-semibold">사역 및 기술 지원 이메일</div>
-                              <div className="text-xs font-mono text-[var(--studio-ink-secondary)] truncate mt-0.5">
-                                admin@kwavemission.org
-                              </div>
-                            </div>
-                          </div>
-                          <ExternalLink className="w-3.5 h-3.5 text-[var(--studio-ink-muted)] shrink-0 group-hover:text-[var(--studio-accent)] transition-colors" />
-                        </a>
-                      </div>
-
-                      <p className="text-xs text-[var(--studio-ink-muted)] leading-[1.8]">
-                        기술적 오류 제보, 사역 협력, 서체 및 템플릿 기증 문의는 공식 사역 이메일로 연락주시면 신속히 지원해 드립니다.
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Tab 4: Open-Source & Font Licenses */}
+                  {/* Tab 3: Open-Source Licenses (Report M MIT + Stack) */}
                   {activeTab === 'licenses' && (
-                    <div className="divide-y divide-[var(--studio-border)]">
-                      {[
-                        {
-                          name: 'Pretendard, Plus Jakarta Sans & JetBrains Mono',
-                          license: 'OFL / Apache 2.0',
-                          desc: '높은 가독성과 에디토리얼 산세리프 및 고정폭 숫자 정렬을 위한 오픈소스 서체 라이선스를 준수합니다.',
-                        },
-                        {
-                          name: 'IBM Plex Sans KR & Noto Sans KR',
-                          license: 'SIL OFL 1.1',
-                          desc: '다국어 및 한글 장문 리포트 조판을 위한 오픈 폰트 라이선스 규정을 준수합니다.',
-                        },
-                        {
-                          name: 'Cormorant Garamond, Noto Serif KR & Gowun Batang',
-                          license: 'SIL OFL 1.1',
-                          desc: '슬라이드 명조·클래식 테마 프리셋 선택 시 사용되는 오픈소스 세리프 서체입니다.',
-                        },
-                        {
-                          name: 'React, Lucide Icons, Tailwind CSS & Motion',
-                          license: 'MIT / ISC License',
-                          desc: '검증된 오픈소스 UI 프레임워크 및 아이콘 라이브러리 컴포넌트를 기반으로 구축되었습니다.',
-                        },
-                      ].map((item) => (
-                        <div key={item.name} className="py-5 first:pt-0 last:pb-0 space-y-1.5">
-                          <div className="flex items-baseline justify-between gap-4">
-                            <span className="text-[13px] font-semibold text-[var(--studio-ink)] flex items-center gap-2 min-w-0">
-                              <Code2 className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" />
-                              <span className="truncate">{item.name}</span>
-                            </span>
-                            <span className="font-mono text-[11px] text-[var(--studio-ink-muted)] whitespace-nowrap shrink-0">
-                              {item.license}
-                            </span>
+                    <div className="space-y-6">
+                      <div className="pb-5 border-b border-[var(--studio-border)] space-y-2.5">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-2 text-xs font-semibold text-[var(--studio-accent)]">
+                            <Scale className="w-3.5 h-3.5" strokeWidth={1.7} />
+                            <span>Report M License</span>
                           </div>
-                          <p className="text-xs text-[var(--studio-ink-secondary)] leading-[1.8] pl-5.5">
-                            {item.desc}
-                          </p>
+                          <span className="font-mono text-[11px] font-semibold text-[var(--studio-ink)]">
+                            MIT License
+                          </span>
                         </div>
-                      ))}
+                        <p className="text-xs text-[var(--studio-ink-secondary)] leading-[1.8]">
+                          Copyright (c) K-Wave Mission Support Team (케이웨이브 미션 선교지원실).
+                          저작권 표시 및 본 허가 고지를 포함하는 조건으로, 사역 및 비영리·상업적 목적을 불문하고 누구나 자유롭게 사용, 복제, 수정 및 배포할 수 있습니다.
+                        </p>
+                      </div>
+
+                      <div className="divide-y divide-[var(--studio-border)]">
+                        {[
+                          {
+                            name: 'React, React DOM & Vite',
+                            license: 'MIT License',
+                            desc: '선언형 UI 렌더링과 빠른 오프라인 정적 번들링을 위한 핵심 프레임워크입니다.',
+                          },
+                          {
+                            name: 'Tailwind CSS, TipTap, Motion & Lucide Icons',
+                            license: 'MIT / ISC License',
+                            desc: '에디토리얼 타이포그래피, 리치 텍스트 편집, 부드러운 모션 및 미니멀 아이콘 세트입니다.',
+                          },
+                          {
+                            name: 'jsPDF & html2canvas',
+                            license: 'MIT License',
+                            desc: '외부 서버 업로드 없이 브라우저 내에서 16:9 와이드 PDF 문서를 생성합니다.',
+                          },
+                          {
+                            name: 'Pretendard, Plus Jakarta Sans, IBM Plex Sans KR, Noto Sans KR & JetBrains Mono',
+                            license: 'SIL OFL 1.1 / Apache 2.0',
+                            desc: '오프라인 환경에서도 즉시 조판되도록 로컬 번들에 포함된 오픈소스 서체입니다.',
+                          },
+                        ].map((item) => (
+                          <div key={item.name} className="py-4 first:pt-0 last:pb-0 space-y-1">
+                            <div className="flex items-baseline justify-between gap-4">
+                              <span className="text-[12.5px] font-semibold text-[var(--studio-ink)] flex items-center gap-2 min-w-0">
+                                <Code2 className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" />
+                                <span className="truncate">{item.name}</span>
+                              </span>
+                              <span className="font-mono text-[11px] text-[var(--studio-ink-muted)] whitespace-nowrap shrink-0">
+                                {item.license}
+                              </span>
+                            </div>
+                            <p className="text-xs text-[var(--studio-ink-secondary)] leading-[1.75] pl-5.5">
+                              {item.desc}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   )}
 
-                  {/* Tab 5: Security Architecture */}
-                  {activeTab === 'security' && (
+                  {/* Tab 4: Community Guidelines */}
+                  {activeTab === 'community' && (
+                    <div className="divide-y divide-[var(--studio-border)]">
+                      <div className="pb-5 space-y-2">
+                        <div className="flex items-center gap-2 text-xs font-semibold text-[var(--studio-accent)]">
+                          <Users className="w-3.5 h-3.5" strokeWidth={1.7} />
+                          <span>커뮤니티 이용 규약</span>
+                        </div>
+                        <p className="text-[13px] text-[var(--studio-ink-secondary)] leading-[1.82]">
+                          Report M으로 제작된 웹 링크(`kwavemission.org`) 및 발표 자료를 교회·선교 공동체와 나눌 때 다음 기본 원칙을 함께 지켜주시기 바랍니다.
+                        </p>
+                      </div>
+
+                      <div className="py-5 space-y-1.5">
+                        <h4 className="text-[13px] font-semibold text-[var(--studio-ink)]">
+                          01 · 상호 존중과 진실성
+                        </h4>
+                        <p className="text-xs text-[var(--studio-ink-secondary)] leading-[1.8]">
+                          타인에 대한 비방, 혐오 표현, 허위 사실 유포 또는 후원자를 기만하는 목적의 보고서 생성 및 공유를 금지합니다.
+                        </p>
+                      </div>
+
+                      <div className="py-5 space-y-1.5">
+                        <h4 className="text-[13px] font-semibold text-[var(--studio-ink)]">
+                          02 · 선교 현장 안전 및 초상권 보호
+                        </h4>
+                        <p className="text-xs text-[var(--studio-ink-secondary)] leading-[1.8]">
+                          보안이 요구되는 선교지 소식을 공유할 때는 내보내기 화면의 ‘선교 보안 용어 마스킹’, ‘사진 EXIF 위치정보 제거’, ‘AES-256-GCM 열람 비밀번호’ 기능을 적극 활용해 주세요.
+                        </p>
+                      </div>
+
+                      <div className="pt-5 space-y-1.5">
+                        <h4 className="text-[13px] font-semibold text-[var(--studio-ink)]">
+                          03 · 공동체 문의 및 협력 채널
+                        </h4>
+                        <p className="text-xs text-[var(--studio-ink-secondary)] leading-[1.8] flex flex-wrap items-center gap-x-4 gap-y-1">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Building2 className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
+                            <span>케이웨이브 미션 선교지원실</span>
+                          </span>
+                          <a
+                            href="mailto:admin@kwavemission.org"
+                            className="inline-flex items-center gap-1.5 text-[var(--studio-ink)] hover:text-[var(--studio-accent)] hover:underline underline-offset-4"
+                          >
+                            <Mail className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
+                            <span>admin@kwavemission.org</span>
+                          </a>
+                          <span>카카오톡: kwavemission</span>
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Tab 5: Cookie Policy (No Cookies) */}
+                  {activeTab === 'cookies' && (
                     <div className="space-y-6">
                       <div className="space-y-2.5">
                         <div className="flex items-center gap-2 text-xs font-semibold text-[var(--studio-accent)]">
-                          <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.7} />
-                          <span>비침해적 클라이언트 보안 아키텍처</span>
+                          <Cookie className="w-3.5 h-3.5" strokeWidth={1.7} />
+                          <span>쿠키 정책 · 쿠키를 사용하지 않습니다 (No Cookies)</span>
                         </div>
                         <p className="text-[13.5px] text-[var(--studio-ink-secondary)] leading-[1.82]">
-                          Report M은 사용자의 저작 자유와 프라이버시를 침해하지 않는 클라이언트 완결형 보안 설계를 채택하고 있습니다. 외부 AI 연동, 원고 내용 분석, 무단 추적을 일체 수행하지 않습니다.
+                          Report M은 방문자 추적, 맞춤형 광고, 외부 통계 분석 또는 서버 세션 유지를 위한{' '}
+                          <strong className="text-[var(--studio-ink)] font-semibold">
+                            어떠한 HTTP 쿠키(`document.cookie` 및 제3자 쿠키 포함)도 생성·읽기·전송하지 않습니다.
+                          </strong>
                         </p>
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-6 pt-6 border-t border-[var(--studio-border)]">
                         <div className="space-y-1.5">
                           <h4 className="text-[13px] font-semibold text-[var(--studio-ink)]">
-                            01 · 별도 서버 가입 없는 로컬 계정
+                            01 · HTTP 쿠키: 0개 사용
                           </h4>
                           <p className="text-xs text-[var(--studio-ink-secondary)] leading-[1.8]">
-                            외부 로그인 없이 브라우저를 여는 즉시 저작을 시작하거나, 기기에만 저장되는 로컬 계정을 만들어 작업 환경을 정돈할 수 있습니다.
+                            브라우저 쿠키 동의 배너가 필요 없는 완전 무쿠키(Cookie-free) 구조이며, 네트워크 요청 시 어떠한 식별 쿠키도 첨부되지 않습니다.
                           </p>
                         </div>
+
                         <div className="space-y-1.5">
                           <h4 className="text-[13px] font-semibold text-[var(--studio-ink)]">
-                            02 · 로컬 Web Crypto API 암호화
+                            02 · 로컬 저장소(`localStorage`)와의 구분
                           </h4>
                           <p className="text-xs text-[var(--studio-ink-secondary)] leading-[1.8]">
-                            PIN 잠금(SHA-256) 및 배포 HTML 비밀번호 잠금(AES-256-GCM)은 모두 브라우저 내장 표준 Web Crypto API로 처리됩니다.
+                            테마 설정(봄·여름·가을·겨울·흑백), 슬라이드 초안, 로컬 계정 별칭 및 선택형 PIN 해시만 기기 내부 저장소에 보관되며, 서버로 전송되지 않고 브라우저 설정에서 언제든 삭제할 수 있습니다.
                           </p>
                         </div>
                       </div>
-
-                      {onOpenLocalAccount && (
-                        <div className="pt-6 border-t border-[var(--studio-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                          <span className="text-xs text-[var(--studio-ink-muted)]">
-                            {effectiveAccount
-                              ? `현재 계정: ${effectiveAccount.accountName}${effectivePinSet ? ' (PIN 잠금 활성)' : ''}`
-                              : '현재 기기 브라우저에 로컬 계정을 바로 설정할 수 있습니다.'}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onClose();
-                              onOpenLocalAccount();
-                            }}
-                            className="text-xs font-semibold text-[var(--studio-accent)] hover:underline underline-offset-4 cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-center"
-                          >
-                            {effectiveAccount || effectivePinSet ? '내 계정 관리 →' : '로컬 계정 만들기 →'}
-                          </button>
-                        </div>
-                      )}
                     </div>
                   )}
                 </motion.div>
@@ -455,7 +465,7 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({
             {/* Modal Footer */}
             <div className="px-6 sm:px-8 py-4 bg-[var(--studio-surface-alt)]/50 border-t border-[var(--studio-border)] flex items-center justify-between gap-4 shrink-0">
               <div className="text-[11px] text-[var(--studio-ink-muted)] flex items-center gap-2 min-w-0 truncate">
-                <span>케이웨이브 미션 사역지원팀</span>
+                <span>케이웨이브 미션 선교지원실</span>
                 <span aria-hidden="true" className="hidden sm:inline">·</span>
                 <span className="hidden sm:inline font-mono text-[var(--studio-ink-secondary)]">
                   admin@kwavemission.org

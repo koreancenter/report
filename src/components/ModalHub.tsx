@@ -6,7 +6,7 @@ import { ToastMessage, ToastContainer } from './Toast';
 import { PresenterPrompterModal } from './PresenterPrompterModal';
 import { ExportModal } from './ExportModal';
 import { ShortcutsModal } from './ShortcutsModal';
-import { LegalNoticeModal } from './LegalNoticeModal';
+import { LegalNoticeModal, LegalTabKey } from './LegalNoticeModal';
 import { VaultPinSetupModal } from './VaultPinSetupModal';
 import { WelcomeOnboardingModal } from './WelcomeOnboardingModal';
 import { MissionSecurityModal } from './MissionSecurityModal';
@@ -72,6 +72,7 @@ export interface ModalHubProps {
 
   // Legal Notice Modal
   isLegalModalOpen: boolean;
+  legalInitialTab?: LegalTabKey;
   onCloseLegalModal: () => void;
 
   // Vault Setup Modal
@@ -85,7 +86,7 @@ export interface ModalHubProps {
   isOnboardingOpen: boolean;
   onCloseOnboarding: () => void;
   onOpenVaultSetup: () => void;
-  onOpenLegalNotice: () => void;
+  onOpenLegalNotice: (tab?: LegalTabKey) => void;
 
   // Local Account
   localAccount?: LocalAccountProfile | null;
@@ -268,6 +269,7 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
       {/* Studio Info & Legal Notice Modal */}
       <LegalNoticeModal
         isOpen={props.isLegalModalOpen}
+        initialTab={props.legalInitialTab}
         onClose={props.onCloseLegalModal}
         localAccount={props.localAccount}
         isPinSet={props.isPinSet}

@@ -24,6 +24,8 @@ import {
   setupVaultPin,
   verifyVaultPin,
 } from '../utils/vaultCrypto';
+import { EditorialFooter } from './EditorialFooter';
+import { LegalTabKey } from './LegalNoticeModal';
 
 export interface WelcomeOnboardingModalProps {
   isOpen: boolean;
@@ -32,7 +34,7 @@ export interface WelcomeOnboardingModalProps {
   onRequestedTabHandled?: () => void;
   onClose: () => void;
   onOpenVaultSetup: () => void;
-  onOpenLegalNotice?: () => void;
+  onOpenLegalNotice?: (tab?: LegalTabKey) => void;
   onAccountConfigured?: () => void;
   onLoginExistingAccount?: () => void;
   onEnterGuest?: () => void;
@@ -1005,34 +1007,16 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
               </section>
             </main>
 
-            {/* 4. Quiet Editorial Colophon Footer */}
-            <footer className="py-6 border-t border-[var(--studio-border)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[var(--studio-ink-muted)]">
-              <p className="leading-relaxed">
-                프라이버시 원칙 · 작성된 모든 설교와 사역 보고서는 외부 AI·서버로 전송되지 않고 사용자 기기에만 로컬 저장됩니다.
-              </p>
-
-              <div className="flex items-center gap-5 shrink-0">
-                {onOpenLegalNotice && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!isGateMode) {
-                        handleCloseModalOnly();
-                      }
-                      onOpenLegalNotice();
-                    }}
-                    className="text-xs font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:underline underline-offset-4 transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    법적 고지 및 개인정보 안내
-                  </button>
-                )}
-                {!isGateMode && (
-                  <span className="hidden sm:inline text-[var(--studio-ink-muted)] whitespace-nowrap">
-                    ESC 키로 닫기
-                  </span>
-                )}
-              </div>
-            </footer>
+            {/* 4. Minimalist Editorial Magazine Colophon Footer */}
+            <EditorialFooter
+              onOpenLegalTab={(tab) => {
+                if (!isGateMode) {
+                  handleCloseModalOnly();
+                }
+                onOpenLegalNotice?.(tab);
+              }}
+              onToast={onToast}
+            />
           </motion.div>
         </motion.div>
       )}
