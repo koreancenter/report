@@ -1,20 +1,39 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Lock, Unlock, ShieldAlert, Delete, RefreshCw, KeyRound, Sparkles } from 'lucide-react';
-import { verifyVaultPin } from '../utils/vaultCrypto';
+import { Lock, ShieldAlert, Delete, KeyRound } from 'lucide-react';
+import {
+  verifyVaultPin,
+  getLocalAccountProfile,
+  LocalAccountProfile,
+} from '../utils/vaultCrypto';
 
 export interface LocalVaultLockProps {
   isLocked: boolean;
   onUnlock: () => void;
+  localAccount?: LocalAccountProfile | null;
 }
 
-export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({ isLocked, onUnlock }) => {
+export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({
+  isLocked,
+  onUnlock,
+  localAccount = null,
+}) => {
   const [pin, setPin] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [isVerifying, setIsVerifying] = useState<boolean>(false);
   const [shake, setShake] = useState<boolean>(false);
+  const [storedProfile, setStoredProfile] = useState<LocalAccountProfile | null>(() =>
+    getLocalAccountProfile()
+  );
 
-  // Auto-verify when 4 digits entered
+  useEffect(() => {
+    if (isLocked) {
+      setStoredProfile(getLocalAccountProfile());
+    }
+  }, [isLocked]);
+
+  const effectiveAccount = localAccount || storedProfile;
+
   const handleDigit = useCallback(async (digit: string) => {
     if (isVerifying) return;
     if (pin.length >= 4) return;
@@ -51,7 +70,7 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({ isLocked, onUnlo
 
   const handleDelete = useCallback(() => {
     if (isVerifying) return;
-    setPin(prev => prev.slice(0, -1));
+    setPin((prev) => prev.slice(0, -1));
     setErrorMsg('');
   }, [isVerifying]);
 
@@ -61,7 +80,6 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({ isLocked, onUnlo
     setErrorMsg('');
   }, [isVerifying]);
 
-  // Keyboard support for numeric typing
   useEffect(() => {
     if (!isLocked) return;
 
@@ -91,26 +109,39 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({ isLocked, onUnlo
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.2 }}
-        className="fixed inset-0 z-[100] bg-[var(--studio-bg)] flex items-center justify-center p-4 select-none font-sans"
+        className="fixed inset-0 z-[100] bg-[var(--studio-bg)] flex items-center justify-center p-6 select-none font-sans"
       >
         <motion.div
           animate={shake ? { x: [-10, 10, -8, 8, -4, 4, 0] } : {}}
           transition={{ duration: 0.5 }}
-          className="relative w-full max-w-sm bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[0_24px_64px_rgba(0,0,0,0.22)] p-7 sm:p-9 flex flex-col items-center text-center text-[var(--studio-ink)]"
+          className="relative w-full max-w-sm bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[var(--studio-canvas-shadow)] p-8 sm:p-10 flex flex-col items-center text-center text-[var(--studio-ink)]"
         >
           {/* Architectural Accent Rule & Lock Emblem */}
-          <div className="h-[2px] w-10 bg-[var(--studio-accent)] mb-5" aria-hidden="true" />
+          <div className="h-[2px] w-10 bg-[var(--studio-accent)] mb-6" aria-hidden="true" />
           <Lock className="w-5 h-5 stroke-[1.6] text-[var(--studio-accent)] mb-3.5" />
+
+          {effectiveAccount && (
+            <div className="mb-2 space-y-0.5">
+              <p className="text-xs font-semibold tracking-[-0.01em] text-[var(--studio-accent)]">
+                {effectiveAccount.accountName}
+              </p>
+              {effectiveAccount.missionLabel && (
+                <p className="text-[11px] text-[var(--studio-ink-muted)] truncate max-w-[260px]">
+                  {effectiveAccount.missionLabel}
+                </p>
+              )}
+            </div>
+          )}
 
           <h2 className="font-sans text-xl font-bold tracking-[-0.025em] text-[var(--studio-ink)]">
             Report M 세션 잠금
           </h2>
-          <p className="text-xs text-[var(--studio-ink-secondary)] mt-2 leading-[1.65] max-w-[260px]">
+          <p className="text-xs text-[var(--studio-ink-secondary)] mt-2 leading-[1.7] max-w-[260px]">
             공용 강연대 및 방송실 보호를 위해 4자리 보안 PIN 번호를 입력해 주세요.
           </p>
 
           {/* 4-Digit Indicator Squares */}
-          <div className="flex items-center gap-4 my-6">
+          <div className="flex items-center gap-4 my-7">
             {[0, 1, 2, 3].map((index) => {
               const filled = pin.length > index;
               return (
@@ -119,15 +150,15 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({ isLocked, onUnlo
                   className={`w-3.5 h-3.5 rounded-[2px] border transition-all duration-150 ${
                     filled
                       ? 'bg-[var(--studio-accent)] border-[var(--studio-accent)] scale-110'
-                      : 'bg-[var(--studio-surface-alt)] border-[var(--studio-border-strong)]'
+                      : 'bg-transparent border-[var(--studio-border-strong)]'
                   }`}
                 />
               );
             })}
           </div>
 
-          {/* Error Message */}
-          <div className="h-6 flex items-center justify-center mb-2">
+          {/* Error / Prompt Line */}
+          <div className="h-6 flex items-center justify-center mb-3">
             {errorMsg ? (
               <p className="text-xs text-[var(--studio-accent)] font-medium animate-in fade-in flex items-center gap-1.5">
                 <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
@@ -139,13 +170,13 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({ isLocked, onUnlo
           </div>
 
           {/* Keypad Dial */}
-          <div className="grid grid-cols-3 gap-2 w-full max-w-[260px] my-2">
+          <div className="grid grid-cols-3 gap-2 w-full max-w-[256px] my-1">
             {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => (
               <button
                 key={digit}
                 type="button"
                 onClick={() => handleDigit(digit)}
-                className="h-12 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] hover:bg-[var(--studio-surface-hover)] hover:border-[var(--studio-border-strong)] active:bg-[var(--studio-border)] text-lg font-medium text-[var(--studio-ink)] transition-colors cursor-pointer font-mono tabular-nums"
+                className="h-12 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] active:bg-[var(--studio-surface-alt)] text-lg font-medium text-[var(--studio-ink)] transition-colors cursor-pointer font-mono tabular-nums"
               >
                 {digit}
               </button>
@@ -154,7 +185,7 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({ isLocked, onUnlo
             <button
               type="button"
               onClick={handleClear}
-              className="h-12 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] text-xs font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+              className="h-12 rounded-[2px] border border-transparent hover:border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-xs font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
               title="초기화 (ESC)"
             >
               초기화
@@ -163,7 +194,7 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({ isLocked, onUnlo
             <button
               type="button"
               onClick={() => handleDigit('0')}
-              className="h-12 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] hover:bg-[var(--studio-surface-hover)] hover:border-[var(--studio-border-strong)] active:bg-[var(--studio-border)] text-lg font-medium text-[var(--studio-ink)] transition-colors cursor-pointer font-mono tabular-nums"
+              className="h-12 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] active:bg-[var(--studio-surface-alt)] text-lg font-medium text-[var(--studio-ink)] transition-colors cursor-pointer font-mono tabular-nums"
             >
               0
             </button>
@@ -171,16 +202,16 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({ isLocked, onUnlo
             <button
               type="button"
               onClick={handleDelete}
-              className="h-12 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] flex items-center justify-center transition-colors cursor-pointer"
+              className="h-12 rounded-[2px] border border-transparent hover:border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] flex items-center justify-center transition-colors cursor-pointer"
               title="지우기 (Backspace)"
               aria-label="지우기"
             >
-              <Delete className="w-5 h-5" />
+              <Delete className="w-5 h-5" strokeWidth={1.6} />
             </button>
           </div>
 
           {/* Security Note Footer */}
-          <div className="mt-6 pt-4 border-t border-[var(--studio-border)] w-full flex items-center justify-center gap-1.5 text-[11px] text-[var(--studio-ink-muted)]">
+          <div className="mt-7 pt-5 border-t border-[var(--studio-border)] w-full flex items-center justify-center gap-1.5 text-[11px] text-[var(--studio-ink-muted)]">
             <KeyRound className="w-3.5 h-3.5 text-[var(--studio-ink-secondary)]" />
             <span>로컬 브라우저 암호화 보호 (SHA-256)</span>
           </div>

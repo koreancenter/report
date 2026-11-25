@@ -11,8 +11,17 @@ export const STORAGE_KEYS = {
   IS_LOCKED: 'atelier_vault_is_locked',
   AUTO_LOCK: 'atelier_vault_auto_lock',
   VAULT_CIPHERTEXT: 'atelier_vault_ciphertext',
-  VAULT_IV: 'atelier_vault_iv'
+  VAULT_IV: 'atelier_vault_iv',
+  LOCAL_ACCOUNT_PROFILE: 'atelier_local_account_profile',
 };
+
+export interface LocalAccountProfile {
+  accountName: string;
+  missionLabel: string;
+  createdAt: string;
+  updatedAt: string;
+  privacyAcknowledged: boolean;
+}
 
 /**
  * Generate a cryptographically secure random salt (hex string)
@@ -223,3 +232,75 @@ export function lockVaultSession(): void {
 export function unlockVaultSession(): void {
   localStorage.setItem(STORAGE_KEYS.IS_LOCKED, 'false');
 }
+
+/**
+ * Retrieve the locally stored account profile (strictly browser-local)
+ */
+export function getLocalAccountProfile(): LocalAccountProfile | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.LOCAL_ACCOUNT_PROFILE);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<LocalAccountProfile>;
+    if (!parsed || typeof parsed.accountName !== 'string' || !parsed.accountName.trim()) {
+      return null;
+    }
+    return {
+      accountName: parsed.accountName.trim(),
+      missionLabel: typeof parsed.missionLabel === 'string' ? parsed.missionLabel.trim() : '',
+      createdAt: typeof parsed.createdAt === 'string' ? parsed.createdAt : new Date().toISOString(),
+      updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : new Date().toISOString(),
+      privacyAcknowledged: parsed.privacyAcknowledged !== false,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Create or update the browser-local account profile
+ */
+export function saveLocalAccountProfile(input: {
+  accountName: string;
+  missionLabel?: string;
+  privacyAcknowledged?: boolean;
+}): LocalAccountProfile {
+  const trimmedName = input.accountName.trim();
+  if (!trimmedName) {
+    throw new Error('로컬 계정 이름 또는 사역자 별칭을 입력해 주세요.');
+  }
+  const existing = getLocalAccountProfile();
+  const now = new Date().toISOString();
+  const profile: LocalAccountProfile = {
+    accountName: trimmedName,
+    missionLabel: (input.missionLabel ?? '').trim(),
+    createdAt: existing?.createdAt || now,
+    updatedAt: now,
+    privacyAcknowledged: input.privacyAcknowledged !== false,
+  };
+  localStorage.setItem(STORAGE_KEYS.LOCAL_ACCOUNT_PROFILE, JSON.stringify(profile));
+  return profile;
+}
+
+/**
+ * Remove the browser-local account profile (and optionally verify/clear PIN if set)
+ */
+export async function resetLocalAccount(currentPin?: string): Promise<boolean> {
+  if (isVaultPinSet()) {
+    if (!currentPin || currentPin.length !== 4) {
+      return false;
+    }
+    const removed = await removeVaultPin(currentPin);
+    if (!removed) return false;
+  }
+  localStorage.removeItem(STORAGE_KEYS.LOCAL_ACCOUNT_PROFILE);
+  return true;
+}
+
+/**
+ * Check if either a local account profile or a vault PIN has been configured
+ */
+export function hasLocalAccountOrPin(): boolean {
+  return Boolean(getLocalAccountProfile()) || isVaultPinSet();
+}
+

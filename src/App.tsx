@@ -17,7 +17,13 @@ import { Viewer } from './components/Viewer';
 import { BottomDock, TransitionVisualIcon } from './components/BottomDock';
 import { ModalHub } from './components/ModalHub';
 import { ToastMessage } from './components/Toast';
-import { isVaultPinSet, lockVaultSession, unlockVaultSession } from './utils/vaultCrypto';
+import {
+  isVaultPinSet,
+  lockVaultSession,
+  unlockVaultSession,
+  getLocalAccountProfile,
+  LocalAccountProfile,
+} from './utils/vaultCrypto';
 import { motion, AnimatePresence } from 'motion/react';
 import { SLIDE_THEMES, generateSingleHtmlCode } from './exporter';
 import { ExporterConfig, ThemeId, CuratedFontSetId, SlideTheme } from './types';
@@ -424,10 +430,14 @@ export default function App() {
   const isPinSetInitial = isVaultPinSet();
   const [isVaultLockedState, setIsVaultLockedState] = useState<boolean>(isPinSetInitial);
   const [isPinSetState, setIsPinSetState] = useState<boolean>(isPinSetInitial);
+  const [localAccountState, setLocalAccountState] = useState<LocalAccountProfile | null>(() =>
+    getLocalAccountProfile()
+  );
 
   const handleUnlockVault = useCallback(() => {
     unlockVaultSession();
     setIsVaultLockedState(false);
+    setLocalAccountState(getLocalAccountProfile());
     addToast('success', 'Report M 세션 잠금이 해제되었습니다.', '보안 해제');
     try {
       const hasSeen = localStorage.getItem('slideos_welcome_completed') === 'true' || 
@@ -450,6 +460,7 @@ export default function App() {
   const handlePinConfigured = useCallback(() => {
     const isSet = isVaultPinSet();
     setIsPinSetState(isSet);
+    setLocalAccountState(getLocalAccountProfile());
     try {
       localStorage.setItem('slideos_welcome_completed', 'true');
       localStorage.setItem('atelier_has_seen_onboarding', 'true');
@@ -935,6 +946,7 @@ export default function App() {
             onOpenOnboarding={() => setIsOnboardingOpen(true)}
             onLockSession={handleLockSession}
             isPinSet={isPinSetState}
+            localAccount={localAccountState}
             onOpenImageGallery={() => setIsImageGalleryOpen(true)}
             isFocusReadMode={isFocusReadMode}
             onToggleFocusReadMode={toggleFocusReadMode}
@@ -1496,6 +1508,8 @@ export default function App() {
           onOpenLegalNotice={() => setIsLegalModalOpen(true)}
           isVaultLockedState={isVaultLockedState}
           onUnlockVault={handleUnlockVault}
+          localAccount={localAccountState}
+          isPinSet={isPinSetState}
           studioThemeId={studioThemeId}
           onChangeStudioTheme={handleChangeStudioTheme}
           toasts={toasts}

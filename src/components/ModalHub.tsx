@@ -16,6 +16,7 @@ import {
   SecurityScanResult,
   ExportPasscodeConfig,
 } from '../utils/missionSecurity';
+import { LocalAccountProfile } from '../utils/vaultCrypto';
 import { StudioThemeId } from '../utils/studioTheme';
 
 export interface ModalHubProps {
@@ -87,9 +88,11 @@ export interface ModalHubProps {
   onOpenVaultSetup: () => void;
   onOpenLegalNotice: () => void;
 
-  // Local Vault Lock
+  // Local Vault Lock & Account
   isVaultLockedState: boolean;
   onUnlockVault: () => void;
+  localAccount?: LocalAccountProfile | null;
+  isPinSet?: boolean;
 
   // Theme
   studioThemeId?: StudioThemeId;
@@ -119,9 +122,9 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
               animate={{ scale: 1, y: 0, opacity: 1 }}
               exit={{ scale: 0.98, y: 8, opacity: 0 }}
               transition={{ duration: 0.16 }}
-              className="w-full max-w-5xl bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[0_20px_56px_rgba(0,0,0,0.22)] flex flex-col overflow-hidden max-h-[92vh] font-sans text-[var(--studio-ink)]"
+              className="w-full max-w-5xl bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[var(--studio-canvas-shadow)] flex flex-col overflow-hidden max-h-[92vh] font-sans text-[var(--studio-ink)]"
             >
-              <div className="flex items-center justify-between px-6 py-4 bg-[var(--studio-surface-alt)] border-b border-[var(--studio-border)] shrink-0">
+              <div className="flex items-center justify-between px-6 sm:px-7 py-5 bg-[var(--studio-surface)] border-b border-[var(--studio-border)] shrink-0">
                 <div className="flex items-start gap-3">
                   <Eye className="w-4 h-4 text-[var(--studio-accent)] mt-1 shrink-0" strokeWidth={1.6} />
                   <div>
@@ -153,7 +156,7 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
                         setTimeout(() => URL.revokeObjectURL(url), 10000);
                       } catch (_) {}
                     }}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] border border-[var(--studio-border)] text-[var(--studio-ink)] text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] bg-transparent hover:bg-[var(--studio-surface-hover)] border border-[var(--studio-border)] text-[var(--studio-ink)] text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <ExternalLink className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
                     <span>새 탭에서 열기</span>
@@ -162,7 +165,7 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
                   <button
                     type="button"
                     onClick={props.onCloseHtmlPreview}
-                    className="p-2 rounded-[2px] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] border border-[var(--studio-border)] text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+                    className="p-2 rounded-[2px] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
                     aria-label="닫기"
                   >
                     <X className="w-4 h-4" />
@@ -170,8 +173,8 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
                 </div>
               </div>
 
-              <div className="flex-1 min-h-[340px] bg-[var(--studio-bg)] flex items-center justify-center p-5 overflow-auto">
-                <div className="w-full max-w-[960px] aspect-video rounded-[2px] border border-[var(--studio-border-strong)] overflow-hidden shadow-[0_14px_40px_rgba(0,0,0,0.4)] bg-black">
+              <div className="flex-1 min-h-[340px] bg-[var(--studio-bg)] flex items-center justify-center p-6 sm:p-8 overflow-auto">
+                <div className="w-full max-w-[960px] aspect-video rounded-[2px] border border-[var(--studio-border)] overflow-hidden shadow-[var(--studio-canvas-shadow)] bg-[var(--studio-surface-alt)]">
                   <iframe
                     srcDoc={props.generatedHtml}
                     className="w-full h-full border-0 select-none"
@@ -181,7 +184,7 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
                 </div>
               </div>
 
-              <div className="px-6 py-3.5 bg-[var(--studio-surface-alt)] border-t border-[var(--studio-border)] flex items-center justify-between text-xs text-[var(--studio-ink-secondary)] shrink-0">
+              <div className="px-6 sm:px-7 py-4 bg-[var(--studio-surface-alt)]/60 border-t border-[var(--studio-border)] flex items-center justify-between text-xs text-[var(--studio-ink-secondary)] shrink-0">
                 <span className="font-mono tabular-nums">
                   파일 크기: <strong className="text-[var(--studio-ink)] font-medium">{htmlSizeKb.toFixed(1)} KB</strong>
                 </span>
@@ -254,6 +257,9 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
         onChangeConfig={props.onChangeSecurityConfig}
         scanResult={props.securityScanResult}
         onToast={props.onToast}
+        localAccount={props.localAccount}
+        isPinSet={props.isPinSet}
+        onOpenLocalAccount={props.onOpenVaultSetup}
       />
 
       {/* Keyboard Shortcuts Cheatsheet Modal */}
@@ -266,15 +272,20 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
       <LegalNoticeModal
         isOpen={props.isLegalModalOpen}
         onClose={props.onCloseLegalModal}
+        localAccount={props.localAccount}
+        isPinSet={props.isPinSet}
+        onOpenLocalAccount={props.onOpenVaultSetup}
       />
 
-      {/* Vault PIN Setup & Manage Modal */}
+      {/* Unified Create Local Account & Vault PIN Setup Modal */}
       <VaultPinSetupModal
         isOpen={props.isVaultSetupModalOpen}
         onClose={props.onCloseVaultSetup}
         onPinConfigured={props.onPinConfigured}
         onSessionLocked={props.onSessionLocked}
         onToast={props.onToast}
+        onOpenMissionSecurity={props.onOpenMissionSecurity}
+        onOpenLegalNotice={props.onOpenLegalNotice}
       />
 
       {/* Welcome Onboarding Modal */}
@@ -285,12 +296,15 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
         onOpenLegalNotice={props.onOpenLegalNotice}
         studioThemeId={props.studioThemeId}
         onChangeStudioTheme={props.onChangeStudioTheme}
+        localAccount={props.localAccount}
+        isPinSet={props.isPinSet}
       />
 
       {/* Local Session Passcode Lock Screen */}
       <LocalVaultLock
         isLocked={props.isVaultLockedState}
         onUnlock={props.onUnlockVault}
+        localAccount={props.localAccount}
       />
 
       {/* Toast Notification Container */}

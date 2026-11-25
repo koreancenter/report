@@ -25,10 +25,10 @@ export const ToastContainer = React.memo(function ToastContainer({ toasts, onDis
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.16 }}
-            className={`pointer-events-auto flex items-start gap-3 px-4 py-3 rounded-[2px] border shadow-[0_12px_32px_rgba(0,0,0,0.22)] ${
+            className={`pointer-events-auto flex items-start gap-3 px-4 py-3 rounded-[2px] border shadow-[var(--studio-canvas-shadow)] ${
               toast.type === 'error'
                 ? 'bg-[var(--studio-surface)] border-[var(--studio-accent)] text-[var(--studio-ink)]'
-                : 'bg-[var(--studio-surface)] border-[var(--studio-border-strong)] text-[var(--studio-ink)]'
+                : 'bg-[var(--studio-surface)] border-[var(--studio-border)] text-[var(--studio-ink)]'
             }`}
           >
             <div className="shrink-0 mt-0.5">

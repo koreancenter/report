@@ -145,8 +145,8 @@ export const PresenterPrompterModal: React.FC<PresenterPrompterModalProps> = ({
               onClick={onToggleTimer}
               className={`flex items-center gap-2 px-3 py-1 rounded-[2px] border text-xs font-mono tabular-nums transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 isTimerRunning
-                  ? 'bg-[var(--studio-surface-hover)] border-[var(--studio-border-strong)] text-[var(--studio-ink)] font-medium'
-                  : 'bg-[var(--studio-surface-alt)] border-[var(--studio-border)] hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink-secondary)]'
+                  ? 'bg-[var(--studio-surface-hover)] border-[var(--studio-accent)] text-[var(--studio-ink)] font-medium'
+                  : 'bg-transparent border-[var(--studio-border)] hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink-secondary)]'
               }`}
               title={isTimerRunning ? '타이머 일시정지 (Space)' : '타이머 시작 (Space)'}
             >
@@ -306,7 +306,7 @@ export const PresenterPrompterModal: React.FC<PresenterPrompterModalProps> = ({
             {nextSlide ? (
               <div
                 onClick={() => onSelectSlide(currentSlideIdx + 1)}
-                className="aspect-[16/9] w-full rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] hover:bg-[var(--studio-surface-hover)] hover:border-[var(--studio-border-strong)] p-5 sm:p-6 flex flex-col justify-between cursor-pointer transition-colors"
+                className="aspect-[16/9] w-full rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)]/55 hover:bg-[var(--studio-surface-hover)] hover:border-[var(--studio-accent)] p-5 sm:p-6 flex flex-col justify-between cursor-pointer transition-colors"
               >
                 <div>
                   {nextSlide.category && (

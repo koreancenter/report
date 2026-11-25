@@ -1,17 +1,15 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { 
-  ArrowUpDown, 
-  Sparkles, 
-  X, 
-  Check, 
-  ArrowRight, 
-  Search, 
-  BookOpen, 
-  AlignLeft, 
-  Layers, 
+import {
+  ArrowUpDown,
+  Sparkles,
+  X,
+  Check,
+  ArrowRight,
+  Search,
+  BookOpen,
+  AlignLeft,
+  Layers,
   Pin,
-  TrendingUp,
-  RotateCcw
 } from 'lucide-react';
 import { SlideData } from '../types';
 
@@ -37,7 +35,7 @@ const PRESET_KEYWORDS = [
   '전략',
   '현황',
   '결론',
-  '기도'
+  '기도',
 ];
 
 export const SmartSortModal: React.FC<SmartSortModalProps> = ({
@@ -53,7 +51,6 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
   const [keywordStrategy, setKeywordStrategy] = useState<KeywordStrategy>('presence');
   const [preserveFirstSlide, setPreserveFirstSlide] = useState<boolean>(true);
 
-  // Keyboard shortcut: Escape to close
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -65,43 +62,33 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Compute presentation flow category score for a slide
   const getFlowScore = (slide: SlideData, originalIdx: number): { score: number; label: string } => {
     const raw = (slide.rawText || '').toLowerCase();
     const title = (slide.title || '').toLowerCase();
 
-    // 1. Cover / 표지
     if (originalIdx === 0 || slide.type === 'cover' || /표지|보고서|발표|intro|title/i.test(title)) {
       return { score: 10, label: '표지/도입' };
     }
-    // 2. Scripture / 말씀 / 비전
     if (slide.type === 'quote' || /말씀|성경|구절|비전|사명|vision|scripture/i.test(title) || /말씀|구절/i.test(raw)) {
       return { score: 30, label: '말씀/비전' };
     }
-    // 4. Data / 통계 / 지표
     if (slide.type === 'stats' || slide.type === 'chart' || slide.chart || /통계|현황|수치|지표|데이터|참여율|stats/i.test(title)) {
       return { score: 50, label: '통계/지표' };
     }
-    // 5. Conclusion / 맺음말 / 기도
     if (/결론|맺음말|마무리|기도|감사|q&a|질문|후원/i.test(title) || /기도제목|감사합니다/i.test(raw)) {
       return { score: 60, label: '결론/기도' };
     }
-    // 6. Body / 사역 본문
     return { score: 40, label: '본문/사역' };
   };
 
-  // Count keyword occurrences in a slide
   const countKeywordMatches = (slide: SlideData, kw: string): number => {
     if (!kw.trim()) return 0;
     const target = `${slide.title} ${slide.subtitle || ''} ${(slide.items || []).join(' ')} ${(slide.content || []).join(' ')} ${slide.rawText}`.toLowerCase();
     const term = kw.trim().toLowerCase();
     if (!target.includes(term)) return 0;
-    
-    // Split count
     return target.split(term).length - 1;
   };
 
-  // Calculate sorted slides with before & after mapping
   const { reorderedSlides, reorderPlan, changedCount } = useMemo(() => {
     if (!slides || slides.length === 0) {
       return { reorderedSlides: [], reorderPlan: [], changedCount: 0 };
@@ -123,13 +110,10 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
       toSort = indexedSlides.slice(1);
     }
 
-    // Apply sorting
     toSort.sort((a, b) => {
       if (sortMode === 'title-length') {
         const diff = a.titleLength - b.titleLength;
-        if (diff !== 0) {
-          return direction === 'asc' ? diff : -diff;
-        }
+        if (diff !== 0) return direction === 'asc' ? diff : -diff;
         return a.originalIdx - b.originalIdx;
       }
 
@@ -137,32 +121,23 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
         if (keywordStrategy === 'presence') {
           const aHas = a.keywordCount > 0 ? 1 : 0;
           const bHas = b.keywordCount > 0 ? 1 : 0;
-          if (aHas !== bHas) {
-            return direction === 'asc' ? bHas - aHas : aHas - bHas;
-          }
+          if (aHas !== bHas) return direction === 'asc' ? bHas - aHas : aHas - bHas;
         } else {
-          // frequency
           const diff = a.keywordCount - b.keywordCount;
-          if (diff !== 0) {
-            return direction === 'asc' ? -diff : diff;
-          }
+          if (diff !== 0) return direction === 'asc' ? -diff : diff;
         }
         return a.originalIdx - b.originalIdx;
       }
 
       if (sortMode === 'alphabetical') {
         const cmp = (a.slide.title || '').localeCompare(b.slide.title || '', 'ko');
-        if (cmp !== 0) {
-          return direction === 'asc' ? cmp : -cmp;
-        }
+        if (cmp !== 0) return direction === 'asc' ? cmp : -cmp;
         return a.originalIdx - b.originalIdx;
       }
 
       if (sortMode === 'flow') {
         const diff = a.flow.score - b.flow.score;
-        if (diff !== 0) {
-          return direction === 'asc' ? diff : -diff;
-        }
+        if (diff !== 0) return direction === 'asc' ? diff : -diff;
         return a.originalIdx - b.originalIdx;
       }
 
@@ -170,7 +145,7 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
     });
 
     const finalIndexed = [...pinnedHead, ...toSort];
-    const finalSlides = finalIndexed.map(item => item.slide);
+    const finalSlides = finalIndexed.map((item) => item.slide);
 
     let changed = 0;
     const plan = finalIndexed.map((item, newIdx) => {
@@ -193,33 +168,39 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
   if (!isOpen) return null;
 
   const handleApply = () => {
-    // Find where currently selected slide moved to
-    const targetIdx = reorderPlan.findIndex(p => p.originalIdx === currentSlideIdx);
+    const targetIdx = reorderPlan.findIndex((p) => p.originalIdx === currentSlideIdx);
     const newSelectedIdx = targetIdx >= 0 ? targetIdx : 0;
     onApplySort(reorderedSlides, newSelectedIdx);
     onClose();
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--studio-backdrop)] p-4 animate-in fade-in duration-150">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--studio-backdrop)] p-3 sm:p-6 animate-in fade-in duration-150 select-none font-sans"
+      onClick={onClose}
+    >
       <div
-        className="w-full max-w-2xl bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[0_24px_64px_rgba(0,0,0,0.22)] flex flex-col max-h-[88vh] overflow-hidden text-[var(--studio-ink)] font-sans"
+        className="w-full max-w-2xl bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[var(--studio-canvas-shadow)] flex flex-col max-h-[88vh] overflow-hidden text-[var(--studio-ink)]"
         role="dialog"
         aria-modal="true"
         aria-labelledby="smart-sort-title"
+        onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-7 py-5 bg-[var(--studio-surface-alt)] border-b border-[var(--studio-border)] shrink-0">
+        <div className="flex items-start justify-between gap-4 px-6 sm:px-7 py-5 bg-[var(--studio-surface)] border-b border-[var(--studio-border)] shrink-0">
           <div className="flex items-start gap-3">
             <Sparkles className="w-4 h-4 text-[var(--studio-accent)] mt-1 shrink-0" strokeWidth={1.6} />
             <div>
-              <h2 id="smart-sort-title" className="font-sans text-[17px] sm:text-lg font-semibold text-[var(--studio-ink)] tracking-[-0.02em] flex items-center gap-2">
+              <h2
+                id="smart-sort-title"
+                className="font-sans text-[17px] sm:text-lg font-semibold text-[var(--studio-ink)] tracking-[-0.02em] flex items-center gap-2"
+              >
                 <span>슬라이드 스마트 정렬</span>
-                <span className="text-xs font-normal text-[var(--studio-ink-secondary)] font-mono tabular-nums">
+                <span className="text-xs font-normal text-[var(--studio-ink-muted)] font-mono tabular-nums">
                   · {slides.length}장
                 </span>
               </h2>
-              <p className="text-xs text-[var(--studio-ink-secondary)] mt-0.5">
+              <p className="text-xs text-[var(--studio-ink-muted)] mt-1">
                 제목 길이, 핵심 키워드, 프레젠테이션 스토리텔링 흐름에 맞춰 슬라이드 순서를 재배치합니다.
               </p>
             </div>
@@ -227,7 +208,7 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-[2px] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer"
+            className="p-2 -mr-1.5 rounded-[2px] text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer shrink-0"
             title="닫기 (ESC)"
             aria-label="닫기"
           >
@@ -235,93 +216,53 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
           </button>
         </div>
 
+        {/* Criteria Underline Tab Bar */}
+        <div className="px-6 sm:px-7 bg-[var(--studio-surface)] border-b border-[var(--studio-border)] flex items-center gap-6 overflow-x-auto scrollbar-none shrink-0">
+          {[
+            { id: 'title-length' as SmartSortMode, label: '제목 길이 순', icon: AlignLeft },
+            { id: 'keyword' as SmartSortMode, label: '콘텐츠 키워드', icon: Search },
+            { id: 'flow' as SmartSortMode, label: '스토리텔링 흐름', icon: Layers },
+            { id: 'alphabetical' as SmartSortMode, label: '가나다 / A-Z', icon: BookOpen },
+          ].map(({ id, label, icon: TabIcon }) => {
+            const active = sortMode === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setSortMode(id)}
+                className={`py-3 border-b-2 text-xs flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  active
+                    ? 'border-[var(--studio-accent)] text-[var(--studio-ink)] font-semibold'
+                    : 'border-transparent text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] font-medium'
+                }`}
+              >
+                <TabIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </div>
+
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-7 space-y-6 custom-scrollbar">
-
-          {/* 1. Sorting Criteria Tabs */}
-          <div>
-            <label className="block text-xs font-medium tracking-wide text-[var(--studio-accent)] mb-3">
-              정렬 기준 선택
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              {/* Option 1: Title Length */}
-              <button
-                type="button"
-                onClick={() => setSortMode('title-length')}
-                className={`p-3.5 rounded-[2px] border text-left transition-colors cursor-pointer flex flex-col gap-1.5 ${
-                  sortMode === 'title-length'
-                    ? 'bg-[var(--studio-surface-hover)] border-[var(--studio-accent)] text-[var(--studio-ink)]'
-                    : 'bg-[var(--studio-surface-alt)] border-[var(--studio-border)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
-                }`}
-              >
-                <AlignLeft className={`w-4 h-4 ${sortMode === 'title-length' ? 'text-[var(--studio-accent)]' : 'text-[var(--studio-ink-muted)]'}`} />
-                <div className="text-xs font-medium text-[var(--studio-ink)] mt-0.5">제목 길이 순</div>
-                <div className="text-[11px] text-[var(--studio-ink-secondary)] leading-snug">글자수 기준 오름/내림차순</div>
-              </button>
-
-              {/* Option 2: Content Keywords */}
-              <button
-                type="button"
-                onClick={() => setSortMode('keyword')}
-                className={`p-3.5 rounded-[2px] border text-left transition-colors cursor-pointer flex flex-col gap-1.5 ${
-                  sortMode === 'keyword'
-                    ? 'bg-[var(--studio-surface-hover)] border-[var(--studio-accent)] text-[var(--studio-ink)]'
-                    : 'bg-[var(--studio-surface-alt)] border-[var(--studio-border)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
-                }`}
-              >
-                <Search className={`w-4 h-4 ${sortMode === 'keyword' ? 'text-[var(--studio-accent)]' : 'text-[var(--studio-ink-muted)]'}`} />
-                <div className="text-xs font-medium text-[var(--studio-ink)] mt-0.5">콘텐츠 키워드</div>
-                <div className="text-[11px] text-[var(--studio-ink-secondary)] leading-snug">지정 단어 매칭 및 빈도순</div>
-              </button>
-
-              {/* Option 3: Presentation Flow */}
-              <button
-                type="button"
-                onClick={() => setSortMode('flow')}
-                className={`p-3.5 rounded-[2px] border text-left transition-colors cursor-pointer flex flex-col gap-1.5 ${
-                  sortMode === 'flow'
-                    ? 'bg-[var(--studio-surface-hover)] border-[var(--studio-accent)] text-[var(--studio-ink)]'
-                    : 'bg-[var(--studio-surface-alt)] border-[var(--studio-border)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
-                }`}
-              >
-                <Layers className={`w-4 h-4 ${sortMode === 'flow' ? 'text-[var(--studio-accent)]' : 'text-[var(--studio-ink-muted)]'}`} />
-                <div className="text-xs font-medium text-[var(--studio-ink)] mt-0.5">스토리텔링 흐름</div>
-                <div className="text-[11px] text-[var(--studio-ink-secondary)] leading-snug">표지 → 비전 → 본문 → 결론</div>
-              </button>
-
-              {/* Option 4: Alphabetical */}
-              <button
-                type="button"
-                onClick={() => setSortMode('alphabetical')}
-                className={`p-3.5 rounded-[2px] border text-left transition-colors cursor-pointer flex flex-col gap-1.5 ${
-                  sortMode === 'alphabetical'
-                    ? 'bg-[var(--studio-surface-hover)] border-[var(--studio-accent)] text-[var(--studio-ink)]'
-                    : 'bg-[var(--studio-surface-alt)] border-[var(--studio-border)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
-                }`}
-              >
-                <BookOpen className={`w-4 h-4 ${sortMode === 'alphabetical' ? 'text-[var(--studio-accent)]' : 'text-[var(--studio-ink-muted)]'}`} />
-                <div className="text-xs font-medium text-[var(--studio-ink)] mt-0.5">가나다 / A-Z</div>
-                <div className="text-[11px] text-[var(--studio-ink-secondary)] leading-snug">제목 기준 사전식 정렬</div>
-              </button>
-            </div>
-          </div>
-
-          {/* 2. Detailed Options for Selected Mode */}
-          <div className="p-4 bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] rounded-[2px] space-y-4">
-
-            {/* Title Length Details */}
+        <div className="flex-1 overflow-y-auto p-6 sm:p-7 space-y-6 custom-scrollbar">
+          {/* 1. Selected Criteria Options */}
+          <section className="space-y-4 pb-5 border-b border-[var(--studio-border)]">
             {sortMode === 'title-length' && (
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <span className="text-xs font-medium text-[var(--studio-ink)]">정렬 방향</span>
-                  <p className="text-[11px] text-[var(--studio-ink-secondary)] mt-0.5">제목 텍스트의 글자수를 기준으로 정렬합니다.</p>
+                  <span className="text-xs font-semibold text-[var(--studio-ink)]">정렬 방향</span>
+                  <p className="text-xs text-[var(--studio-ink-muted)] mt-0.5">
+                    제목 텍스트의 글자수를 기준으로 정렬합니다.
+                  </p>
                 </div>
-                <div className="flex items-center gap-1 bg-[var(--studio-surface)] border border-[var(--studio-border)] p-0.5 rounded-[2px] shrink-0">
+                <div className="flex items-center gap-1 border border-[var(--studio-border)] bg-[var(--studio-surface-alt)]/50 p-0.5 rounded-[2px] shrink-0">
                   <button
                     type="button"
                     onClick={() => setDirection('asc')}
                     className={`px-3 py-1 text-xs rounded-[2px] transition-colors cursor-pointer whitespace-nowrap ${
-                      direction === 'asc' ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] font-medium' : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)]'
+                      direction === 'asc'
+                        ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] font-semibold'
+                        : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)]'
                     }`}
                   >
                     짧은 순
@@ -330,7 +271,9 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
                     type="button"
                     onClick={() => setDirection('desc')}
                     className={`px-3 py-1 text-xs rounded-[2px] transition-colors cursor-pointer whitespace-nowrap ${
-                      direction === 'desc' ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] font-medium' : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)]'
+                      direction === 'desc'
+                        ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] font-semibold'
+                        : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)]'
                     }`}
                   >
                     긴 순
@@ -339,14 +282,13 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
               </div>
             )}
 
-            {/* Keyword Details */}
             {sortMode === 'keyword' && (
-              <div className="space-y-3">
+              <div className="space-y-3.5">
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-xs font-medium text-[var(--studio-ink)]">검색할 핵심 키워드</span>
-                    <span className="text-[11px] text-[var(--studio-ink-secondary)] font-mono tabular-nums">
-                      매칭 슬라이드 {reorderPlan.filter(p => p.keywordCount > 0).length}장
+                    <span className="text-xs font-semibold text-[var(--studio-ink)]">검색할 핵심 키워드</span>
+                    <span className="text-[11px] text-[var(--studio-ink-muted)] font-mono tabular-nums">
+                      매칭 슬라이드 {reorderPlan.filter((p) => p.keywordCount > 0).length}장
                     </span>
                   </div>
                   <input
@@ -354,22 +296,21 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
                     value={keyword}
                     onChange={(e) => setKeyword(e.target.value)}
                     placeholder="슬라이드 본문이나 제목에서 찾을 단어를 입력하세요 (예: 선교, 사역, 통계...)"
-                    className="w-full bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] px-3.5 py-2 text-xs text-[var(--studio-ink)] placeholder:text-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)] transition-colors"
+                    className="w-full bg-[var(--studio-surface-alt)]/60 border border-[var(--studio-border)] rounded-[2px] px-3.5 py-2 text-xs text-[var(--studio-ink)] placeholder:text-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)] focus:bg-[var(--studio-surface)] transition-colors"
                   />
                 </div>
 
-                {/* Preset Keywords */}
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span className="text-[11px] text-[var(--studio-ink-muted)] mr-1">추천어:</span>
-                  {PRESET_KEYWORDS.map(tag => (
+                  {PRESET_KEYWORDS.map((tag) => (
                     <button
                       key={tag}
                       type="button"
                       onClick={() => setKeyword(tag)}
-                      className={`text-[11px] px-2.5 py-1 rounded-[2px] border transition-colors cursor-pointer ${
+                      className={`text-[11px] px-2.5 py-1 rounded-[2px] border transition-colors cursor-pointer whitespace-nowrap ${
                         keyword === tag
-                          ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] border-[var(--studio-accent)] font-medium'
-                          : 'bg-[var(--studio-surface)] border-[var(--studio-border)] text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)]'
+                          ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] border-[var(--studio-accent)] font-semibold'
+                          : 'bg-transparent border-[var(--studio-border)] text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)]'
                       }`}
                     >
                       {tag}
@@ -377,15 +318,16 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
                   ))}
                 </div>
 
-                {/* Keyword Match Strategy */}
-                <div className="flex items-center justify-between pt-2">
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                   <span className="text-xs text-[var(--studio-ink-secondary)]">배치 방식</span>
-                  <div className="flex items-center gap-1 bg-[var(--studio-surface)] border border-[var(--studio-border)] p-0.5 rounded-[2px]">
+                  <div className="flex items-center gap-1 border border-[var(--studio-border)] bg-[var(--studio-surface-alt)]/50 p-0.5 rounded-[2px]">
                     <button
                       type="button"
                       onClick={() => setKeywordStrategy('presence')}
                       className={`px-3 py-1 text-xs rounded-[2px] transition-colors cursor-pointer whitespace-nowrap ${
-                        keywordStrategy === 'presence' ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] font-medium' : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)]'
+                        keywordStrategy === 'presence'
+                          ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] font-semibold'
+                          : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)]'
                       }`}
                     >
                       포함된 슬라이드 우선
@@ -394,7 +336,9 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
                       type="button"
                       onClick={() => setKeywordStrategy('frequency')}
                       className={`px-3 py-1 text-xs rounded-[2px] transition-colors cursor-pointer whitespace-nowrap ${
-                        keywordStrategy === 'frequency' ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] font-medium' : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)]'
+                        keywordStrategy === 'frequency'
+                          ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] font-semibold'
+                          : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)]'
                       }`}
                     >
                       출현 빈도 높은 순
@@ -404,34 +348,36 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
               </div>
             )}
 
-            {/* Presentation Flow Details */}
             {sortMode === 'flow' && (
-              <div className="flex items-center justify-between text-xs text-[var(--studio-ink-secondary)] gap-3">
+              <div className="flex items-center justify-between text-xs text-[var(--studio-ink-secondary)] gap-4">
                 <div>
-                  <span className="font-medium text-[var(--studio-ink)]">표준 발표 시퀀스</span>
-                  <p className="text-[11px] text-[var(--studio-ink-secondary)] mt-1 leading-relaxed">
+                  <span className="font-semibold text-[var(--studio-ink)]">표준 발표 시퀀스</span>
+                  <p className="text-xs text-[var(--studio-ink-muted)] mt-1 leading-relaxed">
                     도입(표지) → 말씀/비전 → 사역 본문 → 통계/현황 지표 → 결론 및 기도로 자동 정렬됩니다.
                   </p>
                 </div>
-                <span className="text-[11px] text-[var(--studio-accent)] shrink-0 font-medium">
+                <span className="text-xs text-[var(--studio-accent)] shrink-0 font-semibold whitespace-nowrap">
                   표준 발표 흐름
                 </span>
               </div>
             )}
 
-            {/* Alphabetical Details */}
             {sortMode === 'alphabetical' && (
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <span className="text-xs font-medium text-[var(--studio-ink)]">정렬 방향</span>
-                  <p className="text-[11px] text-[var(--studio-ink-secondary)] mt-0.5">제목 텍스트를 기준으로 사전순 정렬합니다.</p>
+                  <span className="text-xs font-semibold text-[var(--studio-ink)]">정렬 방향</span>
+                  <p className="text-xs text-[var(--studio-ink-muted)] mt-0.5">
+                    제목 텍스트를 기준으로 사전순 정렬합니다.
+                  </p>
                 </div>
-                <div className="flex items-center gap-1 bg-[var(--studio-surface)] border border-[var(--studio-border)] p-0.5 rounded-[2px] shrink-0">
+                <div className="flex items-center gap-1 border border-[var(--studio-border)] bg-[var(--studio-surface-alt)]/50 p-0.5 rounded-[2px] shrink-0">
                   <button
                     type="button"
                     onClick={() => setDirection('asc')}
                     className={`px-3 py-1 text-xs rounded-[2px] transition-colors cursor-pointer whitespace-nowrap ${
-                      direction === 'asc' ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] font-medium' : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)]'
+                      direction === 'asc'
+                        ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] font-semibold'
+                        : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)]'
                     }`}
                   >
                     가나다 순 (ㄱ → ㅎ)
@@ -440,7 +386,9 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
                     type="button"
                     onClick={() => setDirection('desc')}
                     className={`px-3 py-1 text-xs rounded-[2px] transition-colors cursor-pointer whitespace-nowrap ${
-                      direction === 'desc' ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] font-medium' : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)]'
+                      direction === 'desc'
+                        ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] font-semibold'
+                        : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)]'
                     }`}
                   >
                     역순 (ㅎ → ㄱ)
@@ -450,14 +398,18 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
             )}
 
             {/* Common Option: Preserve First Slide */}
-            <div className="pt-3 border-t border-[var(--studio-border)] flex items-center justify-between">
+            <div className="pt-4 border-t border-[var(--studio-border)] flex items-center justify-between gap-3">
               <label
                 htmlFor="preserve-cover-toggle"
                 className="flex items-center gap-2.5 cursor-pointer select-none"
               >
-                <div className={`w-4 h-4 rounded-[2px] border flex items-center justify-center transition-colors ${
-                  preserveFirstSlide ? 'bg-[var(--studio-accent)] border-[var(--studio-accent)] text-[var(--studio-accent-ink)]' : 'bg-[var(--studio-surface)] border-[var(--studio-border-strong)]'
-                }`}>
+                <div
+                  className={`w-4 h-4 rounded-[2px] border flex items-center justify-center transition-colors ${
+                    preserveFirstSlide
+                      ? 'bg-[var(--studio-accent)] border-[var(--studio-accent)] text-[var(--studio-accent-ink)]'
+                      : 'bg-transparent border-[var(--studio-border-strong)]'
+                  }`}
+                >
                   {preserveFirstSlide && <Check className="w-3 h-3 stroke-[3]" />}
                 </div>
                 <input
@@ -472,29 +424,26 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
                   첫 번째 슬라이드(표지) 위치 고정
                 </span>
               </label>
-              <span className="text-[11px] text-[var(--studio-ink-muted)]">
+              <span className="text-[11px] text-[var(--studio-ink-muted)] whitespace-nowrap">
                 {preserveFirstSlide ? '1번 슬라이드 유지' : '전체 슬라이드 재배치'}
               </span>
             </div>
+          </section>
 
-          </div>
-
-          {/* 3. Reorder Plan Live Preview List */}
-          <div>
-            <div className="flex items-center justify-between mb-2.5">
+          {/* 2. Reorder Plan Live Preview List */}
+          <section className="space-y-2.5">
+            <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs">
-                <span className="font-medium text-[var(--studio-accent)]">순서 변경 미리보기</span>
+                <span className="font-semibold text-[var(--studio-ink)]">순서 변경 미리보기</span>
                 <span aria-hidden="true" className="text-[var(--studio-ink-muted)]">·</span>
-                <span className="text-[var(--studio-ink-secondary)] font-mono tabular-nums">
+                <span className="text-[var(--studio-accent)] font-mono tabular-nums font-medium">
                   {changedCount > 0 ? `${changedCount}장 위치 변경` : '순서 변동 없음'}
                 </span>
               </div>
-              <span className="text-[11px] text-[var(--studio-ink-muted)]">
-                현재 순서 → 예상 순서
-              </span>
+              <span className="text-[11px] text-[var(--studio-ink-muted)]">현재 순서 → 예상 순서</span>
             </div>
 
-            <div className="bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] rounded-[2px] p-1.5 space-y-0.5 max-h-56 overflow-y-auto custom-scrollbar">
+            <div className="border-t border-b border-[var(--studio-border)] divide-y divide-[var(--studio-border)] max-h-56 overflow-y-auto custom-scrollbar">
               {reorderPlan.map((item) => {
                 const isSelected = item.originalIdx === currentSlideIdx;
                 const isPinned = preserveFirstSlide && item.originalIdx === 0 && item.newIdx === 0;
@@ -502,8 +451,8 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
                 return (
                   <div
                     key={`${item.slide.id}-${item.originalIdx}`}
-                    className={`px-3 py-2 rounded-[2px] flex items-center justify-between text-xs transition-colors ${
-                      isSelected ? 'bg-[var(--studio-surface-hover)] border border-[var(--studio-border)]' : 'hover:bg-[var(--studio-surface)]'
+                    className={`px-2 py-2.5 flex items-center justify-between text-xs transition-colors ${
+                      isSelected ? 'bg-[var(--studio-surface-alt)]' : 'hover:bg-[var(--studio-surface-hover)]/45'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -512,9 +461,11 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
                           #{String(item.originalIdx + 1).padStart(2, '0')}
                         </span>
                         <ArrowRight className="w-3 h-3 text-[var(--studio-ink-muted)]" />
-                        <span className={`font-medium ${
-                          item.isMoved ? 'text-[var(--studio-accent)]' : 'text-[var(--studio-ink-secondary)]'
-                        }`}>
+                        <span
+                          className={`font-medium ${
+                            item.isMoved ? 'text-[var(--studio-accent)]' : 'text-[var(--studio-ink-secondary)]'
+                          }`}
+                        >
                           #{String(item.newIdx + 1).padStart(2, '0')}
                         </span>
                       </div>
@@ -546,7 +497,9 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
                         </span>
                       ) : item.isMoved ? (
                         <span className="text-[var(--studio-accent)] font-medium">
-                          {item.newIdx < item.originalIdx ? `↑ ${item.originalIdx - item.newIdx}` : `↓ ${item.newIdx - item.originalIdx}`}
+                          {item.newIdx < item.originalIdx
+                            ? `↑ ${item.originalIdx - item.newIdx}`
+                            : `↓ ${item.newIdx - item.originalIdx}`}
                         </span>
                       ) : (
                         <span className="text-[var(--studio-ink-muted)] font-sans">유지</span>
@@ -556,16 +509,15 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
                 );
               })}
             </div>
-          </div>
-
+          </section>
         </div>
 
-        {/* Modal Footer Actions */}
-        <div className="flex items-center justify-between px-7 py-4 bg-[var(--studio-surface-alt)] border-t border-[var(--studio-border)] shrink-0">
+        {/* Modal Footer */}
+        <div className="flex items-center justify-between px-6 sm:px-7 py-4 bg-[var(--studio-surface-alt)]/60 border-t border-[var(--studio-border)] shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-[2px] text-xs font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-xs font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
           >
             취소
           </button>
@@ -574,17 +526,16 @@ export const SmartSortModal: React.FC<SmartSortModalProps> = ({
             type="button"
             onClick={handleApply}
             disabled={changedCount === 0}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-[2px] text-xs font-medium transition-opacity whitespace-nowrap shrink-0 ${
+            className={`flex items-center gap-1.5 px-5 py-2 rounded-[2px] text-xs font-semibold transition-opacity whitespace-nowrap shrink-0 ${
               changedCount > 0
                 ? 'bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] cursor-pointer'
-                : 'bg-[var(--studio-surface)] border border-[var(--studio-border)] text-[var(--studio-ink-muted)] cursor-not-allowed'
+                : 'bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] text-[var(--studio-ink-muted)] cursor-not-allowed'
             }`}
           >
             <ArrowUpDown className="w-3.5 h-3.5" />
             <span>정렬 적용하기 ({changedCount}장 재배치)</span>
           </button>
         </div>
-
       </div>
     </div>
   );

@@ -23,11 +23,14 @@ import {
   Check,
   Loader2,
   Maximize2,
-  Play
+  Play,
+  UserPlus,
+  UserCheck
 } from 'lucide-react';
 import { DEFAULT_MARKDOWN } from '../defaultMarkdown';
 import { SlideData } from '../types';
 import { STUDIO_THEMES, STUDIO_THEME_ORDER, StudioThemeId } from '../utils/studioTheme';
+import { LocalAccountProfile } from '../utils/vaultCrypto';
 
 export interface HeaderProps {
   activeSlide?: SlideData;
@@ -61,6 +64,7 @@ export interface HeaderProps {
   onOpenOnboarding?: () => void;
   onLockSession?: () => void;
   isPinSet?: boolean;
+  localAccount?: LocalAccountProfile | null;
   onOpenImageGallery?: () => void;
   isFocusReadMode?: boolean;
   onToggleFocusReadMode?: () => void;
@@ -104,6 +108,7 @@ export const Header = React.memo(function Header({
   onOpenOnboarding,
   onLockSession,
   isPinSet,
+  localAccount = null,
   onOpenImageGallery,
   isFocusReadMode = false,
   onToggleFocusReadMode,
@@ -612,14 +617,27 @@ export const Header = React.memo(function Header({
                       onOpenVaultSetup();
                       setIsMenuOpen(false);
                     }}
-                    className="w-full text-left px-2.5 py-2 rounded-[2px] text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-2.5 cursor-pointer transition-colors"
+                    className="w-full text-left px-2.5 py-2 rounded-[2px] text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center justify-between gap-2 cursor-pointer transition-colors"
                   >
-                    {isPinSet ? (
-                      <KeyRound className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
-                    ) : (
-                      <Lock className="w-3.5 h-3.5 text-[var(--studio-ink-secondary)] shrink-0" strokeWidth={1.5} />
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {localAccount || isPinSet ? (
+                        <UserCheck className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.6} />
+                      ) : (
+                        <UserPlus className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.6} />
+                      )}
+                      <span className="truncate">
+                        {localAccount
+                          ? `로컬 계정 · ${localAccount.accountName}`
+                          : isPinSet
+                          ? '로컬 계정 · PIN 보안 관리'
+                          : '로컬 계정 만들기'}
+                      </span>
+                    </div>
+                    {isPinSet && (
+                      <span className="text-[10.5px] font-mono text-[var(--studio-accent)] shrink-0">
+                        PIN
+                      </span>
                     )}
-                    <span>{isPinSet ? '로컬 PIN 보안 관리' : '공용 PC PIN 잠금 설정'}</span>
                   </button>
                 )}
 
@@ -687,10 +705,10 @@ export const Header = React.memo(function Header({
           onClick={() => setIsShortcutsOpen(false)}
         >
           <div
-            className="w-full max-w-md bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] p-6 shadow-[0_18px_48px_rgba(0,0,0,0.22)] relative select-none text-[var(--studio-ink)]"
+            className="w-full max-w-md bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[var(--studio-canvas-shadow)] relative select-none text-[var(--studio-ink)] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-4 border-b border-[var(--studio-border)]">
+            <div className="flex items-center justify-between px-6 sm:px-7 py-5 border-b border-[var(--studio-border)]">
               <div className="flex items-center gap-2.5">
                 <Keyboard className="w-4 h-4 text-[var(--studio-accent)]" strokeWidth={1.5} />
                 <h3 className="font-sans text-[17px] font-semibold tracking-[-0.02em] text-[var(--studio-ink)]">키보드 단축키 가이드</h3>
@@ -698,14 +716,14 @@ export const Header = React.memo(function Header({
               <button
                 type="button"
                 onClick={() => setIsShortcutsOpen(false)}
-                className="p-1.5 rounded-[2px] text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer"
+                className="p-2 rounded-[2px] text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer"
                 aria-label="닫기"
               >
                 <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
-            <div className="divide-y divide-[var(--studio-border)] text-xs mt-2">
+            <div className="px-6 sm:px-7 py-2 divide-y divide-[var(--studio-border)] text-xs">
               {[
                 ['이전 / 다음 슬라이드', '← / →, PgUp / PgDn, K / J'],
                 ['슬라이드쇼 재생 / 정지', 'Space'],
@@ -716,20 +734,20 @@ export const Header = React.memo(function Header({
                 ['대본 즉시 저장', 'Ctrl + S'],
                 ['고선명 벡터 PDF 인쇄', 'Ctrl + P']
               ].map(([label, keys]) => (
-                <div key={label} className="flex items-center justify-between py-2.5 px-1">
+                <div key={label} className="flex items-center justify-between py-2.5">
                   <span className="text-[var(--studio-ink-secondary)]">{label}</span>
-                  <span className="font-mono text-[11px] text-[var(--studio-ink)] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] px-2 py-0.5 rounded-[2px]">
+                  <span className="font-mono text-[11px] text-[var(--studio-ink)] bg-[var(--studio-surface-alt)]/60 border border-[var(--studio-border)] px-2 py-0.5 rounded-[2px]">
                     {keys}
                   </span>
                 </div>
               ))}
             </div>
 
-            <div className="pt-5 text-right border-t border-[var(--studio-border)] mt-2">
+            <div className="px-6 sm:px-7 py-4 bg-[var(--studio-surface-alt)]/60 border-t border-[var(--studio-border)] text-right">
               <button
                 type="button"
                 onClick={() => setIsShortcutsOpen(false)}
-                className="px-5 py-1.5 bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-xs font-medium rounded-[2px] transition-opacity cursor-pointer"
+                className="px-5 py-2 bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-xs font-medium rounded-[2px] transition-opacity cursor-pointer"
               >
                 확인
               </button>
