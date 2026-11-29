@@ -88,9 +88,10 @@ export interface ModalHubProps {
   onOpenVaultSetup: () => void;
   onOpenLegalNotice: (tab?: LegalTabKey) => void;
 
-  // Local Account
+  // Local Account & Guest Sandbox
   localAccount?: LocalAccountProfile | null;
   isPinSet?: boolean;
+  isGuestSession?: boolean;
 
   // Theme & UI Scale
   studioThemeId?: StudioThemeId;
@@ -259,6 +260,7 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
         onToast={props.onToast}
         localAccount={props.localAccount}
         isPinSet={props.isPinSet}
+        isGuestSession={props.isGuestSession}
         onOpenLocalAccount={props.onOpenVaultSetup}
       />
 
@@ -275,6 +277,7 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
         onClose={props.onCloseLegalModal}
         localAccount={props.localAccount}
         isPinSet={props.isPinSet}
+        isGuestSession={props.isGuestSession}
         onOpenLocalAccount={props.onOpenVaultSetup}
       />
 

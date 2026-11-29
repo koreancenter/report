@@ -321,10 +321,11 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
   }, [markOnboardingSeen, onLoginExistingAccount, onClose]);
 
   const handleEnterGuestMode = useCallback(() => {
-    if (isPinSet) return;
-    markOnboardingSeen();
+    setShowKeypad(false);
+    setLoginPin('');
+    setLoginError('');
     onEnterGuest?.();
-  }, [isPinSet, markOnboardingSeen, onEnterGuest]);
+  }, [onEnterGuest]);
 
   const handleVerifyLoginPin = useCallback(
     async (entered: string) => {
@@ -798,8 +799,8 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                           </div>
                         )}
 
-                        {/* Subtle Keypad Toggle */}
-                        <div className="flex items-center gap-4 pt-0.5">
+                        {/* Subtle Keypad Toggle + Guest Sandbox Entry */}
+                        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 pt-0.5">
                           <button
                             ref={keypadToggleRef}
                             type="button"
@@ -809,22 +810,37 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                             }}
                             aria-expanded={showKeypad}
                             aria-haspopup="dialog"
-                            className="text-[12.5px] font-medium text-[#6B6258] hover:text-[#1C1917] underline underline-offset-4 decoration-[rgba(28,25,23,0.25)] hover:decoration-[#1C1917] transition-colors cursor-pointer"
+                            className="text-[12.5px] font-medium text-[#6B6258] hover:text-[#1C1917] underline underline-offset-4 decoration-[rgba(28,25,23,0.25)] hover:decoration-[#1C1917] transition-colors cursor-pointer whitespace-nowrap"
                           >
                             {showKeypad ? '키패드 닫기' : '키패드로 입력'}
                           </button>
+                          {onEnterGuest && (
+                            <>
+                              <span aria-hidden="true" className="text-[#A89F94] text-[12px]">·</span>
+                              <button
+                                type="button"
+                                onClick={handleEnterGuestMode}
+                                className="text-[12.5px] font-medium text-[#6B6258] hover:text-[#1C1917] underline underline-offset-4 decoration-[rgba(28,25,23,0.25)] hover:decoration-[#1C1917] transition-colors cursor-pointer whitespace-nowrap"
+                              >
+                                게스트로 둘러보기
+                              </button>
+                            </>
+                          )}
                           {loginPin.length > 0 && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setLoginPin('');
-                                setLoginError('');
-                                loginPinInputRef.current?.focus();
-                              }}
-                              className="text-[12.5px] font-medium text-[#6B6258] hover:text-[#1C1917] transition-colors cursor-pointer"
-                            >
-                              모두 지우기
-                            </button>
+                            <>
+                              <span aria-hidden="true" className="text-[#A89F94] text-[12px]">·</span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setLoginPin('');
+                                  setLoginError('');
+                                  loginPinInputRef.current?.focus();
+                                }}
+                                className="text-[12.5px] font-medium text-[#6B6258] hover:text-[#1C1917] transition-colors cursor-pointer whitespace-nowrap"
+                              >
+                                모두 지우기
+                              </button>
+                            </>
                           )}
                         </div>
                       </div>

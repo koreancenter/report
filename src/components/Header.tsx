@@ -62,6 +62,7 @@ export interface HeaderProps {
   isPinSet?: boolean;
   localAccount?: LocalAccountProfile | null;
   isGuestSession?: boolean;
+  canCreateAccountInGuest?: boolean;
   onOpenImageGallery?: () => void;
   isFocusReadMode?: boolean;
   onToggleFocusReadMode?: () => void;
@@ -109,6 +110,7 @@ export const Header = React.memo(function Header({
   isPinSet,
   localAccount = null,
   isGuestSession = false,
+  canCreateAccountInGuest = false,
   onOpenImageGallery,
   isFocusReadMode: _isFocusReadMode = false,
   onToggleFocusReadMode,
@@ -198,77 +200,112 @@ export const Header = React.memo(function Header({
         </span>
       </div>
 
-      {/* Zone 3 (Right): Quiet Save Status, Text Scale, Theme Icons, Menu & Primary CTA */}
+      {/* Zone 3 (Right): Quiet Save Status or Guest Badge, Text Scale, Theme Icons, Menu & Primary CTA */}
       <div className="flex items-center gap-2 shrink-0">
-        <button
-          type="button"
-          onClick={onManualSave}
-          title={
-            saveStatus === 'saving'
-              ? '변경사항 입력 중... (3초간 멈추면 자동 저장됩니다)'
-              : '모든 변경사항이 안전하게 자동 저장되었습니다 (클릭 시 즉시 저장 / Ctrl+S)'
-          }
-          className={`hidden sm:flex items-center gap-1.5 px-2.5 h-9 rounded-[2px] text-[13px] font-medium tracking-wide transition-colors cursor-pointer select-none whitespace-nowrap focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
-            saveStatus === 'saving' || isPulsing
-              ? 'text-[var(--studio-accent)] font-semibold'
-              : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
-          }`}
-        >
-          {saveStatus === 'saving' && <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.7} />}
-          {isPulsing && saveStatus !== 'saving' && <Check className="w-3.5 h-3.5" strokeWidth={1.7} />}
-          <span>
-            {saveStatus === 'saving' ? '저장 중' : isPulsing ? '저장 완료' : '저장됨'}
-          </span>
-        </button>
+        {isGuestSession ? (
+          <>
+            <div
+              className="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[2px] border border-[var(--studio-border-strong)] bg-[var(--studio-bg)] text-[12.5px] font-medium text-[var(--studio-ink-secondary)] select-none whitespace-nowrap shrink-0"
+              title="게스트 체험 모드에서는 편집 내용이 브라우저에 저장되지 않습니다."
+            >
+              <span
+                className="w-1.5 h-1.5 rounded-full bg-[var(--studio-accent)] shrink-0"
+                aria-hidden="true"
+              />
+              <span>게스트 체험 모드 · 저장되지 않음</span>
+            </div>
 
-        {/* Quiet Local Account / My Account / Guest Status Trigger */}
-        {onOpenVaultSetup && (
-          <button
-            type="button"
-            onClick={onOpenVaultSetup}
-            className="hidden lg:inline-flex items-center gap-1.5 h-9 px-2.5 rounded-[2px] text-[14px] font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer whitespace-nowrap max-w-[180px]"
-            title={
-              isGuestSession
-                ? '게스트 모드 이용 중 · 클릭하여 로컬 계정 만들기'
-                : localAccount || isPinSet
-                ? `내 계정 (${localAccount?.accountName || 'PIN 활성'})`
-                : '로컬 계정 만들기 · 로그인'
-            }
-          >
-            {!isGuestSession && (localAccount || isPinSet) ? (
-              <UserCheck className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.7} />
-            ) : (
-              <UserPlus className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.7} />
+            {canCreateAccountInGuest && onOpenVaultSetup && (
+              <button
+                type="button"
+                onClick={onOpenVaultSetup}
+                className="hidden md:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[13px] font-medium text-[var(--studio-ink)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                title="브라우저 전용 로컬 계정 만들기"
+              >
+                <UserPlus className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.7} />
+                <span>계정 만들기</span>
+              </button>
             )}
-            <span className="truncate">
-              {isGuestSession
-                ? '게스트 모드'
-                : localAccount
-                ? localAccount.accountName
-                : isPinSet
-                ? '내 계정'
-                : '로그인'}
-            </span>
-          </button>
-        )}
 
-        {/* Quiet Logout / Return to Welcome Gate Trigger */}
-        {onLockSession && (localAccount || isPinSet || isGuestSession) && (
-          <button
-            type="button"
-            onClick={onLockSession}
-            className="hidden xl:inline-flex items-center gap-1.5 h-9 px-2.5 rounded-[2px] text-[14px] font-medium text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            title={
-              isPinSet
-                ? '로그아웃하고 세션 잠금 (Ctrl+L)'
-                : isGuestSession
-                ? '게스트 미리보기 종료 · 시작 화면으로 이동'
-                : '로그아웃 · 시작 화면으로 이동 (Ctrl+L)'
-            }
-          >
-            <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.7} />
-            <span>로그아웃</span>
-          </button>
+            {onLockSession && (
+              <button
+                type="button"
+                onClick={onLockSession}
+                className="hidden md:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[2px] text-[13px] font-medium text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                title="게스트 체험 종료 · 시작 화면으로 돌아가기"
+              >
+                <LogOut className="w-3.5 h-3.5 shrink-0" strokeWidth={1.7} />
+                <span>시작 화면</span>
+              </button>
+            )}
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={onManualSave}
+              title={
+                saveStatus === 'saving'
+                  ? '변경사항 입력 중... (3초간 멈추면 자동 저장됩니다)'
+                  : '모든 변경사항이 안전하게 자동 저장되었습니다 (클릭 시 즉시 저장 / Ctrl+S)'
+              }
+              className={`hidden sm:flex items-center gap-1.5 px-2.5 h-9 rounded-[2px] text-[13px] font-medium tracking-wide transition-colors cursor-pointer select-none whitespace-nowrap focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
+                saveStatus === 'saving' || isPulsing
+                  ? 'text-[var(--studio-accent)] font-semibold'
+                  : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
+              }`}
+            >
+              {saveStatus === 'saving' && <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.7} />}
+              {isPulsing && saveStatus !== 'saving' && <Check className="w-3.5 h-3.5" strokeWidth={1.7} />}
+              <span>
+                {saveStatus === 'saving' ? '저장 중' : isPulsing ? '저장 완료' : '저장됨'}
+              </span>
+            </button>
+
+            {/* Quiet Local Account / My Account Status Trigger */}
+            {onOpenVaultSetup && (
+              <button
+                type="button"
+                onClick={onOpenVaultSetup}
+                className="hidden lg:inline-flex items-center gap-1.5 h-9 px-2.5 rounded-[2px] text-[14px] font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer whitespace-nowrap max-w-[180px]"
+                title={
+                  localAccount || isPinSet
+                    ? `내 계정 (${localAccount?.accountName || 'PIN 활성'})`
+                    : '로컬 계정 만들기 · 로그인'
+                }
+              >
+                {localAccount || isPinSet ? (
+                  <UserCheck className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.7} />
+                ) : (
+                  <UserPlus className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.7} />
+                )}
+                <span className="truncate">
+                  {localAccount
+                    ? localAccount.accountName
+                    : isPinSet
+                    ? '내 계정'
+                    : '로그인'}
+                </span>
+              </button>
+            )}
+
+            {/* Quiet Logout / Return to Welcome Gate Trigger */}
+            {onLockSession && (localAccount || isPinSet) && (
+              <button
+                type="button"
+                onClick={onLockSession}
+                className="hidden xl:inline-flex items-center gap-1.5 h-9 px-2.5 rounded-[2px] text-[14px] font-medium text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                title={
+                  isPinSet
+                    ? '로그아웃하고 세션 잠금 (Ctrl+L)'
+                    : '로그아웃 · 시작 화면으로 이동 (Ctrl+L)'
+                }
+              >
+                <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.7} />
+                <span>로그아웃</span>
+              </button>
+            )}
+          </>
         )}
 
         {/* Senior-Friendly UI Text Scale Toggle (보통 100% / 크게 112%) */}
@@ -564,7 +601,14 @@ export const Header = React.memo(function Header({
                   </div>
                 )}
 
-                {onOpenVaultSetup && (
+                {isGuestSession && (
+                  <div className="px-3 py-2 mb-1 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-bg)] flex items-center gap-2 text-[12.5px] font-medium text-[var(--studio-ink-secondary)]">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--studio-accent)] shrink-0" aria-hidden="true" />
+                    <span>게스트 체험 모드 · 저장되지 않음</span>
+                  </div>
+                )}
+
+                {onOpenVaultSetup && (!isGuestSession || canCreateAccountInGuest) && (
                   <button
                     type="button"
                     onClick={() => {
@@ -581,7 +625,7 @@ export const Header = React.memo(function Header({
                       )}
                       <span className="truncate">
                         {isGuestSession
-                          ? '게스트 모드 · 계정 만들기'
+                          ? '로컬 계정 만들기'
                           : localAccount
                           ? `내 계정 · ${localAccount.accountName}`
                           : isPinSet
@@ -589,7 +633,7 @@ export const Header = React.memo(function Header({
                           : '로컬 계정 만들기'}
                       </span>
                     </div>
-                    {isPinSet && (
+                    {!isGuestSession && isPinSet && (
                       <span className="text-[13px] font-mono font-medium text-[var(--studio-ink-muted)] shrink-0">
                         PIN
                       </span>
@@ -609,15 +653,15 @@ export const Header = React.memo(function Header({
                     <div className="flex items-center gap-3">
                       <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.7} />
                       <span>
-                        {isPinSet
+                        {isGuestSession
+                          ? '시작 화면으로 돌아가기'
+                          : isPinSet
                           ? '로그아웃 · 화면 잠금'
-                          : isGuestSession
-                          ? '게스트 종료 · 시작 화면'
                           : '로그아웃'}
                       </span>
                     </div>
                     <span className="text-[13px] font-mono font-medium text-[var(--studio-ink-muted)] shrink-0">
-                      {isPinSet ? 'PIN' : isGuestSession ? '게스트' : '세션'}
+                      {isGuestSession ? '게스트' : isPinSet ? 'PIN' : '세션'}
                     </span>
                   </button>
                 )}

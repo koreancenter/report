@@ -60,6 +60,7 @@ import {
 } from './utils/studioTheme';
 import {
   MissionSecurityConfig,
+  DEFAULT_MISSION_SECURITY_CONFIG,
   loadMissionSecurityConfig,
   saveMissionSecurityConfig,
   applyMissionSecurityToSlides,
@@ -93,12 +94,31 @@ export default function App() {
     setToasts(prev => prev.filter(t => t.id !== id));
   }, []);
 
+  // 1-B. Vault Startup, Login, Guest & Logout Session Gating (evaluated first for strict storage isolation)
+  const isPinSetInitial = isVaultPinSet();
+  const [isVaultLockedState, setIsVaultLockedState] = useState<boolean>(
+    () => isPinSetInitial || isLocalSessionLoggedOut()
+  );
+  const [isPinSetState, setIsPinSetState] = useState<boolean>(isPinSetInitial);
+  const [localAccountState, setLocalAccountState] = useState<LocalAccountProfile | null>(() =>
+    getLocalAccountProfile()
+  );
+  // Strictly in-memory Guest Mode (never persisted to sessionStorage/localStorage)
+  const [isGuestSession, setIsGuestSession] = useState<boolean>(false);
+  const [gateRequestedTab, setGateRequestedTab] = useState<'login' | 'create' | null>(null);
+  const [legalInitialTab, setLegalInitialTab] = useState<LegalTabKey>('privacy');
+
+  const hasAccountOrPin = Boolean(localAccountState) || isPinSetState;
+  const isAuthenticated = (hasAccountOrPin && !isVaultLockedState) || isGuestSession;
+  const isSandboxMode = !isAuthenticated || isGuestSession;
+
   // 2. Sidebar visibility (Zen Focus Mode), Focus Mode, Active Editing Dimming & Resizable Width (+20% expanded base)
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true);
   const [sidebarMode, setSidebarMode] = useState<SidebarViewMode>('outline');
   const [isFocusReadMode, setIsFocusReadMode] = useState<boolean>(false);
   const [isEditingText, setIsEditingText] = useState<boolean>(false);
   const [sidebarCustomWidth, setSidebarCustomWidth] = useState<number | null>(() => {
+    if (isSandboxMode) return null;
     try {
       const saved = localStorage.getItem('slideos_sidebar_width');
       if (saved) {
@@ -135,7 +155,7 @@ export default function App() {
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseup', onMouseUp);
       setSidebarCustomWidth((latest) => {
-        if (latest !== null) {
+        if (latest !== null && !isSandboxMode) {
           try {
             localStorage.setItem('slideos_sidebar_width', String(latest));
           } catch (_) {}
@@ -146,14 +166,16 @@ export default function App() {
 
     window.addEventListener('mousemove', onMouseMove);
     window.addEventListener('mouseup', onMouseUp);
-  }, [sidebarCustomWidth]);
+  }, [sidebarCustomWidth, isSandboxMode]);
 
   const handleResetSidebarWidth = useCallback(() => {
     setSidebarCustomWidth(null);
-    try {
-      localStorage.removeItem('slideos_sidebar_width');
-    } catch (_) {}
-  }, []);
+    if (!isSandboxMode) {
+      try {
+        localStorage.removeItem('slideos_sidebar_width');
+      } catch (_) {}
+    }
+  }, [isSandboxMode]);
 
   const toggleFocusReadMode = useCallback(() => {
     const nextMode = !isFocusReadMode;
@@ -170,7 +192,7 @@ export default function App() {
     );
   }, [isFocusReadMode, addToast]);
 
-  // 3. Slide Deck State (Modular Hook)
+  // 3. Slide Deck State (Modular Hook - strictly sandboxed unless authenticated & non-guest)
   const {
     markdown,
     setMarkdown,
@@ -183,6 +205,9 @@ export default function App() {
     saveStatus,
     handleManualSave,
     handleNewProject,
+    handleResetTemplate,
+    enterGuestSandbox,
+    reloadFromStorage,
     moveSlide,
     draggedIdx,
     dragOverIdx,
@@ -199,13 +224,14 @@ export default function App() {
     handleInsertIconToCurrentSlide,
     handleApplyLayoutToCurrent,
     handleInsertImageToCurrentSlide
-  } = useSlideDeck({ onToast: addToast });
+  } = useSlideDeck({ onToast: addToast, isSandbox: isSandboxMode });
 
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [pdfProgress, setPdfProgress] = useState<string>('');
 
   // Transition Animation Duration state (seconds)
   const [transitionDuration, setTransitionDuration] = useState<number>(() => {
+    if (isSandboxMode) return 0.3;
     try {
       const saved = localStorage.getItem('atelier_slide_transition_duration');
       return saved ? parseFloat(saved) : 0.3;
@@ -218,13 +244,16 @@ export default function App() {
     const clamped = Math.round(Math.min(1.0, Math.max(0.1, duration)) * 100) / 100;
     setTransitionDuration(clamped);
     setExportConfig(prev => ({ ...prev, transitionDuration: clamped }));
-    try {
-      localStorage.setItem('atelier_slide_transition_duration', String(clamped));
-    } catch (_) {}
-  }, []);
+    if (!isSandboxMode) {
+      try {
+        localStorage.setItem('atelier_slide_transition_duration', String(clamped));
+      } catch (_) {}
+    }
+  }, [isSandboxMode]);
 
   // App-wide UI Font Scale (60+ accessibility zoom slider: 0.90 ~ 1.45)
   const [uiFontScale, setUiFontScale] = useState<number>(() => {
+    if (isSandboxMode) return 1;
     try {
       const saved = localStorage.getItem('slideos_ui_font_scale');
       if (saved) {
@@ -240,10 +269,12 @@ export default function App() {
   const handleChangeUiFontScale = useCallback((nextScale: number) => {
     const clamped = Math.round(Math.min(1.45, Math.max(0.9, nextScale)) * 100) / 100;
     setUiFontScale(clamped);
-    try {
-      localStorage.setItem('slideos_ui_font_scale', String(clamped));
-    } catch (_) {}
-  }, []);
+    if (!isSandboxMode) {
+      try {
+        localStorage.setItem('slideos_ui_font_scale', String(clamped));
+      } catch (_) {}
+    }
+  }, [isSandboxMode]);
 
   useEffect(() => {
     document.documentElement.style.setProperty('--ui-font-scale', String(uiFontScale));
@@ -251,6 +282,7 @@ export default function App() {
 
   // Active Dynamic Color Accent (Palette Harmony Selector)
   const [customAccentColor, setCustomAccentColor] = useState<string | null>(() => {
+    if (isSandboxMode) return null;
     try {
       return localStorage.getItem('atelier_slide_accent_color') || null;
     } catch (_) {
@@ -259,13 +291,28 @@ export default function App() {
   });
 
   // Global 5-Theme Editorial State (spring | summer | autumn | winter | bw)
-  const [studioThemeId, setStudioThemeId] = useState<StudioThemeId>(() => loadStudioTheme());
+  const [studioThemeId, setStudioThemeId] = useState<StudioThemeId>(() =>
+    isSandboxMode ? 'bw' : loadStudioTheme()
+  );
   const [previewStudioThemeId, setPreviewStudioThemeId] = useState<StudioThemeId | null>(null);
   const effectiveStudioThemeId = previewStudioThemeId || studioThemeId;
   const effectiveStudioThemeDef = STUDIO_THEMES[effectiveStudioThemeId] || STUDIO_THEMES.bw;
 
   // 4. Export & Theme config
   const [exportConfig, setExportConfig] = useState<ExporterConfig>(() => {
+    if (isSandboxMode) {
+      return {
+        themeId: STUDIO_THEMES.bw.slideThemeId,
+        customAccentColor: undefined,
+        fontSetId: 'editorial-minimal',
+        transition: 'none',
+        transitionDuration: 0.3,
+        animationSpeed: 'normal',
+        includeNavigation: true,
+        slideIndicator: true,
+        presenterNotes: false
+      };
+    }
     const initialStudioTheme = STUDIO_THEMES[loadStudioTheme()] || STUDIO_THEMES.bw;
     let savedTheme: ThemeId = initialStudioTheme.slideThemeId;
     let savedAccent: string | undefined = undefined;
@@ -291,17 +338,34 @@ export default function App() {
 
   // Active Typography Font Set (Curated Pairs)
   const [activeFontSetId, setActiveFontSetId] = useState<CuratedFontSetId>(() => {
-    return (localStorage.getItem('atelier_slide_font_set') as CuratedFontSetId) || 'editorial-minimal';
+    if (isSandboxMode) return 'editorial-minimal';
+    try {
+      return (localStorage.getItem('atelier_slide_font_set') as CuratedFontSetId) || 'editorial-minimal';
+    } catch {
+      return 'editorial-minimal';
+    }
   });
 
   useEffect(() => {
     applyCuratedTypography(activeFontSetId);
   }, [activeFontSetId]);
 
-  // 4-B. Custom Themes State & Storage
-  const [customThemes, setCustomThemes] = useState<CustomThemeData[]>(() => loadCustomThemes());
+  // 4-B. Custom Themes State & Storage (strictly empty & in-memory in sandbox)
+  const [customThemes, setCustomThemes] = useState<CustomThemeData[]>(() =>
+    isSandboxMode ? [] : loadCustomThemes()
+  );
   const [isCustomThemeModalOpen, setIsCustomThemeModalOpen] = useState(false);
   const [editingCustomTheme, setEditingCustomTheme] = useState<CustomThemeData | null>(null);
+
+  // 4-C. Mission Security Masking State & Passcode State (strictly default in sandbox)
+  const [securityConfig, setSecurityConfig] = useState<MissionSecurityConfig>(() =>
+    isSandboxMode ? { ...DEFAULT_MISSION_SECURITY_CONFIG } : loadMissionSecurityConfig()
+  );
+  const [exportPasscodeConfig, setExportPasscodeConfig] = useState<ExportPasscodeConfig>({
+    enabled: false,
+    passcode: '',
+    hint: '',
+  });
 
   // Combine predefined SLIDE_THEMES with all user-saved custom themes
   const allThemes = useMemo<Record<string, SlideTheme>>(() => {
@@ -334,12 +398,14 @@ export default function App() {
     isFullscreen,
     isEdgeToEdge,
     toggleEdgeToEdge,
+    syncEdgeToEdgeFromStorage,
     showFullscreenHud,
     handleStageMouseMove,
     toggleFullscreen,
     resizeSlides
   } = useResponsiveViewport({
     isSidebarOpen: isSidebarOpen && !isFocusReadMode,
+    isSandbox: isSandboxMode,
     onToast: addToast
   });
 
@@ -431,27 +497,7 @@ export default function App() {
     }
   }, [slides, markdown, setMarkdown, addToast]);
 
-  // 8. Vault Startup, Login, Guest & Logout Session Gating
-  const GUEST_SESSION_KEY = 'reportm_guest_session';
-  const isPinSetInitial = isVaultPinSet();
-  const [isVaultLockedState, setIsVaultLockedState] = useState<boolean>(
-    () => isPinSetInitial || isLocalSessionLoggedOut()
-  );
-  const [isPinSetState, setIsPinSetState] = useState<boolean>(isPinSetInitial);
-  const [localAccountState, setLocalAccountState] = useState<LocalAccountProfile | null>(() =>
-    getLocalAccountProfile()
-  );
-  const [isGuestSession, setIsGuestSession] = useState<boolean>(() => {
-    if (isPinSetInitial) return false;
-    try {
-      return sessionStorage.getItem(GUEST_SESSION_KEY) === 'true';
-    } catch {
-      return false;
-    }
-  });
-  const [gateRequestedTab, setGateRequestedTab] = useState<'login' | 'create' | null>(null);
-  const [legalInitialTab, setLegalInitialTab] = useState<LegalTabKey>('privacy');
-
+  // 8. Session Transition Helpers (Sandbox Isolation vs Hydrated Owner Storage)
   const handleOpenLegalNotice = useCallback(
     (tab: LegalTabKey = 'privacy') => {
       setLegalInitialTab(tab);
@@ -460,9 +506,87 @@ export default function App() {
     [setIsLegalModalOpen]
   );
 
-  const hasAccountOrPin = Boolean(localAccountState) || isPinSetState;
-  const isAuthenticated =
-    (hasAccountOrPin && !isVaultLockedState) || (!isPinSetState && isGuestSession);
+  const resetWorkspaceToSandbox = useCallback(() => {
+    enterGuestSandbox();
+    setSidebarCustomWidth(null);
+    setTransitionDuration(0.3);
+    setUiFontScale(1);
+    setCustomAccentColor(null);
+    setStudioThemeId('bw');
+    setPreviewStudioThemeId(null);
+    setActiveFontSetId('editorial-minimal');
+    setExportConfig({
+      themeId: STUDIO_THEMES.bw.slideThemeId,
+      customAccentColor: undefined,
+      fontSetId: 'editorial-minimal',
+      transition: 'none',
+      transitionDuration: 0.3,
+      animationSpeed: 'normal',
+      includeNavigation: true,
+      slideIndicator: true,
+      presenterNotes: false,
+    });
+    setCustomThemes([]);
+    setSecurityConfig({ ...DEFAULT_MISSION_SECURITY_CONFIG });
+    setExportPasscodeConfig({ enabled: false, passcode: '', hint: '' });
+    syncEdgeToEdgeFromStorage(true);
+  }, [enterGuestSandbox, syncEdgeToEdgeFromStorage]);
+
+  const hydrateWorkspaceFromStorage = useCallback(() => {
+    reloadFromStorage();
+    try {
+      const savedWidth = localStorage.getItem('slideos_sidebar_width');
+      if (savedWidth) {
+        const parsed = parseInt(savedWidth, 10);
+        setSidebarCustomWidth(!Number.isNaN(parsed) && parsed >= 384 && parsed <= 640 ? parsed : null);
+      } else {
+        setSidebarCustomWidth(null);
+      }
+    } catch {
+      setSidebarCustomWidth(null);
+    }
+
+    const loadedStudioTheme = loadStudioTheme();
+    const studioDef = STUDIO_THEMES[loadedStudioTheme] || STUDIO_THEMES.bw;
+    setStudioThemeId(loadedStudioTheme);
+    setPreviewStudioThemeId(null);
+
+    let savedSlideTheme: ThemeId = studioDef.slideThemeId;
+    let savedAccent: string | null = null;
+    let savedDuration = 0.3;
+    let savedFontSet: CuratedFontSetId = 'editorial-minimal';
+    let savedFontScale = 1;
+    try {
+      savedSlideTheme = (localStorage.getItem('atelier_slide_theme_id') as ThemeId) || studioDef.slideThemeId;
+      savedAccent = localStorage.getItem('atelier_slide_accent_color') || null;
+      const d = localStorage.getItem('atelier_slide_transition_duration');
+      if (d) savedDuration = parseFloat(d);
+      savedFontSet = (localStorage.getItem('atelier_slide_font_set') as CuratedFontSetId) || 'editorial-minimal';
+      const s = localStorage.getItem('slideos_ui_font_scale');
+      if (s) {
+        const parsedScale = parseFloat(s);
+        if (!Number.isNaN(parsedScale)) {
+          savedFontScale = Math.min(1.45, Math.max(0.9, parsedScale));
+        }
+      }
+    } catch (_) {}
+
+    setTransitionDuration(savedDuration);
+    setUiFontScale(savedFontScale);
+    setCustomAccentColor(savedAccent);
+    setActiveFontSetId(savedFontSet);
+    setExportConfig(prev => ({
+      ...prev,
+      themeId: savedSlideTheme,
+      customAccentColor: savedAccent || undefined,
+      fontSetId: savedFontSet,
+      transitionDuration: savedDuration,
+    }));
+    setCustomThemes(loadCustomThemes());
+    setSecurityConfig(loadMissionSecurityConfig());
+    setExportPasscodeConfig({ enabled: false, passcode: '', hint: '' });
+    syncEdgeToEdgeFromStorage(false);
+  }, [reloadFromStorage, syncEdgeToEdgeFromStorage]);
 
   // Re-scale canvas when workspace mounts or layout parameters change
   useEffect(() => {
@@ -479,33 +603,26 @@ export default function App() {
   }, [isAuthenticated, isFocusReadMode, uiFontScale, sidebarCustomWidth, resizeSlides]);
 
   const handleEnterGuest = useCallback(() => {
-    if (isVaultPinSet()) {
-      addToast('error', 'PIN 잠금이 활성화된 계정은 먼저 PIN으로 로그인해야 합니다.');
-      return;
-    }
-    try {
-      sessionStorage.setItem(GUEST_SESSION_KEY, 'true');
-    } catch (_) {}
+    closeAllModals();
+    setIsCustomThemeModalOpen(false);
+    resetWorkspaceToSandbox();
     setIsGuestSession(true);
-    setIsLegalModalOpen(false);
     addToast(
       'info',
-      '게스트 미리보기 모드로 입장했습니다. 상단에서 언제든 로컬 계정을 만들 수 있습니다.',
-      '게스트 모드'
+      '게스트 체험 모드로 입장했습니다. 편집 내용은 브라우저에 저장되지 않습니다.',
+      '게스트 체험 모드'
     );
-  }, [addToast, setIsLegalModalOpen]);
+  }, [closeAllModals, resetWorkspaceToSandbox, addToast]);
 
   const handleUnlockVault = useCallback(() => {
     unlockVaultSession();
-    try {
-      sessionStorage.removeItem(GUEST_SESSION_KEY);
-    } catch (_) {}
     setIsGuestSession(false);
     setIsVaultLockedState(false);
     const nextPinSet = isVaultPinSet();
     const nextProfile = getLocalAccountProfile();
     setIsPinSetState(nextPinSet);
     setLocalAccountState(nextProfile);
+    hydrateWorkspaceFromStorage();
     addToast(
       'success',
       nextProfile
@@ -513,51 +630,56 @@ export default function App() {
         : 'Report M 세션 잠금이 해제되었습니다.',
       '로그인 완료'
     );
-  }, [addToast]);
+  }, [hydrateWorkspaceFromStorage, addToast]);
 
   const handleLockSession = useCallback(() => {
     if (document.fullscreenElement && document.exitFullscreen) {
       document.exitFullscreen().catch(() => {});
     }
+    const wasGuest = isGuestSession;
     closeAllModals();
     setIsCustomThemeModalOpen(false);
     const pinWasSet = isVaultPinSet();
     const hadAccount = Boolean(getLocalAccountProfile());
-    if (pinWasSet) {
-      lockVaultSession();
-      setIsVaultLockedState(true);
-    } else if (hadAccount) {
-      logoutLocalSession();
+
+    if (!wasGuest) {
+      if (pinWasSet) {
+        lockVaultSession();
+        setIsVaultLockedState(true);
+      } else if (hadAccount) {
+        logoutLocalSession();
+        setIsVaultLockedState(true);
+      }
+    } else {
       setIsVaultLockedState(true);
     }
-    try {
-      sessionStorage.removeItem(GUEST_SESSION_KEY);
-    } catch (_) {}
+
     setIsGuestSession(false);
+    resetWorkspaceToSandbox();
     addToast(
       'info',
-      pinWasSet
+      wasGuest
+        ? '게스트 체험이 종료되어 시작 화면으로 이동했습니다.'
+        : pinWasSet
         ? '로그아웃되어 세션이 잠겼습니다. 다시 로그인해 주세요.'
         : hadAccount
         ? '로컬 계정에서 로그아웃되어 시작 화면으로 이동했습니다.'
-        : '게스트 미리보기가 종료되어 시작 화면으로 이동했습니다.',
-      '로그아웃'
+        : '시작 화면으로 이동했습니다.',
+      wasGuest ? '시작 화면 이동' : '로그아웃'
     );
-  }, [addToast, closeAllModals]);
+  }, [isGuestSession, closeAllModals, resetWorkspaceToSandbox, addToast]);
 
   const handlePinConfigured = useCallback(() => {
     const nextPinSet = isVaultPinSet();
     const nextProfile = getLocalAccountProfile();
     setIsPinSetState(nextPinSet);
     setLocalAccountState(nextProfile);
-    try {
-      sessionStorage.removeItem(GUEST_SESSION_KEY);
-    } catch (_) {}
     setIsGuestSession(false);
 
     if (!nextPinSet && !nextProfile) {
       closeAllModals();
       setIsVaultLockedState(true);
+      resetWorkspaceToSandbox();
       return;
     }
 
@@ -567,19 +689,39 @@ export default function App() {
       localStorage.setItem('atelier_has_seen_onboarding', 'true');
     } catch (_) {}
     setIsVaultLockedState(false);
-  }, [closeAllModals]);
+    hydrateWorkspaceFromStorage();
+  }, [closeAllModals, resetWorkspaceToSandbox, hydrateWorkspaceFromStorage]);
+
+  const handleSafeOpenVaultSetup = useCallback(() => {
+    if (isGuestSession && hasAccountOrPin) {
+      addToast(
+        'info',
+        '이 브라우저에 보관된 기존 로컬 계정이 있습니다. 시작 화면에서 잠금을 해제해 주세요.',
+        '시작 화면으로 이동'
+      );
+      handleLockSession();
+      return;
+    }
+    setIsVaultSetupModalOpen(true);
+  }, [isGuestSession, hasAccountOrPin, addToast, handleLockSession, setIsVaultSetupModalOpen]);
 
   const handleChangeFontSet = useCallback((fontSetId: CuratedFontSetId) => {
     setActiveFontSetId(fontSetId);
     setExportConfig(prev => ({ ...prev, fontSetId }));
     applyCuratedTypography(fontSetId);
-    localStorage.setItem('atelier_slide_font_set', fontSetId);
-  }, []);
+    if (!isSandboxMode) {
+      try {
+        localStorage.setItem('atelier_slide_font_set', fontSetId);
+      } catch (_) {}
+    }
+  }, [isSandboxMode]);
 
   const handleChangeStudioTheme = useCallback((nextThemeId: StudioThemeId) => {
     setStudioThemeId(nextThemeId);
     setPreviewStudioThemeId(null);
-    saveStudioTheme(nextThemeId);
+    if (!isSandboxMode) {
+      saveStudioTheme(nextThemeId);
+    }
     const def = applyStudioThemeToRoot(nextThemeId);
     setCustomAccentColor(null);
     setExportConfig((prev) => ({
@@ -587,25 +729,31 @@ export default function App() {
       themeId: def.slideThemeId,
       customAccentColor: undefined,
     }));
-    try {
-      localStorage.setItem('atelier_slide_theme_id', def.slideThemeId);
-      localStorage.removeItem('atelier_slide_accent_color');
-    } catch (_) {}
+    if (!isSandboxMode) {
+      try {
+        localStorage.setItem('atelier_slide_theme_id', def.slideThemeId);
+        localStorage.removeItem('atelier_slide_accent_color');
+      } catch (_) {}
+    }
     addToast('info', `${def.displayName} 테마가 적용되었습니다.`, '스튜디오 테마');
-  }, [addToast]);
+  }, [isSandboxMode, addToast]);
 
   const handleChangeTheme = useCallback((themeId: ThemeId) => {
     setExportConfig(prev => ({ ...prev, themeId }));
     const matchedStudio = getStudioThemeFromSlideThemeId(themeId);
     if (matchedStudio) {
       setStudioThemeId(matchedStudio);
-      saveStudioTheme(matchedStudio);
+      if (!isSandboxMode) {
+        saveStudioTheme(matchedStudio);
+      }
       applyStudioThemeToRoot(matchedStudio);
     }
-    try {
-      localStorage.setItem('atelier_slide_theme_id', themeId);
-    } catch (_) {}
-  }, []);
+    if (!isSandboxMode) {
+      try {
+        localStorage.setItem('atelier_slide_theme_id', themeId);
+      } catch (_) {}
+    }
+  }, [isSandboxMode]);
 
   const handleChangeAccentColor = useCallback((hex: string) => {
     const nextVal = hex && hex.trim() ? hex.trim() : null;
@@ -613,14 +761,18 @@ export default function App() {
     setExportConfig(prev => ({ ...prev, customAccentColor: nextVal || undefined }));
     try {
       if (nextVal) {
-        localStorage.setItem('atelier_slide_accent_color', nextVal);
+        if (!isSandboxMode) {
+          localStorage.setItem('atelier_slide_accent_color', nextVal);
+        }
         addToast('info', `슬라이드 강조 톤이 '${nextVal}'(으)로 적용되었습니다.`, '컬러 팔레트');
       } else {
-        localStorage.removeItem('atelier_slide_accent_color');
+        if (!isSandboxMode) {
+          localStorage.removeItem('atelier_slide_accent_color');
+        }
         addToast('info', '테마 고유 기본 악센트 컬러로 복원되었습니다.', '기본 톤 복원');
       }
     } catch (_) {}
-  }, [addToast]);
+  }, [isSandboxMode, addToast]);
 
   // 12. Keyboard Shortcuts & Wheel Listeners (Streamlined via useSlideHotkeys Hook)
   useSlideHotkeys({
@@ -694,6 +846,29 @@ export default function App() {
     existingId?: string,
     applyFontSet?: boolean
   ) => {
+    if (isSandboxMode) {
+      const guestTheme: CustomThemeData = {
+        id: existingId || `guest-theme-${Date.now()}`,
+        name: data.name,
+        bgHex: data.bgHex,
+        cardHex: data.cardHex,
+        textHex: data.textHex,
+        accentHex: data.accentHex,
+        recommendedFontSetId: data.recommendedFontSetId,
+        createdAt: Date.now(),
+      };
+      setCustomThemes((prev) => {
+        const exists = prev.some((t) => t.id === guestTheme.id);
+        return exists ? prev.map((t) => (t.id === guestTheme.id ? guestTheme : t)) : [guestTheme, ...prev];
+      });
+      handleChangeTheme(guestTheme.id as ThemeId);
+      if (applyFontSet && data.recommendedFontSetId) {
+        handleChangeFontSet(data.recommendedFontSetId);
+      }
+      addToast('info', `'${guestTheme.name}' 테마가 게스트 체험 세션에 임시 적용되었습니다.`, '임시 테마 적용');
+      return;
+    }
+
     const saved = saveCustomTheme(data, existingId);
     const updated = loadCustomThemes();
     setCustomThemes(updated);
@@ -705,9 +880,17 @@ export default function App() {
     } else {
       addToast('success', `'${saved.name}' 커스텀 테마가 저장되고 적용되었습니다.`, '테마 저장');
     }
-  }, [handleChangeTheme, handleChangeFontSet, addToast]);
+  }, [isSandboxMode, handleChangeTheme, handleChangeFontSet, addToast]);
 
   const handleDeleteCustomTheme = useCallback((id: string) => {
+    if (isSandboxMode) {
+      setCustomThemes((prev) => prev.filter((t) => t.id !== id));
+      if (exportConfig.themeId === id) {
+        handleChangeTheme('sejong-editorial');
+      }
+      addToast('info', '임시 커스텀 테마가 삭제되었습니다.', '테마 삭제');
+      return;
+    }
     deleteCustomTheme(id);
     const updated = loadCustomThemes();
     setCustomThemes(updated);
@@ -715,7 +898,7 @@ export default function App() {
       handleChangeTheme('sejong-editorial');
     }
     addToast('info', '커스텀 테마가 삭제되었습니다.', '테마 삭제');
-  }, [exportConfig.themeId, handleChangeTheme, addToast]);
+  }, [isSandboxMode, exportConfig.themeId, handleChangeTheme, addToast]);
 
   // 13. Standalone HTML & PDF compilation (supports live hover preview when switching global 5-theme)
   const previewSlideThemeId = previewStudioThemeId
@@ -733,15 +916,12 @@ export default function App() {
     applyStudioThemeToRoot(effectiveStudioThemeId);
   }, [effectiveStudioThemeId]);
 
-  // Mission Security Masking State (Non-Destructive Presentation & Export Layer)
-  const [securityConfig, setSecurityConfig] = useState<MissionSecurityConfig>(() =>
-    loadMissionSecurityConfig()
-  );
-
   const handleChangeSecurityConfig = useCallback((next: MissionSecurityConfig) => {
     setSecurityConfig(next);
-    saveMissionSecurityConfig(next);
-  }, []);
+    if (!isSandboxMode) {
+      saveMissionSecurityConfig(next);
+    }
+  }, [isSandboxMode]);
 
   const securityScanResult = useMemo(
     () => scanSecurityMatches(slides, docTitle, securityConfig),
@@ -752,7 +932,9 @@ export default function App() {
     setSecurityConfig((prev) => {
       const nextEnabled = !prev.enabled;
       const next = { ...prev, enabled: nextEnabled };
-      saveMissionSecurityConfig(next);
+      if (!isSandboxMode) {
+        saveMissionSecurityConfig(next);
+      }
       addToast(
         nextEnabled ? 'success' : 'info',
         nextEnabled
@@ -762,7 +944,7 @@ export default function App() {
       );
       return next;
     });
-  }, [addToast, securityScanResult.totalMatches]);
+  }, [isSandboxMode, addToast, securityScanResult.totalMatches]);
 
   const displaySlides = useMemo(
     () => applyMissionSecurityToSlides(slides, securityConfig),
@@ -817,12 +999,7 @@ export default function App() {
     [displaySlides, displayExportConfig, displayDocTitle, activeFontSetId, baseTheme]
   );
 
-  // Mission Security Phase 3: Zero-Knowledge Export Passcode Encryption (memory-only, never stored in localStorage)
-  const [exportPasscodeConfig, setExportPasscodeConfig] = useState<ExportPasscodeConfig>({
-    enabled: false,
-    passcode: '',
-    hint: '',
-  });
+  // Mission Security Phase 3: Zero-Knowledge Export Passcode Encryption (memory-only state declared above)
   const [encryptedHtml, setEncryptedHtml] = useState<string>('');
   const [isEncryptingHtml, setIsEncryptingHtml] = useState<boolean>(false);
 
@@ -1054,13 +1231,7 @@ export default function App() {
                 currentSlideIdx={currentSlideIdx}
                 setCurrentSlideIdx={changeSlideIdx}
                 onNewProject={handleNewProject}
-                onResetMarkdown={(val) => {
-                  setMarkdown(val);
-                  changeSlideIdx(0);
-                  handleUpdateDocTitle('2026 동남아시아 선교 사역 보고');
-                  localStorage.setItem('atelier_slide_markdown', val);
-                  addToast('success', '선교 사역 보고서 템플릿으로 복원되었습니다.');
-                }}
+                onResetMarkdown={handleResetTemplate}
                 docTitle={docTitle}
                 setDocTitle={handleUpdateDocTitle}
                 saveStatus={saveStatus}
@@ -1081,12 +1252,13 @@ export default function App() {
                 isEdgeToEdge={isEdgeToEdge}
                 onToggleEdgeToEdge={toggleEdgeToEdge}
                 onOpenLegalNotice={() => setIsLegalModalOpen(true)}
-                onOpenVaultSetup={() => setIsVaultSetupModalOpen(true)}
+                onOpenVaultSetup={handleSafeOpenVaultSetup}
                 onOpenOnboarding={() => setIsOnboardingOpen(true)}
                 onLockSession={handleLockSession}
-                isPinSet={isPinSetState}
-                localAccount={localAccountState}
+                isPinSet={isGuestSession ? false : isPinSetState}
+                localAccount={isGuestSession ? null : localAccountState}
                 isGuestSession={isGuestSession}
+                canCreateAccountInGuest={!hasAccountOrPin}
                 onOpenImageGallery={() => setIsImageGalleryOpen(true)}
                 isFocusReadMode={isFocusReadMode}
                 onToggleFocusReadMode={toggleFocusReadMode}
@@ -1584,6 +1756,7 @@ export default function App() {
                 uiFontScale={uiFontScale}
                 onChangeUiFontScale={handleChangeUiFontScale}
                 isDimmed={isEditingText}
+                isGuestSession={isGuestSession}
               />
             )}
 
@@ -1636,17 +1809,18 @@ export default function App() {
           isLegalModalOpen={isLegalModalOpen}
           legalInitialTab={legalInitialTab}
           onCloseLegalModal={() => setIsLegalModalOpen(false)}
-          isVaultSetupModalOpen={isVaultSetupModalOpen}
+          isVaultSetupModalOpen={isVaultSetupModalOpen && !(isGuestSession && hasAccountOrPin)}
           onCloseVaultSetup={() => setIsVaultSetupModalOpen(false)}
           onPinConfigured={handlePinConfigured}
           onSessionLocked={handleLockSession}
           onToast={addToast}
               isOnboardingOpen={isOnboardingOpen}
               onCloseOnboarding={() => setIsOnboardingOpen(false)}
-              onOpenVaultSetup={() => setIsVaultSetupModalOpen(true)}
+              onOpenVaultSetup={handleSafeOpenVaultSetup}
               onOpenLegalNotice={handleOpenLegalNotice}
-              localAccount={localAccountState}
-              isPinSet={isPinSetState}
+              localAccount={isGuestSession ? null : localAccountState}
+              isPinSet={isGuestSession ? false : isPinSetState}
+              isGuestSession={isGuestSession}
               studioThemeId={studioThemeId}
               onChangeStudioTheme={handleChangeStudioTheme}
               uiFontScale={uiFontScale}

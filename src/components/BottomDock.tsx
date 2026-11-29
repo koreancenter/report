@@ -110,6 +110,7 @@ export interface BottomDockProps {
   uiFontScale?: number;
   onChangeUiFontScale?: (scale: number) => void;
   isDimmed?: boolean;
+  isGuestSession?: boolean;
 }
 
 export function BottomDock({
@@ -166,7 +167,8 @@ export function BottomDock({
   onOpenShortcuts: _onOpenShortcuts,
   uiFontScale = 1,
   onChangeUiFontScale,
-  isDimmed = false
+  isDimmed = false,
+  isGuestSession = false
 }: BottomDockProps) {
   const [activeDrawer, setActiveDrawer] = useState<DrawerType>(null);
   const [isPinned, setIsPinned] = useState(false);
@@ -195,6 +197,10 @@ export function BottomDock({
   }, [isSlidesDrawerOpen]);
 
   useEffect(() => {
+    if (isGuestSession) {
+      setUserImages([]);
+      return;
+    }
     let isMounted = true;
     getUserGalleryImages()
       .then((imgs) => {
@@ -204,7 +210,7 @@ export function BottomDock({
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [isGuestSession]);
 
   const handleUserFilesUpload = async (files: FileList | File[]) => {
     if (!files || files.length === 0) return;
@@ -217,8 +223,25 @@ export function BottomDock({
       });
 
       if (optimized.length > 0) {
-        const saved = await saveMultipleUserGalleryImages(optimized);
-        setUserImages((prev) => [...saved, ...prev]);
+        if (isGuestSession) {
+          const guestImgs: UserGalleryImage[] = optimized.map((item, idx) => ({
+            id: `guest-img-${Date.now()}-${idx}`,
+            name: item.name,
+            originalName: item.originalName,
+            dataUrl: item.dataUrl,
+            thumbUrl: item.thumbUrl,
+            width: item.width,
+            height: item.height,
+            format: item.format,
+            originalSizeBytes: item.originalSizeBytes,
+            optimizedSizeBytes: item.optimizedSizeBytes,
+            createdAt: Date.now(),
+          }));
+          setUserImages((prev) => [...guestImgs, ...prev]);
+        } else {
+          const saved = await saveMultipleUserGalleryImages(optimized);
+          setUserImages((prev) => [...saved, ...prev]);
+        }
         setSelectedImageCategory('user');
       }
     } catch (err) {
@@ -235,7 +258,9 @@ export function BottomDock({
   const handleDeleteUserImage = async (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
     try {
-      await deleteUserGalleryImage(id);
+      if (!isGuestSession) {
+        await deleteUserGalleryImage(id);
+      }
       setUserImages((prev) => prev.filter((img) => img.id !== id));
     } catch (err) {
       console.error('Failed to delete image:', err);

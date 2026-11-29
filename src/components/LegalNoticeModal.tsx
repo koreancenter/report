@@ -28,6 +28,7 @@ export interface LegalNoticeModalProps {
   onClose: () => void;
   localAccount?: LocalAccountProfile | null;
   isPinSet?: boolean;
+  isGuestSession?: boolean;
   onOpenLocalAccount?: () => void;
 }
 
@@ -43,14 +44,27 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({
   isOpen,
   initialTab = 'privacy',
   onClose,
-  localAccount = null,
+  localAccount,
   isPinSet,
+  isGuestSession = false,
   onOpenLocalAccount,
 }) => {
   const [activeTab, setActiveTab] = useState<LegalTabKey>(initialTab);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const effectiveAccount = localAccount ?? (isOpen ? getLocalAccountProfile() : null);
-  const effectivePinSet = isPinSet ?? (isOpen ? isVaultPinSet() : false);
+  const effectiveAccount = isGuestSession
+    ? null
+    : localAccount !== undefined
+    ? localAccount
+    : isOpen
+    ? getLocalAccountProfile()
+    : null;
+  const effectivePinSet = isGuestSession
+    ? false
+    : isPinSet !== undefined
+    ? isPinSet
+    : isOpen
+    ? isVaultPinSet()
+    : false;
 
   useEffect(() => {
     if (isOpen) {

@@ -3,17 +3,23 @@ import { calculateSlide16x9Scale } from '../utils/slideUtils';
 
 export interface UseResponsiveViewportOptions {
   isSidebarOpen: boolean;
+  isSandbox?: boolean;
   onToast?: (type: 'success' | 'error' | 'info', message: string, title?: string) => void;
 }
 
 export function useResponsiveViewport({
   isSidebarOpen,
+  isSandbox = false,
   onToast
 }: UseResponsiveViewportOptions) {
+  const isSandboxRef = useRef<boolean>(isSandbox);
+  isSandboxRef.current = isSandbox;
+
   const previewContainerRef = useRef<HTMLDivElement>(null);
   const [scaleFactor, setScaleFactor] = useState<number>(0.5);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [isEdgeToEdge, setIsEdgeToEdge] = useState<boolean>(() => {
+    if (isSandbox) return true;
     try {
       return localStorage.getItem('atelier_edge_to_edge') !== 'false';
     } catch {
@@ -23,12 +29,26 @@ export function useResponsiveViewport({
   const [showFullscreenHud, setShowFullscreenHud] = useState<boolean>(false);
   const hudTimerRef = useRef<NodeJS.Timeout | null>(null);
 
+  const syncEdgeToEdgeFromStorage = useCallback((sandbox: boolean) => {
+    if (sandbox) {
+      setIsEdgeToEdge(true);
+      return;
+    }
+    try {
+      setIsEdgeToEdge(localStorage.getItem('atelier_edge_to_edge') !== 'false');
+    } catch {
+      setIsEdgeToEdge(true);
+    }
+  }, []);
+
   const toggleEdgeToEdge = useCallback(() => {
     setIsEdgeToEdge(prev => {
       const next = !prev;
-      try {
-        localStorage.setItem('atelier_edge_to_edge', String(next));
-      } catch (_) {}
+      if (!isSandboxRef.current) {
+        try {
+          localStorage.setItem('atelier_edge_to_edge', String(next));
+        } catch (_) {}
+      }
       if (onToast) {
         onToast(
           'info',
@@ -144,6 +164,7 @@ export function useResponsiveViewport({
     isFullscreen,
     isEdgeToEdge,
     toggleEdgeToEdge,
+    syncEdgeToEdgeFromStorage,
     showFullscreenHud,
     handleStageMouseMove,
     toggleFullscreen,

@@ -5,15 +5,26 @@ import { parseMarkdownToSlides } from '../parser';
 import { optimizeSlideForMissionImage } from '../utils/missionLayoutOptimizer';
 import { reformatSlideMarkdown, PREDEFINED_SLIDE_LAYOUTS } from '../data/slideLayouts';
 
+const DEFAULT_DOC_TITLE = '2026 동남아시아 선교 사역 보고';
+
 interface UseSlideDeckOptions {
   onToast: (type: 'success' | 'error' | 'info', message: string, title?: string) => void;
+  isSandbox?: boolean;
 }
 
-export function useSlideDeck({ onToast }: UseSlideDeckOptions) {
+export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions) {
+  const isSandboxRef = useRef<boolean>(isSandbox);
+  isSandboxRef.current = isSandbox;
+
   // 1. Markdown Source State
   const [markdown, setMarkdown] = useState<string>(() => {
-    const saved = localStorage.getItem('atelier_slide_markdown') || localStorage.getItem('retro_slide_markdown');
-    return saved !== null ? saved : DEFAULT_MARKDOWN;
+    if (isSandbox) return DEFAULT_MARKDOWN;
+    try {
+      const saved = localStorage.getItem('atelier_slide_markdown') || localStorage.getItem('retro_slide_markdown');
+      return saved !== null ? saved : DEFAULT_MARKDOWN;
+    } catch {
+      return DEFAULT_MARKDOWN;
+    }
   });
 
   // 2. Parsed Slides & Active Index
@@ -32,12 +43,21 @@ export function useSlideDeck({ onToast }: UseSlideDeckOptions) {
 
   // 3. Document Title
   const [docTitle, setDocTitle] = useState<string>(() => {
-    return localStorage.getItem('atelier_slide_title') || '2026 동남아시아 선교 사역 보고';
+    if (isSandbox) return DEFAULT_DOC_TITLE;
+    try {
+      return localStorage.getItem('atelier_slide_title') || DEFAULT_DOC_TITLE;
+    } catch {
+      return DEFAULT_DOC_TITLE;
+    }
   });
 
   const handleUpdateDocTitle = useCallback((newTitle: string) => {
     setDocTitle(newTitle);
-    localStorage.setItem('atelier_slide_title', newTitle);
+    if (!isSandboxRef.current) {
+      try {
+        localStorage.setItem('atelier_slide_title', newTitle);
+      } catch (_) {}
+    }
   }, []);
 
   // 4. Save Status & 3-Second Debounced Auto-Save
@@ -45,13 +65,48 @@ export function useSlideDeck({ onToast }: UseSlideDeckOptions) {
   const isFirstMountRef = useRef<boolean>(true);
   const lastSavedMarkdownRef = useRef<string>(markdown);
 
-  const handleManualSave = useCallback(() => {
-    setSaveStatus('saving');
-    localStorage.setItem('atelier_slide_markdown', markdown);
-    lastSavedMarkdownRef.current = markdown;
+  const enterGuestSandbox = useCallback(() => {
+    setMarkdown(DEFAULT_MARKDOWN);
+    setDocTitle(DEFAULT_DOC_TITLE);
+    setCurrentSlideIdx(0);
+    setSlideDirection(1);
+    lastSavedMarkdownRef.current = DEFAULT_MARKDOWN;
+    setSaveStatus('saved');
+  }, []);
+
+  const reloadFromStorage = useCallback(() => {
     try {
+      const saved = localStorage.getItem('atelier_slide_markdown') || localStorage.getItem('retro_slide_markdown');
+      const nextMd = saved !== null ? saved : DEFAULT_MARKDOWN;
+      const nextTitle = localStorage.getItem('atelier_slide_title') || DEFAULT_DOC_TITLE;
+      setMarkdown(nextMd);
+      setDocTitle(nextTitle);
+      setCurrentSlideIdx(0);
+      setSlideDirection(1);
+      lastSavedMarkdownRef.current = nextMd;
+      setSaveStatus('saved');
+    } catch {
+      enterGuestSandbox();
+    }
+  }, [enterGuestSandbox]);
+
+  const handleManualSave = useCallback(() => {
+    if (isSandboxRef.current) {
+      lastSavedMarkdownRef.current = markdown;
+      setSaveStatus('saved');
+      onToast(
+        'info',
+        '게스트 체험 모드에서는 편집 내용이 저장되지 않습니다. 로컬 계정을 만들면 브라우저에 자동 저장됩니다.',
+        '저장되지 않음 (게스트)'
+      );
+      return;
+    }
+    setSaveStatus('saving');
+    try {
+      localStorage.setItem('atelier_slide_markdown', markdown);
       localStorage.removeItem('retro_slide_markdown');
     } catch (_) {}
+    lastSavedMarkdownRef.current = markdown;
     setTimeout(() => {
       setSaveStatus('saved');
       onToast('success', '대본이 안전하게 저장되었습니다.', '저장 완료');
@@ -61,11 +116,29 @@ export function useSlideDeck({ onToast }: UseSlideDeckOptions) {
   const handleNewProject = useCallback(() => {
     setMarkdown(DEFAULT_MARKDOWN);
     changeSlideIdx(0);
-    handleUpdateDocTitle('2026 동남아시아 선교 사역 보고');
-    localStorage.setItem('atelier_slide_markdown', DEFAULT_MARKDOWN);
+    handleUpdateDocTitle(DEFAULT_DOC_TITLE);
+    if (!isSandboxRef.current) {
+      try {
+        localStorage.setItem('atelier_slide_markdown', DEFAULT_MARKDOWN);
+      } catch (_) {}
+    }
     lastSavedMarkdownRef.current = DEFAULT_MARKDOWN;
     setSaveStatus('saved');
     onToast('success', '새로운 선교 보고서 프로젝트가 생성되었습니다.', '새 프로젝트');
+  }, [changeSlideIdx, handleUpdateDocTitle, onToast]);
+
+  const handleResetTemplate = useCallback((templateMarkdown: string) => {
+    setMarkdown(templateMarkdown);
+    changeSlideIdx(0);
+    handleUpdateDocTitle(DEFAULT_DOC_TITLE);
+    if (!isSandboxRef.current) {
+      try {
+        localStorage.setItem('atelier_slide_markdown', templateMarkdown);
+      } catch (_) {}
+    }
+    lastSavedMarkdownRef.current = templateMarkdown;
+    setSaveStatus('saved');
+    onToast('success', '선교 사역 보고서 템플릿으로 복원되었습니다.');
   }, [changeSlideIdx, handleUpdateDocTitle, onToast]);
 
   // Fast live parser for instant canvas & layout preview
@@ -75,10 +148,15 @@ export function useSlideDeck({ onToast }: UseSlideDeckOptions) {
     changeSlideIdx(prev => prev >= parsed.length ? Math.max(0, parsed.length - 1) : prev);
   }, [markdown, changeSlideIdx]);
 
-  // Debounced AutoSave: saves to localStorage after 3 seconds of user inactivity
+  // Debounced AutoSave: saves to localStorage after 3 seconds of user inactivity (skipped in sandbox)
   useEffect(() => {
     if (isFirstMountRef.current) {
       isFirstMountRef.current = false;
+      return;
+    }
+
+    if (isSandbox) {
+      setSaveStatus('saved');
       return;
     }
 
@@ -90,16 +168,17 @@ export function useSlideDeck({ onToast }: UseSlideDeckOptions) {
     setSaveStatus('saving');
 
     const autoSaveTimer = setTimeout(() => {
-      localStorage.setItem('atelier_slide_markdown', markdown);
-      lastSavedMarkdownRef.current = markdown;
+      if (isSandboxRef.current) return;
       try {
+        localStorage.setItem('atelier_slide_markdown', markdown);
         localStorage.removeItem('retro_slide_markdown');
       } catch (_) {}
+      lastSavedMarkdownRef.current = markdown;
       setSaveStatus('saved');
     }, 3000);
 
     return () => clearTimeout(autoSaveTimer);
-  }, [markdown]);
+  }, [markdown, isSandbox]);
 
   // 5. Drag and Drop Slide Reordering
   const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
@@ -350,6 +429,9 @@ export function useSlideDeck({ onToast }: UseSlideDeckOptions) {
     saveStatus,
     handleManualSave,
     handleNewProject,
+    handleResetTemplate,
+    enterGuestSandbox,
+    reloadFromStorage,
     moveSlide,
     draggedIdx,
     dragOverIdx,

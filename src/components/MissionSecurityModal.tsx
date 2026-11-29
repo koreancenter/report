@@ -39,6 +39,7 @@ export interface MissionSecurityModalProps {
   onToast?: (type: 'success' | 'error' | 'info', msg: string, title?: string) => void;
   localAccount?: LocalAccountProfile | null;
   isPinSet?: boolean;
+  isGuestSession?: boolean;
   onOpenLocalAccount?: () => void;
 }
 
@@ -60,8 +61,9 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
   onChangeConfig,
   scanResult,
   onToast,
-  localAccount = null,
+  localAccount,
   isPinSet,
+  isGuestSession = false,
   onOpenLocalAccount,
 }) => {
   const [activeTab, setActiveTab] = useState<ModalTab>('overview');
@@ -71,8 +73,20 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [testInput, setTestInput] = useState('교회를 세우고 선교사님과 복음을 전하며 기도합니다.');
 
-  const effectiveAccount = localAccount ?? (isOpen ? getLocalAccountProfile() : null);
-  const effectivePinSet = isPinSet ?? (isOpen ? isVaultPinSet() : false);
+  const effectiveAccount = isGuestSession
+    ? null
+    : localAccount !== undefined
+    ? localAccount
+    : isOpen
+    ? getLocalAccountProfile()
+    : null;
+  const effectivePinSet = isGuestSession
+    ? false
+    : isPinSet !== undefined
+    ? isPinSet
+    : isOpen
+    ? isVaultPinSet()
+    : false;
 
   useEffect(() => {
     if (!isOpen) return;
