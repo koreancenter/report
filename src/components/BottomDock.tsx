@@ -207,10 +207,10 @@ function DockButton({
         onPointerDown={hideTooltip}
         aria-label={ariaLabel}
         aria-pressed={isActive || undefined}
-        className={`h-8 min-w-8 px-2 rounded-md inline-flex items-center justify-center transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] disabled:opacity-30 disabled:pointer-events-none ${
+        className={`h-8 min-w-8 px-2 rounded-[3px] inline-flex items-center justify-center transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] disabled:opacity-30 disabled:pointer-events-none ${
           isActive
             ? 'bg-current/8 opacity-100 text-[var(--studio-ink)] font-medium'
-            : 'opacity-65 hover:opacity-100 hover:bg-current/6 text-[var(--studio-ink)]'
+            : 'opacity-60 hover:opacity-100 hover:bg-current/6 text-[var(--studio-ink)]'
         } ${className}`}
       >
         <span className="inline-flex items-center justify-center shrink-0">{icon}</span>
@@ -250,7 +250,7 @@ function DockButton({
                   transform: 'translate(-50%, -100%)',
                   zIndex: 9999,
                 }}
-                className="px-2 py-1 rounded-[4px] bg-[var(--studio-ink)] text-[var(--studio-bg)] text-[11px] font-medium leading-tight tracking-[-0.01em] shadow-[0_6px_16px_-4px_rgba(0,0,0,0.28)] whitespace-nowrap pointer-events-none select-none"
+                className="px-2 py-1 rounded-[3px] bg-[var(--studio-ink)] text-[var(--studio-bg)] text-[11px] font-mono leading-tight tracking-[-0.01em] shadow-[0_6px_16px_-4px_rgba(0,0,0,0.28)] whitespace-nowrap pointer-events-none select-none"
               >
                 {tooltip}
               </motion.div>
@@ -606,7 +606,7 @@ export function BottomDock({
                     {activeDrawer === 'data' && <Table2 className="w-4 h-4" strokeWidth={1.5} />}
                     {activeDrawer === 'image' && <ImageIcon className="w-4 h-4" strokeWidth={1.5} />}
                   </span>
-                  <span className="font-sans text-[15px] font-semibold text-[var(--studio-ink)] tracking-[-0.02em]">
+                  <span className="font-sans text-[13px] font-medium text-[var(--studio-ink)] tracking-[-0.01em]">
                     {activeDrawer === 'slides' && `슬라이드 · ${slidesCount}장`}
                     {activeDrawer === 'typography' && '서체 큐레이션'}
                     {activeDrawer === 'theme' && '스튜디오 · 슬라이드 테마'}
@@ -618,12 +618,12 @@ export function BottomDock({
                     {activeDrawer === 'image' && '사진 라이브러리'}
                   </span>
                   {activeDrawer === 'slides' && (
-                    <span className="hidden sm:inline-block text-[13px] font-medium text-[var(--studio-ink-muted)] ml-1 tabular-nums">
+                    <span className="hidden sm:inline-block text-[11px] font-mono opacity-55 ml-1 tabular-nums">
                       {String(currentSlideIdx + 1).padStart(2, '0')}번 선택 중
                     </span>
                   )}
                   {activeDrawer === 'transition' && (
-                    <span className="hidden sm:inline-block text-[13px] font-medium text-[var(--studio-accent)] ml-1">
+                    <span className="hidden sm:inline-block text-[12px] font-medium text-[var(--studio-accent)] ml-1">
                       · {TRANSITION_LABEL_MAP[transitionEffect] || '효과 없음'}
                     </span>
                   )}
@@ -635,7 +635,7 @@ export function BottomDock({
                     <button
                       type="button"
                       onClick={() => onAddSlide()}
-                      className="w-7 h-7 rounded-[2px] flex items-center justify-center transition-colors cursor-pointer text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] bg-[var(--studio-surface-alt)] hover:bg-[var(--studio-surface-hover)] border border-[var(--studio-border)]"
+                      className="w-7 h-7 rounded-[3px] flex items-center justify-center transition-colors cursor-pointer opacity-60 hover:opacity-100 hover:bg-current/6 text-[var(--studio-ink)] border border-[var(--studio-border)]"
                       title="슬라이드 추가"
                       aria-label="슬라이드 추가"
                     >
@@ -645,7 +645,7 @@ export function BottomDock({
 
                   {activeDrawer === 'transition' && (
                     <div className="flex items-center gap-2">
-                      <div className="flex items-center gap-2 px-2.5 py-1 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)]">
+                      <div className="flex items-center gap-2 px-2.5 py-1 rounded-[3px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)]">
                         <Gauge className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
                         <input
                           type="range"
@@ -658,7 +658,7 @@ export function BottomDock({
                           title={`전환 속도: ${transitionDuration.toFixed(2)}초`}
                           aria-label="슬라이드 전환 애니메이션 속도"
                         />
-                        <span className="text-[13px] font-medium font-mono tabular-nums text-[var(--studio-ink)] min-w-[38px] text-right">
+                        <span className="text-[11px] font-mono opacity-55 tabular-nums text-[var(--studio-ink)] min-w-[38px] text-right">
                           {transitionDuration.toFixed(2)}s
                         </span>
                       </div>
@@ -666,10 +666,10 @@ export function BottomDock({
                       <button
                         type="button"
                         onClick={() => onChangeTransitionEffect?.('none')}
-                        className={`w-7 h-7 rounded-[2px] flex items-center justify-center transition-colors cursor-pointer border ${
+                        className={`w-7 h-7 rounded-[3px] flex items-center justify-center transition-colors cursor-pointer border ${
                           transitionEffect === 'none'
-                            ? 'bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] border-[var(--studio-border-strong)]'
-                            : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] bg-[var(--studio-surface-alt)] hover:bg-[var(--studio-surface-hover)] border-[var(--studio-border)]'
+                            ? 'bg-current/8 opacity-100 text-[var(--studio-ink)] border-[var(--studio-border-strong)]'
+                            : 'opacity-60 hover:opacity-100 hover:bg-current/6 text-[var(--studio-ink)] border-[var(--studio-border)]'
                         }`}
                         title="전환 효과 해제"
                         aria-label="전환 효과 해제"
@@ -683,7 +683,7 @@ export function BottomDock({
                     <button
                       type="button"
                       onClick={() => userImageInputRef.current?.click()}
-                      className="w-7 h-7 rounded-[2px] flex items-center justify-center transition-colors cursor-pointer text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] bg-[var(--studio-surface-alt)] hover:bg-[var(--studio-surface-hover)] border border-[var(--studio-border)]"
+                      className="w-7 h-7 rounded-[3px] flex items-center justify-center transition-colors cursor-pointer opacity-60 hover:opacity-100 hover:bg-current/6 text-[var(--studio-ink)] border border-[var(--studio-border)]"
                       title="고해상도 사진 등록 (WebP 변환)"
                       aria-label="사진 등록"
                     >
@@ -695,7 +695,7 @@ export function BottomDock({
                     <button
                       type="button"
                       onClick={() => onChangeAccentColor?.('')}
-                      className="w-7 h-7 rounded-[2px] flex items-center justify-center transition-colors cursor-pointer text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] bg-[var(--studio-surface-alt)] hover:bg-[var(--studio-surface-hover)] border border-[var(--studio-border)]"
+                      className="w-7 h-7 rounded-[3px] flex items-center justify-center transition-colors cursor-pointer opacity-60 hover:opacity-100 hover:bg-current/6 text-[var(--studio-ink)] border border-[var(--studio-border)]"
                       title="테마 기본 색조로 복원"
                       aria-label="기본색 복원"
                     >
@@ -703,15 +703,15 @@ export function BottomDock({
                     </button>
                   )}
 
-                  <span className="h-4 w-px bg-[var(--studio-border)] mx-0.5" aria-hidden="true" />
+                  <span className="h-3.5 w-[1px] bg-current/15 mx-0.5" aria-hidden="true" />
 
                   <button
                     type="button"
                     onClick={() => setIsPinned((prev) => !prev)}
-                    className={`w-7 h-7 rounded-[2px] flex items-center justify-center transition-colors cursor-pointer border ${
+                    className={`w-7 h-7 rounded-[3px] flex items-center justify-center transition-colors cursor-pointer border ${
                       isPinned
-                        ? 'text-[var(--studio-accent)] bg-[var(--studio-surface-hover)] border-[var(--studio-accent)]'
-                        : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] border-transparent hover:bg-[var(--studio-surface-alt)]'
+                        ? 'text-[var(--studio-accent)] bg-current/8 opacity-100 border-[var(--studio-accent)]'
+                        : 'text-[var(--studio-ink)] opacity-60 hover:opacity-100 border-transparent hover:bg-current/6'
                     }`}
                     title={isPinned ? '서랍 고정 해제' : '서랍 고정'}
                     aria-label="드로워 고정"
@@ -722,7 +722,7 @@ export function BottomDock({
                   <button
                     type="button"
                     onClick={handleCloseDrawer}
-                    className="w-7 h-7 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-alt)] transition-colors cursor-pointer"
+                    className="w-7 h-7 rounded-[3px] flex items-center justify-center text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6 transition-colors cursor-pointer"
                     title="닫기 (ESC)"
                     aria-label="서랍 닫기"
                   >
@@ -1005,15 +1005,15 @@ export function BottomDock({
             <button
               type="button"
               onClick={() => handleToggleDrawer('slides')}
-              className="h-8 px-2 rounded-md text-[12.5px] font-medium font-mono tabular-nums opacity-75 hover:opacity-100 hover:bg-current/6 transition-colors cursor-pointer select-none whitespace-nowrap focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)]"
+              className="h-8 px-2 rounded-[3px] text-[11px] font-mono tabular-nums opacity-55 hover:opacity-100 hover:bg-current/6 transition-colors cursor-pointer select-none whitespace-nowrap focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)]"
               title="클릭하여 전체 슬라이드 목록 열기"
               aria-label="전체 슬라이드 목록 열기"
             >
               <span className="font-semibold">
                 {String(currentSlideIdx + 1).padStart(2, '0')}
               </span>
-              <span className="mx-1 opacity-55">/</span>
-              <span className="opacity-70">{String(slidesCount).padStart(2, '0')}</span>
+              <span className="mx-1 opacity-60">/</span>
+              <span>{String(slidesCount).padStart(2, '0')}</span>
             </button>
 
             <DockButton
@@ -1029,7 +1029,7 @@ export function BottomDock({
 
           {/* Flattened Global UI Font Scale Control (90% ~ 145%) */}
           <div className="flex items-center gap-0.5 shrink-0">
-            <span className="hidden xl:inline text-[12px] font-medium opacity-65 whitespace-nowrap mr-1">
+            <span className="hidden xl:inline text-[12px] opacity-60 whitespace-nowrap mr-1">
               글자 크기
             </span>
 
@@ -1064,10 +1064,10 @@ export function BottomDock({
             <button
               type="button"
               onClick={() => onChangeUiFontScale?.(1)}
-              className={`h-8 px-2 rounded-md font-mono text-[12px] font-medium tabular-nums transition-colors cursor-pointer min-w-[46px] text-center whitespace-nowrap hover:bg-current/6 focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
+              className={`h-8 px-2 rounded-[3px] font-mono text-[11px] tabular-nums transition-colors cursor-pointer min-w-[44px] text-center whitespace-nowrap hover:bg-current/6 focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
                 Math.abs(uiFontScale - 1) > 0.01
                   ? 'text-[var(--studio-accent)] font-semibold opacity-100'
-                  : 'opacity-65 hover:opacity-100'
+                  : 'opacity-55 hover:opacity-100'
               }`}
               title="클릭 시 기본 크기(100%)로 복원"
               aria-label="글자 크기 기본값으로 복원"

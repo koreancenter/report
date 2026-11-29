@@ -182,30 +182,30 @@ export const Header = React.memo(function Header({
         <button
           type="button"
           onClick={onToggleSidebar}
-          className="w-9 h-9 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] transition-colors cursor-pointer shrink-0"
+          className="w-8 h-8 rounded-[3px] flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-current/6 focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] transition-all cursor-pointer shrink-0"
           title={isSidebarOpen ? '사이드바 접기 (Ctrl+\\ / Ctrl+B)' : '사이드바 열기 (Ctrl+\\ / Ctrl+B)'}
           aria-label="사이드바 토글"
         >
           {isSidebarOpen ? (
-            <PanelLeftClose className="w-4 h-4" strokeWidth={1.7} />
+            <PanelLeftClose className="w-4 h-4" strokeWidth={1.5} />
           ) : (
-            <PanelLeft className="w-4 h-4" strokeWidth={1.7} />
+            <PanelLeft className="w-4 h-4" strokeWidth={1.5} />
           )}
         </button>
 
-        <span className="h-4 w-px bg-[var(--studio-border)] shrink-0" aria-hidden="true" />
+        <span className="h-3.5 w-[1px] bg-current/15 shrink-0" aria-hidden="true" />
 
-        <span className="font-sans text-[19px] font-bold tracking-[-0.03em] text-[var(--studio-ink)] whitespace-nowrap shrink-0 leading-none">
+        <span className="font-sans text-[18px] font-bold tracking-[-0.03em] text-[var(--studio-ink)] whitespace-nowrap shrink-0 leading-none">
           Report M
         </span>
       </div>
 
-      {/* Zone 3 (Right): Quiet Save Status or Guest Badge, Theme Icons, Menu & Primary CTA */}
-      <div className="flex items-center gap-2 shrink-0">
+      {/* Zone 3 (Right): Quiet Save Status or Guest Badge, Minimal Theme Swatches, Menu & Primary CTA */}
+      <div className="flex items-center gap-1.5 shrink-0">
         {isGuestSession ? (
           <>
             <div
-              className="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[2px] border border-[var(--studio-border-strong)] bg-[var(--studio-bg)] text-[12.5px] font-medium text-[var(--studio-ink-secondary)] select-none whitespace-nowrap shrink-0"
+              className="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[3px] text-[12px] text-[var(--studio-ink)] opacity-70 select-none whitespace-nowrap shrink-0"
               title="게스트 체험 모드에서는 편집 내용이 브라우저에 저장되지 않습니다."
             >
               <span
@@ -219,10 +219,10 @@ export const Header = React.memo(function Header({
               <button
                 type="button"
                 onClick={onOpenVaultSetup}
-                className="hidden md:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[13px] font-medium text-[var(--studio-ink)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="hidden md:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[3px] border border-[var(--studio-border)] bg-transparent hover:bg-current/6 text-[13px] font-medium opacity-80 hover:opacity-100 transition-all cursor-pointer whitespace-nowrap shrink-0"
                 title="브라우저 전용 로컬 계정 만들기"
               >
-                <UserPlus className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.7} />
+                <UserPlus className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
                 <span>계정 만들기</span>
               </button>
             )}
@@ -237,14 +237,14 @@ export const Header = React.memo(function Header({
                   ? '변경사항 입력 중... (3초간 멈추면 자동 저장됩니다)'
                   : '모든 변경사항이 안전하게 자동 저장되었습니다 (클릭 시 즉시 저장 / Ctrl+S)'
               }
-              className={`hidden sm:flex items-center gap-1.5 px-2.5 h-9 rounded-[2px] text-[13px] font-medium tracking-wide transition-colors cursor-pointer select-none whitespace-nowrap focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
+              className={`hidden sm:flex items-center gap-1.5 px-2.5 h-8 rounded-[3px] text-[13px] font-medium transition-all cursor-pointer select-none whitespace-nowrap focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
                 saveStatus === 'saving' || isPulsing
-                  ? 'text-[var(--studio-accent)] font-semibold'
-                  : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
+                  ? 'text-[var(--studio-accent)] opacity-100'
+                  : 'opacity-60 hover:opacity-100 hover:bg-current/6'
               }`}
             >
-              {saveStatus === 'saving' && <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.7} />}
-              {isPulsing && saveStatus !== 'saving' && <Check className="w-3.5 h-3.5" strokeWidth={1.7} />}
+              {saveStatus === 'saving' && <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.5} />}
+              {isPulsing && saveStatus !== 'saving' && <Check className="w-3.5 h-3.5" strokeWidth={1.5} />}
               <span>
                 {saveStatus === 'saving' ? '저장 중' : isPulsing ? '저장 완료' : '저장됨'}
               </span>
@@ -255,7 +255,7 @@ export const Header = React.memo(function Header({
               <button
                 type="button"
                 onClick={onOpenVaultSetup}
-                className="hidden lg:inline-flex items-center gap-1.5 h-9 px-2.5 rounded-[2px] text-[14px] font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer whitespace-nowrap max-w-[180px]"
+                className="hidden lg:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[3px] text-[13px] font-medium opacity-75 hover:opacity-100 hover:bg-current/6 transition-all cursor-pointer whitespace-nowrap max-w-[180px]"
                 title={
                   localAccount || isPinSet
                     ? `내 계정 (${localAccount?.accountName || 'PIN 활성'})`
@@ -263,9 +263,9 @@ export const Header = React.memo(function Header({
                 }
               >
                 {localAccount || isPinSet ? (
-                  <UserCheck className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.7} />
+                  <UserCheck className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
                 ) : (
-                  <UserPlus className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.7} />
+                  <UserPlus className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
                 )}
                 <span className="truncate">
                   {localAccount
@@ -282,27 +282,29 @@ export const Header = React.memo(function Header({
               <button
                 type="button"
                 onClick={onLockSession}
-                className="hidden xl:inline-flex items-center gap-1.5 h-9 px-2.5 rounded-[2px] text-[14px] font-medium text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="hidden xl:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[3px] text-[13px] font-medium opacity-60 hover:opacity-100 hover:bg-current/6 transition-all cursor-pointer whitespace-nowrap shrink-0"
                 title={
                   isPinSet
                     ? '로그아웃하고 세션 잠금 (Ctrl+L)'
                     : '로그아웃 · 시작 화면으로 이동 (Ctrl+L)'
                 }
               >
-                <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.7} />
+                <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                 <span>로그아웃</span>
               </button>
             )}
           </>
         )}
 
-        {/* Global 5-Theme Inline Icon Switcher (Spring / Summer / Autumn / Winter / Black & White) */}
+        <span className="hidden sm:inline-block h-3.5 w-[1px] bg-current/15 mx-1 shrink-0" aria-hidden="true" />
+
+        {/* Minimal 5-Theme Swatches (Spring / Summer / Autumn / Winter / Black & White) */}
         {onChangeStudioTheme && (
           <div
             role="group"
             aria-label="스튜디오 테마 선택"
             onMouseLeave={() => onPreviewStudioTheme?.(null)}
-            className="flex items-center gap-1.5 px-1 shrink-0"
+            className="flex items-center gap-1 px-0.5 shrink-0"
           >
             {STUDIO_THEME_ORDER.map((id) => {
               const item = STUDIO_THEMES[id];
@@ -321,19 +323,19 @@ export const Header = React.memo(function Header({
                   title={`${item.displayName} — ${item.subtitle}`}
                   aria-label={`${item.displayName} 테마`}
                   aria-pressed={isSelected}
-                  className={`w-7 h-7 rounded-[2px] flex items-center justify-center transition-all cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
+                  className={`w-6 h-6 rounded-[3px] flex items-center justify-center transition-all cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
                     isSelected
-                      ? 'border border-[var(--studio-accent)] bg-[var(--studio-surface-hover)] ring-1 ring-[var(--studio-accent)]'
-                      : 'border border-[var(--studio-border)] hover:border-[var(--studio-border-strong)] bg-transparent hover:bg-[var(--studio-surface-hover)]'
+                      ? 'ring-1 ring-[var(--studio-accent)] opacity-100'
+                      : 'opacity-70 hover:opacity-100 hover:bg-current/6'
                   }`}
                 >
                   <span
-                    className="w-4 h-4 rounded-[1px] border border-black/20 flex items-center justify-center overflow-hidden"
+                    className="w-3.5 h-3.5 rounded-[2px] border border-black/15 flex items-center justify-center overflow-hidden"
                     style={{ backgroundColor: item.swatches.bg }}
                     aria-hidden="true"
                   >
                     <span
-                      className="w-2 h-2 rounded-[1px]"
+                      className="w-1.5 h-1.5 rounded-[1px]"
                       style={{ backgroundColor: item.swatches.accent }}
                     />
                   </span>
@@ -343,7 +345,9 @@ export const Header = React.memo(function Header({
           </div>
         )}
 
-        {/* Main Studio Menu (High Readability, Grouped & Pruned, No Legal/About Items) */}
+        <span className="h-3.5 w-[1px] bg-current/15 mx-1 shrink-0" aria-hidden="true" />
+
+        {/* Main Studio Menu */}
         <div className="relative" ref={menuRef}>
           <button
             type="button"
@@ -351,24 +355,24 @@ export const Header = React.memo(function Header({
               onPreviewStudioTheme?.(null);
               setIsMenuOpen((prev) => !prev);
             }}
-            className={`h-9 px-3 sm:px-3.5 rounded-[2px] flex items-center gap-1.5 text-[14px] whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
+            className={`h-8 px-2.5 rounded-[3px] flex items-center gap-1.5 text-[13px] font-medium whitespace-nowrap transition-all cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
               isMenuOpen
-                ? 'bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] border border-[var(--studio-border-strong)] font-semibold'
-                : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] border border-transparent font-medium'
+                ? 'bg-current/8 opacity-100 text-[var(--studio-ink)]'
+                : 'opacity-65 hover:opacity-100 hover:bg-current/6 text-[var(--studio-ink)]'
             }`}
             title="전체 메뉴"
             aria-label="전체 메뉴 열기"
             aria-expanded={isMenuOpen}
           >
-            <Menu className="w-4 h-4 shrink-0" strokeWidth={1.7} />
+            <Menu className="w-4 h-4 shrink-0" strokeWidth={1.5} />
             <span className="hidden sm:inline">메뉴</span>
           </button>
 
           {isMenuOpen && (
-            <div className="absolute right-0 top-full mt-2 w-80 sm:w-[340px] bg-[var(--studio-surface-elevated)] border border-[var(--studio-border-strong)] rounded-[2px] shadow-[var(--studio-canvas-shadow)] p-3.5 z-50 space-y-3.5 max-h-[82vh] overflow-y-auto custom-scrollbar">
+            <div className="absolute right-0 top-full mt-2 w-72 sm:w-80 bg-[var(--studio-surface-elevated)] border border-[var(--studio-border-strong)] rounded-[3px] shadow-[var(--studio-canvas-shadow)] p-2.5 z-50 space-y-2.5 max-h-[82vh] overflow-y-auto custom-scrollbar">
               {/* Group 1: Document & Draft */}
               <div className="space-y-0.5">
-                <div className="px-3 pt-0.5 pb-1.5 text-[13px] font-semibold tracking-[0.03em] text-[var(--studio-ink-muted)]">
+                <div className="px-2.5 pt-1 pb-1 text-[11px] font-mono opacity-55 tracking-[0.04em]">
                   문서 · 원고
                 </div>
 
@@ -378,9 +382,9 @@ export const Header = React.memo(function Header({
                     onNewProject?.();
                     setIsMenuOpen(false);
                   }}
-                  className="w-full text-left px-3 py-2.5 rounded-[2px] text-[15px] font-medium text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-3 cursor-pointer transition-colors"
+                  className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-current/6 flex items-center gap-2.5 cursor-pointer transition-colors"
                 >
-                  <FilePlus className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.7} />
+                  <FilePlus className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
                   <span>새 프로젝트</span>
                 </button>
 
@@ -390,9 +394,9 @@ export const Header = React.memo(function Header({
                     onAddSlide();
                     setIsMenuOpen(false);
                   }}
-                  className="w-full text-left px-3 py-2.5 rounded-[2px] text-[15px] font-medium text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-3 cursor-pointer transition-colors"
+                  className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-current/6 flex items-center gap-2.5 cursor-pointer transition-colors"
                 >
-                  <Plus className="w-4 h-4 text-[var(--studio-ink-secondary)] shrink-0" strokeWidth={1.7} />
+                  <Plus className="w-4 h-4 opacity-60 shrink-0" strokeWidth={1.5} />
                   <span>새 슬라이드 추가</span>
                 </button>
 
@@ -403,9 +407,9 @@ export const Header = React.memo(function Header({
                       onOpenImageGallery();
                       setIsMenuOpen(false);
                     }}
-                    className="w-full text-left px-3 py-2.5 rounded-[2px] text-[15px] font-medium text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-3 cursor-pointer transition-colors"
+                    className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-current/6 flex items-center gap-2.5 cursor-pointer transition-colors"
                   >
-                    <ImageIcon className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.7} />
+                    <ImageIcon className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
                     <span>성경 · 선교 이미지 갤러리</span>
                   </button>
                 )}
@@ -416,9 +420,9 @@ export const Header = React.memo(function Header({
                     onOpenFileImport();
                     setIsMenuOpen(false);
                   }}
-                  className="w-full text-left px-3 py-2.5 rounded-[2px] text-[15px] font-medium text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-3 cursor-pointer transition-colors"
+                  className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-current/6 flex items-center gap-2.5 cursor-pointer transition-colors"
                 >
-                  <FolderOpen className="w-4 h-4 text-[var(--studio-ink-secondary)] shrink-0" strokeWidth={1.7} />
+                  <FolderOpen className="w-4 h-4 opacity-60 shrink-0" strokeWidth={1.5} />
                   <span>파일 열기 · 가져오기</span>
                 </button>
 
@@ -428,9 +432,9 @@ export const Header = React.memo(function Header({
                     onDownloadMarkdown();
                     setIsMenuOpen(false);
                   }}
-                  className="w-full text-left px-3 py-2.5 rounded-[2px] text-[15px] font-medium text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-3 cursor-pointer transition-colors"
+                  className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-current/6 flex items-center gap-2.5 cursor-pointer transition-colors"
                 >
-                  <Download className="w-4 h-4 text-[var(--studio-ink-secondary)] shrink-0" strokeWidth={1.7} />
+                  <Download className="w-4 h-4 opacity-60 shrink-0" strokeWidth={1.5} />
                   <span>마크다운 (.md) 다운로드</span>
                 </button>
               </div>
@@ -439,7 +443,7 @@ export const Header = React.memo(function Header({
 
               {/* Group 2: Present & Export */}
               <div className="space-y-0.5">
-                <div className="px-3 pt-0.5 pb-1.5 text-[13px] font-semibold tracking-[0.03em] text-[var(--studio-ink-muted)]">
+                <div className="px-2.5 pt-1 pb-1 text-[11px] font-mono opacity-55 tracking-[0.04em]">
                   발표 · 배포
                 </div>
 
@@ -450,13 +454,13 @@ export const Header = React.memo(function Header({
                       onOpenPrompter();
                       setIsMenuOpen(false);
                     }}
-                    className="w-full text-left px-3 py-2.5 rounded-[2px] text-[15px] font-medium text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center justify-between gap-3 cursor-pointer transition-colors"
+                    className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-current/6 flex items-center justify-between gap-2.5 cursor-pointer transition-colors"
                   >
-                    <div className="flex items-center gap-3">
-                      <Tv className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.7} />
+                    <div className="flex items-center gap-2.5">
+                      <Tv className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
                       <span>발표자 프롬프터</span>
                     </div>
-                    <span className="text-[13px] text-[var(--studio-ink-muted)] font-mono font-medium">P</span>
+                    <span className="text-[11px] font-mono opacity-55">P</span>
                   </button>
                 )}
 
@@ -467,13 +471,13 @@ export const Header = React.memo(function Header({
                       onToggleFocusReadMode();
                       setIsMenuOpen(false);
                     }}
-                    className="w-full text-left px-3 py-2.5 rounded-[2px] text-[15px] font-medium text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center justify-between gap-3 cursor-pointer transition-colors"
+                    className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-current/6 flex items-center justify-between gap-2.5 cursor-pointer transition-colors"
                   >
-                    <div className="flex items-center gap-3">
-                      <Maximize2 className="w-4 h-4 text-[var(--studio-ink-secondary)] shrink-0" strokeWidth={1.7} />
+                    <div className="flex items-center gap-2.5">
+                      <Maximize2 className="w-4 h-4 opacity-60 shrink-0" strokeWidth={1.5} />
                       <span>집중 읽기 모드</span>
                     </div>
-                    <span className="text-[13px] text-[var(--studio-ink-muted)] font-mono font-medium">R</span>
+                    <span className="text-[11px] font-mono opacity-55">R</span>
                   </button>
                 )}
 
@@ -484,13 +488,13 @@ export const Header = React.memo(function Header({
                       onOpenExporter();
                       setIsMenuOpen(false);
                     }}
-                    className="w-full text-left px-3 py-2.5 rounded-[2px] text-[15px] font-medium text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center justify-between gap-3 cursor-pointer transition-colors"
+                    className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-current/6 flex items-center justify-between gap-2.5 cursor-pointer transition-colors"
                   >
-                    <div className="flex items-center gap-3">
-                      <Download className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.7} />
+                    <div className="flex items-center gap-2.5">
+                      <Download className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
                       <span>HTML · 웹 링크 배포</span>
                     </div>
-                    <span className="text-[13px] text-[var(--studio-ink-muted)] font-mono font-medium">E</span>
+                    <span className="text-[11px] font-mono opacity-55">E</span>
                   </button>
                 )}
 
@@ -500,13 +504,13 @@ export const Header = React.memo(function Header({
                     onPrintVectorPdf();
                     setIsMenuOpen(false);
                   }}
-                  className="w-full text-left px-3 py-2.5 rounded-[2px] text-[15px] font-medium text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center justify-between gap-3 cursor-pointer transition-colors"
+                  className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-current/6 flex items-center justify-between gap-2.5 cursor-pointer transition-colors"
                 >
-                  <div className="flex items-center gap-3">
-                    <Printer className="w-4 h-4 text-[var(--studio-ink-secondary)] shrink-0" strokeWidth={1.7} />
+                  <div className="flex items-center gap-2.5">
+                    <Printer className="w-4 h-4 opacity-60 shrink-0" strokeWidth={1.5} />
                     <span>고선명 PDF 인쇄</span>
                   </div>
-                  <span className="text-[13px] text-[var(--studio-ink-muted)] font-mono font-medium">Ctrl+P</span>
+                  <span className="text-[11px] font-mono opacity-55">Ctrl+P</span>
                 </button>
               </div>
 
@@ -514,16 +518,9 @@ export const Header = React.memo(function Header({
 
               {/* Group 3: Account, Security & View */}
               <div className="space-y-0.5">
-                <div className="px-3 pt-0.5 pb-1.5 text-[13px] font-semibold tracking-[0.03em] text-[var(--studio-ink-muted)]">
+                <div className="px-2.5 pt-1 pb-1 text-[11px] font-mono opacity-55 tracking-[0.04em]">
                   계정 · 보안 · 화면
                 </div>
-
-                {isGuestSession && (
-                  <div className="px-3 py-2 mb-1 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-bg)] flex items-center gap-2 text-[12.5px] font-medium text-[var(--studio-ink-secondary)]">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--studio-accent)] shrink-0" aria-hidden="true" />
-                    <span>게스트 체험 모드 · 저장되지 않음</span>
-                  </div>
-                )}
 
                 {onOpenVaultSetup && (!isGuestSession || canCreateAccountInGuest) && (
                   <button
@@ -532,13 +529,13 @@ export const Header = React.memo(function Header({
                       onOpenVaultSetup();
                       setIsMenuOpen(false);
                     }}
-                    className="w-full text-left px-3 py-2.5 rounded-[2px] text-[15px] font-medium text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center justify-between gap-3 cursor-pointer transition-colors"
+                    className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-current/6 flex items-center justify-between gap-2.5 cursor-pointer transition-colors"
                   >
-                    <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex items-center gap-2.5 min-w-0">
                       {!isGuestSession && (localAccount || isPinSet) ? (
-                        <UserCheck className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.7} />
+                        <UserCheck className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
                       ) : (
-                        <UserPlus className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.7} />
+                        <UserPlus className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
                       )}
                       <span className="truncate">
                         {isGuestSession
@@ -551,7 +548,7 @@ export const Header = React.memo(function Header({
                       </span>
                     </div>
                     {!isGuestSession && isPinSet && (
-                      <span className="text-[13px] font-mono font-medium text-[var(--studio-ink-muted)] shrink-0">
+                      <span className="text-[11px] font-mono opacity-55 shrink-0">
                         PIN
                       </span>
                     )}
@@ -565,10 +562,10 @@ export const Header = React.memo(function Header({
                       onLockSession();
                       setIsMenuOpen(false);
                     }}
-                    className="w-full text-left px-3 py-2.5 rounded-[2px] text-[15px] font-semibold text-[var(--studio-accent)] hover:bg-[var(--studio-surface-hover)] flex items-center justify-between gap-3 cursor-pointer transition-colors"
+                    className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-accent)] hover:bg-current/6 flex items-center justify-between gap-2.5 cursor-pointer transition-colors"
                   >
-                    <div className="flex items-center gap-3">
-                      <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.7} />
+                    <div className="flex items-center gap-2.5">
+                      <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                       <span>
                         {isGuestSession
                           ? '시작 화면으로 돌아가기'
@@ -577,7 +574,7 @@ export const Header = React.memo(function Header({
                           : '로그아웃'}
                       </span>
                     </div>
-                    <span className="text-[13px] font-mono font-medium text-[var(--studio-ink-muted)] shrink-0">
+                    <span className="text-[11px] font-mono opacity-55 shrink-0">
                       {isGuestSession ? '게스트' : isPinSet ? 'PIN' : '세션'}
                     </span>
                   </button>
@@ -590,24 +587,24 @@ export const Header = React.memo(function Header({
                       onOpenMissionSecurity();
                       setIsMenuOpen(false);
                     }}
-                    className="w-full text-left px-3 py-2.5 rounded-[2px] text-[15px] font-medium text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center justify-between gap-3 cursor-pointer transition-colors"
+                    className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-current/6 flex items-center justify-between gap-2.5 cursor-pointer transition-colors"
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2.5">
                       <ShieldCheck
                         className={`w-4 h-4 shrink-0 ${
                           isMissionSecurityEnabled
                             ? 'text-[var(--studio-accent)]'
-                            : 'text-[var(--studio-ink-secondary)]'
+                            : 'opacity-60'
                         }`}
-                        strokeWidth={1.7}
+                        strokeWidth={1.5}
                       />
                       <span>선교 보안 · 용어 마스킹</span>
                     </div>
                     <span
-                      className={`text-[13px] font-mono font-semibold ${
+                      className={`text-[11px] font-mono ${
                         isMissionSecurityEnabled
-                          ? 'text-[var(--studio-accent)]'
-                          : 'text-[var(--studio-ink-muted)]'
+                          ? 'text-[var(--studio-accent)] font-medium'
+                          : 'opacity-55'
                       }`}
                     >
                       {isMissionSecurityEnabled ? 'ON' : 'OFF'}
@@ -622,9 +619,9 @@ export const Header = React.memo(function Header({
                       onToggleEdgeToEdge();
                       setIsMenuOpen(false);
                     }}
-                    className="w-full text-left px-3 py-2.5 rounded-[2px] text-[15px] font-medium text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-3 cursor-pointer transition-colors"
+                    className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-current/6 flex items-center gap-2.5 cursor-pointer transition-colors"
                   >
-                    <Scan className="w-4 h-4 text-[var(--studio-ink-secondary)] shrink-0" strokeWidth={1.7} />
+                    <Scan className="w-4 h-4 opacity-60 shrink-0" strokeWidth={1.5} />
                     <span>{isEdgeToEdge ? '포스터 프레임 모드로 전환' : '전체화면 엣지 투 엣지'}</span>
                   </button>
                 )}
@@ -639,13 +636,13 @@ export const Header = React.memo(function Header({
                     }
                     setIsMenuOpen(false);
                   }}
-                  className="w-full text-left px-3 py-2.5 rounded-[2px] text-[15px] font-medium text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center justify-between gap-3 cursor-pointer transition-colors"
+                  className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-current/6 flex items-center justify-between gap-2.5 cursor-pointer transition-colors"
                 >
-                  <div className="flex items-center gap-3">
-                    <Keyboard className="w-4 h-4 text-[var(--studio-ink-secondary)] shrink-0" strokeWidth={1.7} />
+                  <div className="flex items-center gap-2.5">
+                    <Keyboard className="w-4 h-4 opacity-60 shrink-0" strokeWidth={1.5} />
                     <span>단축키 가이드</span>
                   </div>
-                  <span className="text-[13px] text-[var(--studio-ink-muted)] font-mono font-medium">?</span>
+                  <span className="text-[11px] font-mono opacity-55">?</span>
                 </button>
 
                 <button
@@ -654,9 +651,9 @@ export const Header = React.memo(function Header({
                     onResetMarkdown(DEFAULT_MARKDOWN);
                     setIsMenuOpen(false);
                   }}
-                  className="w-full text-left px-3 py-2.5 rounded-[2px] text-[15px] font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-3 cursor-pointer transition-colors"
+                  className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] opacity-70 hover:opacity-100 hover:bg-current/6 flex items-center gap-2.5 cursor-pointer transition-all"
                 >
-                  <RotateCcw className="w-4 h-4 shrink-0" strokeWidth={1.7} />
+                  <RotateCcw className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                   <span>기본 템플릿으로 복원</span>
                 </button>
               </div>
@@ -668,7 +665,7 @@ export const Header = React.memo(function Header({
           <button
             type="button"
             onClick={onToggleFullscreen}
-            className="h-9 px-4 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-[14px] font-semibold tracking-[0.01em] whitespace-nowrap shrink-0 transition-opacity cursor-pointer flex items-center gap-1.5 focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-accent)]"
+            className="h-8 px-3.5 rounded-[3px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-[13px] font-medium tracking-[0.01em] whitespace-nowrap shrink-0 transition-opacity cursor-pointer flex items-center gap-1.5 focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-accent)]"
             title="전체화면 발표 시작 (F)"
           >
             <Play className="w-3.5 h-3.5 fill-current shrink-0" strokeWidth={1.5} />
@@ -684,25 +681,25 @@ export const Header = React.memo(function Header({
           onClick={() => setIsShortcutsOpen(false)}
         >
           <div
-            className="w-full max-w-md bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[var(--studio-canvas-shadow)] relative select-none text-[var(--studio-ink)] overflow-hidden"
+            className="w-full max-w-md bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[3px] shadow-[var(--studio-canvas-shadow)] relative select-none text-[var(--studio-ink)] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-6 sm:px-7 py-5 border-b border-[var(--studio-border)]">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--studio-border)]">
               <div className="flex items-center gap-2.5">
-                <Keyboard className="w-4 h-4 text-[var(--studio-accent)]" strokeWidth={1.7} />
-                <h3 className="font-sans text-[18px] font-bold tracking-[-0.02em] text-[var(--studio-ink)]">키보드 단축키 가이드</h3>
+                <Keyboard className="w-4 h-4 text-[var(--studio-accent)]" strokeWidth={1.5} />
+                <h3 className="font-sans text-[13px] font-medium tracking-[-0.01em] text-[var(--studio-ink)]">키보드 단축키 가이드</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setIsShortcutsOpen(false)}
-                className="p-2 rounded-[2px] text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-[3px] flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-current/6 transition-all cursor-pointer"
                 aria-label="닫기"
               >
-                <X className="w-4 h-4" strokeWidth={1.7} />
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
-            <div className="px-6 sm:px-7 py-2 divide-y divide-[var(--studio-border)] text-[15px]">
+            <div className="px-6 py-2 divide-y divide-[var(--studio-border)]">
               {[
                 ['이전 / 다음 슬라이드', '← / →, PgUp / PgDn, K / J'],
                 ['슬라이드쇼 재생 / 정지', 'Space'],
@@ -713,20 +710,20 @@ export const Header = React.memo(function Header({
                 ['대본 즉시 저장', 'Ctrl + S'],
                 ['고선명 벡터 PDF 인쇄', 'Ctrl + P']
               ].map(([label, keys]) => (
-                <div key={label} className="flex items-center justify-between py-3 gap-3">
-                  <span className="font-medium text-[var(--studio-ink-secondary)]">{label}</span>
-                  <span className="font-mono text-[13px] font-medium text-[var(--studio-ink)] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] px-2.5 py-1 rounded-[2px] shrink-0">
+                <div key={label} className="flex items-center justify-between py-2.5 gap-3">
+                  <span className="text-[13px] font-medium text-[var(--studio-ink-secondary)]">{label}</span>
+                  <span className="font-mono text-[11px] opacity-75 bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] px-2 py-0.5 rounded-[3px] shrink-0">
                     {keys}
                   </span>
                 </div>
               ))}
             </div>
 
-            <div className="px-6 sm:px-7 py-4 bg-[var(--studio-surface-alt)] border-t border-[var(--studio-border)] text-right">
+            <div className="px-6 py-3.5 bg-[var(--studio-surface-alt)] border-t border-[var(--studio-border)] text-right">
               <button
                 type="button"
                 onClick={() => setIsShortcutsOpen(false)}
-                className="px-5 py-2.5 bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-[14px] font-semibold rounded-[2px] transition-opacity cursor-pointer"
+                className="h-8 px-4 bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-[13px] font-medium rounded-[3px] transition-opacity cursor-pointer"
               >
                 확인
               </button>

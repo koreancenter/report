@@ -1193,11 +1193,19 @@ function SlideRendererComponent({
               className={`italic leading-[1.42] tracking-[-0.005em] text-balance break-keep whitespace-pre-line slide-heading ${currentTheme.text}`}
               style={{ fontSize: getFontSize(50), fontFamily: headingFontFamily }}
             >
-              “{wrapEditable(
-                quoteText || slide.title,
-                renderTextWithIcons(quoteText || slide.title, 44, `${currentTheme.accent} inline-block mr-2`),
-                { fieldHint: quoteText ? 'quote' : 'title', singleLine: !quoteText }
-              )}”
+              {(() => {
+                const rawQuote = quoteText || slide.title;
+                const cleanQuote = rawQuote.trim().replace(/^["'“”‘’]+|["'“”‘’]+$/g, '').trim();
+                return (
+                  <>
+                    “{wrapEditable(
+                      rawQuote,
+                      renderTextWithIcons(cleanQuote, 44, `${currentTheme.accent} inline-block mr-2`),
+                      { fieldHint: quoteText ? 'quote' : 'title', singleLine: !quoteText }
+                    )}”
+                  </>
+                );
+              })()}
             </p>
 
             {author && (

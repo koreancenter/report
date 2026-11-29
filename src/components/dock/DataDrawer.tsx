@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { BarChart3, LineChart, Plus, Table2, Trash2, Check, Grid3X3, Eye, Code2, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { SlideData } from '../../types';
 import { compareAlphanumericValues, TableSortDirection } from '../../utils/slideUtils';
@@ -67,11 +68,13 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
     DEFAULT_ROWS.slice(0, 2).map((r) => r.slice(0, 3))
   );
   const [isGridPickerOpen, setIsGridPickerOpen] = useState(false);
+  const [gridPickerPos, setGridPickerPos] = useState<{ top: number; left: number } | null>(null);
   const [hoverDim, setHoverDim] = useState<{ rows: number; cols: number } | null>(null);
   const [previewMode, setPreviewMode] = useState<PreviewMode>('visual');
   const [localSortable, setLocalSortable] = useState<boolean>(false);
   const [previewSort, setPreviewSort] = useState<{ colIdx: number; direction: TableSortDirection } | null>(null);
   const gridPickerRef = useRef<HTMLDivElement>(null);
+  const gridPopoverRef = useRef<HTMLDivElement>(null);
 
   const sortableEnabled = isTableSortable ?? localSortable;
   const effectiveSortState = previewSort ?? tableSortState ?? null;
@@ -83,7 +86,12 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
   useEffect(() => {
     if (!isGridPickerOpen) return;
     const handleOutside = (e: MouseEvent) => {
-      if (gridPickerRef.current && !gridPickerRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        gridPickerRef.current &&
+        !gridPickerRef.current.contains(target) &&
+        (!gridPopoverRef.current || !gridPopoverRef.current.contains(target))
+      ) {
         setIsGridPickerOpen(false);
         setHoverDim(null);
       }
@@ -225,41 +233,41 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
 
   return (
     <div className="flex flex-col flex-1 min-h-0 pt-1.5 gap-2">
-      {/* Top Toolbar: Tabs + Contextual Controls + Primary Insert CTA */}
-      <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
-        {/* Segmented Editorial Tabs */}
-        <div className="flex items-center border border-[var(--studio-border)] rounded-[2px] bg-[var(--studio-surface-alt)] p-0.5">
+      {/* Top Toolbar: Single Flat Row (No Box-in-Box Clutter) */}
+      <div className="flex items-center justify-between gap-2 flex-nowrap overflow-x-auto luxury-stealth-scroll shrink-0">
+        {/* Flat Tab Switcher */}
+        <div className="flex items-center gap-0.5 shrink-0">
           <button
             type="button"
             onClick={() => setActiveTab('table')}
-            className={`px-2.5 py-1 rounded-[2px] text-[13px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+            className={`h-8 px-2.5 rounded-[3px] text-[13px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === 'table'
-                ? 'bg-[var(--studio-surface)] text-[var(--studio-ink)] border border-[var(--studio-border-strong)] font-semibold'
-                : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] border border-transparent'
+                ? 'bg-current/8 opacity-100 text-[var(--studio-ink)]'
+                : 'opacity-60 hover:opacity-100 hover:bg-current/6 text-[var(--studio-ink)]'
             }`}
           >
-            <Table2 className="w-3.5 h-3.5 text-[var(--studio-accent)]" strokeWidth={1.5} />
+            <Table2 className="w-4 h-4 text-[var(--studio-accent)]" strokeWidth={1.5} />
             <span>표 삽입</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('chart')}
-            className={`px-2.5 py-1 rounded-[2px] text-[13px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+            className={`h-8 px-2.5 rounded-[3px] text-[13px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === 'chart'
-                ? 'bg-[var(--studio-surface)] text-[var(--studio-ink)] border border-[var(--studio-border-strong)] font-semibold'
-                : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] border border-transparent'
+                ? 'bg-current/8 opacity-100 text-[var(--studio-ink)]'
+                : 'opacity-60 hover:opacity-100 hover:bg-current/6 text-[var(--studio-ink)]'
             }`}
           >
-            <BarChart3 className="w-3.5 h-3.5 text-[var(--studio-accent)]" strokeWidth={1.5} />
+            <BarChart3 className="w-4 h-4 text-[var(--studio-accent)]" strokeWidth={1.5} />
             <span>차트 삽입</span>
           </button>
         </div>
 
         {/* Contextual Controls */}
         {activeTab === 'table' ? (
-          <div className="flex flex-wrap items-center gap-1.5 ml-auto">
+          <div className="flex items-center gap-1 flex-nowrap ml-auto shrink-0">
             {/* Quick Dimension Presets */}
-            <div className="hidden lg:flex items-center gap-1">
+            <div className="hidden lg:flex items-center gap-0.5 shrink-0">
               {TABLE_PRESETS.map((preset) => {
                 const isActive = rowCount === preset.rows && colCount === preset.cols;
                 return (
@@ -267,10 +275,10 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
                     key={preset.label}
                     type="button"
                     onClick={() => resizeTable(preset.rows, preset.cols)}
-                    className={`px-2 py-1 rounded-[2px] font-mono text-[12px] tabular-nums transition-colors cursor-pointer border ${
+                    className={`h-8 px-2 rounded-[3px] font-mono text-[12px] tabular-nums transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       isActive
-                        ? 'bg-[var(--studio-surface-hover)] text-[var(--studio-accent)] border-[var(--studio-accent)] font-semibold'
-                        : 'bg-[var(--studio-surface-alt)] text-[var(--studio-ink-secondary)] border-[var(--studio-border)] hover:border-[var(--studio-border-strong)]'
+                        ? 'bg-current/8 text-[var(--studio-accent)] opacity-100 font-medium'
+                        : 'text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6'
                     }`}
                   >
                     {preset.label}
@@ -279,18 +287,28 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
               })}
             </div>
 
+            <span className="hidden lg:inline-block h-3.5 w-[1px] bg-current/15 mx-1 shrink-0" aria-hidden="true" />
+
             {/* Interactive Visual Row/Col Grid-Selector */}
-            <div ref={gridPickerRef} className="relative">
+            <div ref={gridPickerRef} className="relative shrink-0">
               <button
                 type="button"
-                onClick={() => {
-                  setIsGridPickerOpen((prev) => !prev);
+                onClick={(e) => {
+                  const next = !isGridPickerOpen;
+                  if (next) {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    setGridPickerPos({
+                      top: rect.bottom + 6,
+                      left: Math.max(16, Math.min(rect.right - 160, window.innerWidth - 176)),
+                    });
+                  }
+                  setIsGridPickerOpen(next);
                   setHoverDim(null);
                 }}
-                className={`px-2 py-1 rounded-[2px] text-[12px] font-mono tabular-nums flex items-center gap-1.5 transition-colors cursor-pointer border ${
+                className={`h-8 px-2 rounded-[3px] text-[12px] font-mono tabular-nums flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   isGridPickerOpen
-                    ? 'bg-[var(--studio-surface-hover)] text-[var(--studio-accent)] border-[var(--studio-accent)] font-semibold'
-                    : 'bg-[var(--studio-surface-alt)] text-[var(--studio-ink-secondary)] border-[var(--studio-border)] hover:border-[var(--studio-border-strong)]'
+                    ? 'bg-current/8 text-[var(--studio-accent)] opacity-100 font-medium'
+                    : 'text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6'
                 }`}
                 title="마우스로 행·열 크기를 직관적으로 선택합니다"
               >
@@ -298,139 +316,158 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
                 <span>{rowCount}×{colCount} 그리드</span>
               </button>
 
-              {isGridPickerOpen && (
-                <div
-                  className="absolute right-0 top-full mt-1.5 z-50 p-2.5 rounded-[2px] bg-[var(--studio-surface)] border border-[var(--studio-border-strong)] shadow-[0_12px_28px_rgba(0,0,0,0.22)]"
-                  onMouseLeave={() => setHoverDim(null)}
-                >
-                  <div className="flex items-center justify-between gap-4 mb-2 text-[11.5px] font-mono tabular-nums">
-                    <span className="text-[var(--studio-ink-secondary)]">크기 선택</span>
-                    <span className="font-semibold text-[var(--studio-accent)]">
-                      {activeGridRows}행 × {activeGridCols}열
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-5 gap-1">
-                    {Array.from({ length: MAX_ROWS }, (_, rIdx) =>
-                      Array.from({ length: MAX_COLS }, (_, cIdx) => {
-                        const r = rIdx + 1;
-                        const c = cIdx + 1;
-                        const targetCols = Math.max(2, c);
-                        const isHighlighted = r <= activeGridRows && c <= activeGridCols;
-                        return (
-                          <button
-                            key={`${r}-${c}`}
-                            type="button"
-                            onMouseEnter={() => setHoverDim({ rows: r, cols: targetCols })}
-                            onFocus={() => setHoverDim({ rows: r, cols: targetCols })}
-                            onClick={() => {
-                              resizeTable(r, targetCols);
-                              setIsGridPickerOpen(false);
-                              setHoverDim(null);
-                            }}
-                            className={`w-5 h-4 rounded-[1px] border transition-colors cursor-pointer ${
-                              isHighlighted
-                                ? 'bg-[var(--studio-accent)]/25 border-[var(--studio-accent)]'
-                                : 'bg-[var(--studio-surface-alt)] border-[var(--studio-border)] hover:border-[var(--studio-border-strong)]'
-                            }`}
-                            aria-label={`${r}행 ${targetCols}열 표 선택`}
-                          />
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
-              )}
+              {isGridPickerOpen &&
+                gridPickerPos &&
+                typeof document !== 'undefined' &&
+                createPortal(
+                  <div
+                    ref={gridPopoverRef}
+                    style={{
+                      position: 'fixed',
+                      top: `${gridPickerPos.top}px`,
+                      left: `${gridPickerPos.left}px`,
+                      zIndex: 9999,
+                    }}
+                    className="p-2.5 rounded-[3px] bg-[var(--studio-surface)] border border-[var(--studio-border-strong)] shadow-[0_12px_28px_rgba(0,0,0,0.22)]"
+                    onMouseLeave={() => setHoverDim(null)}
+                  >
+                    <div className="flex items-center justify-between gap-4 mb-2 text-[11px] font-mono tabular-nums">
+                      <span className="opacity-55">크기 선택</span>
+                      <span className="font-semibold text-[var(--studio-accent)]">
+                        {activeGridRows}행 × {activeGridCols}열
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-5 gap-1">
+                      {Array.from({ length: MAX_ROWS }, (_, rIdx) =>
+                        Array.from({ length: MAX_COLS }, (_, cIdx) => {
+                          const r = rIdx + 1;
+                          const c = cIdx + 1;
+                          const targetCols = Math.max(2, c);
+                          const isHighlighted = r <= activeGridRows && c <= activeGridCols;
+                          return (
+                            <button
+                              key={`${r}-${c}`}
+                              type="button"
+                              onMouseEnter={() => setHoverDim({ rows: r, cols: targetCols })}
+                              onFocus={() => setHoverDim({ rows: r, cols: targetCols })}
+                              onClick={() => {
+                                resizeTable(r, targetCols);
+                                setIsGridPickerOpen(false);
+                                setHoverDim(null);
+                              }}
+                              className={`w-5 h-4 rounded-[3px] border transition-colors cursor-pointer ${
+                                isHighlighted
+                                  ? 'bg-[var(--studio-accent)]/25 border-[var(--studio-accent)]'
+                                  : 'bg-[var(--studio-surface-alt)] border-[var(--studio-border)] hover:border-[var(--studio-border-strong)]'
+                              }`}
+                              aria-label={`${r}행 ${targetCols}열 표 선택`}
+                            />
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>,
+                  document.body
+                )}
             </div>
 
-            {/* Responsive Row/Col Stepper */}
-            <div className="flex items-center gap-1 px-2 py-0.5 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] text-[12px] text-[var(--studio-ink-secondary)] font-mono tabular-nums">
-              <span>행</span>
+            <span className="h-3.5 w-[1px] bg-current/15 mx-1 shrink-0" aria-hidden="true" />
+
+            {/* Flat Row/Col Stepper (No Outer Box) */}
+            <div className="flex items-center gap-0.5 text-[12px] font-mono tabular-nums shrink-0">
+              <span className="text-[11px] font-mono opacity-55 mr-0.5">행</span>
               <button
                 type="button"
                 onClick={() => resizeTable(rowCount - 1, colCount)}
                 disabled={rowCount <= 1}
-                className="w-5 h-5 flex items-center justify-center hover:text-[var(--studio-ink)] disabled:opacity-30 cursor-pointer"
+                className="w-6 h-8 rounded-[3px] flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-current/6 disabled:opacity-25 cursor-pointer"
                 aria-label="행 줄이기"
               >
                 -
               </button>
-              <span className="font-semibold text-[var(--studio-ink)] w-3 text-center">{rowCount}</span>
+              <span className="font-medium text-[var(--studio-ink)] w-3.5 text-center">{rowCount}</span>
               <button
                 type="button"
                 onClick={() => resizeTable(rowCount + 1, colCount)}
                 disabled={rowCount >= MAX_ROWS}
-                className="w-5 h-5 flex items-center justify-center hover:text-[var(--studio-ink)] disabled:opacity-30 cursor-pointer"
+                className="w-6 h-8 rounded-[3px] flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-current/6 disabled:opacity-25 cursor-pointer"
                 aria-label="행 늘리기"
               >
                 +
               </button>
-              <span className="text-[var(--studio-border-strong)] mx-0.5">|</span>
-              <span>열</span>
+
+              <span className="text-[11px] font-mono opacity-55 ml-1.5 mr-0.5">열</span>
               <button
                 type="button"
                 onClick={() => resizeTable(rowCount, colCount - 1)}
                 disabled={colCount <= 2}
-                className="w-5 h-5 flex items-center justify-center hover:text-[var(--studio-ink)] disabled:opacity-30 cursor-pointer"
+                className="w-6 h-8 rounded-[3px] flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-current/6 disabled:opacity-25 cursor-pointer"
                 aria-label="열 줄이기"
               >
                 -
               </button>
-              <span className="font-semibold text-[var(--studio-ink)] w-3 text-center">{colCount}</span>
+              <span className="font-medium text-[var(--studio-ink)] w-3.5 text-center">{colCount}</span>
               <button
                 type="button"
                 onClick={() => resizeTable(rowCount, colCount + 1)}
                 disabled={colCount >= MAX_COLS}
-                className="w-5 h-5 flex items-center justify-center hover:text-[var(--studio-ink)] disabled:opacity-30 cursor-pointer"
+                className="w-6 h-8 rounded-[3px] flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-current/6 disabled:opacity-25 cursor-pointer"
                 aria-label="열 늘리기"
               >
                 +
               </button>
             </div>
 
+            <span className="h-3.5 w-[1px] bg-current/15 mx-1 shrink-0" aria-hidden="true" />
+
+            {/* Flat Sortable Toggle */}
             <button
               type="button"
               role="switch"
               aria-checked={sortableEnabled}
               onClick={handleToggleSortable}
-              className={`px-2 py-1 rounded-[2px] text-[12px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer border ${
+              className={`h-8 px-2 rounded-[3px] text-[12px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 sortableEnabled
-                  ? 'bg-[var(--studio-surface-hover)] text-[var(--studio-accent)] border-[var(--studio-accent)] font-semibold'
-                  : 'bg-[var(--studio-surface-alt)] text-[var(--studio-ink-secondary)] border-[var(--studio-border)] hover:border-[var(--studio-border-strong)]'
+                  ? 'bg-current/8 text-[var(--studio-accent)] opacity-100'
+                  : 'text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6'
               }`}
               title="표 열 헤더 클릭 시 알파벳·숫자순 정렬을 활성화합니다 (Sortable)"
             >
-              <ArrowUpDown className="w-3.5 h-3.5" strokeWidth={1.6} />
+              <ArrowUpDown className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>Sortable</span>
               <span
-                className={`text-[10px] font-mono px-1 rounded-[1px] ${
+                className={`text-[11px] font-mono px-1 rounded-[3px] ${
                   sortableEnabled
-                    ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)]'
-                    : 'bg-[var(--studio-border)] text-[var(--studio-ink-muted)]'
+                    ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] opacity-100'
+                    : 'opacity-55'
                 }`}
               >
                 {sortableEnabled ? 'ON' : 'OFF'}
               </span>
             </button>
 
+            <span className="h-3.5 w-[1px] bg-current/15 mx-1 shrink-0" aria-hidden="true" />
+
+            {/* Primary Insert CTA */}
             <button
               type="button"
               onClick={handleInsertTableClick}
-              className="px-3 py-1 rounded-[2px] bg-[var(--studio-accent)] text-white text-[13px] font-semibold flex items-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer shrink-0"
+              className="h-8 px-3 rounded-[3px] bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] text-[12px] font-medium flex items-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Check className="w-3.5 h-3.5" strokeWidth={2} />
+              <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>슬라이드에 표 삽입</span>
             </button>
           </div>
         ) : (
-          <div className="flex flex-wrap items-center gap-1.5 ml-auto">
-            <div className="flex items-center border border-[var(--studio-border)] rounded-[2px] bg-[var(--studio-surface-alt)] p-0.5">
+          <div className="flex items-center gap-1 flex-nowrap ml-auto shrink-0">
+            <div className="flex items-center gap-0.5 shrink-0">
               <button
                 type="button"
                 onClick={() => setChartType('bar')}
-                className={`px-2 py-0.5 rounded-[2px] text-[12.5px] font-medium flex items-center gap-1 transition-colors cursor-pointer ${
+                className={`h-8 px-2 rounded-[3px] text-[12px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   chartType === 'bar'
-                    ? 'bg-[var(--studio-surface)] text-[var(--studio-accent)] font-semibold border border-[var(--studio-border-strong)]'
-                    : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] border border-transparent'
+                    ? 'bg-current/8 text-[var(--studio-accent)] opacity-100'
+                    : 'text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6'
                 }`}
               >
                 <BarChart3 className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -439,10 +476,10 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
               <button
                 type="button"
                 onClick={() => setChartType('line')}
-                className={`px-2 py-0.5 rounded-[2px] text-[12.5px] font-medium flex items-center gap-1 transition-colors cursor-pointer ${
+                className={`h-8 px-2 rounded-[3px] text-[12px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   chartType === 'line'
-                    ? 'bg-[var(--studio-surface)] text-[var(--studio-accent)] font-semibold border border-[var(--studio-border-strong)]'
-                    : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] border border-transparent'
+                    ? 'bg-current/8 text-[var(--studio-accent)] opacity-100'
+                    : 'text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6'
                 }`}
               >
                 <LineChart className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -450,23 +487,27 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
               </button>
             </div>
 
+            <span className="h-3.5 w-[1px] bg-current/15 mx-1 shrink-0" aria-hidden="true" />
+
             <button
               type="button"
               onClick={handleAddChartRow}
               disabled={chartRows.length >= 6}
-              className="px-2.5 py-1 rounded-[2px] bg-[var(--studio-surface-alt)] hover:bg-[var(--studio-surface-hover)] border border-[var(--studio-border)] text-[12.5px] font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] disabled:opacity-35 flex items-center gap-1 cursor-pointer"
+              className="h-8 px-2.5 rounded-[3px] text-[12px] font-medium text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6 disabled:opacity-30 flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Plus className="w-3 h-3" strokeWidth={1.8} />
+              <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>항목 추가</span>
             </button>
+
+            <span className="h-3.5 w-[1px] bg-current/15 mx-1 shrink-0" aria-hidden="true" />
 
             <button
               type="button"
               onClick={handleInsertChartClick}
               disabled={!canInsertChart}
-              className="px-3 py-1 rounded-[2px] bg-[var(--studio-accent)] text-white text-[13px] font-semibold flex items-center gap-1.5 hover:opacity-90 disabled:opacity-40 transition-opacity cursor-pointer shrink-0"
+              className="h-8 px-3 rounded-[3px] bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] text-[12px] font-medium flex items-center gap-1.5 hover:opacity-90 disabled:opacity-40 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Check className="w-3.5 h-3.5" strokeWidth={2} />
+              <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>슬라이드에 차트 삽입</span>
             </button>
           </div>
@@ -478,7 +519,7 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
         {activeTab === 'table' ? (
           <div className="h-full grid grid-cols-1 md:grid-cols-[1.45fr_1fr] gap-2.5 min-h-0">
             {/* Left: Editable Cell Grid */}
-            <div className="h-full min-h-0 overflow-auto custom-scrollbar bg-[var(--studio-bg)] border border-[var(--studio-border)] rounded-[2px] p-2.5">
+            <div className="h-full min-h-0 overflow-auto custom-scrollbar bg-[var(--studio-bg)] border border-[var(--studio-border)] rounded-[3px] p-2.5">
               <div className="w-full overflow-x-auto">
                 <table className="w-full border-collapse text-left">
                   <thead>
@@ -490,7 +531,7 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
                             value={header}
                             onChange={(e) => handleHeaderChange(cIdx, e.target.value)}
                             placeholder={`헤더 ${cIdx + 1}`}
-                            className="w-full px-2 py-1 rounded-[2px] bg-[var(--studio-surface)] border border-[var(--studio-border)] focus:border-[var(--studio-accent)] focus:outline-none text-[12.5px] font-semibold text-[var(--studio-accent)] placeholder:text-[var(--studio-ink-muted)]"
+                            className="w-full px-2 py-1 rounded-[3px] bg-[var(--studio-surface)] border border-[var(--studio-border)] focus:border-[var(--studio-accent)] focus:outline-none text-[12px] font-medium text-[var(--studio-accent)] placeholder:text-[var(--studio-ink-muted)]"
                           />
                         </th>
                       ))}
@@ -506,7 +547,7 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
                               value={row[cIdx] ?? ''}
                               onChange={(e) => handleCellChange(rIdx, cIdx, e.target.value)}
                               placeholder="내용 입력"
-                              className="w-full px-2 py-1 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] focus:border-[var(--studio-accent)] focus:outline-none text-[12.5px] text-[var(--studio-ink)] tabular-nums placeholder:text-[var(--studio-ink-muted)]"
+                              className="w-full px-2 py-1 rounded-[3px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] focus:border-[var(--studio-accent)] focus:outline-none text-[12px] text-[var(--studio-ink)] tabular-nums placeholder:text-[var(--studio-ink-muted)]"
                             />
                           </td>
                         ))}
@@ -518,67 +559,67 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
             </div>
 
             {/* Right: Live Editorial Preview & Clean Markdown Output */}
-            <div className="h-full min-h-0 flex flex-col bg-[var(--studio-bg)] border border-[var(--studio-border)] rounded-[2px] overflow-hidden">
-              <div className="flex items-center justify-between px-2.5 py-1.5 border-b border-[var(--studio-border)] bg-[var(--studio-surface-alt)] shrink-0">
-                <span className="text-[11.5px] font-semibold text-[var(--studio-ink-secondary)]">
+            <div className="h-full min-h-0 flex flex-col bg-[var(--studio-bg)] border border-[var(--studio-border)] rounded-[3px] overflow-hidden">
+              <div className="flex items-center justify-between px-3 py-1.5 border-b border-[var(--studio-border)] bg-[var(--studio-surface-alt)] shrink-0">
+                <span className="text-[11px] font-mono opacity-55">
                   표 미리보기 · {rowCount}×{colCount}
                 </span>
-                <div className="flex items-center border border-[var(--studio-border)] rounded-[2px] bg-[var(--studio-surface)] p-0.5">
+                <div className="flex items-center gap-0.5">
                   <button
                     type="button"
                     onClick={() => setPreviewMode('visual')}
-                    className={`px-1.5 py-0.5 rounded-[1px] text-[11px] flex items-center gap-1 cursor-pointer transition-colors ${
+                    className={`h-6 px-2 rounded-[3px] text-[12px] flex items-center gap-1 cursor-pointer transition-colors ${
                       previewMode === 'visual'
-                        ? 'bg-[var(--studio-surface-hover)] text-[var(--studio-accent)] font-semibold'
-                        : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
+                        ? 'bg-current/8 text-[var(--studio-accent)] opacity-100 font-medium'
+                        : 'text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6'
                     }`}
                   >
-                    <Eye className="w-3 h-3" strokeWidth={1.6} />
+                    <Eye className="w-3.5 h-3.5" strokeWidth={1.5} />
                     <span>미리보기</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setPreviewMode('markdown')}
-                    className={`px-1.5 py-0.5 rounded-[1px] text-[11px] flex items-center gap-1 cursor-pointer transition-colors ${
+                    className={`h-6 px-2 rounded-[3px] text-[12px] flex items-center gap-1 cursor-pointer transition-colors ${
                       previewMode === 'markdown'
-                        ? 'bg-[var(--studio-surface-hover)] text-[var(--studio-accent)] font-semibold'
-                        : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
+                        ? 'bg-current/8 text-[var(--studio-accent)] opacity-100 font-medium'
+                        : 'text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6'
                     }`}
                   >
-                    <Code2 className="w-3 h-3" strokeWidth={1.6} />
+                    <Code2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                     <span>마크다운</span>
                   </button>
                 </div>
               </div>
 
-              <div className="flex-1 min-h-0 overflow-auto custom-scrollbar p-2.5">
+              <div className="flex-1 min-h-0 overflow-auto custom-scrollbar px-3 pt-3 pb-2.5">
                 {previewMode === 'visual' ? (
                   <table className="w-full border-collapse text-left tabular-nums text-[12px]">
                     <thead>
-                      <tr className="border-y border-[var(--studio-border-strong)]">
+                      <tr className="border-b border-[var(--studio-border-strong)]">
                         {sanitizedHeaders.map((h, idx) => {
                           const isColSorted = sortableEnabled && effectiveSortState?.colIdx === idx;
                           return (
                             <th
                               key={idx}
-                              className="py-1.5 px-2 first:pl-0 last:pr-0 font-semibold text-[11px] tracking-[0.04em] text-[var(--studio-accent)] whitespace-nowrap"
+                              className="pb-2 pt-0.5 px-2 first:pl-0 last:pr-0 font-semibold text-[11px] font-mono tracking-[0.04em] text-[var(--studio-accent)] whitespace-nowrap align-middle"
                             >
                               {sortableEnabled ? (
                                 <button
                                   type="button"
                                   onClick={() => handleHeaderSortClick(idx)}
-                                  className="inline-flex items-center gap-1 rounded-[2px] px-1 -mx-1 py-0.5 hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer text-left"
+                                  className="inline-flex items-center gap-1 rounded-[3px] px-1.5 py-0.5 hover:bg-current/6 transition-colors cursor-pointer text-left"
                                   title={`${h} 열 기준 정렬 (${isColSorted && effectiveSortState?.direction === 'asc' ? '내림차순' : '오름차순'})`}
                                 >
                                   <span>{h}</span>
                                   {isColSorted ? (
                                     effectiveSortState?.direction === 'asc' ? (
-                                      <ArrowUp className="w-3 h-3 text-[var(--studio-accent)] shrink-0" strokeWidth={2} />
+                                      <ArrowUp className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
                                     ) : (
-                                      <ArrowDown className="w-3 h-3 text-[var(--studio-accent)] shrink-0" strokeWidth={2} />
+                                      <ArrowDown className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
                                     )
                                   ) : (
-                                    <ArrowUpDown className="w-3 h-3 opacity-45 shrink-0" strokeWidth={1.6} />
+                                    <ArrowUpDown className="w-3.5 h-3.5 opacity-55 shrink-0" strokeWidth={1.5} />
                                   )}
                                 </button>
                               ) : (
@@ -607,7 +648,7 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
                     </tbody>
                   </table>
                 ) : (
-                  <pre className="font-mono text-[11.5px] leading-[1.6] text-[var(--studio-ink-secondary)] whitespace-pre overflow-x-auto select-text">
+                  <pre className="font-mono text-[11px] leading-[1.6] text-[var(--studio-ink-secondary)] whitespace-pre overflow-x-auto select-text">
                     {markdownPreview}
                   </pre>
                 )}
@@ -615,9 +656,9 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
             </div>
           </div>
         ) : (
-          <div className="h-full overflow-y-auto custom-scrollbar bg-[var(--studio-bg)] border border-[var(--studio-border)] rounded-[2px] p-2.5">
+          <div className="h-full overflow-y-auto custom-scrollbar bg-[var(--studio-bg)] border border-[var(--studio-border)] rounded-[3px] p-2.5">
             <div className="space-y-1.5 max-w-3xl">
-              <div className="grid grid-cols-[28px_1fr_1fr_32px] gap-2 px-1 text-[11.5px] font-medium text-[var(--studio-ink-muted)]">
+              <div className="grid grid-cols-[28px_1fr_1fr_32px] gap-2 px-1 text-[11px] font-mono opacity-55">
                 <span>#</span>
                 <span>항목 라벨</span>
                 <span>수치 (예: 85, 120명, 64%)</span>
@@ -628,7 +669,7 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
                   key={idx}
                   className="grid grid-cols-[28px_1fr_1fr_32px] gap-2 items-center"
                 >
-                  <span className="font-mono text-[12px] text-[var(--studio-ink-muted)] tabular-nums text-center">
+                  <span className="font-mono text-[11px] opacity-55 tabular-nums text-center">
                     {String(idx + 1).padStart(2, '0')}
                   </span>
                   <input
@@ -636,20 +677,20 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
                     value={row.label}
                     onChange={(e) => handleChartRowChange(idx, 'label', e.target.value)}
                     placeholder="항목명"
-                    className="w-full px-2.5 py-1 rounded-[2px] bg-[var(--studio-surface)] border border-[var(--studio-border)] focus:border-[var(--studio-accent)] focus:outline-none text-[13px] text-[var(--studio-ink)] placeholder:text-[var(--studio-ink-muted)]"
+                    className="w-full px-2.5 py-1 rounded-[3px] bg-[var(--studio-surface)] border border-[var(--studio-border)] focus:border-[var(--studio-accent)] focus:outline-none text-[12px] text-[var(--studio-ink)] placeholder:text-[var(--studio-ink-muted)]"
                   />
                   <input
                     type="text"
                     value={row.value}
                     onChange={(e) => handleChartRowChange(idx, 'value', e.target.value)}
                     placeholder="숫자 입력"
-                    className="w-full px-2.5 py-1 rounded-[2px] bg-[var(--studio-surface)] border border-[var(--studio-border)] focus:border-[var(--studio-accent)] focus:outline-none text-[13px] font-mono tabular-nums text-[var(--studio-ink)] placeholder:text-[var(--studio-ink-muted)]"
+                    className="w-full px-2.5 py-1 rounded-[3px] bg-[var(--studio-surface)] border border-[var(--studio-border)] focus:border-[var(--studio-accent)] focus:outline-none text-[12px] font-mono tabular-nums text-[var(--studio-ink)] placeholder:text-[var(--studio-ink-muted)]"
                   />
                   <button
                     type="button"
                     onClick={() => handleRemoveChartRow(idx)}
                     disabled={chartRows.length <= 2}
-                    className="w-7 h-7 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] disabled:opacity-25 cursor-pointer"
+                    className="w-7 h-7 rounded-[3px] flex items-center justify-center text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6 disabled:opacity-25 cursor-pointer"
                     title="행 삭제"
                     aria-label="차트 항목 삭제"
                   >

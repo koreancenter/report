@@ -892,7 +892,7 @@ export function generateSingleHtmlCode(
           <div>
             <div style="width: 56px; height: 1px; background: currentColor; opacity: 0.2; margin-bottom: 40px;"></div>
             <p style="font-size: 48px; font-style: italic; line-height: 1.42; font-family: ui-serif, Georgia, 'AppleMyungjo', 'Batang', 'Playfair Display', serif;">
-              “${quoteText || title}”
+              “${(quoteText || title).trim().replace(/^["'“”‘’]+|["'“”‘’]+$/g, '').trim()}”
             </p>
             ${author ? `
               <div style="margin-top: 40px; display: flex; align-items: baseline; gap: 14px;">
