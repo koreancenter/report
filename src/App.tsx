@@ -51,6 +51,10 @@ import {
   autoOptimizeAllSlides 
 } from './utils/slideContentAnalyzer';
 import {
+  updateSlideTextInMarkdown,
+  SlideTextFieldHint,
+} from './utils/slideUtils';
+import {
   StudioThemeId,
   STUDIO_THEMES,
   loadStudioTheme,
@@ -498,6 +502,15 @@ export default function App() {
       );
     }
   }, [slides, markdown, setMarkdown, addToast]);
+
+  const handleInlineEditSlideText = useCallback(
+    (oldText: string, newText: string, fieldHint?: SlideTextFieldHint) => {
+      setMarkdown((prev) =>
+        updateSlideTextInMarkdown(prev, currentSlideIdx, oldText, newText, fieldHint)
+      );
+    },
+    [currentSlideIdx, setMarkdown]
+  );
 
   // 8. Session Transition Helpers (Sandbox Isolation vs Hydrated Owner Storage)
   const handleOpenLegalNotice = useCallback(
@@ -1548,6 +1561,8 @@ export default function App() {
                           transitionType="none"
                           transitionDuration={transitionDuration}
                           fontSetId={activeFontSetId}
+                          editable={!isFullscreen && !isPlaying && !securityConfig.enabled}
+                          onInlineEdit={handleInlineEditSlideText}
                         />
                         {(isFullscreen || isFocusReadMode) && !exportConfig.masterConfig?.enabled && (
                           <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-end text-[14px] opacity-40 tracking-[0.22em] font-mono tabular-nums pointer-events-none select-none">
@@ -1616,6 +1631,8 @@ export default function App() {
                             transitionType={exportConfig.transition}
                             transitionDuration={transitionDuration}
                             fontSetId={activeFontSetId}
+                            editable={!isFullscreen && !isPlaying && !securityConfig.enabled}
+                            onInlineEdit={handleInlineEditSlideText}
                           />
                           {(isFullscreen || isFocusReadMode) && !exportConfig.masterConfig?.enabled && (
                             <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-end text-[14px] opacity-40 tracking-[0.22em] font-mono tabular-nums pointer-events-none select-none">

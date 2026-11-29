@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { SlideData, SlideTheme, SlideImage, SlideMasterConfig, SlideTableData } from '../types';
-import { getSlideCategory } from '../utils/slideUtils';
+import { getSlideCategory, SlideTextFieldHint } from '../utils/slideUtils';
 import { SlideChart } from './SlideChart';
 import { Image as ImageIcon } from 'lucide-react';
 import { getFontFamilyValue } from '../utils/fontUtils';
@@ -164,6 +164,149 @@ export function renderContentWithLinks(
   return <>{nodes}</>;
 }
 
+interface InlineEditableTextProps {
+  rawText: string;
+  fieldHint?: SlideTextFieldHint;
+  editable?: boolean;
+  singleLine?: boolean;
+  className?: string;
+  onCommit?: (oldText: string, newText: string, fieldHint?: SlideTextFieldHint) => void;
+  children: React.ReactNode;
+}
+
+function InlineEditableText({
+  rawText,
+  fieldHint,
+  editable = false,
+  singleLine = false,
+  className = '',
+  onCommit,
+  children,
+}: InlineEditableTextProps) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [draft, setDraft] = useState(rawText);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const skipBlurRef = useRef(false);
+
+  useEffect(() => {
+    if (!isEditing) {
+      setDraft(rawText);
+    }
+  }, [rawText, isEditing]);
+
+  useLayoutEffect(() => {
+    if (!isEditing) return;
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = '0px';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [isEditing, draft]);
+
+  useEffect(() => {
+    if (!isEditing) return;
+    const el = textareaRef.current;
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    const len = el.value.length;
+    try {
+      el.setSelectionRange(len, len);
+    } catch (_) {}
+  }, [isEditing]);
+
+  if (!editable || !onCommit || !rawText.trim()) {
+    return <>{children}</>;
+  }
+
+  const commitEdit = () => {
+    const trimmedNext = draft.trim();
+    const trimmedOld = rawText.trim();
+    setIsEditing(false);
+    if (trimmedNext && trimmedNext !== trimmedOld) {
+      const normalized = singleLine ? trimmedNext.replace(/\r?\n/g, ' ') : trimmedNext;
+      onCommit(rawText, normalized, fieldHint);
+    } else {
+      setDraft(rawText);
+    }
+  };
+
+  const cancelEdit = () => {
+    skipBlurRef.current = true;
+    setDraft(rawText);
+    setIsEditing(false);
+  };
+
+  if (isEditing) {
+    return (
+      <textarea
+        ref={textareaRef}
+        data-inline-slide-editor="true"
+        rows={1}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onClick={(e) => e.stopPropagation()}
+        onDoubleClick={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
+        onBlur={() => {
+          if (skipBlurRef.current) {
+            skipBlurRef.current = false;
+            return;
+          }
+          commitEdit();
+        }}
+        onKeyDown={(e) => {
+          e.stopPropagation();
+          if (e.nativeEvent.isComposing) return;
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            cancelEdit();
+            return;
+          }
+          if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+            e.preventDefault();
+            skipBlurRef.current = true;
+            commitEdit();
+            return;
+          }
+          if (singleLine && e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            skipBlurRef.current = true;
+            commitEdit();
+          }
+        }}
+        style={{
+          font: 'inherit',
+          fontSize: 'inherit',
+          fontFamily: 'inherit',
+          fontWeight: 'inherit',
+          fontStyle: 'inherit',
+          lineHeight: 'inherit',
+          letterSpacing: 'inherit',
+          textAlign: 'inherit',
+          color: 'inherit',
+        }}
+        className={`w-full block bg-transparent border-0 p-0 m-0 resize-none overflow-hidden focus:outline-none ring-1 ring-current/25 rounded-[2px] ${className}`}
+        aria-label="슬라이드 텍스트 직접 편집"
+      />
+    );
+  }
+
+  return (
+    <span
+      onDoubleClick={(e) => {
+        if ((e.target as HTMLElement)?.closest('a')) return;
+        e.stopPropagation();
+        skipBlurRef.current = false;
+        setDraft(rawText);
+        setIsEditing(true);
+      }}
+      title="더블클릭하여 직접 편집"
+      className={`cursor-text rounded-[2px] transition-colors hover:bg-current/[0.04] hover:ring-1 hover:ring-current/20 ${className}`}
+    >
+      {children}
+    </span>
+  );
+}
+
 export interface SlideRendererProps {
   slide: SlideData;
   currentTheme: SlideTheme;
@@ -175,6 +318,8 @@ export interface SlideRendererProps {
   transitionType?: string;
   transitionDuration?: number;
   fontSetId?: string;
+  editable?: boolean;
+  onInlineEdit?: (oldText: string, newText: string, fieldHint?: SlideTextFieldHint) => void;
 }
 
 function SlideRendererComponent({ 
@@ -184,8 +329,26 @@ function SlideRendererComponent({
   totalSlides,
   masterConfig,
   onNavigateToSlide,
-  fontSetId
+  fontSetId,
+  editable = false,
+  onInlineEdit,
 }: SlideRendererProps) {
+  const wrapEditable = (
+    rawText: string,
+    node: React.ReactNode,
+    opts?: { fieldHint?: SlideTextFieldHint; singleLine?: boolean; className?: string }
+  ) => (
+    <InlineEditableText
+      rawText={rawText}
+      fieldHint={opts?.fieldHint}
+      editable={editable}
+      singleLine={opts?.singleLine}
+      className={opts?.className}
+      onCommit={onInlineEdit}
+    >
+      {node}
+    </InlineEditableText>
+  );
 
   // 슬라이드 내 텍스트 밀도 자동 감지 (오버플로우 방지)
   const totalCharCount = (slide.title + (slide.subtitle || '') + slide.content.join(' ') + slide.items.join(' ')).length;
@@ -364,17 +527,25 @@ function SlideRendererComponent({
               className={`italic leading-[1.42] tracking-[-0.005em] text-balance slide-heading ${currentTheme.text}`}
               style={{ fontSize: getFontSize(50), fontFamily: headingFontFamily }}
             >
-              “{renderTextWithIcons(quoteText || slide.title, 44, `${currentTheme.accent} inline-block mr-2`)}”
+              “{wrapEditable(
+                quoteText || slide.title,
+                renderTextWithIcons(quoteText || slide.title, 44, `${currentTheme.accent} inline-block mr-2`),
+                { fieldHint: quoteText ? 'quote' : 'title', singleLine: !quoteText }
+              )}”
             </p>
 
             {author && (
               <div className="mt-12 flex flex-wrap items-baseline gap-4">
                 <span className={`text-[24px] font-sans font-medium tracking-[0.03em] ${currentTheme.accent}`}>
-                  {renderTextWithIcons(author, 22, `${currentTheme.accent} inline-block mr-2`)}
+                  {wrapEditable(
+                    author,
+                    renderTextWithIcons(author, 22, `${currentTheme.accent} inline-block mr-2`),
+                    { fieldHint: 'item', singleLine: true }
+                  )}
                 </span>
                 {slide.subtitle && (
                   <span className="text-[18px] opacity-50 font-sans tracking-[0.02em]">
-                    — {slide.subtitle}
+                    — {wrapEditable(slide.subtitle, slide.subtitle, { fieldHint: 'subtitle', singleLine: true })}
                   </span>
                 )}
               </div>
@@ -385,17 +556,30 @@ function SlideRendererComponent({
             <div className="mt-12 pt-8 border-t border-current/12 space-y-3 text-[21px] leading-[1.85] opacity-72 font-sans max-w-3xl">
               {normalLines.map((nl, nIdx) => {
                 if (nl.startsWith('### ')) {
+                  const headingBody = nl.replace(/^###\s+/, '');
                   return (
                     <h3
                       key={nIdx}
                       className={`font-semibold text-[24px] tracking-[-0.01em] ${currentTheme.accent}`}
                       style={{ fontFamily: headingFontFamily }}
                     >
-                      {renderTextWithIcons(nl.replace(/^###\s+/, ''), 22, `${currentTheme.accent} inline-block mr-2`)}
+                      {wrapEditable(
+                        headingBody,
+                        renderTextWithIcons(headingBody, 22, `${currentTheme.accent} inline-block mr-2`),
+                        { fieldHint: 'heading', singleLine: true }
+                      )}
                     </h3>
                   );
                 }
-                return <p key={nIdx}>{renderTextWithIcons(nl, 20, `${currentTheme.accent} inline-block mr-2`)}</p>;
+                return (
+                  <p key={nIdx}>
+                    {wrapEditable(
+                      nl,
+                      renderTextWithIcons(nl, 20, `${currentTheme.accent} inline-block mr-2`),
+                      { fieldHint: 'content' }
+                    )}
+                  </p>
+                );
               })}
             </div>
           )}
@@ -474,11 +658,19 @@ function SlideRendererComponent({
             <div>
               {renderBadge()}
               <h2 className="font-semibold mb-5 tracking-[-0.02em] leading-[1.16] text-balance slide-heading" style={{ fontSize: getFontSize(58), fontFamily: headingFontFamily }}>
-                {renderTextWithIcons(slide.title, 48, `${currentTheme.accent} inline-block mr-2`)}
+                {wrapEditable(
+                  slide.title,
+                  renderTextWithIcons(slide.title, 48, `${currentTheme.accent} inline-block mr-2`),
+                  { fieldHint: 'title', singleLine: true }
+                )}
               </h2>
               {slide.subtitle && (
                 <p className="opacity-65 font-normal leading-[1.78] tracking-[0.01em] text-[24px]" style={{ fontFamily: bodyFontFamily }}>
-                  {renderTextWithIcons(slide.subtitle, 22, `${currentTheme.accent} inline-block mr-2`)}
+                  {wrapEditable(
+                    slide.subtitle,
+                    renderTextWithIcons(slide.subtitle, 22, `${currentTheme.accent} inline-block mr-2`),
+                    { fieldHint: 'subtitle', singleLine: true }
+                  )}
                 </p>
               )}
             </div>
@@ -502,11 +694,19 @@ function SlideRendererComponent({
                   </div>
                   <div className="col-span-10">
                     <h3 className="text-[34px] font-semibold tracking-[-0.015em] leading-[1.28] mb-3.5 slide-heading" style={{ fontFamily: headingFontFamily }}>
-                      {renderTextWithIcons(leadCard.title, 28, `${currentTheme.accent} inline-block mr-1`)}
+                      {wrapEditable(
+                        leadCard.title,
+                        renderTextWithIcons(leadCard.title, 28, `${currentTheme.accent} inline-block mr-1`),
+                        { fieldHint: 'heading', singleLine: true }
+                      )}
                     </h3>
                     {leadCard.desc && (
                       <p className="text-[22px] opacity-80 leading-[1.8] tracking-[0.01em] max-w-3xl" style={{ fontFamily: bodyFontFamily }}>
-                        {renderTextWithIcons(leadCard.desc, 20, `${currentTheme.accent} inline-block mr-1`)}
+                        {wrapEditable(
+                          leadCard.desc,
+                          renderTextWithIcons(leadCard.desc, 20, `${currentTheme.accent} inline-block mr-1`),
+                          { fieldHint: 'content' }
+                        )}
                       </p>
                     )}
                   </div>
@@ -523,11 +723,19 @@ function SlideRendererComponent({
                         {card.indexStr}
                       </span>
                       <h3 className="text-[27px] font-semibold tracking-[-0.01em] leading-[1.32] mb-3.5 slide-heading" style={{ fontFamily: headingFontFamily }}>
-                        {renderTextWithIcons(card.title, 24, `${currentTheme.accent} inline-block mr-1`)}
+                        {wrapEditable(
+                          card.title,
+                          renderTextWithIcons(card.title, 24, `${currentTheme.accent} inline-block mr-1`),
+                          { fieldHint: 'heading', singleLine: true }
+                        )}
                       </h3>
                       {card.desc && (
                         <p className="text-[19px] opacity-78 leading-[1.82] tracking-[0.01em]" style={{ fontFamily: bodyFontFamily }}>
-                          {renderTextWithIcons(card.desc, 18, `${currentTheme.accent} inline-block mr-1`)}
+                          {wrapEditable(
+                            card.desc,
+                            renderTextWithIcons(card.desc, 18, `${currentTheme.accent} inline-block mr-1`),
+                            { fieldHint: 'content' }
+                          )}
                         </p>
                       )}
                     </div>
@@ -541,11 +749,19 @@ function SlideRendererComponent({
                     {cards[0].indexStr}
                   </span>
                   <h3 className="text-[36px] font-semibold tracking-[-0.015em] leading-[1.28] mb-5 slide-heading" style={{ fontFamily: headingFontFamily }}>
-                    {renderTextWithIcons(cards[0].title, 30, `${currentTheme.accent} inline-block mr-1`)}
+                    {wrapEditable(
+                      cards[0].title,
+                      renderTextWithIcons(cards[0].title, 30, `${currentTheme.accent} inline-block mr-1`),
+                      { fieldHint: 'heading', singleLine: true }
+                    )}
                   </h3>
                   {cards[0].desc && (
                     <p className="text-[22px] opacity-82 leading-[1.85] tracking-[0.01em]" style={{ fontFamily: bodyFontFamily }}>
-                      {renderTextWithIcons(cards[0].desc, 20, `${currentTheme.accent} inline-block mr-1`)}
+                      {wrapEditable(
+                        cards[0].desc,
+                        renderTextWithIcons(cards[0].desc, 20, `${currentTheme.accent} inline-block mr-1`),
+                        { fieldHint: 'content' }
+                      )}
                     </p>
                   )}
                 </div>
@@ -554,11 +770,19 @@ function SlideRendererComponent({
                     {cards[1].indexStr}
                   </span>
                   <h3 className="text-[28px] font-semibold tracking-[-0.01em] leading-[1.32] mb-4 slide-heading" style={{ fontFamily: headingFontFamily }}>
-                    {renderTextWithIcons(cards[1].title, 24, `${currentTheme.accent} inline-block mr-1`)}
+                    {wrapEditable(
+                      cards[1].title,
+                      renderTextWithIcons(cards[1].title, 24, `${currentTheme.accent} inline-block mr-1`),
+                      { fieldHint: 'heading', singleLine: true }
+                    )}
                   </h3>
                   {cards[1].desc && (
                     <p className="text-[19px] opacity-76 leading-[1.82] tracking-[0.01em]" style={{ fontFamily: bodyFontFamily }}>
-                      {renderTextWithIcons(cards[1].desc, 18, `${currentTheme.accent} inline-block mr-1`)}
+                      {wrapEditable(
+                        cards[1].desc,
+                        renderTextWithIcons(cards[1].desc, 18, `${currentTheme.accent} inline-block mr-1`),
+                        { fieldHint: 'content' }
+                      )}
                     </p>
                   )}
                 </div>
@@ -574,11 +798,19 @@ function SlideRendererComponent({
                       {card.indexStr}
                     </span>
                     <h3 className="text-[27px] font-semibold tracking-[-0.01em] leading-[1.32] mb-3 slide-heading" style={{ fontFamily: headingFontFamily }}>
-                      {renderTextWithIcons(card.title, 24, `${currentTheme.accent} inline-block mr-1`)}
+                      {wrapEditable(
+                        card.title,
+                        renderTextWithIcons(card.title, 24, `${currentTheme.accent} inline-block mr-1`),
+                        { fieldHint: 'heading', singleLine: true }
+                      )}
                     </h3>
                     {card.desc && (
                       <p className="text-[19px] opacity-78 leading-[1.8] tracking-[0.01em]" style={{ fontFamily: bodyFontFamily }}>
-                        {renderTextWithIcons(card.desc, 18, `${currentTheme.accent} inline-block mr-1`)}
+                        {wrapEditable(
+                          card.desc,
+                          renderTextWithIcons(card.desc, 18, `${currentTheme.accent} inline-block mr-1`),
+                          { fieldHint: 'content' }
+                        )}
                       </p>
                     )}
                   </div>
@@ -599,12 +831,20 @@ function SlideRendererComponent({
             <div>
               {renderBadge()}
               <h2 className="font-semibold leading-[1.16] tracking-[-0.02em] mb-7 text-balance slide-heading" style={{ fontSize: getFontSize(66), fontFamily: headingFontFamily }}>
-                {renderTextWithIcons(slide.title, 58, `${currentTheme.accent} inline-block mr-2`)}
+                {wrapEditable(
+                  slide.title,
+                  renderTextWithIcons(slide.title, 58, `${currentTheme.accent} inline-block mr-2`),
+                  { fieldHint: 'title', singleLine: true }
+                )}
               </h2>
               <div className="w-12 h-px bg-current opacity-20 mb-7" />
               {slide.subtitle && (
                 <p className="opacity-70 leading-[1.78] tracking-[0.01em] text-[25px] font-sans" style={{ fontFamily: bodyFontFamily }}>
-                  {renderTextWithIcons(slide.subtitle, 24, `${currentTheme.accent} inline-block mr-2`)}
+                  {wrapEditable(
+                    slide.subtitle,
+                    renderTextWithIcons(slide.subtitle, 24, `${currentTheme.accent} inline-block mr-2`),
+                    { fieldHint: 'subtitle', singleLine: true }
+                  )}
                 </p>
               )}
             </div>
@@ -614,15 +854,24 @@ function SlideRendererComponent({
           <div className="flex-1 flex flex-col justify-center space-y-8">
             {slide.content.map((p, pIdx) => {
               if (p.startsWith('### ')) {
+                const headingBody = p.replace(/^###\s+/, '');
                 return (
                   <h3 key={pIdx} className={`text-[30px] font-semibold tracking-[-0.01em] leading-[1.32] pt-2 ${currentTheme.accent}`} style={{ fontFamily: headingFontFamily }}>
-                    {renderTextWithIcons(p.replace(/^###\s+/, ''), 26, `${currentTheme.accent} inline-block mr-2`)}
+                    {wrapEditable(
+                      headingBody,
+                      renderTextWithIcons(headingBody, 26, `${currentTheme.accent} inline-block mr-2`),
+                      { fieldHint: 'heading', singleLine: true }
+                    )}
                   </h3>
                 );
               }
               return (
                 <p key={pIdx} className="text-[25px] leading-[1.86] tracking-[0.012em] opacity-90 font-sans" style={{ fontFamily: bodyFontFamily }}>
-                  {renderTextWithIcons(p, 24, `${currentTheme.accent} inline-block mr-2`)}
+                  {wrapEditable(
+                    p,
+                    renderTextWithIcons(p, 24, `${currentTheme.accent} inline-block mr-2`),
+                    { fieldHint: 'content' }
+                  )}
                 </p>
               );
             })}
@@ -632,7 +881,13 @@ function SlideRendererComponent({
                 {slide.items.map((itm, iIdx) => (
                   <div key={iIdx} className="flex items-baseline gap-6 text-[24px] leading-[1.82] tracking-[0.01em] opacity-88 font-sans border-t border-current/10 pt-5 first:border-t-0 first:pt-0" style={{ fontFamily: bodyFontFamily }}>
                     <span className={`font-mono text-xs tracking-[0.18em] opacity-55 tabular-nums shrink-0 ${currentTheme.accent}`}>0{iIdx + 1}</span>
-                    <span className="flex-1">{renderTextWithIcons(itm, 24, `${currentTheme.accent} inline-block mr-2`)}</span>
+                    <span className="flex-1 min-w-0">
+                      {wrapEditable(
+                        itm,
+                        renderTextWithIcons(itm, 24, `${currentTheme.accent} inline-block mr-2`),
+                        { fieldHint: 'item' }
+                      )}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -649,10 +904,12 @@ function SlideRendererComponent({
       return (
         <div className="w-full h-full flex flex-col justify-center text-left max-w-5xl">
           <div className="w-full flex items-baseline justify-between pb-5 mb-8 border-b border-current/15">
-            <div>
+            <div className="flex-1 min-w-0 pr-6">
               {renderBadge()}
               <h2 className="text-[44px] font-semibold tracking-[-0.015em] leading-[1.2] text-balance slide-heading" style={{ fontFamily: headingFontFamily }}>
-                {slide.title || '명세 및 기록'}
+                {slide.title
+                  ? wrapEditable(slide.title, slide.title, { fieldHint: 'title', singleLine: true })
+                  : '명세 및 기록'}
               </h2>
             </div>
             <span className="font-sans text-[12px] tracking-[0.12em] opacity-55 shrink-0">세부 명세</span>
@@ -660,24 +917,37 @@ function SlideRendererComponent({
 
           {slide.subtitle && (
             <div className={`text-[22px] opacity-75 mb-8 leading-[1.7] ${currentTheme.accent}`} style={{ fontFamily: bodyFontFamily }}>
-              {slide.subtitle}
+              {wrapEditable(slide.subtitle, slide.subtitle, { fieldHint: 'subtitle', singleLine: true })}
             </div>
           )}
 
           <div className="py-8 border-y border-current/12 flex flex-col justify-start gap-5 overflow-hidden font-mono">
             {slide.content.map((line, lIdx) => {
-              const cleanLine = line.startsWith('### ') ? line.replace(/^###\s+/, '') : line;
+              const isHeading = line.startsWith('### ');
+              const cleanLine = isHeading ? line.replace(/^###\s+/, '') : line;
               return (
-                <div key={lIdx} className={`text-[22px] leading-[1.8] flex items-baseline gap-5 ${line.startsWith('### ') ? currentTheme.accent + ' font-semibold' : ''}`}>
+                <div key={lIdx} className={`text-[22px] leading-[1.8] flex items-baseline gap-5 ${isHeading ? currentTheme.accent + ' font-semibold' : ''}`}>
                   <span className={`text-xs opacity-45 tabular-nums select-none ${currentTheme.accent}`}>{String(lIdx + 1).padStart(2, '0')}</span>
-                  <span className="opacity-92">{renderTextWithIcons(cleanLine, 22, `${currentTheme.accent} inline-block mr-2`)}</span>
+                  <span className="opacity-92 flex-1 min-w-0">
+                    {wrapEditable(
+                      cleanLine,
+                      renderTextWithIcons(cleanLine, 22, `${currentTheme.accent} inline-block mr-2`),
+                      { fieldHint: isHeading ? 'heading' : 'content' }
+                    )}
+                  </span>
                 </div>
               );
             })}
             {slide.items.map((it, iIdx) => (
               <div key={iIdx} className="text-[22px] leading-[1.8] flex items-baseline gap-5">
                 <span className={`text-xs opacity-45 tabular-nums select-none ${currentTheme.accent}`}>{String(slide.content.length + iIdx + 1).padStart(2, '0')}</span>
-                <span className="opacity-88">{renderTextWithIcons(it, 22, `${currentTheme.accent} inline-block mr-2`)}</span>
+                <span className="opacity-88 flex-1 min-w-0">
+                  {wrapEditable(
+                    it,
+                    renderTextWithIcons(it, 22, `${currentTheme.accent} inline-block mr-2`),
+                    { fieldHint: 'item' }
+                  )}
+                </span>
               </div>
             ))}
           </div>
@@ -722,14 +992,22 @@ function SlideRendererComponent({
 
       return (
         <div className={`w-full h-full flex flex-col justify-between ${alignClass}`}>
-          <div>
+          <div className="w-full">
             {renderBadge()}
             <h2 className="font-semibold mb-3 tracking-[-0.02em] leading-[1.18] text-balance slide-heading" style={{ fontSize: getFontSize(60), fontFamily: headingFontFamily }}>
-              {renderTextWithIcons(slide.title, 54, `${currentTheme.accent} inline-block mr-2`)}
+              {wrapEditable(
+                slide.title,
+                renderTextWithIcons(slide.title, 54, `${currentTheme.accent} inline-block mr-2`),
+                { fieldHint: 'title', singleLine: true }
+              )}
             </h2>
             {slide.subtitle && (
               <p className="opacity-65 mb-10 font-normal leading-[1.75] tracking-[0.01em] max-w-4xl" style={{ fontSize: getFontSize(26), fontFamily: bodyFontFamily }}>
-                {renderTextWithIcons(slide.subtitle, 24, `${currentTheme.accent} inline-block mr-2`)}
+                {wrapEditable(
+                  slide.subtitle,
+                  renderTextWithIcons(slide.subtitle, 24, `${currentTheme.accent} inline-block mr-2`),
+                  { fieldHint: 'subtitle', singleLine: true }
+                )}
               </p>
             )}
           </div>
@@ -742,11 +1020,13 @@ function SlideRendererComponent({
             <div className="flex-1 w-full flex flex-col justify-center gap-6 my-auto pt-4 text-left">
               <div className="w-full grid grid-cols-12 gap-x-16 items-start">
                 <div className="col-span-5 border-t border-current/15 pt-7 flex flex-col gap-6">
-                  <div className="flex items-baseline justify-between">
-                    <h3 className={`text-[28px] font-semibold tracking-[-0.01em] slide-heading ${currentTheme.accent}`} style={{ fontFamily: headingFontFamily }}>
-                      {col1Title}
+                  <div className="flex items-baseline justify-between gap-4">
+                    <h3 className={`text-[28px] font-semibold tracking-[-0.01em] slide-heading flex-1 min-w-0 ${currentTheme.accent}`} style={{ fontFamily: headingFontFamily }}>
+                      {h3Indices.length >= 2
+                        ? wrapEditable(col1Title, col1Title, { fieldHint: 'heading', singleLine: true })
+                        : col1Title}
                     </h3>
-                    <span className="font-mono text-[12px] opacity-40 tabular-nums">01</span>
+                    <span className="font-mono text-[12px] opacity-40 tabular-nums shrink-0">01</span>
                   </div>
                   <div className="space-y-5">
                     {col1Content.map((c, cIdx) => {
@@ -759,10 +1039,17 @@ function SlideRendererComponent({
                           </div>
                         );
                       }
+                      const isItem = /^[-*]\s*/.test(c);
                       return (
                         <div key={cIdx} className="text-[22px] leading-[1.82] tracking-[0.01em] opacity-85 flex items-baseline gap-4" style={{ fontFamily: bodyFontFamily }}>
                           <span className={`${currentTheme.accent} opacity-45 shrink-0`}>—</span>
-                          <span>{renderTextWithIcons(cleanText, 22, `${currentTheme.accent} inline-block mr-2`)}</span>
+                          <span className="flex-1 min-w-0">
+                            {wrapEditable(
+                              cleanText,
+                              renderTextWithIcons(cleanText, 22, `${currentTheme.accent} inline-block mr-2`),
+                              { fieldHint: isItem ? 'item' : 'content' }
+                            )}
+                          </span>
                         </div>
                       );
                     })}
@@ -770,11 +1057,13 @@ function SlideRendererComponent({
                 </div>
 
                 <div className="col-span-7 border-t border-current/25 pt-7 mt-6 flex flex-col gap-6">
-                  <div className="flex items-baseline justify-between">
-                    <h3 className={`text-[30px] font-semibold tracking-[-0.01em] slide-heading ${currentTheme.accent}`} style={{ fontFamily: headingFontFamily }}>
-                      {col2Title}
+                  <div className="flex items-baseline justify-between gap-4">
+                    <h3 className={`text-[30px] font-semibold tracking-[-0.01em] slide-heading flex-1 min-w-0 ${currentTheme.accent}`} style={{ fontFamily: headingFontFamily }}>
+                      {h3Indices.length >= 2
+                        ? wrapEditable(col2Title, col2Title, { fieldHint: 'heading', singleLine: true })
+                        : col2Title}
                     </h3>
-                    <span className="font-mono text-[12px] opacity-40 tabular-nums">02</span>
+                    <span className="font-mono text-[12px] opacity-40 tabular-nums shrink-0">02</span>
                   </div>
                   <div className="space-y-5">
                     {col2Content.map((c, cIdx) => {
@@ -787,10 +1076,17 @@ function SlideRendererComponent({
                           </div>
                         );
                       }
+                      const isItem = /^[-*]\s*/.test(c);
                       return (
                         <div key={cIdx} className="text-[24px] leading-[1.82] tracking-[0.01em] opacity-92 flex items-baseline gap-4" style={{ fontFamily: bodyFontFamily }}>
                           <span className={`${currentTheme.accent} opacity-55 shrink-0`}>—</span>
-                          <span>{renderTextWithIcons(cleanText, 24, `${currentTheme.accent} inline-block mr-2`)}</span>
+                          <span className="flex-1 min-w-0">
+                            {wrapEditable(
+                              cleanText,
+                              renderTextWithIcons(cleanText, 24, `${currentTheme.accent} inline-block mr-2`),
+                              { fieldHint: isItem ? 'item' : 'content' }
+                            )}
+                          </span>
                         </div>
                       );
                     })}
@@ -836,12 +1132,20 @@ function SlideRendererComponent({
       return (
         <div className={`w-full h-full flex flex-col justify-start ${alignClass}`}>
           {renderBadge()}
-          <h2 className="font-bold mb-2 tracking-tight text-balance slide-heading" style={{ fontSize: getFontSize(65), fontFamily: headingFontFamily }}>
-            {renderTextWithIcons(slide.title, 55, `${currentTheme.accent} inline-block mr-2`)}
+          <h2 className="font-bold mb-2 tracking-tight text-balance slide-heading w-full" style={{ fontSize: getFontSize(65), fontFamily: headingFontFamily }}>
+            {wrapEditable(
+              slide.title,
+              renderTextWithIcons(slide.title, 55, `${currentTheme.accent} inline-block mr-2`),
+              { fieldHint: 'title', singleLine: true }
+            )}
           </h2>
           {slide.subtitle && (
-            <p className="opacity-65 mb-6 font-normal text-balance" style={{ fontSize: getFontSize(32), fontFamily: bodyFontFamily }}>
-              {renderTextWithIcons(slide.subtitle, 28, `${currentTheme.accent} inline-block mr-2`)}
+            <p className="opacity-65 mb-6 font-normal text-balance w-full" style={{ fontSize: getFontSize(32), fontFamily: bodyFontFamily }}>
+              {wrapEditable(
+                slide.subtitle,
+                renderTextWithIcons(slide.subtitle, 28, `${currentTheme.accent} inline-block mr-2`),
+                { fieldHint: 'subtitle', singleLine: true }
+              )}
             </p>
           )}
           {activeChart ? (
@@ -863,18 +1167,31 @@ function SlideRendererComponent({
                   {slide.items.map((it, iIdx) => (
                     <div key={iIdx} className="flex items-center gap-2">
                       <span className="opacity-40">—</span>
-                      <span>{it}</span>
+                      <span className="flex-1 min-w-0">{wrapEditable(it, it, { fieldHint: 'item' })}</span>
                     </div>
                   ))}
                   {slide.content.map((c, cIdx) => {
                     if (c.startsWith('### ')) {
+                      const headingBody = c.replace(/^###\s+/, '');
                       return (
                         <h3 key={cIdx} className={`font-semibold text-[22px] ${currentTheme.accent}`} style={{ fontFamily: headingFontFamily }}>
-                          {renderTextWithIcons(c.replace(/^###\s+/, ''), 20, `${currentTheme.accent} inline-block mr-2`)}
+                          {wrapEditable(
+                            headingBody,
+                            renderTextWithIcons(headingBody, 20, `${currentTheme.accent} inline-block mr-2`),
+                            { fieldHint: 'heading', singleLine: true }
+                          )}
                         </h3>
                       );
                     }
-                    return <p key={cIdx}>{renderTextWithIcons(c, 20, `${currentTheme.accent} inline-block mr-2`)}</p>;
+                    return (
+                      <p key={cIdx}>
+                        {wrapEditable(
+                          c,
+                          renderTextWithIcons(c, 20, `${currentTheme.accent} inline-block mr-2`),
+                          { fieldHint: 'content' }
+                        )}
+                      </p>
+                    );
                   })}
                 </div>
               )}
@@ -921,7 +1238,13 @@ function SlideRendererComponent({
                       {grp.items.map((it, iIdx) => (
                         <div key={iIdx} className="flex items-baseline gap-4">
                           <span className="font-mono text-xs opacity-45 tabular-nums shrink-0">0{iIdx + 1}</span>
-                          <span>{renderContentWithLinks(it, currentTheme, onNavigateToSlide)}</span>
+                          <span className="flex-1 min-w-0">
+                            {wrapEditable(
+                              it,
+                              renderContentWithLinks(it, currentTheme, onNavigateToSlide),
+                              { fieldHint: 'item' }
+                            )}
+                          </span>
                         </div>
                       ))}
                     </div>
@@ -937,18 +1260,27 @@ function SlideRendererComponent({
                       className={`font-semibold tracking-[-0.01em] leading-[1.35] pt-2 ${compact ? 'text-[23px]' : 'text-[26px]'} ${currentTheme.accent}`}
                       style={{ fontFamily: headingFontFamily }}
                     >
-                      {renderTextWithIcons(headingTitle, 22, `${currentTheme.accent} inline-block mr-2`)}
+                      {wrapEditable(
+                        headingTitle,
+                        renderTextWithIcons(headingTitle, 22, `${currentTheme.accent} inline-block mr-2`),
+                        { fieldHint: 'heading', singleLine: true }
+                      )}
                     </h3>
                   );
                 }
                 if (b.kind === 'quote' || b.text.startsWith('> ')) {
+                  const quoteBody = b.text.replace(/^>\s*/, '');
                   return (
                     <blockquote
                       key={`grp-${gIdx}`}
                       className="py-3 border-y border-current/12 text-[21px] leading-[1.75] italic opacity-88"
                       style={{ fontFamily: headingFontFamily }}
                     >
-                      {renderTextWithIcons(b.text.replace(/^>\s*/, ''), 20, `${currentTheme.accent} inline-block mr-2`)}
+                      {wrapEditable(
+                        quoteBody,
+                        renderTextWithIcons(quoteBody, 20, `${currentTheme.accent} inline-block mr-2`),
+                        { fieldHint: 'quote' }
+                      )}
                     </blockquote>
                   );
                 }
@@ -958,7 +1290,11 @@ function SlideRendererComponent({
                     className={`opacity-82 ${compact ? 'text-[20px]' : 'text-[22px]'} leading-[1.78] font-sans`}
                     style={{ fontFamily: bodyFontFamily }}
                   >
-                    {renderContentWithLinks(b.text, currentTheme, onNavigateToSlide)}
+                    {wrapEditable(
+                      b.text,
+                      renderContentWithLinks(b.text, currentTheme, onNavigateToSlide),
+                      { fieldHint: 'content' }
+                    )}
                   </p>
                 );
               })}
@@ -972,13 +1308,26 @@ function SlideRendererComponent({
               <div className="mb-5 space-y-3 opacity-82 text-[21px] leading-[1.78] font-sans" style={{ fontFamily: bodyFontFamily }}>
                 {nonImageContent.map((c, cIdx) => {
                   if (c.startsWith('### ')) {
+                    const headingBody = c.replace(/^###\s+/, '');
                     return (
                       <h3 key={cIdx} className={`font-semibold text-[24px] tracking-[-0.01em] ${currentTheme.accent}`} style={{ fontFamily: headingFontFamily }}>
-                        {renderTextWithIcons(c.replace(/^###\s+/, ''), 22, `${currentTheme.accent} inline-block mr-2`)}
+                        {wrapEditable(
+                          headingBody,
+                          renderTextWithIcons(headingBody, 22, `${currentTheme.accent} inline-block mr-2`),
+                          { fieldHint: 'heading', singleLine: true }
+                        )}
                       </h3>
                     );
                   }
-                  return <p key={cIdx}>{renderContentWithLinks(c, currentTheme, onNavigateToSlide)}</p>;
+                  return (
+                    <p key={cIdx}>
+                      {wrapEditable(
+                        c,
+                        renderContentWithLinks(c, currentTheme, onNavigateToSlide),
+                        { fieldHint: 'content' }
+                      )}
+                    </p>
+                  );
                 })}
               </div>
             )}
@@ -987,7 +1336,13 @@ function SlideRendererComponent({
                 {slide.items.map((it, iIdx) => (
                   <div key={iIdx} className="flex items-baseline gap-4">
                     <span className="font-mono text-xs opacity-45 tabular-nums">0{iIdx + 1}</span>
-                    <span>{renderContentWithLinks(it, currentTheme, onNavigateToSlide)}</span>
+                    <span className="flex-1 min-w-0">
+                      {wrapEditable(
+                        it,
+                        renderContentWithLinks(it, currentTheme, onNavigateToSlide),
+                        { fieldHint: 'item' }
+                      )}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -1012,14 +1367,22 @@ function SlideRendererComponent({
                 className="font-semibold leading-[1.12] mb-6 tracking-[-0.025em] text-balance slide-heading"
                 style={{ fontSize: getFontSize(70), fontFamily: headingFontFamily }}
               >
-                {renderTextWithIcons(slide.title, 62, `${currentTheme.accent} inline-block mr-3`)}
+                {wrapEditable(
+                  slide.title,
+                  renderTextWithIcons(slide.title, 62, `${currentTheme.accent} inline-block mr-3`),
+                  { fieldHint: 'title', singleLine: true }
+                )}
               </h1>
               {slide.subtitle && (
                 <h2
                   className="font-normal opacity-78 leading-[1.68] tracking-[0.01em] max-w-2xl mb-7 slide-desc"
                   style={{ fontSize: getFontSize(26), fontFamily: bodyFontFamily }}
                 >
-                  {renderTextWithIcons(slide.subtitle, 24, `${currentTheme.accent} inline-block mr-2`)}
+                  {wrapEditable(
+                    slide.subtitle,
+                    renderTextWithIcons(slide.subtitle, 24, `${currentTheme.accent} inline-block mr-2`),
+                    { fieldHint: 'subtitle', singleLine: true }
+                  )}
                 </h2>
               )}
               {renderCoverTextSection(true)}
@@ -1108,27 +1471,48 @@ function SlideRendererComponent({
               className="font-semibold leading-[1.12] mb-8 tracking-[-0.025em] text-balance slide-heading"
               style={{ fontSize: getFontSize(92), fontFamily: headingFontFamily }}
             >
-              {renderTextWithIcons(slide.title, 76, `${currentTheme.accent} inline-block mr-3`)}
+              {wrapEditable(
+                slide.title,
+                renderTextWithIcons(slide.title, 76, `${currentTheme.accent} inline-block mr-3`),
+                { fieldHint: 'title', singleLine: true }
+              )}
             </h1>
             {slide.subtitle && (
               <h2
                 className={`font-normal opacity-78 leading-[1.72] tracking-[0.01em] max-w-3xl slide-desc ${slideAlign === 'center' ? 'mx-auto' : ''}`}
                 style={{ fontSize: getFontSize(30), fontFamily: bodyFontFamily }}
               >
-                {renderTextWithIcons(slide.subtitle, 28, `${currentTheme.accent} inline-block mr-2`)}
+                {wrapEditable(
+                  slide.subtitle,
+                  renderTextWithIcons(slide.subtitle, 28, `${currentTheme.accent} inline-block mr-2`),
+                  { fieldHint: 'subtitle', singleLine: true }
+                )}
               </h2>
             )}
             {nonImageContent.length > 0 && (
               <div className="mt-8 space-y-3 opacity-78 text-[23px] leading-[1.8] font-sans max-w-3xl" style={{ fontFamily: bodyFontFamily }}>
                 {nonImageContent.map((c, cIdx) => {
                   if (c.startsWith('### ')) {
+                    const headingBody = c.replace(/^###\s+/, '');
                     return (
                       <h3 key={cIdx} className={`font-semibold text-[28px] tracking-[-0.01em] pt-2 ${currentTheme.accent}`} style={{ fontFamily: headingFontFamily }}>
-                        {renderTextWithIcons(c.replace(/^###\s+/, ''), 24, `${currentTheme.accent} inline-block mr-2`)}
+                        {wrapEditable(
+                          headingBody,
+                          renderTextWithIcons(headingBody, 24, `${currentTheme.accent} inline-block mr-2`),
+                          { fieldHint: 'heading', singleLine: true }
+                        )}
                       </h3>
                     );
                   }
-                  return <p key={cIdx}>{renderContentWithLinks(c, currentTheme, onNavigateToSlide)}</p>;
+                  return (
+                    <p key={cIdx}>
+                      {wrapEditable(
+                        c,
+                        renderContentWithLinks(c, currentTheme, onNavigateToSlide),
+                        { fieldHint: 'content' }
+                      )}
+                    </p>
+                  );
                 })}
               </div>
             )}
@@ -1145,7 +1529,13 @@ function SlideRendererComponent({
               {slide.items.map((it, iIdx) => (
                 <div key={iIdx} className="flex items-baseline gap-2.5">
                   <span className="font-mono text-[11px] opacity-45 tabular-nums">0{iIdx + 1}</span>
-                  <span>{renderContentWithLinks(it, currentTheme, onNavigateToSlide)}</span>
+                  <span>
+                    {wrapEditable(
+                      it,
+                      renderContentWithLinks(it, currentTheme, onNavigateToSlide),
+                      { fieldHint: 'item', singleLine: true }
+                    )}
+                  </span>
                 </div>
               ))}
             </div>
@@ -1190,11 +1580,19 @@ function SlideRendererComponent({
             <div>
               {renderBadge()}
               <h2 className="font-semibold mb-4 tracking-[-0.02em] leading-[1.16] text-balance slide-heading" style={{ fontSize: getFontSize(58), fontFamily: headingFontFamily }}>
-                {renderTextWithIcons(slide.title, 48, `${currentTheme.accent} inline-block mr-2`)}
+                {wrapEditable(
+                  slide.title,
+                  renderTextWithIcons(slide.title, 48, `${currentTheme.accent} inline-block mr-2`),
+                  { fieldHint: 'title', singleLine: true }
+                )}
               </h2>
               {slide.subtitle && (
                 <p className="opacity-65 font-normal leading-[1.75] tracking-[0.01em] text-[24px]" style={{ fontFamily: bodyFontFamily }}>
-                  {renderTextWithIcons(slide.subtitle, 22, `${currentTheme.accent} inline-block mr-2`)}
+                  {wrapEditable(
+                    slide.subtitle,
+                    renderTextWithIcons(slide.subtitle, 22, `${currentTheme.accent} inline-block mr-2`),
+                    { fieldHint: 'subtitle', singleLine: true }
+                  )}
                 </p>
               )}
             </div>
@@ -1279,12 +1677,20 @@ function SlideRendererComponent({
             <div>
               {renderBadge()}
               <h2 className="font-semibold mb-4 tracking-[-0.02em] leading-[1.16] text-balance slide-heading" style={{ fontSize: getFontSize(58), fontFamily: headingFontFamily }}>
-                {renderTextWithIcons(slide.title, 48, `${currentTheme.accent} inline-block mr-2`)}
+                {wrapEditable(
+                  slide.title,
+                  renderTextWithIcons(slide.title, 48, `${currentTheme.accent} inline-block mr-2`),
+                  { fieldHint: 'title', singleLine: true }
+                )}
               </h2>
               <div className="w-12 h-px bg-current opacity-20 my-6" />
               {slide.subtitle && (
                 <p className="opacity-68 font-normal leading-[1.78] tracking-[0.01em] text-[24px]" style={{ fontFamily: bodyFontFamily }}>
-                  {renderTextWithIcons(slide.subtitle, 22, `${currentTheme.accent} inline-block mr-2`)}
+                  {wrapEditable(
+                    slide.subtitle,
+                    renderTextWithIcons(slide.subtitle, 22, `${currentTheme.accent} inline-block mr-2`),
+                    { fieldHint: 'subtitle', singleLine: true }
+                  )}
                 </p>
               )}
             </div>
@@ -1293,13 +1699,26 @@ function SlideRendererComponent({
               <div className="border-t border-current/12 pt-6 opacity-75 text-[18px] leading-[1.8] space-y-2" style={{ fontFamily: bodyFontFamily }}>
                 {remainingContent.map((c, cIdx) => {
                   if (c.startsWith('### ')) {
+                    const headingBody = c.replace(/^###\s+/, '');
                     return (
                       <h3 key={cIdx} className={`font-semibold text-[21px] ${currentTheme.accent}`} style={{ fontFamily: headingFontFamily }}>
-                        {renderTextWithIcons(c.replace(/^###\s+/, ''), 20, `${currentTheme.accent} inline-block mr-2`)}
+                        {wrapEditable(
+                          headingBody,
+                          renderTextWithIcons(headingBody, 20, `${currentTheme.accent} inline-block mr-2`),
+                          { fieldHint: 'heading', singleLine: true }
+                        )}
                       </h3>
                     );
                   }
-                  return <p key={cIdx}>{renderContentWithLinks(c, currentTheme, onNavigateToSlide)}</p>;
+                  return (
+                    <p key={cIdx}>
+                      {wrapEditable(
+                        c,
+                        renderContentWithLinks(c, currentTheme, onNavigateToSlide),
+                        { fieldHint: 'content' }
+                      )}
+                    </p>
+                  );
                 })}
               </div>
             )}
@@ -1317,8 +1736,12 @@ function SlideRendererComponent({
                     <span className={`font-mono text-[14px] tracking-[0.18em] tabular-nums opacity-55 shrink-0 ${currentTheme.accent}`}>
                       {String(iIdx + 1).padStart(2, '0')}
                     </span>
-                    <div className="text-[26px] leading-[1.72] tracking-[0.01em] flex-1 opacity-92 font-sans" style={{ fontFamily: bodyFontFamily }}>
-                      {renderContentWithLinks(itm, currentTheme, onNavigateToSlide)}
+                    <div className="text-[26px] leading-[1.72] tracking-[0.01em] flex-1 min-w-0 opacity-92 font-sans" style={{ fontFamily: bodyFontFamily }}>
+                      {wrapEditable(
+                        itm,
+                        renderContentWithLinks(itm, currentTheme, onNavigateToSlide),
+                        { fieldHint: slide.items.length > 0 ? 'item' : 'content' }
+                      )}
                     </div>
                   </div>
                 ))}
@@ -1339,14 +1762,22 @@ function SlideRendererComponent({
       return (
         <div className={`w-full h-full flex flex-col justify-center ${alignClass} max-w-5xl mx-auto`}>
           {/* Header */}
-          <div className="mb-10">
+          <div className="mb-10 w-full">
             {renderBadge()}
             <h2 className="font-semibold mb-4 tracking-[-0.02em] slide-heading leading-[1.18] text-balance" style={{ fontSize: getFontSize(56), fontFamily: headingFontFamily }}>
-              {renderTextWithIcons(slide.title, 48, `${currentTheme.accent} inline-block mr-2`)}
+              {wrapEditable(
+                slide.title,
+                renderTextWithIcons(slide.title, 48, `${currentTheme.accent} inline-block mr-2`),
+                { fieldHint: 'title', singleLine: true }
+              )}
             </h2>
             {slide.subtitle && (
               <p className="opacity-68 mb-7 font-normal leading-[1.75] tracking-[0.01em] max-w-3xl" style={{ fontSize: getFontSize(25), fontFamily: bodyFontFamily }}>
-                {renderTextWithIcons(slide.subtitle, 24, `${currentTheme.accent} inline-block mr-2`)}
+                {wrapEditable(
+                  slide.subtitle,
+                  renderTextWithIcons(slide.subtitle, 24, `${currentTheme.accent} inline-block mr-2`),
+                  { fieldHint: 'subtitle', singleLine: true }
+                )}
               </p>
             )}
             <div
@@ -1360,24 +1791,34 @@ function SlideRendererComponent({
             <div className={`${hasImage ? 'col-span-7' : 'col-span-11'} flex flex-col justify-center space-y-6 text-left`}>
               {nonImageContent.map((para, pIdx) => {
                 if (para.startsWith('### ')) {
+                  const headingBody = para.replace(/^###\s+/, '');
                   return (
                     <h3
                       key={pIdx}
                       className={`font-semibold text-[28px] tracking-[-0.01em] leading-[1.32] slide-heading pt-2 ${currentTheme.accent}`}
                       style={{ fontFamily: headingFontFamily }}
                     >
-                      {renderTextWithIcons(para.replace(/^###\s+/, ''), 26, `${currentTheme.accent} inline-block mr-2`)}
+                      {wrapEditable(
+                        headingBody,
+                        renderTextWithIcons(headingBody, 26, `${currentTheme.accent} inline-block mr-2`),
+                        { fieldHint: 'heading', singleLine: true }
+                      )}
                     </h3>
                   );
                 }
                 if (para.startsWith('> ')) {
+                  const quoteBody = para.replace(/^>\s*/, '');
                   return (
                     <blockquote
                       key={pIdx}
                       className="py-4 my-2 border-y border-current/12 text-[24px] leading-[1.8] italic opacity-92"
                       style={{ fontFamily: headingFontFamily }}
                     >
-                      {renderTextWithIcons(para.replace(/^>\s*/, ''), 22, `${currentTheme.accent} inline-block mr-2`)}
+                      {wrapEditable(
+                        quoteBody,
+                        renderTextWithIcons(quoteBody, 22, `${currentTheme.accent} inline-block mr-2`),
+                        { fieldHint: 'quote' }
+                      )}
                     </blockquote>
                   );
                 }
@@ -1395,7 +1836,11 @@ function SlideRendererComponent({
                     }`}
                     style={{ fontFamily: bodyFontFamily }}
                   >
-                    {renderContentWithLinks(para, currentTheme, onNavigateToSlide)}
+                    {wrapEditable(
+                      para,
+                      renderContentWithLinks(para, currentTheme, onNavigateToSlide),
+                      { fieldHint: 'content' }
+                    )}
                   </p>
                 );
               })}
@@ -1409,7 +1854,13 @@ function SlideRendererComponent({
                       style={{ fontFamily: bodyFontFamily }}
                     >
                       <span className={`${currentTheme.accent} opacity-55 select-none`}>—</span>
-                      <span className="flex-1">{renderContentWithLinks(it, currentTheme, onNavigateToSlide)}</span>
+                      <span className="flex-1 min-w-0">
+                        {wrapEditable(
+                          it,
+                          renderContentWithLinks(it, currentTheme, onNavigateToSlide),
+                          { fieldHint: 'item' }
+                        )}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -1445,12 +1896,20 @@ function SlideRendererComponent({
         return (
           <div className={`w-full h-full flex flex-col justify-start ${alignClass}`}>
             {renderBadge()}
-            <h2 className="font-semibold mb-3 tracking-[-0.02em] leading-[1.18] text-balance slide-heading" style={{ fontSize: getFontSize(58), fontFamily: headingFontFamily }}>
-              {renderTextWithIcons(slide.title, 50, `${currentTheme.accent} inline-block mr-2`)}
+            <h2 className="font-semibold mb-3 tracking-[-0.02em] leading-[1.18] text-balance slide-heading w-full" style={{ fontSize: getFontSize(58), fontFamily: headingFontFamily }}>
+              {wrapEditable(
+                slide.title,
+                renderTextWithIcons(slide.title, 50, `${currentTheme.accent} inline-block mr-2`),
+                { fieldHint: 'title', singleLine: true }
+              )}
             </h2>
             {slide.subtitle && (
-              <p className="opacity-65 mb-8 font-normal leading-[1.7] tracking-[0.01em]" style={{ fontSize: getFontSize(26), fontFamily: bodyFontFamily }}>
-                {renderTextWithIcons(slide.subtitle, 24, `${currentTheme.accent} inline-block mr-2`)}
+              <p className="opacity-65 mb-8 font-normal leading-[1.7] tracking-[0.01em] w-full" style={{ fontSize: getFontSize(26), fontFamily: bodyFontFamily }}>
+                {wrapEditable(
+                  slide.subtitle,
+                  renderTextWithIcons(slide.subtitle, 24, `${currentTheme.accent} inline-block mr-2`),
+                  { fieldHint: 'subtitle', singleLine: true }
+                )}
               </p>
             )}
             <div className="flex-1 w-full rounded-[2px] border border-current/12 flex flex-col items-center justify-center p-10 my-auto">
@@ -1468,15 +1927,23 @@ function SlideRendererComponent({
 
       return (
         <div className={`w-full h-full flex flex-col justify-start ${alignClass}`}>
-          <div className="flex items-end justify-between mb-8 gap-12">
-            <div>
+          <div className="w-full flex items-end justify-between mb-8 gap-12">
+            <div className="flex-1 min-w-0">
               {renderBadge()}
               <h2 className="font-semibold mb-2 tracking-[-0.02em] leading-[1.18] text-balance slide-heading" style={{ fontSize: getFontSize(54), fontFamily: headingFontFamily }}>
-                {renderTextWithIcons(slide.title, 48, `${currentTheme.accent} inline-block mr-2`)}
+                {wrapEditable(
+                  slide.title,
+                  renderTextWithIcons(slide.title, 48, `${currentTheme.accent} inline-block mr-2`),
+                  { fieldHint: 'title', singleLine: true }
+                )}
               </h2>
               {slide.subtitle && (
                 <p className="opacity-65 font-normal leading-[1.7] tracking-[0.01em]" style={{ fontSize: getFontSize(25), fontFamily: bodyFontFamily }}>
-                  {renderTextWithIcons(slide.subtitle, 24, `${currentTheme.accent} inline-block mr-2`)}
+                  {wrapEditable(
+                    slide.subtitle,
+                    renderTextWithIcons(slide.subtitle, 24, `${currentTheme.accent} inline-block mr-2`),
+                    { fieldHint: 'subtitle', singleLine: true }
+                  )}
                 </p>
               )}
             </div>
@@ -1530,15 +1997,29 @@ function SlideRendererComponent({
 
           {(nonImageContent.length > 0 || slide.items.length > 0) && (
             <div className="mt-6 pt-4 border-t border-current/10 flex flex-wrap items-center gap-6 opacity-78 text-[19px] leading-[1.7] font-sans" style={{ fontFamily: bodyFontFamily }}>
-              {nonImageContent.map((c, cIdx) => (
-                <span key={cIdx} className={c.startsWith('### ') ? `font-semibold ${currentTheme.accent}` : ''}>
-                  {renderTextWithIcons(c.startsWith('### ') ? c.replace(/^###\s+/, '') : c, 20, `${currentTheme.accent} inline-block mr-1`)}
-                </span>
-              ))}
+              {nonImageContent.map((c, cIdx) => {
+                const isHeading = c.startsWith('### ');
+                const clean = isHeading ? c.replace(/^###\s+/, '') : c;
+                return (
+                  <span key={cIdx} className={isHeading ? `font-semibold ${currentTheme.accent}` : ''}>
+                    {wrapEditable(
+                      clean,
+                      renderTextWithIcons(clean, 20, `${currentTheme.accent} inline-block mr-1`),
+                      { fieldHint: isHeading ? 'heading' : 'content', singleLine: true }
+                    )}
+                  </span>
+                );
+              })}
               {slide.items.map((it, iIdx) => (
                 <span key={iIdx} className="flex items-center gap-2.5">
                   <span className={`${currentTheme.accent} opacity-50`}>—</span>
-                  <span>{renderTextWithIcons(it, 20, `${currentTheme.accent} inline-block mr-1`)}</span>
+                  <span>
+                    {wrapEditable(
+                      it,
+                      renderTextWithIcons(it, 20, `${currentTheme.accent} inline-block mr-1`),
+                      { fieldHint: 'item', singleLine: true }
+                    )}
+                  </span>
                 </span>
               ))}
             </div>
@@ -1558,11 +2039,19 @@ function SlideRendererComponent({
             <div>
               {renderBadge()}
               <h2 className="font-semibold mb-4 tracking-[-0.02em] leading-[1.16] text-balance slide-heading" style={{ fontSize: getFontSize(58), fontFamily: headingFontFamily }}>
-                {renderTextWithIcons(slide.title, 50, `${currentTheme.accent} inline-block mr-2`)}
+                {wrapEditable(
+                  slide.title,
+                  renderTextWithIcons(slide.title, 50, `${currentTheme.accent} inline-block mr-2`),
+                  { fieldHint: 'title', singleLine: true }
+                )}
               </h2>
               {slide.subtitle && (
                 <p className="opacity-68 mb-6 font-normal leading-[1.75] tracking-[0.01em]" style={{ fontSize: getFontSize(26), fontFamily: bodyFontFamily }}>
-                  {renderTextWithIcons(slide.subtitle, 24, `${currentTheme.accent} inline-block mr-2`)}
+                  {wrapEditable(
+                    slide.subtitle,
+                    renderTextWithIcons(slide.subtitle, 24, `${currentTheme.accent} inline-block mr-2`),
+                    { fieldHint: 'subtitle', singleLine: true }
+                  )}
                 </p>
               )}
               <div className="w-12 h-px bg-current opacity-20" />
@@ -1572,22 +2061,36 @@ function SlideRendererComponent({
               <div className="space-y-5">
                 {nonImageContent.map((p, pIdx) => {
                   if (p.startsWith('### ')) {
+                    const headingBody = p.replace(/^###\s+/, '');
                     return (
                       <h3 key={pIdx} className={`font-semibold text-[28px] tracking-[-0.01em] slide-heading ${currentTheme.accent}`} style={{ fontFamily: headingFontFamily }}>
-                        {renderTextWithIcons(p.replace(/^###\s+/, ''), 26, `${currentTheme.accent} inline-block mr-2`)}
+                        {wrapEditable(
+                          headingBody,
+                          renderTextWithIcons(headingBody, 26, `${currentTheme.accent} inline-block mr-2`),
+                          { fieldHint: 'heading', singleLine: true }
+                        )}
                       </h3>
                     );
                   }
                   if (p.startsWith('> ')) {
+                    const quoteBody = p.replace(/^>\s*/, '');
                     return (
                       <blockquote key={pIdx} className="py-4 border-y border-current/12 text-[24px] italic leading-[1.8] opacity-92" style={{ fontFamily: headingFontFamily }}>
-                        {renderTextWithIcons(p.replace(/^>\s*/, ''), 22, `${currentTheme.accent} inline-block mr-2`)}
+                        {wrapEditable(
+                          quoteBody,
+                          renderTextWithIcons(quoteBody, 22, `${currentTheme.accent} inline-block mr-2`),
+                          { fieldHint: 'quote' }
+                        )}
                       </blockquote>
                     );
                   }
                   return (
                     <p key={pIdx} className="leading-[1.86] tracking-[0.012em] opacity-90 text-[24px] font-sans" style={{ fontFamily: bodyFontFamily }}>
-                      {renderTextWithIcons(p, 22, `${currentTheme.accent} inline-block mr-2`)}
+                      {wrapEditable(
+                        p,
+                        renderTextWithIcons(p, 22, `${currentTheme.accent} inline-block mr-2`),
+                        { fieldHint: 'content' }
+                      )}
                     </p>
                   );
                 })}
@@ -1599,7 +2102,13 @@ function SlideRendererComponent({
                 {slide.items.map((itm, iIdx) => (
                   <p key={iIdx} className="leading-[1.82] tracking-[0.01em] opacity-86 text-[23px] flex items-baseline gap-4 font-sans" style={{ fontFamily: bodyFontFamily }}>
                     <span className={`${currentTheme.accent} opacity-55 shrink-0`}>—</span>
-                    <span>{renderTextWithIcons(itm, 22, `${currentTheme.accent} inline-block mr-2`)}</span>
+                    <span className="flex-1 min-w-0">
+                      {wrapEditable(
+                        itm,
+                        renderTextWithIcons(itm, 22, `${currentTheme.accent} inline-block mr-2`),
+                        { fieldHint: 'item' }
+                      )}
+                    </span>
                   </p>
                 ))}
               </div>
@@ -1626,12 +2135,20 @@ function SlideRendererComponent({
       return (
         <div className={`w-full h-full flex flex-col justify-start ${alignClass}`}>
           {renderBadge()}
-          <h2 className="font-semibold mb-3 tracking-[-0.02em] leading-[1.18] text-balance slide-heading" style={{ fontSize: getFontSize(56), fontFamily: headingFontFamily }}>
-            {renderTextWithIcons(slide.title, 50, `${currentTheme.accent} inline-block mr-2`)}
+          <h2 className="font-semibold mb-3 tracking-[-0.02em] leading-[1.18] text-balance slide-heading w-full" style={{ fontSize: getFontSize(56), fontFamily: headingFontFamily }}>
+            {wrapEditable(
+              slide.title,
+              renderTextWithIcons(slide.title, 50, `${currentTheme.accent} inline-block mr-2`),
+              { fieldHint: 'title', singleLine: true }
+            )}
           </h2>
           {slide.subtitle && (
-            <p className="opacity-65 mb-6 font-normal leading-[1.7] tracking-[0.01em]" style={{ fontSize: getFontSize(26), fontFamily: bodyFontFamily }}>
-              {renderTextWithIcons(slide.subtitle, 24, `${currentTheme.accent} inline-block mr-2`)}
+            <p className="opacity-65 mb-6 font-normal leading-[1.7] tracking-[0.01em] w-full" style={{ fontSize: getFontSize(26), fontFamily: bodyFontFamily }}>
+              {wrapEditable(
+                slide.subtitle,
+                renderTextWithIcons(slide.subtitle, 24, `${currentTheme.accent} inline-block mr-2`),
+                { fieldHint: 'subtitle', singleLine: true }
+              )}
             </p>
           )}
 
@@ -1645,8 +2162,12 @@ function SlideRendererComponent({
           </div>
 
           {nonImageContent.length > 0 && (
-            <p className="mt-5 text-center opacity-70 text-[20px] leading-[1.75] font-sans" style={{ fontFamily: bodyFontFamily }}>
-              {renderTextWithIcons(nonImageContent[0], 20, `${currentTheme.accent} inline-block mr-1`)}
+            <p className="mt-5 text-center opacity-70 text-[20px] leading-[1.75] font-sans w-full" style={{ fontFamily: bodyFontFamily }}>
+              {wrapEditable(
+                nonImageContent[0],
+                renderTextWithIcons(nonImageContent[0], 20, `${currentTheme.accent} inline-block mr-1`),
+                { fieldHint: 'content' }
+              )}
             </p>
           )}
         </div>
@@ -1657,12 +2178,20 @@ function SlideRendererComponent({
     return (
       <div className={`w-full h-full flex flex-col justify-start ${alignClass} ${slide.table ? 'max-w-6xl' : 'max-w-5xl'}`}>
         {renderBadge()}
-        <h2 className="font-semibold mb-4 tracking-[-0.02em] leading-[1.18] text-balance slide-heading" style={{ fontSize: getFontSize(62), fontFamily: headingFontFamily }}>
-          {renderTextWithIcons(slide.title, 54, `${currentTheme.accent} inline-block mr-2`)}
+        <h2 className="font-semibold mb-4 tracking-[-0.02em] leading-[1.18] text-balance slide-heading w-full" style={{ fontSize: getFontSize(62), fontFamily: headingFontFamily }}>
+          {wrapEditable(
+            slide.title,
+            renderTextWithIcons(slide.title, 54, `${currentTheme.accent} inline-block mr-2`),
+            { fieldHint: 'title', singleLine: true }
+          )}
         </h2>
         {slide.subtitle && (
-          <p className="opacity-65 mb-10 font-normal leading-[1.72] tracking-[0.01em]" style={{ fontSize: getFontSize(28), fontFamily: bodyFontFamily }}>
-            {renderTextWithIcons(slide.subtitle, 26, `${currentTheme.accent} inline-block mr-2`)}
+          <p className="opacity-65 mb-10 font-normal leading-[1.72] tracking-[0.01em] w-full" style={{ fontSize: getFontSize(28), fontFamily: bodyFontFamily }}>
+            {wrapEditable(
+              slide.subtitle,
+              renderTextWithIcons(slide.subtitle, 26, `${currentTheme.accent} inline-block mr-2`),
+              { fieldHint: 'subtitle', singleLine: true }
+            )}
           </p>
         )}
 
@@ -1677,30 +2206,44 @@ function SlideRendererComponent({
               );
             }
             if (p.startsWith('### ')) {
+              const headingBody = p.replace(/^###\s+/, '');
               return (
                 <h3
                   key={pIdx}
                   className={`font-semibold mt-4 mb-2 tracking-[-0.01em] leading-[1.32] ${currentTheme.accent}`}
                   style={{ fontSize: getFontSize(32), fontFamily: headingFontFamily }}
                 >
-                  {renderTextWithIcons(p.replace(/^###\s+/, ''), 30, `${currentTheme.accent} inline-block mr-2`)}
+                  {wrapEditable(
+                    headingBody,
+                    renderTextWithIcons(headingBody, 30, `${currentTheme.accent} inline-block mr-2`),
+                    { fieldHint: 'heading', singleLine: true }
+                  )}
                 </h3>
               );
             }
             if (p.startsWith('> ')) {
+              const quoteBody = p.replace(/^>\s*/, '');
               return (
                 <blockquote
                   key={pIdx}
                   className="py-5 my-3 border-y border-current/12 text-[30px] leading-[1.68] italic opacity-92"
                   style={{ fontFamily: headingFontFamily }}
                 >
-                  {renderTextWithIcons(p.replace(/^>\s*/, ''), 28, `${currentTheme.accent} inline-block mr-2`)}
+                  {wrapEditable(
+                    quoteBody,
+                    renderTextWithIcons(quoteBody, 28, `${currentTheme.accent} inline-block mr-2`),
+                    { fieldHint: 'quote' }
+                  )}
                 </blockquote>
               );
             }
             return (
               <p key={pIdx} className="leading-[1.88] tracking-[0.012em] opacity-90 text-[27px]" style={{ fontFamily: bodyFontFamily }}>
-                {renderContentWithLinks(p, currentTheme, onNavigateToSlide)}
+                {wrapEditable(
+                  p,
+                  renderContentWithLinks(p, currentTheme, onNavigateToSlide),
+                  { fieldHint: 'content' }
+                )}
               </p>
             );
           })}
@@ -1717,7 +2260,13 @@ function SlideRendererComponent({
             return (
               <p key={iIdx} className="leading-[1.84] tracking-[0.01em] opacity-86 text-[26px] flex items-baseline gap-4" style={{ fontFamily: bodyFontFamily }}>
                 <span className={`${currentTheme.accent} opacity-55 shrink-0`}>—</span>
-                <span>{renderContentWithLinks(itm, currentTheme, onNavigateToSlide)}</span>
+                <span className="flex-1 min-w-0">
+                  {wrapEditable(
+                    itm,
+                    renderContentWithLinks(itm, currentTheme, onNavigateToSlide),
+                    { fieldHint: 'item' }
+                  )}
+                </span>
               </p>
             );
           })}
@@ -1779,6 +2328,8 @@ function areSlidePropsEqual(prev: SlideRendererProps, next: SlideRendererProps):
     prev.transitionDuration === next.transitionDuration &&
     prev.masterConfig === next.masterConfig &&
     prev.fontSetId === next.fontSetId &&
+    prev.editable === next.editable &&
+    prev.onInlineEdit === next.onInlineEdit &&
     prev.allSlides?.length === next.allSlides?.length
   ) {
     return true;
@@ -1860,6 +2411,8 @@ function areSlidePropsEqual(prev: SlideRendererProps, next: SlideRendererProps):
     return false;
   }
   if (prev.fontSetId !== next.fontSetId) return false;
+  if (prev.editable !== next.editable) return false;
+  if (prev.onInlineEdit !== next.onInlineEdit) return false;
   if (prev.slideIndex !== next.slideIndex) return false;
   if (prev.totalSlides !== next.totalSlides) return false;
   if (prev.transitionType !== next.transitionType) return false;

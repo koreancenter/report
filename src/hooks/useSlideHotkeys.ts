@@ -44,9 +44,15 @@ export function useSlideHotkeys({
   useEffect(() => {
     if (!enabled) return;
     const handleKeyDown = (e: KeyboardEvent) => {
+      const targetEl = e.target as HTMLElement | null;
       const isInput = e.target instanceof HTMLTextAreaElement || 
                       e.target instanceof HTMLInputElement || 
-                      (e.target as HTMLElement)?.isContentEditable;
+                      targetEl?.isContentEditable;
+      const isInlineSlideEditor = Boolean(targetEl?.closest('[data-inline-slide-editor]'));
+
+      if (isInlineSlideEditor) {
+        return;
+      }
 
       if (e.key === 'Escape') {
         if (isFullscreen) {

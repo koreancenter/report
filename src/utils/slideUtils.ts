@@ -121,3 +121,177 @@ export function calculateSlide16x9Scale(
   return scale > minScale ? scale : minScale;
 }
 
+export type SlideTextFieldHint = 'title' | 'subtitle' | 'heading' | 'quote' | 'item' | 'content';
+
+interface ParsedMarkdownLine {
+  leadingWs: string;
+  prefix: string;
+  prefixKind: 'title' | 'subtitle' | 'heading' | 'quote' | 'item' | 'plain' | 'skip';
+  body: string;
+  raw: string;
+}
+
+function parseMarkdownLineForSync(rawLine: string): ParsedMarkdownLine {
+  const leadingMatch = rawLine.match(/^(\s*)(.*)$/);
+  const leadingWs = leadingMatch ? leadingMatch[1] : '';
+  const trimmed = leadingMatch ? leadingMatch[2].trimEnd() : rawLine.trim();
+
+  if (!trimmed) {
+    return { leadingWs, prefix: '', prefixKind: 'skip', body: '', raw: rawLine };
+  }
+  if (/^<!--/.test(trimmed) || /^!\[.*\]\s*\(.*\)$/.test(trimmed)) {
+    return { leadingWs, prefix: '', prefixKind: 'skip', body: '', raw: rawLine };
+  }
+  if (trimmed.includes('|') && /^\|/.test(trimmed)) {
+    return { leadingWs, prefix: '', prefixKind: 'skip', body: '', raw: rawLine };
+  }
+
+  const h1Match = trimmed.match(/^(#\s+)(.*)$/);
+  if (h1Match) {
+    return { leadingWs, prefix: h1Match[1], prefixKind: 'title', body: h1Match[2].trim(), raw: rawLine };
+  }
+
+  const h2Match = trimmed.match(/^(##\s+)(.*)$/);
+  if (h2Match) {
+    return { leadingWs, prefix: h2Match[1], prefixKind: 'subtitle', body: h2Match[2].trim(), raw: rawLine };
+  }
+
+  const h3Match = trimmed.match(/^(#{3,4}\s+)(.*)$/);
+  if (h3Match) {
+    return { leadingWs, prefix: h3Match[1], prefixKind: 'heading', body: h3Match[2].trim(), raw: rawLine };
+  }
+
+  const quoteMatch = trimmed.match(/^(>\s*)(.*)$/);
+  if (quoteMatch) {
+    return { leadingWs, prefix: quoteMatch[1], prefixKind: 'quote', body: quoteMatch[2].trim(), raw: rawLine };
+  }
+
+  const bulletMatch = trimmed.match(/^([-*]\s+)(.*)$/);
+  if (bulletMatch) {
+    return { leadingWs, prefix: bulletMatch[1], prefixKind: 'item', body: bulletMatch[2].trim(), raw: rawLine };
+  }
+
+  const orderedMatch = trimmed.match(/^(\d+\.\s+)(.*)$/);
+  if (orderedMatch) {
+    return { leadingWs, prefix: orderedMatch[1], prefixKind: 'item', body: orderedMatch[2].trim(), raw: rawLine };
+  }
+
+  if (trimmed.startsWith('-') && trimmed.length > 1 && !trimmed.startsWith('--')) {
+    return { leadingWs, prefix: '- ', prefixKind: 'item', body: trimmed.slice(1).trim(), raw: rawLine };
+  }
+
+  return { leadingWs, prefix: '', prefixKind: 'plain', body: trimmed, raw: rawLine };
+}
+
+function doesHintMatchKind(hint: SlideTextFieldHint | undefined, kind: ParsedMarkdownLine['prefixKind']): boolean {
+  if (!hint) return true;
+  if (hint === 'title') return kind === 'title' || kind === 'plain';
+  if (hint === 'subtitle') return kind === 'subtitle';
+  if (hint === 'heading') return kind === 'heading';
+  if (hint === 'quote') return kind === 'quote' || kind === 'plain';
+  if (hint === 'item') return kind === 'item';
+  return kind === 'plain' || kind === 'heading' || kind === 'quote';
+}
+
+/**
+ * 전체 마크다운에서 지정된 슬라이드 블록(--- 구분)만 찾아
+ * 주석·이미지·표를 건드리지 않고 일치하는 줄의 텍스트를 접두어(#, ##, -, >)를 보존한 채 안전하게 갱신합니다.
+ */
+export function updateSlideTextInMarkdown(
+  fullMarkdown: string,
+  slideIndex: number,
+  oldText: string,
+  newText: string,
+  fieldHint?: SlideTextFieldHint
+): string {
+  const normalizedOld = oldText.trim();
+  const normalizedNew = newText.replace(/\r?\n/g, ' ').trim();
+  if (!normalizedOld || !normalizedNew || normalizedOld === newText.trim()) {
+    return fullMarkdown;
+  }
+
+  const range = findSlideRangeInMarkdown(fullMarkdown, slideIndex);
+  const targetBlock = fullMarkdown.slice(range.start, range.end);
+  if (!targetBlock.trim()) return fullMarkdown;
+
+  const lines = targetBlock.split(/\r?\n/);
+  const parsedLines = lines.map(parseMarkdownLineForSync);
+
+  const findAndReplaceSingleLine = (enforceHint: boolean): number => {
+    for (let i = 0; i < parsedLines.length; i++) {
+      const p = parsedLines[i];
+      if (p.prefixKind === 'skip') continue;
+      if (enforceHint && !doesHintMatchKind(fieldHint, p.prefixKind)) continue;
+
+      // 1) 접두어를 제외한 본문과 일치하는 경우 (# 제목, ## 부제, - 항목, > 인용 등)
+      if (p.body === normalizedOld) {
+        let cleanBody = normalizedNew;
+        if (p.prefix && p.prefixKind !== 'plain') {
+          // 사용자가 실수로 접두어를 함께 입력한 경우 중복 방지
+          if (p.prefixKind === 'title' && cleanBody.startsWith('# ')) cleanBody = cleanBody.slice(2).trim();
+          else if (p.prefixKind === 'subtitle' && cleanBody.startsWith('## ')) cleanBody = cleanBody.slice(3).trim();
+          else if (p.prefixKind === 'heading' && /^#{3,4}\s+/.test(cleanBody)) cleanBody = cleanBody.replace(/^#{3,4}\s+/, '').trim();
+          else if (p.prefixKind === 'quote' && /^>\s*/.test(cleanBody)) cleanBody = cleanBody.replace(/^>\s*/, '').trim();
+          else if (p.prefixKind === 'item' && /^[-*]\s+/.test(cleanBody)) cleanBody = cleanBody.replace(/^[-*]\s+/, '').trim();
+        }
+        lines[i] = `${p.leadingWs}${p.prefix}${cleanBody}`;
+        return i;
+      }
+
+      // 2) 번호 목록("1. 항목")이나 접두어 포함 문자열 전체가 일치한 경우
+      if (p.raw.trim() === normalizedOld) {
+        if (/^\d+\.\s+/.test(p.prefix) && /^\d+\.\s+/.test(normalizedNew)) {
+          lines[i] = `${p.leadingWs}${normalizedNew}`;
+        } else {
+          lines[i] = `${p.leadingWs}${p.prefix}${normalizedNew}`;
+        }
+        return i;
+      }
+    }
+    return -1;
+  };
+
+  let replacedIdx = findAndReplaceSingleLine(true);
+  if (replacedIdx === -1 && fieldHint) {
+    replacedIdx = findAndReplaceSingleLine(false);
+  }
+
+  // 3) 다중 행 인용구(> line 1\n> line 2) 치환 지원
+  if (replacedIdx === -1 && oldText.includes('\n')) {
+    const oldQuoteLines = oldText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    if (oldQuoteLines.length > 1) {
+      for (let i = 0; i <= parsedLines.length - oldQuoteLines.length; i++) {
+        let allMatch = true;
+        for (let k = 0; k < oldQuoteLines.length; k++) {
+          if (parsedLines[i + k].prefixKind !== 'quote' || parsedLines[i + k].body !== oldQuoteLines[k]) {
+            allMatch = false;
+            break;
+          }
+        }
+        if (allMatch) {
+          const newQuoteLines = newText
+            .split(/\r?\n/)
+            .map(l => l.trim())
+            .filter(Boolean);
+          const leading = parsedLines[i].leadingWs;
+          const prefix = parsedLines[i].prefix || '> ';
+          const formatted = (newQuoteLines.length > 0 ? newQuoteLines : [normalizedNew]).map(
+            l => `${leading}${prefix}${l.replace(/^>\s*/, '')}`
+          );
+          lines.splice(i, oldQuoteLines.length, ...formatted);
+          replacedIdx = i;
+          break;
+        }
+      }
+    }
+  }
+
+  if (replacedIdx === -1) {
+    return fullMarkdown;
+  }
+
+  const lineEnding = targetBlock.includes('\r\n') ? '\r\n' : '\n';
+  const updatedBlock = lines.join(lineEnding);
+  return fullMarkdown.slice(0, range.start) + updatedBlock + fullMarkdown.slice(range.end);
+}
+
