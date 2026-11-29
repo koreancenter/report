@@ -2,7 +2,6 @@ import React from 'react';
 import { Copy, Trash2, Plus } from 'lucide-react';
 import { SlideData, ThemeId, CuratedFontSetId } from '../../types';
 import { SlideThumbnail } from '../SlideThumbnail';
-import { HorizontalScrollShelf } from './dockUtils';
 
 export interface SlidesDrawerProps {
   slides: SlideData[];
@@ -38,7 +37,7 @@ export const SlidesDrawer: React.FC<SlidesDrawerProps> = ({
   handleDrop
 }) => {
   return (
-    <HorizontalScrollShelf className="pt-1 pb-1 gap-4">
+    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 w-full">
       {slides.map((s, idx) => {
         const isSelected = idx === currentSlideIdx;
         const isDragging = draggedIdx === idx;
@@ -53,13 +52,13 @@ export const SlidesDrawer: React.FC<SlidesDrawerProps> = ({
             onDragEnd={handleDragEnd}
             onDrop={(e) => handleDrop?.(e, idx)}
             onClick={() => onSelectSlide?.(idx)}
-            className={`group relative flex-1 min-w-[160px] max-w-[212px] text-left transition-all duration-150 cursor-pointer flex flex-col gap-2 select-none ${
+            className={`group relative text-left transition-all duration-150 cursor-pointer flex flex-col gap-1.5 select-none ${
               isDragging ? 'opacity-30' : ''
             } ${isOver ? 'scale-[1.02]' : ''}`}
             title={`${idx + 1}번 슬라이드: ${s.title || '제목 없음'}`}
           >
             <div
-              className={`relative w-full aspect-video rounded-[2px] overflow-hidden bg-[var(--studio-bg)] transition-all duration-150 border ${
+              className={`relative w-full aspect-video rounded-[3px] overflow-hidden bg-[var(--studio-bg)] transition-all duration-150 border ${
                 isSelected
                   ? 'border-[var(--studio-accent)] ring-1 ring-[var(--studio-accent)]'
                   : 'border-[var(--studio-border)] group-hover:border-[var(--studio-border-strong)]'
@@ -74,7 +73,7 @@ export const SlidesDrawer: React.FC<SlidesDrawerProps> = ({
 
               {/* Quick Actions */}
               <div
-                className={`absolute top-1.5 right-1.5 flex items-center gap-1 transition-opacity duration-150 bg-[var(--studio-surface)] border border-[var(--studio-border-strong)] rounded-[2px] p-0.5 ${
+                className={`absolute top-1 right-1 flex items-center gap-0.5 transition-opacity duration-150 bg-[var(--studio-surface)] border border-[var(--studio-border-strong)] rounded-[3px] p-0.5 ${
                   isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
                 }`}
               >
@@ -85,10 +84,10 @@ export const SlidesDrawer: React.FC<SlidesDrawerProps> = ({
                       e.stopPropagation();
                       onDuplicateSlide(idx, e);
                     }}
-                    className="p-1 rounded-[2px] hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+                    className="p-1 rounded-[3px] hover:bg-current/6 text-[var(--studio-ink)] opacity-60 hover:opacity-100 transition-colors cursor-pointer"
                     title="슬라이드 복제"
                   >
-                    <Copy className="w-2.5 h-2.5" />
+                    <Copy className="w-3 h-3" strokeWidth={1.5} />
                   </button>
                 )}
                 {onDeleteSlide && slides.length > 1 && (
@@ -98,30 +97,30 @@ export const SlidesDrawer: React.FC<SlidesDrawerProps> = ({
                       e.stopPropagation();
                       onDeleteSlide(idx, e);
                     }}
-                    className="p-1 rounded-[2px] hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+                    className="p-1 rounded-[3px] hover:bg-current/6 text-[var(--studio-ink)] opacity-60 hover:opacity-100 transition-colors cursor-pointer"
                     title="슬라이드 삭제"
                   >
-                    <Trash2 className="w-2.5 h-2.5" strokeWidth={1.5} />
+                    <Trash2 className="w-3 h-3" strokeWidth={1.5} />
                   </button>
                 )}
               </div>
             </div>
 
-            <div className="flex items-center gap-2 px-0.5 text-[13px] leading-tight">
+            <div className="flex items-center gap-1.5 px-0.5 leading-tight">
               <span
-                className={`font-mono tabular-nums shrink-0 transition-colors ${
+                className={`text-[11px] font-mono tabular-nums shrink-0 ${
                   isSelected
-                    ? 'text-[var(--studio-accent)] font-bold'
-                    : 'text-[var(--studio-ink-muted)] font-medium group-hover:text-[var(--studio-ink-secondary)]'
+                    ? 'text-[var(--studio-accent)] font-semibold'
+                    : 'opacity-55'
                 }`}
               >
                 {String(idx + 1).padStart(2, '0')}
               </span>
               <span
-                className={`truncate transition-colors ${
+                className={`text-[12px] font-medium truncate ${
                   isSelected
-                    ? 'text-[var(--studio-ink)] font-semibold'
-                    : 'text-[var(--studio-ink-secondary)] font-medium group-hover:text-[var(--studio-ink)]'
+                    ? 'text-[var(--studio-ink)]'
+                    : 'text-[var(--studio-ink)] opacity-75 group-hover:opacity-100'
                 }`}
               >
                 {s.title || '제목 없음'}
@@ -135,17 +134,17 @@ export const SlidesDrawer: React.FC<SlidesDrawerProps> = ({
         <button
           type="button"
           onClick={() => onAddSlide()}
-          className="group flex-1 min-w-[152px] max-w-[205px] text-left transition-colors cursor-pointer flex flex-col gap-2 focus:outline-none"
+          className="group text-left transition-colors cursor-pointer flex flex-col gap-1.5 focus:outline-none"
           title="새 슬라이드 추가"
         >
-          <div className="w-full aspect-video rounded-[2px] border border-dashed border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)]/40 group-hover:bg-[var(--studio-surface-alt)] group-hover:border-[var(--studio-accent)] flex items-center justify-center transition-colors">
-            <Plus className="w-4 h-4 text-[var(--studio-ink-muted)] group-hover:text-[var(--studio-accent)] transition-colors" />
+          <div className="w-full aspect-video rounded-[3px] border border-dashed border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)]/40 group-hover:bg-current/6 group-hover:border-[var(--studio-accent)] flex items-center justify-center transition-colors">
+            <Plus className="w-4 h-4 text-[var(--studio-ink)] opacity-60 group-hover:text-[var(--studio-accent)] group-hover:opacity-100 transition-colors" strokeWidth={1.5} />
           </div>
-          <div className="px-0.5 text-[13px] font-medium leading-tight text-[var(--studio-ink-muted)] group-hover:text-[var(--studio-ink)] transition-colors">
+          <div className="px-0.5 text-[12px] font-medium leading-tight opacity-60 group-hover:opacity-100 transition-colors">
             새 장면 추가
           </div>
         </button>
       )}
-    </HorizontalScrollShelf>
+    </div>
   );
 };

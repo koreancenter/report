@@ -209,7 +209,7 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
   };
 
   const handleAddChartRow = () => {
-    if (chartRows.length >= 6) return;
+    if (chartRows.length >= 8) return;
     setChartRows((prev) => [...prev, { label: `항목 ${prev.length + 1}`, value: '50' }]);
   };
 
@@ -232,7 +232,7 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
   const activeGridCols = hoverDim?.cols ?? colCount;
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 pt-1.5 gap-2">
+    <div className="flex flex-col flex-1 min-h-0 gap-2">
       {/* Top Toolbar: Single Flat Row (No Box-in-Box Clutter) */}
       <div className="flex items-center justify-between gap-2 flex-nowrap overflow-x-auto luxury-stealth-scroll shrink-0">
         {/* Flat Tab Switcher */}
@@ -492,7 +492,7 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
             <button
               type="button"
               onClick={handleAddChartRow}
-              disabled={chartRows.length >= 6}
+              disabled={chartRows.length >= 8}
               className="h-8 px-2.5 rounded-[3px] text-[12px] font-medium text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6 disabled:opacity-30 flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
             >
               <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -657,17 +657,11 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
           </div>
         ) : (
           <div className="h-full overflow-y-auto custom-scrollbar bg-[var(--studio-bg)] border border-[var(--studio-border)] rounded-[3px] p-2.5">
-            <div className="space-y-1.5 max-w-3xl">
-              <div className="grid grid-cols-[28px_1fr_1fr_32px] gap-2 px-1 text-[11px] font-mono opacity-55">
-                <span>#</span>
-                <span>항목 라벨</span>
-                <span>수치 (예: 85, 120명, 64%)</span>
-                <span />
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {chartRows.map((row, idx) => (
                 <div
                   key={idx}
-                  className="grid grid-cols-[28px_1fr_1fr_32px] gap-2 items-center"
+                  className="grid grid-cols-[24px_1fr_92px_28px] gap-1.5 items-center"
                 >
                   <span className="font-mono text-[11px] opacity-55 tabular-nums text-center">
                     {String(idx + 1).padStart(2, '0')}
@@ -677,14 +671,14 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
                     value={row.label}
                     onChange={(e) => handleChartRowChange(idx, 'label', e.target.value)}
                     placeholder="항목명"
-                    className="w-full px-2.5 py-1 rounded-[3px] bg-[var(--studio-surface)] border border-[var(--studio-border)] focus:border-[var(--studio-accent)] focus:outline-none text-[12px] text-[var(--studio-ink)] placeholder:text-[var(--studio-ink-muted)]"
+                    className="w-full px-2 py-1 rounded-[3px] bg-[var(--studio-surface)] border border-[var(--studio-border)] focus:border-[var(--studio-accent)] focus:outline-none text-[12px] text-[var(--studio-ink)] placeholder:text-[var(--studio-ink-muted)]"
                   />
                   <input
                     type="text"
                     value={row.value}
                     onChange={(e) => handleChartRowChange(idx, 'value', e.target.value)}
-                    placeholder="숫자 입력"
-                    className="w-full px-2.5 py-1 rounded-[3px] bg-[var(--studio-surface)] border border-[var(--studio-border)] focus:border-[var(--studio-accent)] focus:outline-none text-[12px] font-mono tabular-nums text-[var(--studio-ink)] placeholder:text-[var(--studio-ink-muted)]"
+                    placeholder="수치"
+                    className="w-full px-2 py-1 rounded-[3px] bg-[var(--studio-surface)] border border-[var(--studio-border)] focus:border-[var(--studio-accent)] focus:outline-none text-[12px] font-mono tabular-nums text-[var(--studio-ink)] placeholder:text-[var(--studio-ink-muted)]"
                   />
                   <button
                     type="button"

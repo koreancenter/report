@@ -19,7 +19,8 @@ import {
   Layers,
   Gauge,
   Copy,
-  Table2
+  Table2,
+  Zap
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ThemeId, SlideData, CuratedFontSetId, TransitionType, InsertImageOptions } from '../types';
@@ -38,7 +39,6 @@ import {
 } from '../utils/userGalleryStorage';
 import { detectMinistryGenre } from '../utils/missionLayoutOptimizer';
 import { CustomThemeData } from '../utils/customThemes';
-import { analyzeSlideContent } from '../utils/slideContentAnalyzer';
 import { StudioThemeId } from '../utils/studioTheme';
 import {
   DrawerType,
@@ -46,10 +46,10 @@ import {
   TransitionVisualIcon
 } from './dock/dockUtils';
 import { SlidesDrawer } from './dock/SlidesDrawer';
-import { TypographyDrawer } from './dock/TypographyDrawer';
-import { ThemeDrawer } from './dock/ThemeDrawer';
+import { TypographyDrawer, TypographyFilter } from './dock/TypographyDrawer';
+import { ThemeDrawer, ThemeFilter } from './dock/ThemeDrawer';
 import { PaletteDrawer } from './dock/PaletteDrawer';
-import { LayoutDrawer } from './dock/LayoutDrawer';
+import { LayoutDrawer, LayoutFilter } from './dock/LayoutDrawer';
 import { TransitionDrawer } from './dock/TransitionDrawer';
 import { IconDrawer } from './dock/IconDrawer';
 import { ImageDrawer } from './dock/ImageDrawer';
@@ -327,10 +327,10 @@ export function BottomDock({
 }: BottomDockProps) {
   const [activeDrawer, setActiveDrawer] = useState<DrawerType>(null);
   const [isPinned, setIsPinned] = useState(false);
+  const [themeFilter, setThemeFilter] = useState<ThemeFilter>('all');
+  const [layoutFilter, setLayoutFilter] = useState<LayoutFilter>('all');
+  const [fontFilter, setFontFilter] = useState<TypographyFilter>('all');
 
-  const activeAnalysis = activeSlide
-    ? analyzeSlideContent(activeSlide, currentSlideIdx, slides.length)
-    : null;
   const [iconSearchTerm, setIconSearchTerm] = useState('');
   const [selectedIconCategory, setSelectedIconCategory] = useState<IconCategory>('faith');
   const [selectedImageCategory, setSelectedImageCategory] = useState<string>('all');
@@ -572,70 +572,147 @@ export function BottomDock({
 
   return (
     <div ref={containerRef} className="relative w-full shrink-0 select-none pointer-events-auto">
-      {/* Anchored Editorial Drawer Shelf */}
+      {/* Centered Floating Editorial Popover */}
       <AnimatePresence>
         {activeDrawer && (
-          <motion.div
-            initial={{ y: 12, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 12, opacity: 0 }}
-            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            style={{
-              height: 'clamp(256px, calc(256px * var(--ui-font-scale, 1)), 340px)'
-            }}
-            className="absolute bottom-full left-0 right-0 z-40 bg-[var(--studio-surface)] border-t border-[var(--studio-border)] shadow-[0_-14px_36px_rgba(0,0,0,0.12)] px-4 sm:px-6 py-3.5 flex flex-col overflow-hidden"
-          >
-            <div className="w-full flex-1 flex flex-col min-h-0">
-              {/* Drawer Header */}
-              <div className="flex items-center justify-between pb-2.5 border-b border-[var(--studio-border)] shrink-0">
-                <div className="flex items-center gap-2.5">
+          <div className="absolute bottom-[calc(100%+12px)] left-0 right-0 z-40 px-4 pointer-events-none flex justify-center">
+            <motion.div
+              initial={{ y: 6, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 6, opacity: 0 }}
+              transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
+              className={`pointer-events-auto w-full mx-auto bg-[var(--studio-surface)]/95 backdrop-blur-md border border-[var(--studio-border-strong)] rounded-[3px] shadow-[0_12px_36px_rgba(0,0,0,0.08)] flex flex-col overflow-hidden ${
+                activeDrawer === 'data' ? 'max-w-[820px]' : 'max-w-[740px]'
+              }`}
+            >
+              {/* Ultra-Slim Popover Header (h-9 px-3.5) */}
+              <div className="h-9 px-3.5 border-b border-[var(--studio-border)] flex items-center justify-between gap-2 shrink-0">
+                <div className="flex items-center gap-2 min-w-0 shrink-0">
                   <span className="flex items-center justify-center text-[var(--studio-accent)] shrink-0">
-                    {activeDrawer === 'slides' && <Layers className="w-4 h-4" strokeWidth={1.5} />}
-                    {activeDrawer === 'typography' && <Type className="w-4 h-4" strokeWidth={1.5} />}
-                    {activeDrawer === 'theme' && <Palette className="w-4 h-4" strokeWidth={1.5} />}
-                    {activeDrawer === 'palette' && <Pipette className="w-4 h-4" strokeWidth={1.5} />}
-                    {activeDrawer === 'layout' && <Columns className="w-4 h-4" strokeWidth={1.5} />}
+                    {activeDrawer === 'slides' && <Layers className="w-3.5 h-3.5" strokeWidth={1.5} />}
+                    {activeDrawer === 'typography' && <Type className="w-3.5 h-3.5" strokeWidth={1.5} />}
+                    {activeDrawer === 'theme' && <Palette className="w-3.5 h-3.5" strokeWidth={1.5} />}
+                    {activeDrawer === 'palette' && <Pipette className="w-3.5 h-3.5" strokeWidth={1.5} />}
+                    {activeDrawer === 'layout' && <Columns className="w-3.5 h-3.5" strokeWidth={1.5} />}
                     {activeDrawer === 'transition' && (
                       <TransitionVisualIcon
                         type={transitionEffect}
-                        className="w-4 h-4 text-[var(--studio-accent)]"
+                        className="w-3.5 h-3.5 text-[var(--studio-accent)]"
                         strokeWidth={1.5}
                       />
                     )}
-                    {activeDrawer === 'icon' && <Shapes className="w-4 h-4" strokeWidth={1.5} />}
-                    {activeDrawer === 'data' && <Table2 className="w-4 h-4" strokeWidth={1.5} />}
-                    {activeDrawer === 'image' && <ImageIcon className="w-4 h-4" strokeWidth={1.5} />}
+                    {activeDrawer === 'icon' && <Shapes className="w-3.5 h-3.5" strokeWidth={1.5} />}
+                    {activeDrawer === 'data' && <Table2 className="w-3.5 h-3.5" strokeWidth={1.5} />}
+                    {activeDrawer === 'image' && <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.5} />}
                   </span>
-                  <span className="font-sans text-[13px] font-medium text-[var(--studio-ink)] tracking-[-0.01em]">
+                  <span className="font-sans text-[13px] font-medium text-[var(--studio-ink)] tracking-[-0.01em] whitespace-nowrap">
                     {activeDrawer === 'slides' && `슬라이드 · ${slidesCount}장`}
-                    {activeDrawer === 'typography' && '서체 큐레이션'}
-                    {activeDrawer === 'theme' && '스튜디오 · 슬라이드 테마'}
-                    {activeDrawer === 'palette' && `강조 색조 · ${currentTheme.name.split('(')[0].trim()}`}
-                    {activeDrawer === 'layout' && '레이아웃 구성'}
+                    {activeDrawer === 'typography' && '서체'}
+                    {activeDrawer === 'theme' && '테마'}
+                    {activeDrawer === 'palette' && '강조 색조'}
+                    {activeDrawer === 'layout' && '레이아웃'}
                     {activeDrawer === 'transition' && '장면 전환'}
-                    {activeDrawer === 'icon' && '아이콘 라이브러리'}
-                    {activeDrawer === 'data' && '데이터 · 표 / 차트 삽입'}
-                    {activeDrawer === 'image' && '사진 라이브러리'}
+                    {activeDrawer === 'icon' && '심볼'}
+                    {activeDrawer === 'data' && '데이터 삽입'}
+                    {activeDrawer === 'image' && '이미지'}
                   </span>
                   {activeDrawer === 'slides' && (
-                    <span className="hidden sm:inline-block text-[11px] font-mono opacity-55 ml-1 tabular-nums">
-                      {String(currentSlideIdx + 1).padStart(2, '0')}번 선택 중
+                    <span className="hidden sm:inline-block text-[11px] font-mono opacity-55 tabular-nums whitespace-nowrap">
+                      {String(currentSlideIdx + 1).padStart(2, '0')}번
                     </span>
                   )}
                   {activeDrawer === 'transition' && (
-                    <span className="hidden sm:inline-block text-[12px] font-medium text-[var(--studio-accent)] ml-1">
+                    <span className="hidden sm:inline-block text-[12px] font-medium text-[var(--studio-accent)] whitespace-nowrap">
                       · {TRANSITION_LABEL_MAP[transitionEffect] || '효과 없음'}
                     </span>
                   )}
                 </div>
 
+                {/* Center: Minimal Inline Category Filter Tabs */}
+                {activeDrawer === 'theme' && (
+                  <div className="flex items-center gap-0.5 overflow-x-auto luxury-stealth-scroll">
+                    {(
+                      [
+                        { id: 'all', label: '전체' },
+                        { id: 'light', label: '라이트' },
+                        { id: 'dark', label: '다크' },
+                        { id: 'custom', label: '커스텀' }
+                      ] as const
+                    ).map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setThemeFilter(tab.id)}
+                        className={`h-6 px-2 rounded-[3px] text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                          themeFilter === tab.id
+                            ? 'bg-current/8 text-[var(--studio-ink)] opacity-100'
+                            : 'text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {activeDrawer === 'layout' && (
+                  <div className="flex items-center gap-0.5 overflow-x-auto luxury-stealth-scroll">
+                    {(
+                      [
+                        { id: 'all', label: '전체' },
+                        { id: 'basic', label: '기본' },
+                        { id: 'split', label: '분할' },
+                        { id: 'diagram', label: '다이어그램' }
+                      ] as const
+                    ).map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setLayoutFilter(tab.id)}
+                        className={`h-6 px-2 rounded-[3px] text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                          layoutFilter === tab.id
+                            ? 'bg-current/8 text-[var(--studio-ink)] opacity-100'
+                            : 'text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {activeDrawer === 'typography' && (
+                  <div className="flex items-center gap-0.5 overflow-x-auto luxury-stealth-scroll">
+                    {(
+                      [
+                        { id: 'all', label: '전체' },
+                        { id: 'serif', label: '세리프' },
+                        { id: 'sans', label: '산세리프' }
+                      ] as const
+                    ).map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setFontFilter(tab.id)}
+                        className={`h-6 px-2 rounded-[3px] text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                          fontFilter === tab.id
+                            ? 'bg-current/8 text-[var(--studio-ink)] opacity-100'
+                            : 'text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
                 {/* Right Controls */}
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1 shrink-0">
                   {activeDrawer === 'slides' && onAddSlide && (
                     <button
                       type="button"
                       onClick={() => onAddSlide()}
-                      className="w-7 h-7 rounded-[3px] flex items-center justify-center transition-colors cursor-pointer opacity-60 hover:opacity-100 hover:bg-current/6 text-[var(--studio-ink)] border border-[var(--studio-border)]"
+                      className="w-6 h-6 rounded-[3px] flex items-center justify-center transition-colors cursor-pointer opacity-60 hover:opacity-100 hover:bg-current/6 text-[var(--studio-ink)]"
                       title="슬라이드 추가"
                       aria-label="슬라이드 추가"
                     >
@@ -643,9 +720,21 @@ export function BottomDock({
                     </button>
                   )}
 
+                  {activeDrawer === 'layout' && onAutoOptimizeAll && (
+                    <button
+                      type="button"
+                      onClick={onAutoOptimizeAll}
+                      className="h-6 px-2 rounded-[3px] text-[11px] font-medium transition-colors flex items-center gap-1 cursor-pointer opacity-60 hover:opacity-100 hover:bg-current/6 text-[var(--studio-ink)] whitespace-nowrap"
+                      title="전체 슬라이드 자동 최적화"
+                    >
+                      <Zap className="w-3 h-3 text-[var(--studio-accent)]" strokeWidth={1.5} />
+                      <span className="hidden sm:inline">전체 최적화</span>
+                    </button>
+                  )}
+
                   {activeDrawer === 'transition' && (
-                    <div className="flex items-center gap-2">
-                      <div className="flex items-center gap-2 px-2.5 py-1 rounded-[3px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)]">
+                    <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)]">
                         <Gauge className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
                         <input
                           type="range"
@@ -654,11 +743,11 @@ export function BottomDock({
                           step="0.05"
                           value={transitionDuration}
                           onChange={(e) => onChangeTransitionDuration?.(parseFloat(e.target.value))}
-                          className="w-16 sm:w-24 h-1 bg-[var(--studio-border-strong)] rounded-none appearance-none cursor-pointer accent-[var(--studio-accent)]"
+                          className="w-14 sm:w-16 h-1 bg-[var(--studio-border-strong)] rounded-none appearance-none cursor-pointer accent-[var(--studio-accent)]"
                           title={`전환 속도: ${transitionDuration.toFixed(2)}초`}
                           aria-label="슬라이드 전환 애니메이션 속도"
                         />
-                        <span className="text-[11px] font-mono opacity-55 tabular-nums text-[var(--studio-ink)] min-w-[38px] text-right">
+                        <span className="text-[11px] font-mono opacity-55 tabular-nums text-[var(--studio-ink)] min-w-[34px] text-right">
                           {transitionDuration.toFixed(2)}s
                         </span>
                       </div>
@@ -666,10 +755,10 @@ export function BottomDock({
                       <button
                         type="button"
                         onClick={() => onChangeTransitionEffect?.('none')}
-                        className={`w-7 h-7 rounded-[3px] flex items-center justify-center transition-colors cursor-pointer border ${
+                        className={`w-6 h-6 rounded-[3px] flex items-center justify-center transition-colors cursor-pointer ${
                           transitionEffect === 'none'
-                            ? 'bg-current/8 opacity-100 text-[var(--studio-ink)] border-[var(--studio-border-strong)]'
-                            : 'opacity-60 hover:opacity-100 hover:bg-current/6 text-[var(--studio-ink)] border-[var(--studio-border)]'
+                            ? 'bg-current/8 opacity-100 text-[var(--studio-ink)]'
+                            : 'opacity-60 hover:opacity-100 hover:bg-current/6 text-[var(--studio-ink)]'
                         }`}
                         title="전환 효과 해제"
                         aria-label="전환 효과 해제"
@@ -683,7 +772,7 @@ export function BottomDock({
                     <button
                       type="button"
                       onClick={() => userImageInputRef.current?.click()}
-                      className="w-7 h-7 rounded-[3px] flex items-center justify-center transition-colors cursor-pointer opacity-60 hover:opacity-100 hover:bg-current/6 text-[var(--studio-ink)] border border-[var(--studio-border)]"
+                      className="w-6 h-6 rounded-[3px] flex items-center justify-center transition-colors cursor-pointer opacity-60 hover:opacity-100 hover:bg-current/6 text-[var(--studio-ink)]"
                       title="고해상도 사진 등록 (WebP 변환)"
                       aria-label="사진 등록"
                     >
@@ -695,7 +784,7 @@ export function BottomDock({
                     <button
                       type="button"
                       onClick={() => onChangeAccentColor?.('')}
-                      className="w-7 h-7 rounded-[3px] flex items-center justify-center transition-colors cursor-pointer opacity-60 hover:opacity-100 hover:bg-current/6 text-[var(--studio-ink)] border border-[var(--studio-border)]"
+                      className="w-6 h-6 rounded-[3px] flex items-center justify-center transition-colors cursor-pointer opacity-60 hover:opacity-100 hover:bg-current/6 text-[var(--studio-ink)]"
                       title="테마 기본 색조로 복원"
                       aria-label="기본색 복원"
                     >
@@ -708,10 +797,10 @@ export function BottomDock({
                   <button
                     type="button"
                     onClick={() => setIsPinned((prev) => !prev)}
-                    className={`w-7 h-7 rounded-[3px] flex items-center justify-center transition-colors cursor-pointer border ${
+                    className={`w-6 h-6 rounded-[3px] flex items-center justify-center transition-colors cursor-pointer ${
                       isPinned
-                        ? 'text-[var(--studio-accent)] bg-current/8 opacity-100 border-[var(--studio-accent)]'
-                        : 'text-[var(--studio-ink)] opacity-60 hover:opacity-100 border-transparent hover:bg-current/6'
+                        ? 'text-[var(--studio-accent)] bg-current/8 opacity-100'
+                        : 'text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6'
                     }`}
                     title={isPinned ? '서랍 고정 해제' : '서랍 고정'}
                     aria-label="드로워 고정"
@@ -722,7 +811,7 @@ export function BottomDock({
                   <button
                     type="button"
                     onClick={handleCloseDrawer}
-                    className="w-7 h-7 rounded-[3px] flex items-center justify-center text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6 transition-colors cursor-pointer"
+                    className="w-6 h-6 rounded-[3px] flex items-center justify-center text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6 transition-colors cursor-pointer"
                     title="닫기 (ESC)"
                     aria-label="서랍 닫기"
                   >
@@ -731,120 +820,131 @@ export function BottomDock({
                 </div>
               </div>
 
-              {/* Drawer Body */}
-              {activeDrawer === 'slides' && (
-                <SlidesDrawer
-                  slides={slides}
-                  currentSlideIdx={currentSlideIdx}
-                  currentThemeId={currentThemeId}
-                  currentFontSetId={currentFontSetId}
-                  onSelectSlide={onSelectSlide}
-                  onAddSlide={onAddSlide}
-                  onDuplicateSlide={onDuplicateSlide}
-                  onDeleteSlide={onDeleteSlide}
-                  draggedIdx={draggedIdx}
-                  dragOverIdx={dragOverIdx}
-                  handleDragStart={handleDragStart}
-                  handleDragOver={handleDragOver}
-                  handleDragEnd={handleDragEnd}
-                  handleDrop={handleDrop}
-                />
-              )}
+              {/* Popover Body */}
+              <div
+                className={`p-3 flex flex-col min-h-0 ${
+                  activeDrawer === 'data'
+                    ? 'h-[300px] overflow-hidden'
+                    : activeDrawer === 'icon' || activeDrawer === 'image'
+                    ? 'h-[260px] overflow-hidden'
+                    : 'max-h-[260px] overflow-y-auto custom-scrollbar'
+                }`}
+              >
+                {activeDrawer === 'slides' && (
+                  <SlidesDrawer
+                    slides={slides}
+                    currentSlideIdx={currentSlideIdx}
+                    currentThemeId={currentThemeId}
+                    currentFontSetId={currentFontSetId}
+                    onSelectSlide={onSelectSlide}
+                    onAddSlide={onAddSlide}
+                    onDuplicateSlide={onDuplicateSlide}
+                    onDeleteSlide={onDeleteSlide}
+                    draggedIdx={draggedIdx}
+                    dragOverIdx={dragOverIdx}
+                    handleDragStart={handleDragStart}
+                    handleDragOver={handleDragOver}
+                    handleDragEnd={handleDragEnd}
+                    handleDrop={handleDrop}
+                  />
+                )}
 
-              {activeDrawer === 'typography' && (
-                <TypographyDrawer
-                  currentFontSetId={currentFontSetId}
-                  onChangeFontSet={onChangeFontSet}
-                />
-              )}
+                {activeDrawer === 'typography' && (
+                  <TypographyDrawer
+                    currentFontSetId={currentFontSetId}
+                    onChangeFontSet={onChangeFontSet}
+                    filter={fontFilter}
+                  />
+                )}
 
-              {activeDrawer === 'theme' && (
-                <ThemeDrawer
-                  studioThemeId={studioThemeId}
-                  onChangeStudioTheme={onChangeStudioTheme}
-                  onPreviewStudioTheme={onPreviewStudioTheme}
-                  currentThemeId={currentThemeId}
-                  customThemes={customThemes}
-                  onChangeTheme={onChangeTheme}
-                  onOpenCustomThemeModal={onOpenCustomThemeModal}
-                  onDeleteCustomTheme={onDeleteCustomTheme}
-                />
-              )}
+                {activeDrawer === 'theme' && (
+                  <ThemeDrawer
+                    studioThemeId={studioThemeId}
+                    onChangeStudioTheme={onChangeStudioTheme}
+                    onPreviewStudioTheme={onPreviewStudioTheme}
+                    currentThemeId={currentThemeId}
+                    customThemes={customThemes}
+                    onChangeTheme={onChangeTheme}
+                    onOpenCustomThemeModal={onOpenCustomThemeModal}
+                    onDeleteCustomTheme={onDeleteCustomTheme}
+                    filter={themeFilter}
+                  />
+                )}
 
-              {activeDrawer === 'palette' && (
-                <PaletteDrawer
-                  complementaryAccents={complementaryAccents}
-                  activeAccentHex={activeAccentHex}
-                  onChangeAccentColor={onChangeAccentColor}
-                />
-              )}
+                {activeDrawer === 'palette' && (
+                  <PaletteDrawer
+                    complementaryAccents={complementaryAccents}
+                    activeAccentHex={activeAccentHex}
+                    onChangeAccentColor={onChangeAccentColor}
+                  />
+                )}
 
-              {activeDrawer === 'layout' && (
-                <LayoutDrawer
-                  activeSlide={activeSlide}
-                  activeAnalysis={activeAnalysis}
-                  onApplyLayoutToCurrent={onApplyLayoutToCurrent}
-                  onAutoOptimizeAll={onAutoOptimizeAll}
-                />
-              )}
+                {activeDrawer === 'layout' && (
+                  <LayoutDrawer
+                    activeSlide={activeSlide}
+                    onApplyLayoutToCurrent={onApplyLayoutToCurrent}
+                    filter={layoutFilter}
+                  />
+                )}
 
-              {activeDrawer === 'transition' && (
-                <TransitionDrawer
-                  transitionEffect={transitionEffect}
-                  onChangeTransitionEffect={onChangeTransitionEffect}
-                />
-              )}
+                {activeDrawer === 'transition' && (
+                  <TransitionDrawer
+                    transitionEffect={transitionEffect}
+                    onChangeTransitionEffect={onChangeTransitionEffect}
+                  />
+                )}
 
-              {activeDrawer === 'icon' && (
-                <IconDrawer
-                  selectedIconCategory={selectedIconCategory}
-                  onSelectIconCategory={setSelectedIconCategory}
-                  iconSearchTerm={iconSearchTerm}
-                  onChangeIconSearchTerm={setIconSearchTerm}
-                  filteredIcons={filteredIcons}
-                  onInsertIcon={onInsertIcon}
-                />
-              )}
+                {activeDrawer === 'icon' && (
+                  <IconDrawer
+                    selectedIconCategory={selectedIconCategory}
+                    onSelectIconCategory={setSelectedIconCategory}
+                    iconSearchTerm={iconSearchTerm}
+                    onChangeIconSearchTerm={setIconSearchTerm}
+                    filteredIcons={filteredIcons}
+                    onInsertIcon={onInsertIcon}
+                  />
+                )}
 
-              {activeDrawer === 'data' && (
-                <DataDrawer
-                  activeSlide={activeSlide}
-                  isTableSortable={isTableSortable}
-                  onToggleTableSortable={onToggleTableSortable}
-                  onSortTable={onSortTable}
-                  tableSortState={tableSortState}
-                  onInsertTable={(tableMd) => {
-                    onInsertTable?.(tableMd);
-                    if (!isPinned) handleCloseDrawer();
-                  }}
-                  onInsertChart={(chartType, rows) => {
-                    onInsertChart?.(chartType, rows);
-                    if (!isPinned) handleCloseDrawer();
-                  }}
-                />
-              )}
+                {activeDrawer === 'data' && (
+                  <DataDrawer
+                    activeSlide={activeSlide}
+                    isTableSortable={isTableSortable}
+                    onToggleTableSortable={onToggleTableSortable}
+                    onSortTable={onSortTable}
+                    tableSortState={tableSortState}
+                    onInsertTable={(tableMd) => {
+                      onInsertTable?.(tableMd);
+                      if (!isPinned) handleCloseDrawer();
+                    }}
+                    onInsertChart={(chartType, rows) => {
+                      onInsertChart?.(chartType, rows);
+                      if (!isPinned) handleCloseDrawer();
+                    }}
+                  />
+                )}
 
-              {activeDrawer === 'image' && (
-                <ImageDrawer
-                  galleryCategories={galleryCategories}
-                  selectedImageCategory={selectedImageCategory}
-                  onSelectImageCategory={setSelectedImageCategory}
-                  ministryContext={ministryContext}
-                  userImages={userImages}
-                  filteredGalleryImages={filteredGalleryImages}
-                  isOptimizingImages={isOptimizingImages}
-                  optimizationProgress={optimizationProgress}
-                  isDraggingOverShelf={isDraggingOverShelf}
-                  onSetDraggingOverShelf={setIsDraggingOverShelf}
-                  userImageInputRef={userImageInputRef}
-                  onUserFilesUpload={handleUserFilesUpload}
-                  onDeleteUserImage={handleDeleteUserImage}
-                  onSelectImage={handleSelectImage}
-                  onSelectUserImage={handleSelectUserImage}
-                />
-              )}
-            </div>
-          </motion.div>
+                {activeDrawer === 'image' && (
+                  <ImageDrawer
+                    galleryCategories={galleryCategories}
+                    selectedImageCategory={selectedImageCategory}
+                    onSelectImageCategory={setSelectedImageCategory}
+                    ministryContext={ministryContext}
+                    userImages={userImages}
+                    filteredGalleryImages={filteredGalleryImages}
+                    isOptimizingImages={isOptimizingImages}
+                    optimizationProgress={optimizationProgress}
+                    isDraggingOverShelf={isDraggingOverShelf}
+                    onSetDraggingOverShelf={setIsDraggingOverShelf}
+                    userImageInputRef={userImageInputRef}
+                    onUserFilesUpload={handleUserFilesUpload}
+                    onDeleteUserImage={handleDeleteUserImage}
+                    onSelectImage={handleSelectImage}
+                    onSelectUserImage={handleSelectUserImage}
+                  />
+                )}
+              </div>
+            </motion.div>
+          </div>
         )}
       </AnimatePresence>
 
