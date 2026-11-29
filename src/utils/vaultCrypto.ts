@@ -24,54 +24,84 @@ export interface LocalAccountProfile {
   privacyAcknowledged: boolean;
 }
 
+const PBKDF2_ITERATIONS = 100000;
+const PBKDF2_PREFIX = `pbkdf2_sha256_${PBKDF2_ITERATIONS}:`;
+
+function getWebCrypto(): Crypto {
+  const cryptoApi = typeof globalThis !== 'undefined' ? globalThis.crypto : undefined;
+  if (!cryptoApi) {
+    throw new Error('이 브라우저 환경에서는 Web Crypto API를 사용할 수 없습니다.');
+  }
+  return cryptoApi;
+}
+
+function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 /**
  * Generate a cryptographically secure random salt (hex string)
  */
 export function generateSalt(bytes = 16): string {
-  const array = new Uint8Array(bytes);
-  if (typeof window !== 'undefined' && window.crypto && window.crypto.getRandomValues) {
-    window.crypto.getRandomValues(array);
-  } else {
-    for (let i = 0; i < bytes; i++) {
-      array[i] = Math.floor(Math.random() * 256);
-    }
+  const cryptoApi = getWebCrypto();
+  if (typeof cryptoApi.getRandomValues !== 'function') {
+    throw new Error('안전한 난수 생성기(crypto.getRandomValues)를 사용할 수 없습니다.');
   }
-  return Array.from(array, b => b.toString(16).padStart(2, '0')).join('');
+  const array = new Uint8Array(bytes);
+  cryptoApi.getRandomValues(array);
+  return Array.from(array, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 /**
- * Compute salted SHA-256 hash using Web Crypto API
+ * Compute salted PBKDF2 (100,000 iterations, SHA-256) PIN hash using Web Crypto API
  */
 export async function computePinHash(pin: string, salt: string): Promise<string> {
-  const message = `atelier_vault:${salt}:${pin}`;
-  if (typeof window !== 'undefined' && window.crypto && window.crypto.subtle) {
-    const enc = new TextEncoder();
-    const data = enc.encode(message);
-    const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+  const cryptoApi = getWebCrypto();
+  if (!cryptoApi.subtle) {
+    throw new Error('이 브라우저 환경에서는 Web Crypto Subtle API를 사용할 수 없습니다.');
   }
-  
-  // Safe modern fallback
-  let h1 = 0xdeadbeef ^ salt.length;
-  let h2 = 0x41c64e6d ^ pin.length;
-  for (let i = 0; i < message.length; i++) {
-    const ch = message.charCodeAt(i);
-    h1 = Math.imul(h1 ^ ch, 2654435761);
-    h2 = Math.imul(h2 ^ ch, 1597334677);
-  }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  return 'sec_hash_' + (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+  const enc = new TextEncoder();
+  const keyMaterial = await cryptoApi.subtle.importKey(
+    'raw',
+    enc.encode(pin),
+    { name: 'PBKDF2' },
+    false,
+    ['deriveBits']
+  );
+  const derivedBits = await cryptoApi.subtle.deriveBits(
+    {
+      name: 'PBKDF2',
+      salt: enc.encode(`atelier_vault_pin:${salt}`),
+      iterations: PBKDF2_ITERATIONS,
+      hash: 'SHA-256',
+    },
+    keyMaterial,
+    256
+  );
+  const hashHex = Array.from(new Uint8Array(derivedBits), (b) => b.toString(16).padStart(2, '0')).join('');
+  return `${PBKDF2_PREFIX}${hashHex}`;
+}
+
+async function computeLegacySha256PinHash(pin: string, salt: string): Promise<string> {
+  const cryptoApi = getWebCrypto();
+  const enc = new TextEncoder();
+  const data = enc.encode(`atelier_vault:${salt}:${pin}`);
+  const hashBuffer = await cryptoApi.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(hashBuffer), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 /**
  * Derive an AES-GCM Key using PBKDF2 from a PIN and Salt
  */
 async function deriveAesKey(pin: string, saltHex: string): Promise<CryptoKey | null> {
-  if (typeof window === 'undefined' || !window.crypto || !window.crypto.subtle) return null;
+  if (typeof globalThis === 'undefined' || !globalThis.crypto?.subtle) return null;
   const enc = new TextEncoder();
-  const pinKeyMaterial = await window.crypto.subtle.importKey(
+  const pinKeyMaterial = await globalThis.crypto.subtle.importKey(
     'raw',
     enc.encode(pin),
     { name: 'PBKDF2' },
@@ -83,11 +113,11 @@ async function deriveAesKey(pin: string, saltHex: string): Promise<CryptoKey | n
     saltHex.match(/.{1,2}/g)?.map(byte => parseInt(byte, 16)) || [0]
   );
 
-  return window.crypto.subtle.deriveKey(
+  return globalThis.crypto.subtle.deriveKey(
     {
       name: 'PBKDF2',
       salt: saltBytes,
-      iterations: 100000,
+      iterations: PBKDF2_ITERATIONS,
       hash: 'SHA-256'
     },
     pinKeyMaterial,
@@ -108,11 +138,11 @@ export async function encryptMarkdownWithPin(markdown: string, pin: string): Pro
     if (!key) return null;
 
     const iv = new Uint8Array(12);
-    window.crypto.getRandomValues(iv);
+    getWebCrypto().getRandomValues(iv);
     const enc = new TextEncoder();
     const encodedData = enc.encode(markdown);
 
-    const encrypted = await window.crypto.subtle.encrypt(
+    const encrypted = await getWebCrypto().subtle.encrypt(
       { name: 'AES-GCM', iv },
       key,
       encodedData
@@ -144,7 +174,7 @@ export async function decryptMarkdownWithPin(ciphertextHex: string, ivHex: strin
       ciphertextHex.match(/.{1,2}/g)?.map(byte => parseInt(byte, 16)) || []
     );
 
-    const decrypted = await window.crypto.subtle.decrypt(
+    const decrypted = await getWebCrypto().subtle.decrypt(
       { name: 'AES-GCM', iv },
       key,
       encryptedData
@@ -202,15 +232,29 @@ export async function setupVaultPin(pin: string): Promise<boolean> {
 }
 
 /**
- * Verify input PIN against stored hash
+ * Verify input PIN against stored hash (migrating legacy SHA-256 hashes transparently to PBKDF2)
  */
 export async function verifyVaultPin(pin: string): Promise<boolean> {
   const storedHash = localStorage.getItem(STORAGE_KEYS.PIN_HASH);
   const storedSalt = localStorage.getItem(STORAGE_KEYS.PIN_SALT);
   if (!storedHash || !storedSalt) return false;
 
-  const inputHash = await computePinHash(pin, storedSalt);
-  return inputHash === storedHash;
+  if (storedHash.startsWith(PBKDF2_PREFIX)) {
+    const inputHash = await computePinHash(pin, storedSalt);
+    return constantTimeEqual(inputHash, storedHash);
+  }
+
+  // Legacy 64-char SHA-256 hash migration path
+  if (/^[a-f0-9]{64}$/i.test(storedHash)) {
+    const legacyHash = await computeLegacySha256PinHash(pin, storedSalt);
+    if (constantTimeEqual(legacyHash, storedHash.toLowerCase())) {
+      const upgradedHash = await computePinHash(pin, storedSalt);
+      localStorage.setItem(STORAGE_KEYS.PIN_HASH, upgradedHash);
+      return true;
+    }
+  }
+
+  return false;
 }
 
 /**

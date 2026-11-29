@@ -625,7 +625,8 @@ export function renderTextWithIcons(
 ): React.ReactNode {
   if (!text || typeof text !== 'string') return text;
 
-  const inlineMdRegex = /(\*\*([^*\n]+)\*\*|~~([^~\n]+)~~|`([^`\n]+)`|\*([^*\n]+)\*)/g;
+  const inlineMdRegex =
+    /`([^`\n]+)`|\*\*\*((?:(?!\*\*\*)[\s\S])+?)\*\*\*|\*\*((?:(?!\*\*)[\s\S])+?)\*\*|~~((?:(?!~~)[\s\S])+?)~~|\*\*|\*([^*]+?)\*/g;
   if (!inlineMdRegex.test(text)) {
     return renderIconTokensOnly(text, iconSize, iconClassName, 'root');
   }
@@ -644,23 +645,31 @@ export function renderTextWithIcons(
       );
     }
 
-    if (match[2] !== undefined) {
+    if (match[1] !== undefined) {
       nodes.push(
-        <strong key={`b-${match.index}`} className="font-semibold">
-          {renderIconTokensOnly(match[2], iconSize, iconClassName, `b${match.index}`)}
+        <code key={`c-${match.index}`} className="font-mono text-[0.86em] px-1.5 py-0.5 rounded-[2px] bg-current/[0.08] border border-current/15">
+          {match[1]}
+        </code>
+      );
+    } else if (match[2] !== undefined) {
+      nodes.push(
+        <strong key={`bi-${match.index}`} className="font-semibold">
+          <em className="italic">
+            {renderIconTokensOnly(match[2], iconSize, iconClassName, `bi${match.index}`)}
+          </em>
         </strong>
       );
     } else if (match[3] !== undefined) {
       nodes.push(
-        <del key={`s-${match.index}`} className="line-through opacity-70">
-          {renderIconTokensOnly(match[3], iconSize, iconClassName, `s${match.index}`)}
-        </del>
+        <strong key={`b-${match.index}`} className="font-semibold">
+          {renderIconTokensOnly(match[3], iconSize, iconClassName, `b${match.index}`)}
+        </strong>
       );
     } else if (match[4] !== undefined) {
       nodes.push(
-        <code key={`c-${match.index}`} className="font-mono text-[0.86em] px-1.5 py-0.5 rounded-[2px] bg-current/[0.08] border border-current/15">
-          {match[4]}
-        </code>
+        <del key={`s-${match.index}`} className="line-through opacity-70">
+          {renderIconTokensOnly(match[4], iconSize, iconClassName, `s${match.index}`)}
+        </del>
       );
     } else if (match[5] !== undefined) {
       nodes.push(
@@ -669,6 +678,7 @@ export function renderTextWithIcons(
         </em>
       );
     }
+    // Note: when match[1..5] are all undefined, an unmatched `**` was consumed and intentionally stripped.
 
     lastIndex = inlineMdRegex.lastIndex;
   }

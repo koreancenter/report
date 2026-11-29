@@ -4,6 +4,15 @@ interface Env {
   MISSION_REPORTS?: any; // Cloudflare KV or R2 bucket
 }
 
+const HTML_SECURITY_HEADERS: Record<string, string> = {
+  "Content-Type": "text/html; charset=utf-8",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "SAMEORIGIN",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Content-Security-Policy":
+    "default-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';",
+};
+
 export const onRequestGet = async (context: { request: Request; env: Env; params: { slug: string } }) => {
   const { params, env } = context;
   const slug = params.slug?.toLowerCase();
@@ -18,12 +27,7 @@ export const onRequestGet = async (context: { request: Request; env: Env; params
     if (typeof env.MISSION_REPORTS.get === "function") {
       const storedHtml = await env.MISSION_REPORTS.get(slug);
       if (storedHtml) {
-        const headers: Record<string, string> = {
-          "Content-Type": "text/html; charset=utf-8",
-          "X-Content-Type-Options": "nosniff",
-          "X-Frame-Options": "SAMEORIGIN",
-          "Referrer-Policy": "strict-origin-when-cross-origin",
-        };
+        const headers: Record<string, string> = { ...HTML_SECURITY_HEADERS };
         if (typeof storedHtml === "string" && storedHtml.includes('name="robots" content="noindex')) {
           headers["X-Robots-Tag"] = "noindex, nofollow, noarchive, nosnippet";
         }
@@ -79,6 +83,6 @@ export const onRequestGet = async (context: { request: Request; env: Env; params
 
   return new Response(notFoundHtml, {
     status: 404,
-    headers: { "Content-Type": "text/html; charset=utf-8" }
+    headers: { ...HTML_SECURITY_HEADERS }
   });
 };

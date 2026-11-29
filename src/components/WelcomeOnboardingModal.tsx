@@ -123,18 +123,27 @@ function resolveSlidePreviewTheme(themeId: ThemeId): ResolvedSlidePreviewTheme {
 const FEATURE_SUMMARY_ITEMS = [
   {
     index: '01',
-    title: '로컬 우선 저장 · 완전 오프라인',
-    body: '외부 AI나 클라우드 서버 연결 없이 브라우저 단독으로 즉시 열리고 편집됩니다. 선교 현장과 강단에서도 모든 원고와 보안 사전이 현재 기기 내부에만 안전하게 보관됩니다.',
+    title: '로컬 우선 오프라인',
+    bullets: [
+      '외부 서버나 AI 연결 없이 브라우저만으로 즉시 실행 및 편집',
+      '모든 원고와 설정은 현재 기기의 로컬 저장소에만 안전하게 보관',
+    ],
   },
   {
     index: '02',
-    title: '16:9 에디토리얼 포스터 프레이밍',
-    body: '불필요한 시각적 장식을 덜어낸 산세리프 타이포그래피와 절제된 16:9 와이드 비율. 말씀 인용구, 사역 지표, 현장 도판이 한 권의 매거진 지면처럼 선명하게 읽힙니다.',
+    title: '16:9 에디토리얼 프레이밍',
+    bullets: [
+      '여백과 활자 중심의 16:9 와이드 슬라이드 레이아웃',
+      '말씀 인용, 사역 지표, 현장 도판을 매거진 지면처럼 선명하게 구성',
+    ],
   },
   {
     index: '03',
-    title: '웹 링크 공유 · 비밀번호 보호 HTML',
-    body: '복잡한 가입 절차 없이 kwavemission.org 고유 링크로 바로 공유하거나, 열람 비밀번호 잠금이 적용된 단일 HTML 및 인쇄용 PDF로 즉각 내보낼 수 있습니다.',
+    title: '링크 공유 및 암호화 내보내기',
+    bullets: [
+      '별도 가입 없이 kwavemission.org 웹 링크로 간편하게 공유',
+      '열람 비밀번호 잠금이 적용된 단일 HTML 및 인쇄용 PDF 내보내기 지원',
+    ],
   },
 ];
 
@@ -226,6 +235,8 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
   const [isVerifyingPin, setIsVerifyingPin] = useState<boolean>(false);
   const [showKeypad, setShowKeypad] = useState<boolean>(false);
   const [isPinInputFocused, setIsPinInputFocused] = useState<boolean>(false);
+  const [showFirstTimeCreateForm, setShowFirstTimeCreateForm] = useState<boolean>(false);
+  const [isPreviewHidden, setIsPreviewHidden] = useState<boolean>(false);
 
   const accountNameInputRef = useRef<HTMLInputElement>(null);
   const loginPinInputRef = useRef<HTMLInputElement>(null);
@@ -243,16 +254,26 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
     setLoginError('');
     setShakePin(false);
     setShowKeypad(false);
+    setShowFirstTimeCreateForm(false);
+    setIsPreviewHidden(false);
     setActiveFooterModal(null);
   }, [isOpen, isGateMode, hasAccountOrPin, localAccount, getDefaultTab]);
 
   useEffect(() => {
     if (!isOpen || !isGateMode || !hasAccountOrPin || !isPinSet || rightTab !== 'login') return;
     if (activeFooterModal !== null) return;
+    // Immediate focus on mount/frame so returning users can type 4 digits right away
+    loginPinInputRef.current?.focus();
+    const rafId = window.requestAnimationFrame(() => {
+      loginPinInputRef.current?.focus();
+    });
     const timer = window.setTimeout(() => {
       loginPinInputRef.current?.focus();
-    }, 50);
-    return () => window.clearTimeout(timer);
+    }, 40);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timer);
+    };
   }, [isOpen, isGateMode, hasAccountOrPin, isPinSet, rightTab, activeFooterModal]);
 
   useEffect(() => {
@@ -263,6 +284,7 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
     } else {
       setRightTab(requestedTab);
       if (requestedTab === 'create') {
+        setShowFirstTimeCreateForm(true);
         setTimeout(() => accountNameInputRef.current?.focus(), 60);
       }
     }
@@ -354,6 +376,7 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
       setMissionLabel('');
     }
     setRightTab('create');
+    setShowFirstTimeCreateForm(true);
     setTimeout(() => accountNameInputRef.current?.focus(), 60);
   }, [hasAccountOrPin, isPinSet]);
 
@@ -518,7 +541,7 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
             className="min-h-screen lg:h-screen w-full max-w-[1400px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-14 flex flex-col justify-between"
           >
             {/* 1. Minimal Single-Row Header */}
-            <header className="h-14 lg:h-16 flex items-center justify-between gap-4 border-b border-[rgba(28,25,23,0.12)] shrink-0">
+            <header className="h-14 flex items-center justify-between gap-4 border-b border-[rgba(28,25,23,0.12)] shrink-0">
               <span className="text-[18px] font-bold tracking-[-0.03em] text-[#1C1917] whitespace-nowrap shrink-0">
                 Report M
               </span>
@@ -749,7 +772,7 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                       </div>
                     )}
 
-                    {/* Case 2: Gate Mode without PIN (Existing No-PIN Account OR First-Time Setup) */}
+                    {/* Case 2: Gate Mode without PIN (Existing No-PIN Account OR First-Time Visitor) */}
                     {isGateMode && !isPinSet && (
                       <div className="space-y-4">
                         {rightTab === 'login' && hasAccountOrPin ? (
@@ -774,6 +797,7 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
 
                             <button
                               type="button"
+                              autoFocus
                               onClick={handleLoginNoPin}
                               className="w-full min-h-[44px] px-5 py-2.5 rounded-[2px] bg-[#1C1917] hover:bg-[#2F2A26] text-[#FBF9F5] text-[14.5px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
                             >
@@ -808,6 +832,45 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                                 </>
                               )}
                             </div>
+                          </div>
+                        ) : !hasAccountOrPin && !showFirstTimeCreateForm ? (
+                          <div className="space-y-4">
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                              {onEnterGuest ? (
+                                <button
+                                  type="button"
+                                  onClick={handleEnterGuestMode}
+                                  className="flex-1 min-h-[46px] px-5 py-3 rounded-[2px] bg-[#1C1917] hover:bg-[#2F2A26] text-[#FBF9F5] text-[14.5px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                                >
+                                  <span>로컬 스튜디오 시작하기</span>
+                                  <ArrowRight className="w-4 h-4 shrink-0" />
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={handleFocusCreateAccount}
+                                  className="flex-1 min-h-[46px] px-5 py-3 rounded-[2px] bg-[#1C1917] hover:bg-[#2F2A26] text-[#FBF9F5] text-[14.5px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                                >
+                                  <span>계정 만들기</span>
+                                  <ArrowRight className="w-4 h-4 shrink-0" />
+                                </button>
+                              )}
+
+                              {onEnterGuest && (
+                                <button
+                                  type="button"
+                                  onClick={handleFocusCreateAccount}
+                                  className="min-h-[46px] px-5 py-3 rounded-[2px] border border-[rgba(28,25,23,0.24)] bg-transparent hover:bg-[#F4EFE6] text-[#1C1917] text-[14.5px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                                >
+                                  <UserPlus className="w-4 h-4 text-[#443D37] shrink-0" />
+                                  <span>계정 만들기</span>
+                                </button>
+                              )}
+                            </div>
+
+                            <p className="text-[13px] leading-[1.6] text-[#6B6258]">
+                              가입이나 로그인 없이 바로 시작할 수 있으며, 원할 때 브라우저 전용 계정과 4자리 잠금 비밀번호를 설정할 수 있습니다.
+                            </p>
                           </div>
                         ) : (
                           <form onSubmit={handleCreateInlineAccount} className="space-y-3">
@@ -932,35 +995,44 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                                 <span>계정 만들고 시작하기</span>
                               </button>
 
-                              {(hasAccountOrPin || onEnterGuest) && (
-                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-[#6B6258]">
-                                  {hasAccountOrPin && (
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setFormError('');
-                                        setRightTab('login');
-                                      }}
-                                      className="hover:text-[#1C1917] underline underline-offset-4 decoration-[rgba(28,25,23,0.25)] hover:decoration-[#1C1917] transition-colors cursor-pointer whitespace-nowrap"
-                                    >
-                                      기존 계정으로 로그인
-                                    </button>
-                                  )}
-                                  {hasAccountOrPin && onEnterGuest && (
+                              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-[#6B6258]">
+                                {hasAccountOrPin ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setFormError('');
+                                      setRightTab('login');
+                                    }}
+                                    className="hover:text-[#1C1917] underline underline-offset-4 decoration-[rgba(28,25,23,0.25)] hover:decoration-[#1C1917] transition-colors cursor-pointer whitespace-nowrap"
+                                  >
+                                    기존 계정으로 로그인
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setFormError('');
+                                      setShowFirstTimeCreateForm(false);
+                                    }}
+                                    className="hover:text-[#1C1917] underline underline-offset-4 decoration-[rgba(28,25,23,0.25)] hover:decoration-[#1C1917] transition-colors cursor-pointer whitespace-nowrap"
+                                  >
+                                    이전으로 돌아가기
+                                  </button>
+                                )}
+                                {onEnterGuest && (
+                                  <>
                                     <span aria-hidden="true">·</span>
-                                  )}
-                                  {onEnterGuest && (
                                     <button
                                       type="button"
                                       onClick={handleEnterGuestMode}
                                       className="inline-flex items-center gap-1 hover:text-[#1C1917] underline underline-offset-4 decoration-[rgba(28,25,23,0.25)] hover:decoration-[#1C1917] transition-colors cursor-pointer whitespace-nowrap"
                                     >
                                       <Compass className="w-3.5 h-3.5" />
-                                      <span>게스트로 둘러보기</span>
+                                      <span>로컬 스튜디오 바로 시작</span>
                                     </button>
-                                  )}
-                                </div>
-                              )}
+                                  </>
+                                )}
+                              </div>
                             </div>
                           </form>
                         )}
@@ -1032,136 +1104,184 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                 {/* Right Column (lg:col-span-7): 16:9 Live Interactive Slide Preview */}
                 <section
                   aria-label="16:9 라이브 슬라이드 미리보기"
-                  className="lg:col-span-7 flex flex-col justify-center min-w-0"
+                  className={`lg:col-span-7 flex flex-col justify-center min-w-0 transition-opacity duration-200 ${
+                    isGateMode && hasAccountOrPin
+                      ? 'opacity-85 hover:opacity-100 focus-within:opacity-100'
+                      : 'opacity-100'
+                  }`}
                 >
                   <div className="w-full max-w-[calc((100vh-230px)*16/9)] mx-auto">
-                    {/* 16:9 Live Slide Canvas */}
-                    <article
-                      style={{
-                        backgroundColor: activePreviewTheme.bg,
-                        color: activePreviewTheme.text,
-                        borderColor: activePreviewTheme.isDark
-                          ? 'rgba(255, 255, 255, 0.14)'
-                          : 'rgba(28, 25, 23, 0.16)',
-                      }}
-                      className="w-full aspect-video rounded-[2px] border p-6 sm:p-8 lg:p-9 xl:p-11 flex flex-col justify-between relative overflow-hidden transition-[background-color,color,border-color] duration-200 ease-out"
-                    >
-                      {/* Slide Top Header Bar */}
-                      <div className="flex items-center justify-between gap-4">
-                        <span
-                          style={{ color: activePreviewTheme.accent }}
-                          className="font-mono text-[10.5px] sm:text-[11.5px] font-semibold tracking-[0.14em] uppercase transition-colors duration-200 whitespace-nowrap truncate"
-                        >
-                          2 TIMOTHY 4:2 · SERMON EDITORIAL
+                    {isGateMode && hasAccountOrPin && isPreviewHidden ? (
+                      <div className="w-full aspect-video rounded-[2px] border border-dashed border-[rgba(28,25,23,0.16)] bg-[#F4EFE6]/45 flex flex-col items-center justify-center text-center px-6 py-8">
+                        <span className="text-[13px] font-medium text-[#6B6258]">
+                          잠금 해제에 집중할 수 있도록 미리보기를 접었습니다
                         </span>
-                        <span
-                          style={{ color: activePreviewTheme.muted }}
-                          className="font-mono text-[11px] tabular-nums tracking-[0.06em] transition-colors duration-200 whitespace-nowrap shrink-0"
+                        <button
+                          type="button"
+                          onClick={() => setIsPreviewHidden(false)}
+                          className="mt-3 px-4 py-2 rounded-[2px] border border-[rgba(28,25,23,0.2)] bg-[#FFFFFF] hover:bg-[#F4EFE6] text-[13px] font-semibold text-[#1C1917] transition-colors cursor-pointer whitespace-nowrap"
                         >
-                          01 / 08
-                        </span>
+                          16:9 슬라이드 미리보기 열기
+                        </button>
                       </div>
-
-                      {/* Slide Center Editorial Quote Typography */}
-                      <div className="my-auto py-3 sm:py-4">
-                        <div
-                          style={{ backgroundColor: activePreviewTheme.accent }}
-                          className="w-8 sm:w-10 h-[2px] mb-4 sm:mb-5 transition-colors duration-200"
-                          aria-hidden="true"
-                        />
-
-                        <blockquote className="m-0">
-                          <p
-                            style={{ color: activePreviewTheme.text }}
-                            className="font-[family-name:var(--font-serif)] text-[22px] sm:text-[27px] lg:text-[26px] xl:text-[33px] font-semibold tracking-[-0.025em] leading-[1.42] text-balance transition-colors duration-200"
-                          >
-                            너는 말씀을 전파하라
-                            <br />
-                            때를 얻든지 못 얻든지{' '}
+                    ) : (
+                      <>
+                        {/* 16:9 Live Slide Canvas */}
+                        <article
+                          style={{
+                            backgroundColor: activePreviewTheme.bg,
+                            color: activePreviewTheme.text,
+                            borderColor: activePreviewTheme.isDark
+                              ? 'rgba(255, 255, 255, 0.14)'
+                              : 'rgba(28, 25, 23, 0.16)',
+                          }}
+                          className="w-full aspect-video rounded-[2px] border p-6 sm:p-8 lg:p-9 xl:p-11 flex flex-col justify-between relative overflow-hidden transition-[background-color,color,border-color] duration-200 ease-out"
+                        >
+                          {/* Slide Top Header Bar */}
+                          <div className="flex items-center justify-between gap-4">
                             <span
                               style={{ color: activePreviewTheme.accent }}
-                              className="transition-colors duration-200"
+                              className="font-mono text-[10.5px] sm:text-[11.5px] font-semibold tracking-[0.14em] uppercase transition-colors duration-200 whitespace-nowrap truncate"
                             >
-                              항상 힘쓰라
+                              2 TIMOTHY 4:2 · SERMON EDITORIAL
                             </span>
-                          </p>
-                        </blockquote>
+                            <span
+                              style={{ color: activePreviewTheme.muted }}
+                              className="font-mono text-[11px] tabular-nums tracking-[0.06em] transition-colors duration-200 whitespace-nowrap shrink-0"
+                            >
+                              01 / 08
+                            </span>
+                          </div>
 
-                        <p
-                          style={{ color: activePreviewTheme.muted }}
-                          className="mt-3 sm:mt-4 text-[12.5px] sm:text-[13.5px] font-medium tracking-[-0.01em] transition-colors duration-200"
-                        >
-                          디모데후서 4장 2절 · 사역과 강단을 위한 에디토리얼 인용 지면
-                        </p>
-                      </div>
+                          {/* Slide Center Editorial Quote Typography */}
+                          <div className="my-auto py-3 sm:py-4">
+                            <div
+                              style={{ backgroundColor: activePreviewTheme.accent }}
+                              className="w-8 sm:w-10 h-[2px] mb-4 sm:mb-5 transition-colors duration-200"
+                              aria-hidden="true"
+                            />
 
-                      {/* Slide Bottom Framing Caption */}
-                      <div
-                        style={{
-                          borderColor: activePreviewTheme.isDark
-                            ? 'rgba(255, 255, 255, 0.12)'
-                            : 'rgba(28, 25, 23, 0.12)',
-                          color: activePreviewTheme.muted,
-                        }}
-                        className="pt-3 sm:pt-3.5 border-t flex items-center justify-between gap-4 text-[11px] sm:text-[12px] font-medium tracking-[0.02em] transition-colors duration-200"
-                      >
-                        <span className="truncate">Report M · 16:9 Editorial Framing</span>
-                        <span className="font-mono text-[10.5px] sm:text-[11px] opacity-80 whitespace-nowrap shrink-0">
-                          16 : 9
-                        </span>
-                      </div>
-                    </article>
-
-                    {/* Interactive Real Slide Theme Switcher */}
-                    <div className="mt-3.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div
-                          role="radiogroup"
-                          aria-label="슬라이드 테마 미리보기 선택"
-                          className="flex items-center gap-2 shrink-0"
-                        >
-                          {previewThemes.map((themeItem) => {
-                            const isSelected = activePreviewTheme.id === themeItem.id;
-                            return (
-                              <button
-                                key={themeItem.id}
-                                type="button"
-                                role="radio"
-                                aria-checked={isSelected}
-                                aria-label={themeItem.name}
-                                title={themeItem.name}
-                                onClick={() => setPreviewThemeId(themeItem.id)}
-                                style={{ backgroundColor: themeItem.bg }}
-                                className={`w-7 h-7 rounded-[2px] border relative overflow-hidden transition-all duration-150 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C1917] ${
-                                  isSelected
-                                    ? 'border-[#1C1917] ring-1 ring-[#1C1917] ring-offset-2 ring-offset-[#FBF9F5]'
-                                    : 'border-[rgba(28,25,23,0.22)] hover:border-[#1C1917]/60 hover:scale-105'
-                                }`}
+                            <blockquote className="m-0">
+                              <p
+                                style={{ color: activePreviewTheme.text }}
+                                className="font-[family-name:var(--font-serif)] text-[22px] sm:text-[27px] lg:text-[26px] xl:text-[33px] font-semibold tracking-[-0.025em] leading-[1.42] text-balance transition-colors duration-200"
                               >
+                                너는 말씀을 전파하라
+                                <br />
+                                때를 얻든지 못 얻든지{' '}
                                 <span
-                                  aria-hidden="true"
-                                  style={{ backgroundColor: themeItem.accent }}
-                                  className="absolute bottom-1 right-1 w-2.5 h-2.5 rounded-[1px]"
-                                />
+                                  style={{ color: activePreviewTheme.accent }}
+                                  className="transition-colors duration-200"
+                                >
+                                  항상 힘쓰라
+                                </span>
+                              </p>
+                            </blockquote>
+
+                            <p
+                              style={{ color: activePreviewTheme.muted }}
+                              className="mt-3 sm:mt-4 text-[12.5px] sm:text-[13.5px] font-medium tracking-[-0.01em] transition-colors duration-200"
+                            >
+                              디모데후서 4장 2절 · 사역과 강단을 위한 에디토리얼 인용 지면
+                            </p>
+                          </div>
+
+                          {/* Slide Bottom Framing Caption */}
+                          <div
+                            style={{
+                              borderColor: activePreviewTheme.isDark
+                                ? 'rgba(255, 255, 255, 0.12)'
+                                : 'rgba(28, 25, 23, 0.12)',
+                              color: activePreviewTheme.muted,
+                            }}
+                            className="pt-3 sm:pt-3.5 border-t flex items-center justify-between gap-4 text-[11px] sm:text-[12px] font-medium tracking-[0.02em] transition-colors duration-200"
+                          >
+                            <span className="truncate">Report M · 16:9 Editorial Framing</span>
+                            <span className="font-mono text-[10.5px] sm:text-[11px] opacity-80 whitespace-nowrap shrink-0">
+                              16 : 9
+                            </span>
+                          </div>
+                        </article>
+
+                        {/* Interactive Real Slide Theme Switcher */}
+                        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div
+                              role="radiogroup"
+                              aria-label="슬라이드 테마 미리보기 선택"
+                              className="flex items-center gap-2 shrink-0"
+                            >
+                              {previewThemes.map((themeItem) => {
+                                const isSelected = activePreviewTheme.id === themeItem.id;
+                                return (
+                                  <button
+                                    key={themeItem.id}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={isSelected}
+                                    aria-label={themeItem.name}
+                                    title={themeItem.name}
+                                    onClick={() => {
+                                      setPreviewThemeId(themeItem.id);
+                                      if (isGateMode && isPinSet && rightTab === 'login') {
+                                        loginPinInputRef.current?.focus();
+                                      }
+                                    }}
+                                    style={{ backgroundColor: themeItem.bg }}
+                                    className={`w-7 h-7 rounded-[2px] border relative overflow-hidden transition-all duration-150 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C1917] ${
+                                      isSelected
+                                        ? 'border-[#1C1917] ring-1 ring-[#1C1917] ring-offset-2 ring-offset-[#FBF9F5]'
+                                        : 'border-[rgba(28,25,23,0.22)] hover:border-[#1C1917]/60 hover:scale-105'
+                                    }`}
+                                  >
+                                    <span
+                                      aria-hidden="true"
+                                      style={{ backgroundColor: themeItem.accent }}
+                                      className="absolute bottom-1 right-1 w-2.5 h-2.5 rounded-[1px]"
+                                    />
+                                  </button>
+                                );
+                              })}
+                            </div>
+
+                            <span
+                              className="h-3.5 w-px bg-[rgba(28,25,23,0.16)] shrink-0"
+                              aria-hidden="true"
+                            />
+
+                            <span className="text-[13px] font-semibold tracking-[-0.01em] text-[#1C1917] truncate">
+                              {activePreviewTheme.name}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-3 shrink-0">
+                            <span
+                              className={`text-[12px] whitespace-nowrap ${
+                                !hasAccountOrPin
+                                  ? 'font-semibold text-[#443D37]'
+                                  : 'font-medium text-[#6B6258]'
+                              }`}
+                            >
+                              클릭하여 실제 슬라이드 테마를 미리 체험해 보세요
+                            </span>
+                            {isGateMode && hasAccountOrPin && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setIsPreviewHidden(true);
+                                  if (isPinSet && rightTab === 'login') {
+                                    loginPinInputRef.current?.focus();
+                                  }
+                                }}
+                                className="text-[12px] font-medium text-[#6B6258] hover:text-[#1C1917] underline underline-offset-4 decoration-[rgba(28,25,23,0.22)] transition-colors cursor-pointer whitespace-nowrap"
+                              >
+                                숨기기
                               </button>
-                            );
-                          })}
+                            )}
+                          </div>
                         </div>
-
-                        <span
-                          className="h-3.5 w-px bg-[rgba(28,25,23,0.16)] shrink-0"
-                          aria-hidden="true"
-                        />
-
-                        <span className="text-[13px] font-semibold tracking-[-0.01em] text-[#1C1917] truncate">
-                          {activePreviewTheme.name}
-                        </span>
-                      </div>
-
-                      <span className="text-[12px] font-medium text-[#6B6258] whitespace-nowrap">
-                        클릭하여 실제 슬라이드 테마를 미리 체험해 보세요
-                      </span>
-                    </div>
+                      </>
+                    )}
                   </div>
                 </section>
               </div>
@@ -1248,11 +1368,11 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
 
                   {/* Popover Content */}
                   {activeFooterModal === 'features' ? (
-                    <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
+                    <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
                       {FEATURE_SUMMARY_ITEMS.map((item) => (
                         <article
                           key={item.index}
-                          className="pb-4 last:pb-0 border-b last:border-b-0 border-[rgba(28,25,23,0.1)] space-y-1.5"
+                          className="pb-4 last:pb-0 border-b last:border-b-0 border-[rgba(28,25,23,0.1)] space-y-2"
                         >
                           <div className="flex items-center gap-2.5">
                             <span className="font-mono text-[13px] font-semibold tabular-nums text-[#6B6258]">
@@ -1262,9 +1382,11 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                               {item.title}
                             </h4>
                           </div>
-                          <p className="text-[14px] leading-[1.65] text-[#443D37]">
-                            {item.body}
-                          </p>
+                          <ul className="space-y-1 pl-6 text-[13.5px] leading-[1.6] text-[#443D37] list-disc marker:text-[#8A8075]">
+                            {item.bullets.map((bullet, bIdx) => (
+                              <li key={bIdx}>{bullet}</li>
+                            ))}
+                          </ul>
                         </article>
                       ))}
                     </div>
