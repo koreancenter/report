@@ -93,6 +93,10 @@ export interface BottomDockProps {
   onInsertIcon: (iconId: string) => void;
   onInsertTable?: (tableMarkdown: string) => void;
   onInsertChart?: (chartType: 'bar' | 'line', rows: ChartInputRow[]) => void;
+  isTableSortable?: boolean;
+  onToggleTableSortable?: (sortable: boolean) => void;
+  onSortTable?: (colIdx: number, direction?: 'asc' | 'desc') => void;
+  tableSortState?: { colIdx: number; direction: 'asc' | 'desc' } | null;
   onInsertImage?: (options: InsertImageOptions) => void;
   isImageDrawerOpen?: boolean;
   onToggleImageDrawer?: (open: boolean) => void;
@@ -293,6 +297,10 @@ export function BottomDock({
   onInsertIcon,
   onInsertTable,
   onInsertChart,
+  isTableSortable,
+  onToggleTableSortable,
+  onSortTable,
+  tableSortState,
   onInsertImage,
   isImageDrawerOpen,
   onToggleImageDrawer,
@@ -800,6 +808,11 @@ export function BottomDock({
 
               {activeDrawer === 'data' && (
                 <DataDrawer
+                  activeSlide={activeSlide}
+                  isTableSortable={isTableSortable}
+                  onToggleTableSortable={onToggleTableSortable}
+                  onSortTable={onSortTable}
+                  tableSortState={tableSortState}
                   onInsertTable={(tableMd) => {
                     onInsertTable?.(tableMd);
                     if (!isPinned) handleCloseDrawer();

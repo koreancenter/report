@@ -228,9 +228,13 @@ export default function App() {
     handleInsertIconToCurrentSlide,
     handleInsertTableToCurrentSlide,
     handleInsertChartToCurrentSlide,
+    onSortTable,
+    tableSortState,
     handleApplyLayoutToCurrent,
     handleInsertImageToCurrentSlide
   } = useSlideDeck({ onToast: addToast, isSandbox: isSandboxMode });
+
+  const [isTableSortable, setIsTableSortable] = useState<boolean>(false);
 
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [pdfProgress, setPdfProgress] = useState<string>('');
@@ -1002,6 +1006,10 @@ export default function App() {
 
   const activeAccentHex = customAccentColor || currentTheme.previewColors?.accent || '#B81D24';
   const activeSlide = displaySlides[currentSlideIdx];
+  const activeSlideSortState =
+    tableSortState && tableSortState.slideIdx === currentSlideIdx
+      ? { colIdx: tableSortState.colIdx, direction: tableSortState.direction }
+      : null;
   const generatedHtml = useMemo(
     () =>
       generateSingleHtmlCode(
@@ -1633,6 +1641,9 @@ export default function App() {
                             fontSetId={activeFontSetId}
                             editable={!isFullscreen && !isPlaying && !securityConfig.enabled}
                             onInlineEdit={handleInlineEditSlideText}
+                            tableSortable={isTableSortable || Boolean(activeSlide?.tableSortable)}
+                            tableSortState={activeSlideSortState}
+                            onSortTable={onSortTable}
                           />
                           {(isFullscreen || isFocusReadMode) && !exportConfig.masterConfig?.enabled && (
                             <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-end text-[14px] opacity-40 tracking-[0.22em] font-mono tabular-nums pointer-events-none select-none">
@@ -1755,6 +1766,10 @@ export default function App() {
                 onInsertIcon={handleInsertIconToCurrentSlide}
                 onInsertTable={handleInsertTableToCurrentSlide}
                 onInsertChart={handleInsertChartToCurrentSlide}
+                isTableSortable={isTableSortable}
+                onToggleTableSortable={setIsTableSortable}
+                onSortTable={onSortTable}
+                tableSortState={activeSlideSortState}
                 onInsertImage={handleInsertImageToCurrentSlide}
                 isImageDrawerOpen={isImageGalleryOpen}
                 onToggleImageDrawer={setIsImageGalleryOpen}

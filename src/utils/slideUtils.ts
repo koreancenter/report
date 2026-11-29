@@ -386,4 +386,155 @@ export function parseDiagramEntries(
   return typeof maxCount === 'number' ? entries.slice(0, maxCount) : entries;
 }
 
+export type TableSortDirection = 'asc' | 'desc';
+
+const alphanumericCollator = new Intl.Collator('ko', {
+  numeric: true,
+  sensitivity: 'base',
+});
+
+function stripMarkdownInlineForSort(value: string): string {
+  return value
+    .replace(/:([a-zA-Z0-9가-힣_-]+):/g, '')
+    .replace(/\*\*(.*?)\*\*/g, '$1')
+    .replace(/\*(.*?)\*/g, '$1')
+    .replace(/~~(.*?)~~/g, '$1')
+    .replace(/`([^`]*)`/g, '$1')
+    .trim();
+}
+
+function parseSortableNumber(cleaned: string): number | null {
+  const match = cleaned.match(
+    /^([+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)(?:\s*(?:%|명|개국|위|배|만|억|천|원|달러|개|곳|회|건|점|년|분기|월|일))?$/
+  );
+  if (!match) return null;
+  const num = Number(match[1].replace(/,/g, ''));
+  return Number.isFinite(num) ? num : null;
+}
+
+/**
+ * 테이블 셀 값을 숫자 및 가나다/알파벳 복합 기준(alphanumeric)으로 비교합니다.
+ */
+export function compareAlphanumericValues(
+  a: string,
+  b: string,
+  direction: TableSortDirection = 'asc'
+): number {
+  const cleanA = stripMarkdownInlineForSort(a);
+  const cleanB = stripMarkdownInlineForSort(b);
+  const factor = direction === 'asc' ? 1 : -1;
+
+  const isBlankA = cleanA === '' || cleanA === '-' || cleanA === '—';
+  const isBlankB = cleanB === '' || cleanB === '-' || cleanB === '—';
+  if (isBlankA && isBlankB) return 0;
+  if (isBlankA) return 1;
+  if (isBlankB) return -1;
+
+  const numA = parseSortableNumber(cleanA);
+  const numB = parseSortableNumber(cleanB);
+  if (numA !== null && numB !== null) {
+    if (numA !== numB) return (numA - numB) * factor;
+    return alphanumericCollator.compare(cleanA, cleanB) * factor;
+  }
+
+  return alphanumericCollator.compare(cleanA, cleanB) * factor;
+}
+
+function isMarkdownTableSeparatorLine(line: string): boolean {
+  const trimmed = line.trim();
+  if (!trimmed.includes('|') || !trimmed.includes('-')) return false;
+  const inner = trimmed.replace(/^\|/, '').replace(/\|$/, '');
+  const cells = inner.split('|').map((c) => c.trim());
+  if (cells.length === 0) return false;
+  return cells.every((c) => /^:?-{2,}:?$/.test(c));
+}
+
+function parseMarkdownTableCells(line: string): string[] {
+  let trimmed = line.trim();
+  if (trimmed.startsWith('|')) trimmed = trimmed.slice(1);
+  if (trimmed.endsWith('|')) trimmed = trimmed.slice(0, -1);
+  return trimmed.split('|').map((c) => c.trim());
+}
+
+/**
+ * 지정된 슬라이드 블록 내 마크다운 표의 데이터 행(row)만 알파벳/숫자순(alphanumeric)으로 재정렬합니다.
+ * 헤더, 구분선, 주석, 이미지 및 주변 텍스트는 100% 보존됩니다.
+ */
+export function sortMarkdownTableInSlide(
+  fullMarkdown: string,
+  slideIndex: number,
+  columnIndex: number,
+  direction: TableSortDirection = 'asc'
+): string {
+  const range = findSlideRangeInMarkdown(fullMarkdown, slideIndex);
+  const targetBlock = fullMarkdown.slice(range.start, range.end);
+  if (!targetBlock.trim()) return fullMarkdown;
+
+  const lineEnding = targetBlock.includes('\r\n') ? '\r\n' : '\n';
+  const lines = targetBlock.split(/\r?\n/);
+
+  for (let i = 0; i < lines.length - 1; i++) {
+    const trimmed = lines[i].trim();
+    if (
+      !trimmed ||
+      !trimmed.includes('|') ||
+      /^#{1,4}\s/.test(trimmed) ||
+      trimmed.startsWith('<!--')
+    ) {
+      continue;
+    }
+
+    if (!isMarkdownTableSeparatorLine(lines[i + 1])) {
+      continue;
+    }
+
+    const headerCells = parseMarkdownTableCells(lines[i]);
+    if (columnIndex < 0 || columnIndex >= headerCells.length) {
+      return fullMarkdown;
+    }
+
+    const rowStart = i + 2;
+    let rowEnd = rowStart;
+    while (rowEnd < lines.length) {
+      const rowTrimmed = lines[rowEnd].trim();
+      if (
+        !rowTrimmed ||
+        rowTrimmed.startsWith('<!--') ||
+        /^#{1,4}\s/.test(rowTrimmed) ||
+        !rowTrimmed.includes('|') ||
+        isMarkdownTableSeparatorLine(rowTrimmed)
+      ) {
+        break;
+      }
+      rowEnd++;
+    }
+
+    if (rowEnd - rowStart <= 1) {
+      return fullMarkdown;
+    }
+
+    const indexedRows = lines.slice(rowStart, rowEnd).map((rawLine, originalIdx) => {
+      const cells = parseMarkdownTableCells(rawLine);
+      return {
+        rawLine,
+        cellVal: cells[columnIndex] ?? '',
+        originalIdx,
+      };
+    });
+
+    indexedRows.sort((a, b) => {
+      const cmp = compareAlphanumericValues(a.cellVal, b.cellVal, direction);
+      return cmp !== 0 ? cmp : a.originalIdx - b.originalIdx;
+    });
+
+    const sortedLines = indexedRows.map((entry) => entry.rawLine);
+    lines.splice(rowStart, rowEnd - rowStart, ...sortedLines);
+    const updatedBlock = lines.join(lineEnding);
+    return fullMarkdown.slice(0, range.start) + updatedBlock + fullMarkdown.slice(range.end);
+  }
+
+  return fullMarkdown;
+}
+
+
 

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { SlideData, SlideTheme, SlideImage, SlideMasterConfig, SlideTableData } from '../types';
 import { getSlideCategory, SlideTextFieldHint, parseDiagramEntries } from '../utils/slideUtils';
 import { SlideChart } from './SlideChart';
-import { Image as ImageIcon, Bold, Italic, Strikethrough, CornerDownLeft, Check, X } from 'lucide-react';
+import { Image as ImageIcon, Bold, Italic, Strikethrough, CornerDownLeft, Check, X, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { getFontFamilyValue } from '../utils/fontUtils';
 import { SlideIconSvg, renderTextWithIcons } from '../utils/slideIcons';
 import { getMasterFontFamilyCss } from '../utils/masterUtils';
@@ -667,6 +667,9 @@ export interface SlideRendererProps {
   fontSetId?: string;
   editable?: boolean;
   onInlineEdit?: (oldText: string, newText: string, fieldHint?: SlideTextFieldHint) => void;
+  tableSortable?: boolean;
+  tableSortState?: { colIdx: number; direction: 'asc' | 'desc' } | null;
+  onSortTable?: (colIdx: number) => void;
 }
 
 function SlideRendererComponent({ 
@@ -679,6 +682,9 @@ function SlideRendererComponent({
   fontSetId,
   editable = false,
   onInlineEdit,
+  tableSortable = false,
+  tableSortState = null,
+  onSortTable,
 }: SlideRendererProps) {
   const wrapEditable = (
     rawText: string,
@@ -779,14 +785,41 @@ function SlideRendererComponent({
         >
           <thead>
             <tr className="border-y border-current/15">
-              {table.headers.map((header, hIdx) => (
-                <th
-                  key={hIdx}
-                  className={`${headerPy} ${cellPx} first:pl-0 last:pr-0 ${headerTextSize} font-semibold tracking-[0.04em] uppercase opacity-80 ${currentTheme.accent} align-bottom whitespace-nowrap`}
-                >
-                  {renderContentWithLinks(header, currentTheme, onNavigateToSlide)}
-                </th>
-              ))}
+              {table.headers.map((header, hIdx) => {
+                const canSort = Boolean((tableSortable || slide.tableSortable) && onSortTable && editable);
+                const isSortedCol = canSort && tableSortState?.colIdx === hIdx;
+                return (
+                  <th
+                    key={hIdx}
+                    className={`${headerPy} ${cellPx} first:pl-0 last:pr-0 ${headerTextSize} font-semibold tracking-[0.04em] uppercase opacity-80 ${currentTheme.accent} align-bottom whitespace-nowrap`}
+                  >
+                    {canSort ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSortTable?.(hIdx);
+                        }}
+                        title={`클릭하여 '${header}' 열 기준 정렬`}
+                        className="group/sort inline-flex items-center gap-1.5 rounded-[2px] px-1.5 -mx-1.5 py-0.5 hover:bg-current/[0.06] transition-colors cursor-pointer text-left uppercase"
+                      >
+                        <span>{renderContentWithLinks(header, currentTheme, onNavigateToSlide)}</span>
+                        {isSortedCol ? (
+                          tableSortState?.direction === 'asc' ? (
+                            <ArrowUp className="w-3.5 h-3.5 opacity-95 shrink-0" strokeWidth={2} />
+                          ) : (
+                            <ArrowDown className="w-3.5 h-3.5 opacity-95 shrink-0" strokeWidth={2} />
+                          )
+                        ) : (
+                          <ArrowUpDown className="w-3.5 h-3.5 opacity-35 group-hover/sort:opacity-80 transition-opacity shrink-0" strokeWidth={1.6} />
+                        )}
+                      </button>
+                    ) : (
+                      renderContentWithLinks(header, currentTheme, onNavigateToSlide)
+                    )}
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>
@@ -2984,6 +3017,10 @@ function areSlidePropsEqual(prev: SlideRendererProps, next: SlideRendererProps):
     prev.fontSetId === next.fontSetId &&
     prev.editable === next.editable &&
     prev.onInlineEdit === next.onInlineEdit &&
+    prev.tableSortable === next.tableSortable &&
+    prev.onSortTable === next.onSortTable &&
+    prev.tableSortState?.colIdx === next.tableSortState?.colIdx &&
+    prev.tableSortState?.direction === next.tableSortState?.direction &&
     prev.allSlides?.length === next.allSlides?.length
   ) {
     return true;
@@ -3005,7 +3042,8 @@ function areSlidePropsEqual(prev: SlideRendererProps, next: SlideRendererProps):
     ps.fontFamily !== ns.fontFamily ||
     ps.category !== ns.category ||
     ps.icon !== ns.icon ||
-    ps.activeItemIndex !== ns.activeItemIndex
+    ps.activeItemIndex !== ns.activeItemIndex ||
+    ps.tableSortable !== ns.tableSortable
   ) {
     return false;
   }
@@ -3067,6 +3105,14 @@ function areSlidePropsEqual(prev: SlideRendererProps, next: SlideRendererProps):
   if (prev.fontSetId !== next.fontSetId) return false;
   if (prev.editable !== next.editable) return false;
   if (prev.onInlineEdit !== next.onInlineEdit) return false;
+  if (prev.tableSortable !== next.tableSortable) return false;
+  if (prev.onSortTable !== next.onSortTable) return false;
+  if (
+    prev.tableSortState?.colIdx !== next.tableSortState?.colIdx ||
+    prev.tableSortState?.direction !== next.tableSortState?.direction
+  ) {
+    return false;
+  }
   if (prev.slideIndex !== next.slideIndex) return false;
   if (prev.totalSlides !== next.totalSlides) return false;
   if (prev.transitionType !== next.transitionType) return false;

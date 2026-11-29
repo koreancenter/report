@@ -4,6 +4,13 @@ import { DEFAULT_MARKDOWN } from '../defaultMarkdown';
 import { parseMarkdownToSlides } from '../parser';
 import { optimizeSlideForMissionImage } from '../utils/missionLayoutOptimizer';
 import { reformatSlideMarkdown, PREDEFINED_SLIDE_LAYOUTS } from '../data/slideLayouts';
+import { sortMarkdownTableInSlide, TableSortDirection } from '../utils/slideUtils';
+
+export interface TableSortState {
+  slideIdx: number;
+  colIdx: number;
+  direction: TableSortDirection;
+}
 
 const DEFAULT_DOC_TITLE = '2026 동남아시아 선교 사역 보고';
 
@@ -294,6 +301,36 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
     }
   }, [markdown, currentSlideIdx, onToast]);
 
+  const [tableSortState, setTableSortState] = useState<TableSortState | null>(null);
+
+  const onSortTable = useCallback(
+    (columnIndex: number, explicitDirection?: TableSortDirection) => {
+      const active = slides[currentSlideIdx];
+      if (!active?.table || columnIndex < 0 || columnIndex >= active.table.headers.length) {
+        return;
+      }
+
+      const nextDirection: TableSortDirection =
+        explicitDirection ??
+        (tableSortState &&
+        tableSortState.slideIdx === currentSlideIdx &&
+        tableSortState.colIdx === columnIndex &&
+        tableSortState.direction === 'asc'
+          ? 'desc'
+          : 'asc');
+
+      setMarkdown((prev) =>
+        sortMarkdownTableInSlide(prev, currentSlideIdx, columnIndex, nextDirection)
+      );
+      setTableSortState({
+        slideIdx: currentSlideIdx,
+        colIdx: columnIndex,
+        direction: nextDirection,
+      });
+    },
+    [slides, currentSlideIdx, tableSortState]
+  );
+
   const handleInsertChartToCurrentSlide = useCallback((
     chartType: 'bar' | 'line',
     rows: Array<{ label: string; value: string }>
@@ -529,6 +566,8 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
     handleInsertIconToCurrentSlide,
     handleInsertTableToCurrentSlide,
     handleInsertChartToCurrentSlide,
+    onSortTable,
+    tableSortState,
     handleApplyLayoutToCurrent,
     handleInsertImageToCurrentSlide
   };

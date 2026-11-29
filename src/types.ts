@@ -150,6 +150,7 @@ export interface SlideData {
   chart?: ChartConfig;
   chartType?: 'bar' | 'line';
   table?: SlideTableData;
+  tableSortable?: boolean;
   speakerNotes?: string;
   icon?: string;
   images?: SlideImage[];

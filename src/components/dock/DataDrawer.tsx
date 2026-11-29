@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { BarChart3, LineChart, Plus, Table2, Trash2, Check, Grid3X3, Eye, Code2 } from 'lucide-react';
+import { BarChart3, LineChart, Plus, Table2, Trash2, Check, Grid3X3, Eye, Code2, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import { SlideData } from '../../types';
+import { compareAlphanumericValues, TableSortDirection } from '../../utils/slideUtils';
 
 export interface ChartInputRow {
   label: string;
@@ -7,6 +9,11 @@ export interface ChartInputRow {
 }
 
 export interface DataDrawerProps {
+  activeSlide?: SlideData;
+  isTableSortable?: boolean;
+  onToggleTableSortable?: (sortable: boolean) => void;
+  onSortTable?: (colIdx: number, direction?: TableSortDirection) => void;
+  tableSortState?: { colIdx: number; direction: TableSortDirection } | null;
   onInsertTable: (tableMarkdown: string) => void;
   onInsertChart: (chartType: 'bar' | 'line', rows: ChartInputRow[]) => void;
 }
@@ -42,6 +49,11 @@ const DEFAULT_CHART_ROWS: ChartInputRow[] = [
 ];
 
 export const DataDrawer: React.FC<DataDrawerProps> = ({
+  activeSlide,
+  isTableSortable,
+  onToggleTableSortable,
+  onSortTable,
+  tableSortState,
   onInsertTable,
   onInsertChart,
 }) => {
@@ -57,7 +69,12 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
   const [isGridPickerOpen, setIsGridPickerOpen] = useState(false);
   const [hoverDim, setHoverDim] = useState<{ rows: number; cols: number } | null>(null);
   const [previewMode, setPreviewMode] = useState<PreviewMode>('visual');
+  const [localSortable, setLocalSortable] = useState<boolean>(false);
+  const [previewSort, setPreviewSort] = useState<{ colIdx: number; direction: TableSortDirection } | null>(null);
   const gridPickerRef = useRef<HTMLDivElement>(null);
+
+  const sortableEnabled = isTableSortable ?? localSortable;
+  const effectiveSortState = previewSort ?? tableSortState ?? null;
 
   // Chart Builder State
   const [chartType, setChartType] = useState<'bar' | 'line'>('bar');
@@ -140,6 +157,38 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
   };
 
   const markdownPreview = buildMarkdownTable();
+
+  const handleToggleSortable = () => {
+    const next = !sortableEnabled;
+    setLocalSortable(next);
+    onToggleTableSortable?.(next);
+  };
+
+  const handleHeaderSortClick = (colIdx: number) => {
+    if (!sortableEnabled) return;
+    const nextDirection: TableSortDirection =
+      effectiveSortState && effectiveSortState.colIdx === colIdx && effectiveSortState.direction === 'asc'
+        ? 'desc'
+        : 'asc';
+
+    setCells((prev) => {
+      const visible = prev.slice(0, rowCount).map((row, idx) => ({ row, idx }));
+      visible.sort((a, b) => {
+        const cmp = compareAlphanumericValues(
+          a.row[colIdx] ?? '',
+          b.row[colIdx] ?? '',
+          nextDirection
+        );
+        return cmp !== 0 ? cmp : a.idx - b.idx;
+      });
+      return [...visible.map((v) => v.row), ...prev.slice(rowCount)];
+    });
+    setPreviewSort({ colIdx, direction: nextDirection });
+
+    if (activeSlide?.table && colIdx < activeSlide.table.headers.length) {
+      onSortTable?.(colIdx, nextDirection);
+    }
+  };
 
   const handleInsertTableClick = () => {
     onInsertTable(markdownPreview);
@@ -340,6 +389,31 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
 
             <button
               type="button"
+              role="switch"
+              aria-checked={sortableEnabled}
+              onClick={handleToggleSortable}
+              className={`px-2 py-1 rounded-[2px] text-[12px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer border ${
+                sortableEnabled
+                  ? 'bg-[var(--studio-surface-hover)] text-[var(--studio-accent)] border-[var(--studio-accent)] font-semibold'
+                  : 'bg-[var(--studio-surface-alt)] text-[var(--studio-ink-secondary)] border-[var(--studio-border)] hover:border-[var(--studio-border-strong)]'
+              }`}
+              title="표 열 헤더 클릭 시 알파벳·숫자순 정렬을 활성화합니다 (Sortable)"
+            >
+              <ArrowUpDown className="w-3.5 h-3.5" strokeWidth={1.6} />
+              <span>Sortable</span>
+              <span
+                className={`text-[10px] font-mono px-1 rounded-[1px] ${
+                  sortableEnabled
+                    ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)]'
+                    : 'bg-[var(--studio-border)] text-[var(--studio-ink-muted)]'
+                }`}
+              >
+                {sortableEnabled ? 'ON' : 'OFF'}
+              </span>
+            </button>
+
+            <button
+              type="button"
               onClick={handleInsertTableClick}
               className="px-3 py-1 rounded-[2px] bg-[var(--studio-accent)] text-white text-[13px] font-semibold flex items-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer shrink-0"
             >
@@ -482,14 +556,37 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
                   <table className="w-full border-collapse text-left tabular-nums text-[12px]">
                     <thead>
                       <tr className="border-y border-[var(--studio-border-strong)]">
-                        {sanitizedHeaders.map((h, idx) => (
-                          <th
-                            key={idx}
-                            className="py-1.5 px-2 first:pl-0 last:pr-0 font-semibold text-[11px] tracking-[0.04em] text-[var(--studio-accent)] whitespace-nowrap"
-                          >
-                            {h}
-                          </th>
-                        ))}
+                        {sanitizedHeaders.map((h, idx) => {
+                          const isColSorted = sortableEnabled && effectiveSortState?.colIdx === idx;
+                          return (
+                            <th
+                              key={idx}
+                              className="py-1.5 px-2 first:pl-0 last:pr-0 font-semibold text-[11px] tracking-[0.04em] text-[var(--studio-accent)] whitespace-nowrap"
+                            >
+                              {sortableEnabled ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleHeaderSortClick(idx)}
+                                  className="inline-flex items-center gap-1 rounded-[2px] px-1 -mx-1 py-0.5 hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer text-left"
+                                  title={`${h} 열 기준 정렬 (${isColSorted && effectiveSortState?.direction === 'asc' ? '내림차순' : '오름차순'})`}
+                                >
+                                  <span>{h}</span>
+                                  {isColSorted ? (
+                                    effectiveSortState?.direction === 'asc' ? (
+                                      <ArrowUp className="w-3 h-3 text-[var(--studio-accent)] shrink-0" strokeWidth={2} />
+                                    ) : (
+                                      <ArrowDown className="w-3 h-3 text-[var(--studio-accent)] shrink-0" strokeWidth={2} />
+                                    )
+                                  ) : (
+                                    <ArrowUpDown className="w-3 h-3 opacity-45 shrink-0" strokeWidth={1.6} />
+                                  )}
+                                </button>
+                              ) : (
+                                h
+                              )}
+                            </th>
+                          );
+                        })}
                       </tr>
                     </thead>
                     <tbody>

@@ -68,6 +68,7 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
     let icon: string | undefined = undefined;
     let activeItemIndex: number | undefined = undefined;
     let table: SlideTableData | undefined = undefined;
+    let tableSortable: boolean | undefined = undefined;
     const images: SlideImage[] = [];
     
     // 첫 패스로 제목, 부제목, 리스트, 일반 본문 분리 및 스타일 주석 파싱
@@ -160,6 +161,9 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
               if (!isNaN(num)) {
                 activeItemIndex = num;
               }
+            } else if (key === 'sortable' || key === 'tablesortable' || key === 'table-sortable' || key === 'sort') {
+              const lowerVal = val.toLowerCase();
+              tableSortable = lowerVal === 'true' || lowerVal === '1' || lowerVal === 'yes' || lowerVal === 'on';
             }
           }
         }
@@ -362,6 +366,7 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
       fontFamily,
       chartType,
       table,
+      tableSortable,
       speakerNotes,
       icon,
       images: images.length > 0 ? images : undefined,
