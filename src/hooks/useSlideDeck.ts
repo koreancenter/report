@@ -278,6 +278,79 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
     }
   }, [markdown, currentSlideIdx]);
 
+  const handleInsertTableToCurrentSlide = useCallback((tableMarkdown: string) => {
+    const cleanTable = tableMarkdown.trim();
+    if (!cleanTable) return;
+    const blocks = markdown.split(/(?:\r?\n|^)\\?---(?:\r?\n|$)/);
+    if (currentSlideIdx >= 0 && currentSlideIdx < blocks.length) {
+      const currentBlock = blocks[currentSlideIdx];
+      if (!currentBlock.trim()) {
+        blocks[currentSlideIdx] = `# 데이터 요약\n\n${cleanTable}`;
+      } else {
+        blocks[currentSlideIdx] = `${currentBlock.trimEnd()}\n\n${cleanTable}`;
+      }
+      setMarkdown(blocks.join('\n\n---\n\n'));
+      onToast('success', '현재 슬라이드에 마크다운 표가 삽입되었습니다.', '표 삽입');
+    }
+  }, [markdown, currentSlideIdx, onToast]);
+
+  const handleInsertChartToCurrentSlide = useCallback((
+    chartType: 'bar' | 'line',
+    rows: Array<{ label: string; value: string }>
+  ) => {
+    const chartLines = rows
+      .filter((r) => r.label.trim() && r.value.trim())
+      .map((r) => `- ${r.label.trim()} : ${r.value.trim()}`);
+    if (chartLines.length < 2) return;
+
+    const blocks = markdown.split(/(?:\r?\n|^)\\?---(?:\r?\n|$)/);
+    if (currentSlideIdx >= 0 && currentSlideIdx < blocks.length) {
+      let currentBlock = blocks[currentSlideIdx];
+      const commentRegex = /<!--\s*([\s\S]*?)\s*-->/;
+      const match = currentBlock.match(commentRegex);
+
+      if (match) {
+        const fullComment = match[0];
+        const commentBody = match[1];
+        const isNotesOnly = /^(?:notes?|대본|스크립트|메모)\s*:/i.test(commentBody.trim());
+        if (!isNotesOnly) {
+          const preservedParts = commentBody
+            .split(/[,;]/)
+            .map((p) => p.trim())
+            .filter(Boolean)
+            .filter((p) => {
+              const colonIdx = p.indexOf(':');
+              if (colonIdx === -1) return false;
+              const key = p.slice(0, colonIdx).trim().toLowerCase();
+              return !['type', 'style', 'layout', 'layout-preset', 'preset', 'chart', 'charttype', 'chart-type'].includes(key);
+            });
+          const nextDirective = [`type: chart`, `chartType: ${chartType}`, ...preservedParts].join('; ');
+          currentBlock = currentBlock.replace(fullComment, `<!-- ${nextDirective} -->`);
+        } else {
+          currentBlock = `<!-- type: chart; chartType: ${chartType} -->\n` + currentBlock.trimStart();
+        }
+      } else {
+        currentBlock = `<!-- type: chart; chartType: ${chartType} -->\n` + currentBlock.trimStart();
+      }
+
+      const hasHeading = /(?:^|\n)#\s+\S/.test(currentBlock);
+      if (!hasHeading) {
+        currentBlock = currentBlock.replace(
+          /^(<!--[\s\S]*?-->\s*)/,
+          `$1\n# 주요 지표 차트\n`
+        );
+      }
+
+      blocks[currentSlideIdx] = `${currentBlock.trimEnd()}\n\n${chartLines.join('\n')}`;
+      setMarkdown(blocks.join('\n\n---\n\n'));
+      onToast(
+        'success',
+        `${chartType === 'line' ? '선형' : '막대'} 차트 데이터(${chartLines.length}개 항목)가 삽입되었습니다.`,
+        '차트 삽입'
+      );
+    }
+  }, [markdown, currentSlideIdx, onToast]);
+
   const handleApplyLayoutToCurrent = useCallback((layoutId: string, sampleMarkdown?: string) => {
     const blocks = markdown.split(/(?:\r?\n|^)\\?---(?:\r?\n|$)/);
     if (currentSlideIdx >= 0 && currentSlideIdx < blocks.length) {
@@ -446,6 +519,8 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
     handleMoveSlideUp,
     handleMoveSlideDown,
     handleInsertIconToCurrentSlide,
+    handleInsertTableToCurrentSlide,
+    handleInsertChartToCurrentSlide,
     handleApplyLayoutToCurrent,
     handleInsertImageToCurrentSlide
   };

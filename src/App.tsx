@@ -222,6 +222,8 @@ export default function App() {
     handleMoveSlideUp,
     handleMoveSlideDown,
     handleInsertIconToCurrentSlide,
+    handleInsertTableToCurrentSlide,
+    handleInsertChartToCurrentSlide,
     handleApplyLayoutToCurrent,
     handleInsertImageToCurrentSlide
   } = useSlideDeck({ onToast: addToast, isSandbox: isSandboxMode });
@@ -1734,6 +1736,8 @@ export default function App() {
                 onApplyLayoutToCurrent={handleApplyLayoutToCurrent}
                 onAutoOptimizeAll={handleAutoOptimizeAllSlides}
                 onInsertIcon={handleInsertIconToCurrentSlide}
+                onInsertTable={handleInsertTableToCurrentSlide}
+                onInsertChart={handleInsertChartToCurrentSlide}
                 onInsertImage={handleInsertImageToCurrentSlide}
                 isImageDrawerOpen={isImageGalleryOpen}
                 onToggleImageDrawer={setIsImageGalleryOpen}

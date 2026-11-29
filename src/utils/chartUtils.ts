@@ -31,14 +31,34 @@ export function extractChartData(slide: SlideData): ChartConfig | null {
   }
 
   const rawLines = [...slide.items, ...slide.content];
-  if (rawLines.length === 0) return null;
+  if (rawLines.length === 0 && !slide.table) return null;
 
   const points: ChartDataPoint[] = [];
   let commonUnit: string | undefined = undefined;
 
-  // 1) 마크다운 테이블 형식 감지 (| 구분자)
+  // 1) 파싱된 표(slide.table) 또는 마크다운 테이블 형식 감지 (| 구분자)
+  if (slide.table && slide.table.rows.length > 0) {
+    for (const cells of slide.table.rows) {
+      if (cells.length >= 2) {
+        const label = cells[0].trim();
+        const valStr = cells[1].trim();
+        const numRes = extractNumberAndUnit(valStr);
+        if (label && numRes && !isNaN(numRes.value)) {
+          points.push({
+            label,
+            value: numRes.value,
+            formattedValue: numRes.rawNumStr,
+            unit: numRes.unit
+          });
+          if (numRes.unit && !commonUnit) commonUnit = numRes.unit;
+        }
+      }
+    }
+  }
+
   const tableLines = rawLines.filter(l => l.includes('|') && !l.includes('---'));
-  if (tableLines.length >= 2) {
+  if (points.length < 2 && tableLines.length >= 2) {
+    points.length = 0;
     for (const row of tableLines) {
       const cells = row.split('|').map(c => c.trim()).filter(Boolean);
       if (cells.length >= 2) {

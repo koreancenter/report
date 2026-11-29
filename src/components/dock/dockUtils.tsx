@@ -8,6 +8,7 @@ export type DrawerType =
   | 'palette'
   | 'layout'
   | 'transition'
+  | 'data'
   | 'icon'
   | 'image'
   | null;

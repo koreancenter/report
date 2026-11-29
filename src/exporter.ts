@@ -503,6 +503,32 @@ export function generateSingleHtmlCode(
     const badgeHtml = hasBadge ? `<div class="bible-badge">${badgeText}</div>` : '';
     const headerBadgesHtml = (hasIcon || hasBadge) ? `<div class="slide-header-badges" style="display: flex; align-items: center; gap: 14px; margin-bottom: 24px;">${iconBadgeHtml}${badgeHtml}</div>` : '';
 
+    const renderHtmlTable = (table?: SlideData['table'], compact: boolean = false): string => {
+      if (!table || table.headers.length === 0) return '';
+      const isDense = compact || table.headers.length >= 5 || table.rows.length >= 6;
+      const pad = isDense ? '12px 16px' : '16px 20px';
+      const headSize = isDense ? '16px' : '18px';
+      const cellSize = isDense ? '19px' : '22px';
+      return `
+        <div class="editorial-table-wrap" style="width: 100%; overflow-x: auto; margin: 12px 0;">
+          <table class="editorial-table" style="width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums;">
+            <thead>
+              <tr style="border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);">
+                ${table.headers.map((h, hIdx) => `<th style="padding: ${pad}; ${hIdx === 0 ? 'padding-left: 0;' : ''} ${hIdx === table.headers.length - 1 ? 'padding-right: 0;' : ''} font-size: ${headSize}; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.8; color: var(--accent-color, currentColor); white-space: nowrap;">${replaceIconTokensWithSvg(h)}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody>
+              ${table.rows.map(row => `
+                <tr style="border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);">
+                  ${row.map((cell, cIdx) => `<td style="padding: ${pad}; ${cIdx === 0 ? 'padding-left: 0; font-weight: 500; opacity: 0.95;' : 'opacity: 0.84;'} ${cIdx === row.length - 1 ? 'padding-right: 0;' : ''} font-size: ${cellSize}; line-height: 1.6; font-variant-numeric: tabular-nums;">${replaceIconTokensWithSvg(cell)}</td>`).join('')}
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    };
+
     // 슬라이드별 타입에 따른 커스텀 바닐라-HTML 조립
     if (slide.type === 'cover') {
       layoutClass = `layout-cover`.trim();
@@ -698,6 +724,7 @@ export function generateSingleHtmlCode(
           </div>
           <div class="list-box" style="display: flex; flex-direction: column; justify-content: center; margin: 0; gap: 0;">
             ${itemsHtml}
+            ${renderHtmlTable(slide.table, true)}
           </div>
         </div>
       `;
@@ -849,6 +876,7 @@ export function generateSingleHtmlCode(
                 <span>${it}</span>
               </div>
             `).join('')}
+            ${renderHtmlTable(slide.table, true)}
           </div>
         </div>
       `;
@@ -920,6 +948,7 @@ export function generateSingleHtmlCode(
               ${col2Entries.map(it => `<div style="font-size: 23px; line-height: 1.82; opacity: 0.92; margin-bottom: 16px; display: flex; gap: 14px;"><span style="opacity: 0.55;">—</span><span>${it}</span></div>`).join('')}
             </div>
           </div>
+          ${renderHtmlTable(slide.table, true)}
         </div>
       `;
     } else if (slide.images && slide.images.length >= 2) {
@@ -954,7 +983,7 @@ export function generateSingleHtmlCode(
           ${galleryHtml}
         </div>
       `;
-    } else if (slide.images && slide.images.length === 1 && (items.length > 0 || content.filter(p => !p.match(/^!\[(.*?)\]\((.*?)\)$/)).length > 0)) {
+    } else if (slide.images && slide.images.length === 1 && (items.length > 0 || content.filter(p => !p.match(/^!\[(.*?)\]\((.*?)\)$/)).length > 0 || Boolean(slide.table))) {
       layoutClass = `layout-split-image`.trim();
       const singleImg = slide.images[0];
       const nonImgContent = content.filter(p => !p.match(/^!\[(.*?)\]\((.*?)\)$/));
@@ -967,6 +996,7 @@ export function generateSingleHtmlCode(
             <div style="width: 48px; height: 1px; background: currentColor; opacity: 0.2; margin: 4px 0 8px;"></div>
             ${nonImgContent.map(p => `<p style="font-size: 23px; line-height: 1.84; opacity: 0.9;">${p}</p>`).join('')}
             ${items.map(it => `<div style="font-size: 22px; line-height: 1.8; opacity: 0.86; display: flex; gap: 14px;"><span style="opacity: 0.5;">—</span><span>${it}</span></div>`).join('')}
+            ${renderHtmlTable(slide.table, true)}
           </div>
           <figure style="width: 46%; display: flex; flex-direction: column; align-items: center;">
             <div style="width: 100%; max-height: 560px; border-radius: 2px; overflow: hidden; box-shadow: 0 22px 54px rgba(0,0,0,0.4);">
@@ -996,6 +1026,7 @@ export function generateSingleHtmlCode(
           ${subtitle ? `<p class="section-subtitle">${subtitle}</p>` : ''}
           <div class="text-paragraphs">
             ${paragraphsHtml}
+            ${renderHtmlTable(slide.table)}
             ${items.map(p => `<p class="text-p-bullet">• ${p}</p>`).join('')}
           </div>
         </div>

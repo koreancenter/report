@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { SlideData, SlideTheme, SlideImage, SlideMasterConfig } from '../types';
+import { SlideData, SlideTheme, SlideImage, SlideMasterConfig, SlideTableData } from '../types';
 import { getSlideCategory } from '../utils/slideUtils';
 import { SlideChart } from './SlideChart';
 import { Image as ImageIcon } from 'lucide-react';
@@ -248,6 +248,64 @@ function SlideRendererComponent({
   const currentFontFamily = masterFont || customSlideFont || (activeFontSet ? activeFontSet.fontFamily : 'var(--slide-font-family, sans-serif)');
   const headingFontFamily = masterFont || customSlideFont || (activeFontSet ? activeFontSet.headingFont : 'var(--slide-heading-font, var(--slide-font-family, serif))');
   const bodyFontFamily = masterFont || customSlideFont || (activeFontSet ? activeFontSet.bodyFont : 'var(--slide-body-font, var(--slide-font-family, sans-serif))');
+
+  const renderEditorialTable = (table: SlideTableData, compact: boolean = false) => {
+    if (!table || table.headers.length === 0) return null;
+    const isDense = compact || table.headers.length >= 5 || table.rows.length >= 6;
+    const headerPy = isDense ? 'py-3' : 'py-4';
+    const cellPy = isDense ? 'py-3' : 'py-4';
+    const cellPx = isDense ? 'px-4' : 'px-5';
+    const headerTextSize = isDense ? 'text-[16px]' : 'text-[18px]';
+    const cellTextSize = isDense ? 'text-[19px]' : 'text-[22px]';
+
+    const isNumericCell = (val: string) =>
+      /^[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:\s*(?:%|명|개국|위|배|만|억|천|원|달러|개|곳|회|건|점))?$/.test(val.trim());
+
+    return (
+      <div className="w-full overflow-x-auto my-2">
+        <table
+          className="w-full border-collapse text-left tabular-nums"
+          style={{ fontFamily: bodyFontFamily }}
+        >
+          <thead>
+            <tr className="border-y border-current/15">
+              {table.headers.map((header, hIdx) => (
+                <th
+                  key={hIdx}
+                  className={`${headerPy} ${cellPx} first:pl-0 last:pr-0 ${headerTextSize} font-semibold tracking-[0.04em] uppercase opacity-80 ${currentTheme.accent} align-bottom whitespace-nowrap`}
+                >
+                  {renderContentWithLinks(header, currentTheme, onNavigateToSlide)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {table.rows.map((row, rIdx) => (
+              <tr
+                key={rIdx}
+                className="border-b border-current/15 transition-colors hover:bg-current/[0.025]"
+              >
+                {row.map((cell, cIdx) => {
+                  const isFirstCol = cIdx === 0;
+                  const numeric = isNumericCell(cell);
+                  return (
+                    <td
+                      key={cIdx}
+                      className={`${cellPy} ${cellPx} first:pl-0 last:pr-0 ${cellTextSize} leading-[1.6] align-top tabular-nums ${
+                        isFirstCol ? 'font-medium opacity-95' : numeric ? 'font-medium opacity-90' : 'opacity-84'
+                      }`}
+                    >
+                      {renderContentWithLinks(cell, currentTheme, onNavigateToSlide)}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  };
 
   const renderSlideBody = () => {
     // 0-A. 에디토리얼 매니페스토 / 대형 인용문 레이아웃 (quote / statement)
@@ -579,6 +637,8 @@ function SlideRendererComponent({
                 ))}
               </div>
             )}
+
+            {slide.table && renderEditorialTable(slide.table, true)}
           </div>
         </div>
       );
@@ -674,63 +734,72 @@ function SlideRendererComponent({
             )}
           </div>
 
-          <div className="flex-1 w-full grid grid-cols-12 gap-x-16 items-start text-left my-auto pt-4">
-            <div className="col-span-5 border-t border-current/15 pt-7 flex flex-col gap-6">
-              <div className="flex items-baseline justify-between">
-                <h3 className={`text-[28px] font-semibold tracking-[-0.01em] slide-heading ${currentTheme.accent}`} style={{ fontFamily: headingFontFamily }}>
-                  {col1Title}
-                </h3>
-                <span className="font-mono text-[12px] opacity-40 tabular-nums">01</span>
-              </div>
-              <div className="space-y-5">
-                {col1Content.map((c, cIdx) => {
-                  const cleanText = c.replace(/^[-*]\s*/, '');
-                  const img = parseMarkdownImageToken(cleanText);
-                  if (img) {
-                    return (
-                      <div key={cIdx} className="my-2">
-                        <SlideImageView image={img} currentTheme={currentTheme} maxHeight="max-h-[280px]" />
-                      </div>
-                    );
-                  }
-                  return (
-                    <div key={cIdx} className="text-[22px] leading-[1.82] tracking-[0.01em] opacity-85 flex items-baseline gap-4" style={{ fontFamily: bodyFontFamily }}>
-                      <span className={`${currentTheme.accent} opacity-45 shrink-0`}>—</span>
-                      <span>{renderTextWithIcons(cleanText, 22, `${currentTheme.accent} inline-block mr-2`)}</span>
-                    </div>
-                  );
-                })}
-              </div>
+          {allTextEntries.length === 0 && slide.table ? (
+            <div className="flex-1 w-full flex flex-col justify-center text-left my-auto pt-4">
+              {renderEditorialTable(slide.table)}
             </div>
+          ) : (
+            <div className="flex-1 w-full flex flex-col justify-center gap-6 my-auto pt-4 text-left">
+              <div className="w-full grid grid-cols-12 gap-x-16 items-start">
+                <div className="col-span-5 border-t border-current/15 pt-7 flex flex-col gap-6">
+                  <div className="flex items-baseline justify-between">
+                    <h3 className={`text-[28px] font-semibold tracking-[-0.01em] slide-heading ${currentTheme.accent}`} style={{ fontFamily: headingFontFamily }}>
+                      {col1Title}
+                    </h3>
+                    <span className="font-mono text-[12px] opacity-40 tabular-nums">01</span>
+                  </div>
+                  <div className="space-y-5">
+                    {col1Content.map((c, cIdx) => {
+                      const cleanText = c.replace(/^[-*]\s*/, '');
+                      const img = parseMarkdownImageToken(cleanText);
+                      if (img) {
+                        return (
+                          <div key={cIdx} className="my-2">
+                            <SlideImageView image={img} currentTheme={currentTheme} maxHeight="max-h-[280px]" />
+                          </div>
+                        );
+                      }
+                      return (
+                        <div key={cIdx} className="text-[22px] leading-[1.82] tracking-[0.01em] opacity-85 flex items-baseline gap-4" style={{ fontFamily: bodyFontFamily }}>
+                          <span className={`${currentTheme.accent} opacity-45 shrink-0`}>—</span>
+                          <span>{renderTextWithIcons(cleanText, 22, `${currentTheme.accent} inline-block mr-2`)}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
 
-            <div className="col-span-7 border-t border-current/25 pt-7 mt-6 flex flex-col gap-6">
-              <div className="flex items-baseline justify-between">
-                <h3 className={`text-[30px] font-semibold tracking-[-0.01em] slide-heading ${currentTheme.accent}`} style={{ fontFamily: headingFontFamily }}>
-                  {col2Title}
-                </h3>
-                <span className="font-mono text-[12px] opacity-40 tabular-nums">02</span>
+                <div className="col-span-7 border-t border-current/25 pt-7 mt-6 flex flex-col gap-6">
+                  <div className="flex items-baseline justify-between">
+                    <h3 className={`text-[30px] font-semibold tracking-[-0.01em] slide-heading ${currentTheme.accent}`} style={{ fontFamily: headingFontFamily }}>
+                      {col2Title}
+                    </h3>
+                    <span className="font-mono text-[12px] opacity-40 tabular-nums">02</span>
+                  </div>
+                  <div className="space-y-5">
+                    {col2Content.map((c, cIdx) => {
+                      const cleanText = c.replace(/^[-*]\s*/, '');
+                      const img = parseMarkdownImageToken(cleanText);
+                      if (img) {
+                        return (
+                          <div key={cIdx} className="my-2">
+                            <SlideImageView image={img} currentTheme={currentTheme} maxHeight="max-h-[280px]" />
+                          </div>
+                        );
+                      }
+                      return (
+                        <div key={cIdx} className="text-[24px] leading-[1.82] tracking-[0.01em] opacity-92 flex items-baseline gap-4" style={{ fontFamily: bodyFontFamily }}>
+                          <span className={`${currentTheme.accent} opacity-55 shrink-0`}>—</span>
+                          <span>{renderTextWithIcons(cleanText, 24, `${currentTheme.accent} inline-block mr-2`)}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
-              <div className="space-y-5">
-                {col2Content.map((c, cIdx) => {
-                  const cleanText = c.replace(/^[-*]\s*/, '');
-                  const img = parseMarkdownImageToken(cleanText);
-                  if (img) {
-                    return (
-                      <div key={cIdx} className="my-2">
-                        <SlideImageView image={img} currentTheme={currentTheme} maxHeight="max-h-[280px]" />
-                      </div>
-                    );
-                  }
-                  return (
-                    <div key={cIdx} className="text-[24px] leading-[1.82] tracking-[0.01em] opacity-92 flex items-baseline gap-4" style={{ fontFamily: bodyFontFamily }}>
-                      <span className={`${currentTheme.accent} opacity-55 shrink-0`}>—</span>
-                      <span>{renderTextWithIcons(cleanText, 24, `${currentTheme.accent} inline-block mr-2`)}</span>
-                    </div>
-                  );
-                })}
-              </div>
+              {slide.table && renderEditorialTable(slide.table, true)}
             </div>
-          </div>
+          )}
         </div>
       );
     }
@@ -954,6 +1023,7 @@ function SlideRendererComponent({
                 </h2>
               )}
               {renderCoverTextSection(true)}
+              {slide.table && <div className="mt-5 w-full">{renderEditorialTable(slide.table, true)}</div>}
             </div>
 
             {/* Right Column (5/12): Single or Multi-Plate Editorial Gallery */}
@@ -1062,6 +1132,7 @@ function SlideRendererComponent({
                 })}
               </div>
             )}
+            {slide.table && <div className="mt-8 w-full text-left">{renderEditorialTable(slide.table, true)}</div>}
           </div>
 
           {slide.items.length > 0 && (
@@ -1235,22 +1306,25 @@ function SlideRendererComponent({
           </div>
 
           {/* Right Ruled List Column (8/12) */}
-          <div className="col-span-8 min-w-0 flex flex-col justify-center">
-            <div className="w-full flex flex-col">
-              {listItems.map((itm, iIdx) => (
-                <div
-                  key={iIdx}
-                  className="border-t border-current/12 py-6 first:border-t-0 first:pt-0 last:pb-0 flex items-baseline gap-8"
-                >
-                  <span className={`font-mono text-[14px] tracking-[0.18em] tabular-nums opacity-55 shrink-0 ${currentTheme.accent}`}>
-                    {String(iIdx + 1).padStart(2, '0')}
-                  </span>
-                  <div className="text-[26px] leading-[1.72] tracking-[0.01em] flex-1 opacity-92 font-sans" style={{ fontFamily: bodyFontFamily }}>
-                    {renderContentWithLinks(itm, currentTheme, onNavigateToSlide)}
+          <div className="col-span-8 min-w-0 flex flex-col justify-center gap-6">
+            {listItems.length > 0 && (
+              <div className="w-full flex flex-col">
+                {listItems.map((itm, iIdx) => (
+                  <div
+                    key={iIdx}
+                    className="border-t border-current/12 py-6 first:border-t-0 first:pt-0 last:pb-0 flex items-baseline gap-8"
+                  >
+                    <span className={`font-mono text-[14px] tracking-[0.18em] tabular-nums opacity-55 shrink-0 ${currentTheme.accent}`}>
+                      {String(iIdx + 1).padStart(2, '0')}
+                    </span>
+                    <div className="text-[26px] leading-[1.72] tracking-[0.01em] flex-1 opacity-92 font-sans" style={{ fontFamily: bodyFontFamily }}>
+                      {renderContentWithLinks(itm, currentTheme, onNavigateToSlide)}
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
+            {slide.table && renderEditorialTable(slide.table, true)}
           </div>
         </div>
       );
@@ -1340,6 +1414,8 @@ function SlideRendererComponent({
                   ))}
                 </div>
               )}
+
+              {slide.table && <div className="pt-2 w-full">{renderEditorialTable(slide.table, hasImage)}</div>}
             </div>
 
             {/* Optional elegant editorial inset image */}
@@ -1471,8 +1547,8 @@ function SlideRendererComponent({
       );
     }
 
-    // 7-B. 단일 이미지 + 텍스트/목록 -> 비대칭 분할 에디토리얼 레이아웃 (Split Image-Text)
-    if (slideImages.length === 1 && (slide.items.length > 0 || nonImageContent.length > 0)) {
+    // 7-B. 단일 이미지 + 텍스트/목록/표 -> 비대칭 분할 에디토리얼 레이아웃 (Split Image-Text)
+    if (slideImages.length === 1 && (slide.items.length > 0 || nonImageContent.length > 0 || Boolean(slide.table))) {
       const isReverse = slide.align === 'right';
 
       return (
@@ -1528,6 +1604,8 @@ function SlideRendererComponent({
                 ))}
               </div>
             )}
+
+            {slide.table && renderEditorialTable(slide.table, true)}
           </div>
 
           {/* 이미지 컬럼 (46%) */}
@@ -1575,9 +1653,9 @@ function SlideRendererComponent({
       );
     }
 
-    // 7-D. 기본 텍스트 / 에디토리얼 슬라이드 (인라인 이미지 파싱 포함)
+    // 7-D. 기본 텍스트 / 에디토리얼 슬라이드 (인라인 이미지 및 표 파싱 포함)
     return (
-      <div className={`w-full h-full flex flex-col justify-start ${alignClass} max-w-5xl`}>
+      <div className={`w-full h-full flex flex-col justify-start ${alignClass} ${slide.table ? 'max-w-6xl' : 'max-w-5xl'}`}>
         {renderBadge()}
         <h2 className="font-semibold mb-4 tracking-[-0.02em] leading-[1.18] text-balance slide-heading" style={{ fontSize: getFontSize(62), fontFamily: headingFontFamily }}>
           {renderTextWithIcons(slide.title, 54, `${currentTheme.accent} inline-block mr-2`)}
@@ -1626,6 +1704,7 @@ function SlideRendererComponent({
               </p>
             );
           })}
+          {slide.table && renderEditorialTable(slide.table)}
           {slide.items.map((itm, iIdx) => {
             const inlineItemImg = parseMarkdownImageToken(itm);
             if (inlineItemImg) {
@@ -1752,6 +1831,21 @@ function areSlidePropsEqual(prev: SlideRendererProps, next: SlideRendererProps):
     if (pPts.length !== nPts.length) return false;
     for (let i = 0; i < pPts.length; i++) {
       if (pPts[i].label !== nPts[i].label || pPts[i].value !== nPts[i].value) return false;
+    }
+  }
+
+  if (Boolean(ps.table) !== Boolean(ns.table)) return false;
+  if (ps.table && ns.table) {
+    if (ps.table.headers.length !== ns.table.headers.length) return false;
+    for (let i = 0; i < ps.table.headers.length; i++) {
+      if (ps.table.headers[i] !== ns.table.headers[i]) return false;
+    }
+    if (ps.table.rows.length !== ns.table.rows.length) return false;
+    for (let r = 0; r < ps.table.rows.length; r++) {
+      if (ps.table.rows[r].length !== ns.table.rows[r].length) return false;
+      for (let c = 0; c < ps.table.rows[r].length; c++) {
+        if (ps.table.rows[r][c] !== ns.table.rows[r][c]) return false;
+      }
     }
   }
 

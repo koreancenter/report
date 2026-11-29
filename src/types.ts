@@ -122,6 +122,11 @@ export interface SlideBodyBlock {
   image?: SlideImage;
 }
 
+export interface SlideTableData {
+  headers: string[];
+  rows: string[][];
+}
+
 export interface SlideData {
   id: number;
   type: SlideType;
@@ -141,6 +146,7 @@ export interface SlideData {
   fontFamily?: string;
   chart?: ChartConfig;
   chartType?: 'bar' | 'line';
+  table?: SlideTableData;
   speakerNotes?: string;
   icon?: string;
   images?: SlideImage[];

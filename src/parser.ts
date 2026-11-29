@@ -1,10 +1,26 @@
-import { SlideData, SlideType, SlideImage, SlideBodyBlock } from './types';
+import { SlideData, SlideType, SlideImage, SlideBodyBlock, SlideTableData } from './types';
 import { extractChartData } from './utils/chartUtils';
 import { resolveIconId } from './utils/slideIcons';
 
 // Ultra-fast LRU parse cache
 let lastMarkdownInput = '';
 let cachedParsedSlides: SlideData[] = [];
+
+function isTableSeparatorLine(line: string): boolean {
+  const trimmed = line.trim();
+  if (!trimmed.includes('|') || !trimmed.includes('-')) return false;
+  const inner = trimmed.replace(/^\|/, '').replace(/\|$/, '');
+  const cells = inner.split('|').map(c => c.trim());
+  if (cells.length === 0) return false;
+  return cells.every(c => /^:?-{2,}:?$/.test(c));
+}
+
+function parseTableRowCells(line: string): string[] {
+  let trimmed = line.trim();
+  if (trimmed.startsWith('|')) trimmed = trimmed.slice(1);
+  if (trimmed.endsWith('|')) trimmed = trimmed.slice(0, -1);
+  return trimmed.split('|').map(c => c.trim());
+}
 
 /**
  * 마크다운 원본 문서를 슬라이드 데이터 배열로 초고속 파싱합니다.
@@ -51,6 +67,7 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
     let speakerNotes: string | undefined = undefined;
     let icon: string | undefined = undefined;
     let activeItemIndex: number | undefined = undefined;
+    let table: SlideTableData | undefined = undefined;
     const images: SlideImage[] = [];
     
     // 첫 패스로 제목, 부제목, 리스트, 일반 본문 분리 및 스타일 주석 파싱
@@ -69,7 +86,7 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
           continue;
         }
 
-        const parts = commentBody.split(',');
+        const parts = commentBody.split(/[,;]/);
         for (const part of parts) {
           const colonIdx = part.indexOf(':');
           if (colonIdx !== -1) {
@@ -163,6 +180,37 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
         if (url) {
           bodyBlocks.push({ kind: 'image', text: canonicalToken, image: { alt, url, caption: alt || undefined } });
         }
+        continue;
+      }
+
+      // 표준 마크다운 파이프 표 감지 (| Col 1 | Col 2 | + | --- | --- |)
+      if (
+        !table &&
+        i + 1 < lines.length &&
+        line.includes('|') &&
+        !/^#{1,4}\s/.test(line) &&
+        !line.startsWith('<!--') &&
+        isTableSeparatorLine(lines[i + 1])
+      ) {
+        const headers = parseTableRowCells(line);
+        const rows: string[][] = [];
+        let cursor = i + 2;
+        while (cursor < lines.length) {
+          const rowLine = lines[cursor];
+          if (
+            rowLine.startsWith('<!--') ||
+            /^#{1,4}\s/.test(rowLine) ||
+            !rowLine.includes('|') ||
+            isTableSeparatorLine(rowLine)
+          ) {
+            break;
+          }
+          const rawCells = parseTableRowCells(rowLine);
+          rows.push(headers.map((_, colIdx) => rawCells[colIdx] ?? ''));
+          cursor++;
+        }
+        table = { headers, rows };
+        i = cursor - 1;
         continue;
       }
 
@@ -307,6 +355,7 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
       layoutPreset,
       fontFamily,
       chartType,
+      table,
       speakerNotes,
       icon,
       images: images.length > 0 ? images : undefined,

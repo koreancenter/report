@@ -450,6 +450,12 @@ export function applyMissionSecurityToSlide(
           })),
         }
       : undefined,
+    table: slide.table
+      ? {
+          headers: slide.table.headers.map(h => applyMissionSecurityToText(h, config, rules)),
+          rows: slide.table.rows.map(row => row.map(cell => applyMissionSecurityToText(cell, config, rules))),
+        }
+      : undefined,
   };
 }
 
@@ -525,6 +531,10 @@ export function scanSecurityMatches(
     if (slide.chart) {
       scanString(slide.chart.title);
       slide.chart.dataPoints.forEach(dp => scanString(dp.label));
+    }
+    if (slide.table) {
+      slide.table.headers.forEach(scanString);
+      slide.table.rows.forEach(row => row.forEach(scanString));
     }
   }
 

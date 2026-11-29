@@ -17,7 +17,8 @@ import {
   Minus,
   Layers,
   Gauge,
-  Copy
+  Copy,
+  Table2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ThemeId, SlideData, CuratedFontSetId, TransitionType, InsertImageOptions } from '../types';
@@ -51,6 +52,7 @@ import { LayoutDrawer } from './dock/LayoutDrawer';
 import { TransitionDrawer } from './dock/TransitionDrawer';
 import { IconDrawer } from './dock/IconDrawer';
 import { ImageDrawer } from './dock/ImageDrawer';
+import { DataDrawer, ChartInputRow } from './dock/DataDrawer';
 
 export type { TransitionType };
 export { TransitionVisualIcon };
@@ -88,6 +90,8 @@ export interface BottomDockProps {
   onApplyLayoutToCurrent: (layoutId: string, sampleMarkdown?: string) => void;
   onAutoOptimizeAll?: () => void;
   onInsertIcon: (iconId: string) => void;
+  onInsertTable?: (tableMarkdown: string) => void;
+  onInsertChart?: (chartType: 'bar' | 'line', rows: ChartInputRow[]) => void;
   onInsertImage?: (options: InsertImageOptions) => void;
   isImageDrawerOpen?: boolean;
   onToggleImageDrawer?: (open: boolean) => void;
@@ -146,6 +150,8 @@ export function BottomDock({
   onApplyLayoutToCurrent,
   onAutoOptimizeAll,
   onInsertIcon,
+  onInsertTable,
+  onInsertChart,
   onInsertImage,
   isImageDrawerOpen,
   onToggleImageDrawer,
@@ -455,6 +461,7 @@ export function BottomDock({
                       />
                     )}
                     {activeDrawer === 'icon' && <Shapes className="w-4 h-4" strokeWidth={1.5} />}
+                    {activeDrawer === 'data' && <Table2 className="w-4 h-4" strokeWidth={1.5} />}
                     {activeDrawer === 'image' && <ImageIcon className="w-4 h-4" strokeWidth={1.5} />}
                   </span>
                   <span className="font-sans text-[15px] font-semibold text-[var(--studio-ink)] tracking-[-0.02em]">
@@ -465,6 +472,7 @@ export function BottomDock({
                     {activeDrawer === 'layout' && '레이아웃 구성'}
                     {activeDrawer === 'transition' && '장면 전환'}
                     {activeDrawer === 'icon' && '아이콘 라이브러리'}
+                    {activeDrawer === 'data' && '데이터 · 표 / 차트 삽입'}
                     {activeDrawer === 'image' && '사진 라이브러리'}
                   </span>
                   {activeDrawer === 'slides' && (
@@ -656,6 +664,19 @@ export function BottomDock({
                 />
               )}
 
+              {activeDrawer === 'data' && (
+                <DataDrawer
+                  onInsertTable={(tableMd) => {
+                    onInsertTable?.(tableMd);
+                    if (!isPinned) handleCloseDrawer();
+                  }}
+                  onInsertChart={(chartType, rows) => {
+                    onInsertChart?.(chartType, rows);
+                    if (!isPinned) handleCloseDrawer();
+                  }}
+                />
+              )}
+
               {activeDrawer === 'image' && (
                 <ImageDrawer
                   galleryCategories={galleryCategories}
@@ -795,6 +816,17 @@ export function BottomDock({
           >
             <TransitionVisualIcon type={transitionEffect} className="w-3.5 h-3.5" strokeWidth={1.5} />
             <span className="hidden xl:inline text-[13.5px] font-medium">전환</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleToggleDrawer('data')}
+            className={toolBtnClass(activeDrawer === 'data')}
+            title="표 및 차트 데이터 삽입"
+            aria-label="데이터 표 및 차트 삽입"
+          >
+            <Table2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span className="hidden lg:inline text-[13.5px] font-medium">데이터</span>
           </button>
 
           <button
