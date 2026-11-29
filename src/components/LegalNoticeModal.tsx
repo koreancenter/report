@@ -29,6 +29,7 @@ export interface LegalNoticeModalProps {
   localAccount?: LocalAccountProfile | null;
   isPinSet?: boolean;
   isGuestSession?: boolean;
+  isUnlocked?: boolean;
   onOpenLocalAccount?: () => void;
 }
 
@@ -47,6 +48,7 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({
   localAccount,
   isPinSet,
   isGuestSession = false,
+  isUnlocked = true,
   onOpenLocalAccount,
 }) => {
   const [activeTab, setActiveTab] = useState<LegalTabKey>(initialTab);
@@ -263,7 +265,7 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({
                           </div>
                         </div>
 
-                        {onOpenLocalAccount && (
+                        {isUnlocked && onOpenLocalAccount && (
                           <button
                             type="button"
                             onClick={() => {
@@ -477,17 +479,17 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({
             </div>
 
             {/* Modal Footer */}
-            <div className="px-6 sm:px-8 py-4 bg-[var(--studio-surface-alt)] border-t border-[var(--studio-border)] flex items-center justify-between gap-4 shrink-0">
-              <div className="text-[13px] font-medium text-[var(--studio-ink-muted)] flex items-center gap-2 min-w-0 truncate">
-                <span>케이웨이브 미션 선교지원실</span>
+            <div className="px-5 sm:px-8 py-3.5 sm:py-4 bg-[var(--studio-surface-alt)] border-t border-[var(--studio-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 shrink-0">
+              <div className="text-[12.5px] sm:text-[13px] font-medium text-[var(--studio-ink-muted)] flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+                <span className="whitespace-nowrap">케이웨이브 미션 선교지원실</span>
                 <span aria-hidden="true" className="hidden sm:inline">·</span>
                 <span className="hidden sm:inline font-mono text-[var(--studio-ink-secondary)]">
                   admin@kwavemission.org
                 </span>
               </div>
 
-              <div className="flex items-center gap-2.5 shrink-0">
-                {onOpenLocalAccount && (
+              <div className="flex items-center justify-end gap-2.5 w-full sm:w-auto shrink-0">
+                {isUnlocked && onOpenLocalAccount && (
                   <button
                     type="button"
                     onClick={() => {

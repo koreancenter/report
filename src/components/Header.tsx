@@ -124,8 +124,8 @@ export const Header = React.memo(function Header({
   studioThemeId = 'bw',
   onChangeStudioTheme,
   onPreviewStudioTheme,
-  uiFontScale = 1,
-  onChangeUiFontScale
+  uiFontScale: _uiFontScale = 1,
+  onChangeUiFontScale: _onChangeUiFontScale
 }: HeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
@@ -200,7 +200,7 @@ export const Header = React.memo(function Header({
         </span>
       </div>
 
-      {/* Zone 3 (Right): Quiet Save Status or Guest Badge, Text Scale, Theme Icons, Menu & Primary CTA */}
+      {/* Zone 3 (Right): Quiet Save Status or Guest Badge, Theme Icons, Menu & Primary CTA */}
       <div className="flex items-center gap-2 shrink-0">
         {isGuestSession ? (
           <>
@@ -306,47 +306,6 @@ export const Header = React.memo(function Header({
               </button>
             )}
           </>
-        )}
-
-        {/* Senior-Friendly UI Text Scale Toggle (보통 100% / 크게 112%) */}
-        {onChangeUiFontScale && (
-          <div
-            role="group"
-            aria-label="글자 크기 선택"
-            className="hidden md:flex items-center gap-1.5 px-1 shrink-0"
-          >
-            <span className="hidden xl:inline text-[13px] font-medium text-[var(--studio-ink-muted)] whitespace-nowrap">
-              글자 크기
-            </span>
-            <div className="inline-flex items-center rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-bg)] p-0.5">
-              <button
-                type="button"
-                onClick={() => onChangeUiFontScale(1)}
-                aria-pressed={uiFontScale < 1.1}
-                title="글자 크기 보통 (100%)"
-                className={`px-2 py-1 rounded-[1px] text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
-                  uiFontScale < 1.1
-                    ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] font-semibold'
-                    : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] font-medium'
-                }`}
-              >
-                보통
-              </button>
-              <button
-                type="button"
-                onClick={() => onChangeUiFontScale(1.12)}
-                aria-pressed={uiFontScale >= 1.1}
-                title="글자 크기 크게 (112%)"
-                className={`px-2 py-1 rounded-[1px] text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
-                  uiFontScale >= 1.1
-                    ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] font-semibold'
-                    : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] font-medium'
-                }`}
-              >
-                크게
-              </button>
-            </div>
-          </div>
         )}
 
         {/* Global 5-Theme Inline Icon Switcher (Spring / Summer / Autumn / Winter / Black & White) */}
@@ -570,36 +529,6 @@ export const Header = React.memo(function Header({
                 <div className="px-3 pt-0.5 pb-1.5 text-[13px] font-semibold tracking-[0.03em] text-[var(--studio-ink-muted)]">
                   계정 · 보안 · 화면
                 </div>
-
-                {onChangeUiFontScale && (
-                  <div className="px-3 py-2 flex items-center justify-between gap-3">
-                    <span className="text-[15px] font-medium text-[var(--studio-ink)]">글자 크기</span>
-                    <div className="inline-flex items-center rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-bg)] p-0.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => onChangeUiFontScale(1)}
-                        className={`px-2.5 py-1 rounded-[1px] text-[13px] transition-colors cursor-pointer ${
-                          uiFontScale < 1.1
-                            ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] font-semibold'
-                            : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] font-medium'
-                        }`}
-                      >
-                        보통
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onChangeUiFontScale(1.12)}
-                        className={`px-2.5 py-1 rounded-[1px] text-[13px] transition-colors cursor-pointer ${
-                          uiFontScale >= 1.1
-                            ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] font-semibold'
-                            : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] font-medium'
-                        }`}
-                      >
-                        크게
-                      </button>
-                    </div>
-                  </div>
-                )}
 
                 {isGuestSession && (
                   <div className="px-3 py-2 mb-1 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-bg)] flex items-center gap-2 text-[12.5px] font-medium text-[var(--studio-ink-secondary)]">

@@ -1203,6 +1203,7 @@ export default function App() {
               onClose={() => setIsLegalModalOpen(false)}
               localAccount={localAccountState}
               isPinSet={isPinSetState}
+              isUnlocked={false}
               onOpenLocalAccount={() => {
                 setIsLegalModalOpen(false);
                 setGateRequestedTab('create');
@@ -1251,7 +1252,7 @@ export default function App() {
                 onOpenShortcuts={() => setIsShortcutsOpen(true)}
                 isEdgeToEdge={isEdgeToEdge}
                 onToggleEdgeToEdge={toggleEdgeToEdge}
-                onOpenLegalNotice={() => setIsLegalModalOpen(true)}
+                onOpenLegalNotice={() => handleOpenLegalNotice('privacy')}
                 onOpenVaultSetup={handleSafeOpenVaultSetup}
                 onOpenOnboarding={() => setIsOnboardingOpen(true)}
                 onLockSession={handleLockSession}
