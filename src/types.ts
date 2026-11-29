@@ -93,7 +93,10 @@ export type SlideType =
   | 'terminal' 
   | 'quote' 
   | 'lookbook' 
-  | 'split';
+  | 'split'
+  | 'process'
+  | 'timeline'
+  | 'matrix';
 
 export interface ChartDataPoint {
   label: string;

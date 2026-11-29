@@ -135,6 +135,12 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
                 explicitType = 'stats';
               } else if (valLower.includes('list')) {
                 explicitType = 'list';
+              } else if (valLower.includes('process') || valLower.includes('flow') || valLower.includes('step')) {
+                explicitType = 'process';
+              } else if (valLower.includes('timeline') || valLower.includes('history') || valLower.includes('roadmap')) {
+                explicitType = 'timeline';
+              } else if (valLower.includes('matrix') || valLower.includes('quadrant') || valLower.includes('2x2')) {
+                explicitType = 'matrix';
               }
             } else if (key === 'chart' || key === 'charttype' || key === 'chart-type') {
               const lowerVal = val.toLowerCase();
@@ -143,7 +149,7 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
               }
             } else if (key === 'type' || key === 'style') {
               const lowerVal = val.toLowerCase();
-              if (['cover', 'stats', 'list', 'text', 'content-focus', 'gallery', 'chart', 'two-column', 'terminal', 'quote', 'lookbook', 'split'].includes(lowerVal)) {
+              if (['cover', 'stats', 'list', 'text', 'content-focus', 'gallery', 'chart', 'two-column', 'terminal', 'quote', 'lookbook', 'split', 'process', 'timeline', 'matrix'].includes(lowerVal)) {
                 explicitType = lowerVal as SlideType;
               }
             } else if (key === 'icon' || key === '아이콘' || key === 'svg') {

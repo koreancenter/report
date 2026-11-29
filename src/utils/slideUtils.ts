@@ -26,6 +26,12 @@ export function getSlideCategory(slide?: SlideData | null): string {
       return 'SYSTEM SPECIFICATION';
     case 'list':
       return 'KEY PRINCIPLES';
+    case 'process':
+      return 'PROCESS FLOW';
+    case 'timeline':
+      return 'TIMELINE & MILESTONES';
+    case 'matrix':
+      return '2X2 STRATEGIC MATRIX';
     case 'text':
     default:
       return 'EDITORIAL';
@@ -294,4 +300,90 @@ export function updateSlideTextInMarkdown(
   const updatedBlock = lines.join(lineEnding);
   return fullMarkdown.slice(0, range.start) + updatedBlock + fullMarkdown.slice(range.end);
 }
+
+export interface DiagramEntry {
+  raw: string;
+  label: string;
+  body: string;
+  fromItem: boolean;
+}
+
+/**
+ * 프로세스 / 타임라인 / 2x2 매트릭스 다이어그램용 항목 파싱 헬퍼
+ * (`제목 : 설명`, `시기 : 내용`, `제목 — 설명`, 또는 일반 불릿 텍스트 지원)
+ */
+export function parseDiagramEntries(
+  items: string[],
+  content: string[],
+  maxCount?: number
+): DiagramEntry[] {
+  const splitPair = (text: string): { label: string; body: string } => {
+    const trimmed = text.trim();
+    const iconPrefixMatch = trimmed.match(/^(:[a-zA-Z0-9가-힣_-]+:\s*)(.*)$/);
+    const prefix = iconPrefixMatch ? iconPrefixMatch[1] : '';
+    const rest = iconPrefixMatch ? iconPrefixMatch[2] : trimmed;
+
+    const colonMatch = rest.match(/^([^:]+?)\s*:\s*(.+)$/);
+    if (colonMatch && !/^https?$/i.test(colonMatch[1].trim())) {
+      return { label: `${prefix}${colonMatch[1].trim()}`.trim(), body: colonMatch[2].trim() };
+    }
+    const dashMatch = rest.match(/^(.+?)\s+[—\-]\s+(.+)$/);
+    if (dashMatch) {
+      return { label: `${prefix}${dashMatch[1].trim()}`.trim(), body: dashMatch[2].trim() };
+    }
+    return { label: trimmed, body: '' };
+  };
+
+  let entries: DiagramEntry[] = [];
+
+  if (items.length > 0) {
+    entries = items
+      .filter(it => it.trim() !== '' && !/^!\[.*\]\s*\(.*\)$/.test(it.trim()))
+      .map(it => {
+        const { label, body } = splitPair(it);
+        return { raw: it, label, body, fromItem: true };
+      });
+  } else {
+    const cleanContent = content.filter(
+      c => c.trim() !== '' && !/^!\[.*\]\s*\(.*\)$/.test(c.trim()) && !c.trim().startsWith('<!--')
+    );
+    const hasHeadings = cleanContent.some(c => c.startsWith('### '));
+    if (hasHeadings) {
+      let currentHeading: { raw: string; label: string; bodyParts: string[] } | null = null;
+      for (const line of cleanContent) {
+        if (line.startsWith('### ')) {
+          if (currentHeading) {
+            entries.push({
+              raw: currentHeading.raw,
+              label: currentHeading.label,
+              body: currentHeading.bodyParts.join(' '),
+              fromItem: false,
+            });
+          }
+          const headingText = line.replace(/^###\s+/, '').trim();
+          currentHeading = { raw: headingText, label: headingText, bodyParts: [] };
+        } else if (currentHeading) {
+          currentHeading.bodyParts.push(line.replace(/^[-*]\s*/, '').trim());
+        }
+      }
+      if (currentHeading) {
+        entries.push({
+          raw: currentHeading.raw,
+          label: currentHeading.label,
+          body: currentHeading.bodyParts.join(' '),
+          fromItem: false,
+        });
+      }
+    } else {
+      entries = cleanContent.map(line => {
+        const cleaned = line.replace(/^[-*—]\s*/, '').trim();
+        const { label, body } = splitPair(cleaned);
+        return { raw: line, label, body, fromItem: false };
+      });
+    }
+  }
+
+  return typeof maxCount === 'number' ? entries.slice(0, maxCount) : entries;
+}
+
 

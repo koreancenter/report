@@ -34,7 +34,10 @@ const SLIDE_TYPE_LABEL_MAP: Record<string, string> = {
   list: '목록',
   text: '아티클',
   lookbook: '룩북',
-  terminal: '코드'
+  terminal: '코드',
+  process: '프로세스',
+  timeline: '타임라인',
+  matrix: '2x2 매트릭스'
 };
 
 export function LeftSidebar({

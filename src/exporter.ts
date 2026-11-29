@@ -1,5 +1,5 @@
 import { SlideData, ThemeId, SlideTheme, ExporterConfig } from './types';
-import { getSlideCategory } from './utils/slideUtils';
+import { getSlideCategory, parseDiagramEntries } from './utils/slideUtils';
 import { replaceIconTokensWithSvg, getSlideIconSvgString } from './utils/slideIcons';
 import { formatMasterPageNumber, getMasterFontFamilyCss } from './utils/masterUtils';
 import { getCuratedFontSet } from './utils/typography';
@@ -530,7 +530,138 @@ export function generateSingleHtmlCode(
     };
 
     // 슬라이드별 타입에 따른 커스텀 바닐라-HTML 조립
-    if (slide.type === 'cover') {
+    if (slide.type === 'process') {
+      layoutClass = `layout-process`.trim();
+      const steps = parseDiagramEntries(slide.items, slide.content, 5);
+      const extraNotes = slide.items.length > 0
+        ? content.filter(c => !c.match(/^!\[(.*?)\]\s*\((.*?)\)$/) && !c.startsWith('<!--'))
+        : [];
+      const stepsHtml = steps.length === 0
+        ? `<div style="border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); padding: 48px 0; text-align: center; opacity: 0.6; font-size: 20px;">목록 항목(- 단계명 : 설명)을 입력하면 단계별 흐름이 표시됩니다.</div>`
+        : `<div style="width: 100%; display: flex; align-items: stretch; gap: 12px;">
+            ${steps.map((step, sIdx) => `
+              <div style="flex: 1; min-width: 0; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); padding-top: 24px; display: flex; flex-direction: column; justify-content: flex-start;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
+                  <span style="font-family: monospace; font-size: 13px; letter-spacing: 0.2em; font-weight: 600; color: var(--accent-color, currentColor); opacity: 0.85;">STEP ${String(sIdx + 1).padStart(2, '0')}</span>
+                  <span style="width: 6px; height: 6px; border-radius: 9999px; background: var(--accent-color, currentColor); opacity: 0.75;"></span>
+                </div>
+                <h3 style="font-size: ${steps.length >= 5 ? '23px' : '26px'}; font-weight: 600; line-height: 1.32; letter-spacing: -0.015em; margin-bottom: 12px;">${replaceIconTokensWithSvg(step.label)}</h3>
+                ${step.body ? `<p style="font-size: ${steps.length >= 5 ? '17px' : '19px'}; opacity: 0.8; line-height: 1.74;">${replaceIconTokensWithSvg(step.body)}</p>` : ''}
+              </div>
+              ${sIdx < steps.length - 1 ? `
+                <div style="flex-shrink: 0; display: flex; align-items: flex-start; padding: 22px 4px 0; opacity: 0.45; color: var(--accent-color, currentColor);">
+                  <svg width="24" height="16" viewBox="0 0 24 16" fill="none"><path d="M2 8h18m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+              ` : ''}
+            `).join('')}
+          </div>`;
+
+      contentHtml = `
+        <div class="process-container" style="width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between; text-align: left;">
+          <div>
+            ${headerBadgesHtml}
+            <h2 class="section-title" style="font-size: 56px; line-height: 1.18; margin-bottom: 12px;">${title}</h2>
+            ${subtitle ? `<p class="section-subtitle" style="font-size: 24px; opacity: 0.68; margin-bottom: 0; line-height: 1.72;">${subtitle}</p>` : ''}
+          </div>
+          <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 16px 0;">
+            ${stepsHtml}
+            ${renderHtmlTable(slide.table, true)}
+          </div>
+          ${extraNotes.length > 0 ? `<div style="padding-top: 18px; border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); opacity: 0.68; font-size: 18px; display: flex; flex-wrap: wrap; gap: 12px 32px;">${extraNotes.map(n => `<span>${n}</span>`).join('')}</div>` : ''}
+        </div>
+      `;
+    } else if (slide.type === 'timeline') {
+      layoutClass = `layout-timeline`.trim();
+      const entries = parseDiagramEntries(slide.items, slide.content);
+      const isHorizontal = entries.length > 0 && entries.length <= 4;
+      const timelineBodyHtml = entries.length === 0
+        ? `<div style="border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); padding: 48px 0; text-align: center; opacity: 0.6; font-size: 20px;">- 2024 : 발리 센터 개소 형식으로 항목을 입력하면 타임라인이 생성됩니다.</div>`
+        : isHorizontal
+        ? `<div style="width: 100%; position: relative; padding-top: 8px;">
+            <div style="position: absolute; left: 0; right: 0; top: 50px; height: 1px; background: color-mix(in srgb, currentColor 20%, transparent);"></div>
+            <div style="display: grid; grid-template-columns: repeat(${entries.length}, minmax(0, 1fr)); gap: 40px;">
+              ${entries.map((entry, eIdx) => {
+                const period = entry.body ? replaceIconTokensWithSvg(entry.label) : String(eIdx + 1).padStart(2, '0');
+                const detail = entry.body ? replaceIconTokensWithSvg(entry.body) : replaceIconTokensWithSvg(entry.label);
+                return `
+                  <div style="min-width: 0; display: flex; flex-direction: column;">
+                    <div style="height: 36px; display: flex; align-items: flex-end; padding-bottom: 8px;">
+                      <span style="font-family: monospace; font-size: 16px; font-weight: 600; letter-spacing: 0.06em; color: var(--accent-color, currentColor); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${period}</span>
+                    </div>
+                    <div style="position: relative; z-index: 2; height: 14px; display: flex; align-items: center; margin-bottom: 20px;">
+                      <span style="width: 12px; height: 12px; border-radius: 9999px; background: var(--accent-color, currentColor); display: inline-block;"></span>
+                    </div>
+                    <div style="width: 1px; height: 20px; background: color-mix(in srgb, currentColor 18%, transparent); margin-bottom: 16px;"></div>
+                    <div style="font-size: 21px; line-height: 1.72; opacity: 0.88;">${detail}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>`
+        : `<div style="width: 100%; max-width: 1024px; position: relative; padding-left: 36px; border-left: 1px solid color-mix(in srgb, currentColor 20%, transparent); display: flex; flex-direction: column; gap: 24px;">
+            ${entries.slice(0, 7).map((entry, eIdx) => {
+              const period = entry.body ? replaceIconTokensWithSvg(entry.label) : String(eIdx + 1).padStart(2, '0');
+              const detail = entry.body ? replaceIconTokensWithSvg(entry.body) : replaceIconTokensWithSvg(entry.label);
+              return `
+                <div style="position: relative; display: grid; grid-template-columns: 3fr 9fr; gap: 32px; align-items: baseline;">
+                  <span style="position: absolute; left: -41.5px; top: 9px; width: 10px; height: 10px; border-radius: 9999px; background: var(--accent-color, currentColor);"></span>
+                  <div style="font-family: monospace; font-size: 17px; font-weight: 600; letter-spacing: 0.05em; color: var(--accent-color, currentColor);">${period}</div>
+                  <div style="font-size: 21px; line-height: 1.68; opacity: 0.88;">${detail}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>`;
+
+      contentHtml = `
+        <div class="timeline-container" style="width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between; text-align: left;">
+          <div>
+            ${headerBadgesHtml}
+            <h2 class="section-title" style="font-size: 56px; line-height: 1.18; margin-bottom: 12px;">${title}</h2>
+            ${subtitle ? `<p class="section-subtitle" style="font-size: 24px; opacity: 0.68; margin-bottom: 0; line-height: 1.72;">${subtitle}</p>` : ''}
+          </div>
+          <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 16px 0;">
+            ${timelineBodyHtml}
+            ${renderHtmlTable(slide.table, true)}
+          </div>
+        </div>
+      `;
+    } else if (slide.type === 'matrix') {
+      layoutClass = `layout-matrix`.trim();
+      const quadrants = parseDiagramEntries(slide.items, slide.content, 4);
+      const cellsHtml = [0, 1, 2, 3].map((qIdx) => {
+        const q = quadrants[qIdx];
+        const hairlineStyle =
+          qIdx === 0
+            ? 'border-right: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); padding: 0 48px 32px 0;'
+            : qIdx === 1
+            ? 'border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); padding: 0 0 32px 48px;'
+            : qIdx === 2
+            ? 'border-right: 1px solid color-mix(in srgb, currentColor 15%, transparent); padding: 32px 48px 0 0;'
+            : 'padding: 32px 0 0 48px;';
+        return `
+          <div style="display: flex; flex-direction: column; justify-content: flex-start; min-width: 0; ${hairlineStyle}">
+            <div style="font-family: monospace; font-size: 12px; letter-spacing: 0.22em; color: var(--accent-color, currentColor); opacity: 0.7; margin-bottom: 12px;">${String(qIdx + 1).padStart(2, '0')} · QUADRANT</div>
+            ${q
+              ? `<h3 style="font-size: 28px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.3; margin-bottom: 12px;">${replaceIconTokensWithSvg(q.label)}</h3>
+                 ${q.body ? `<p style="font-size: 20px; opacity: 0.8; line-height: 1.74;">${replaceIconTokensWithSvg(q.body)}</p>` : ''}`
+              : `<span style="opacity: 0.25; font-size: 20px;">—</span>`}
+          </div>
+        `;
+      }).join('');
+
+      contentHtml = `
+        <div class="matrix-container" style="width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between; text-align: left;">
+          <div style="margin-bottom: 16px;">
+            ${headerBadgesHtml}
+            <h2 class="section-title" style="font-size: 54px; line-height: 1.18; margin-bottom: 8px;">${title}</h2>
+            ${subtitle ? `<p class="section-subtitle" style="font-size: 24px; opacity: 0.68; margin-bottom: 0; line-height: 1.7;">${subtitle}</p>` : ''}
+          </div>
+          <div style="flex: 1; width: 100%; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; padding-top: 8px;">
+            ${cellsHtml}
+          </div>
+        </div>
+      `;
+    } else if (slide.type === 'cover') {
       layoutClass = `layout-cover`.trim();
       const coverIconSvg = hasIcon ? getSlideIconSvgString(slide.icon!, { size: 36, strokeWidth: 1.4 }) : '';
       const coverIconBadge = hasIcon ? `<div class="hero-icon-badge cover-icon" style="display: inline-flex; align-items: center; justify-content: center; color: var(--accent-color, #DFD6C7); margin-bottom: 24px;">${coverIconSvg}</div>` : '';

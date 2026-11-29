@@ -158,6 +158,42 @@ export function LayoutWireframe({ id, active }: { id: string; active?: boolean }
           <rect x="6" y="17" width="26" height="1.5" rx="0.5" fill={fill} />
         </svg>
       );
+    case 'process':
+      return (
+        <svg viewBox="0 0 40 26" className="w-10 h-6 shrink-0" fill="none">
+          <rect x="0.5" y="0.5" width="39" height="25" rx="1" stroke={stroke} strokeWidth="1" />
+          <rect x="4" y="8" width="7.5" height="10" rx="0.5" fill={fill} />
+          <path d="M12.5 13h3m-1.2-1.2L15.5 13l-1.2 1.2" stroke={stroke} strokeWidth="0.9" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="16.2" y="8" width="7.5" height="10" rx="0.5" fill={fill} />
+          <path d="M24.7 13h3m-1.2-1.2L27.7 13l-1.2 1.2" stroke={stroke} strokeWidth="0.9" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="28.5" y="8" width="7.5" height="10" rx="0.5" fill={fill} />
+        </svg>
+      );
+    case 'timeline':
+      return (
+        <svg viewBox="0 0 40 26" className="w-10 h-6 shrink-0" fill="none">
+          <rect x="0.5" y="0.5" width="39" height="25" rx="1" stroke={stroke} strokeWidth="1" />
+          <line x1="5" y1="11" x2="35" y2="11" stroke={stroke} strokeWidth="0.9" />
+          <circle cx="9" cy="11" r="1.6" fill={stroke} />
+          <circle cx="20" cy="11" r="1.6" fill={stroke} />
+          <circle cx="31" cy="11" r="1.6" fill={stroke} />
+          <rect x="6" y="15" width="6" height="4" rx="0.5" fill={fill} />
+          <rect x="17" y="15" width="6" height="4" rx="0.5" fill={fill} />
+          <rect x="28" y="15" width="6" height="4" rx="0.5" fill={fill} />
+        </svg>
+      );
+    case 'matrix':
+      return (
+        <svg viewBox="0 0 40 26" className="w-10 h-6 shrink-0" fill="none">
+          <rect x="0.5" y="0.5" width="39" height="25" rx="1" stroke={stroke} strokeWidth="1" />
+          <line x1="20" y1="5" x2="20" y2="21" stroke={stroke} strokeWidth="0.9" />
+          <line x1="6" y1="13" x2="34" y2="13" stroke={stroke} strokeWidth="0.9" />
+          <rect x="8" y="7" width="9" height="4" rx="0.5" fill={fill} />
+          <rect x="23" y="7" width="9" height="4" rx="0.5" fill={fill} />
+          <rect x="8" y="15" width="9" height="4" rx="0.5" fill={fill} />
+          <rect x="23" y="15" width="9" height="4" rx="0.5" fill={fill} />
+        </svg>
+      );
     default:
       return (
         <svg viewBox="0 0 40 26" className="w-10 h-6 shrink-0" fill="none">

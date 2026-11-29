@@ -383,7 +383,9 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
         return;
       }
 
-      // 3. 기존 기타 레이아웃 주석만 변경하는 경우: 기존 텍스트/이미지를 100% 보존하고 layout 주석만 업데이트
+      // 3. 기존 기타 레이아웃/타입 주석만 변경하는 경우: 기존 텍스트/이미지를 100% 보존하고 주석만 업데이트
+      const isDiagramType = layoutId === 'process' || layoutId === 'timeline' || layoutId === 'matrix';
+      const directive = isDiagramType ? `type: ${layoutId}` : `layout: ${layoutId}`;
       const layoutCommentRegex = /<!--\s*([\s\S]*?)\s*-->/;
       const match = currentBlock.match(layoutCommentRegex);
       let updatedBlock = currentBlock;
@@ -395,22 +397,22 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
 
         if (!isNotesOnly) {
           if (/layout\s*:\s*[^,>]+/i.test(commentBody)) {
-            const updatedBody = commentBody.replace(/layout\s*:\s*[^,>]+/i, `layout: ${layoutId}`);
+            const updatedBody = commentBody.replace(/layout\s*:\s*[^,>]+/i, directive);
             updatedBlock = currentBlock.replace(fullComment, `<!-- ${updatedBody.trim()} -->`);
           } else if (/type\s*:\s*[^,>]+/i.test(commentBody)) {
-            const updatedBody = commentBody.replace(/type\s*:\s*[^,>]+/i, `layout: ${layoutId}`);
+            const updatedBody = commentBody.replace(/type\s*:\s*[^,>]+/i, directive);
             updatedBlock = currentBlock.replace(fullComment, `<!-- ${updatedBody.trim()} -->`);
           } else {
-            const updatedBody = `layout: ${layoutId}, ${commentBody.trim()}`;
+            const updatedBody = `${directive}, ${commentBody.trim()}`;
             updatedBlock = currentBlock.replace(fullComment, `<!-- ${updatedBody} -->`);
           }
         } else {
-          // 발표자 메모 주석만 있는 경우 상단에 layout 주석 추가
-          updatedBlock = `<!-- layout: ${layoutId} -->\n` + currentBlock.trimStart();
+          // 발표자 메모 주석만 있는 경우 상단에 주석 추가
+          updatedBlock = `<!-- ${directive} -->\n` + currentBlock.trimStart();
         }
       } else {
-        // 주석이 없는 경우 상단에 layout 주석 추가
-        updatedBlock = `<!-- layout: ${layoutId} -->\n` + currentBlock.trimStart();
+        // 주석이 없는 경우 상단에 주석 추가
+        updatedBlock = `<!-- ${directive} -->\n` + currentBlock.trimStart();
       }
 
       blocks[currentSlideIdx] = updatedBlock;

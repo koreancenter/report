@@ -71,5 +71,23 @@ export const EDITORIAL_LAYOUTS: EditorialLayoutPreset[] = [
     name: '아키텍처 명세 (Specification)',
     badge: '명세서',
     sample: `<!-- layout: terminal -->\n# ARCHITECTURE SPECIFICATION\n## 시스템 상태 및 구조 분석\n— CORE: High-Typographic Minimal Architecture\n— PERFORMANCE: 0ms Local-First Execution\n— RUNTIME: Pure Browser Standalone`
+  },
+  {
+    id: 'process',
+    name: '프로세스 (Process)',
+    badge: '단계 흐름',
+    sample: `<!-- type: process -->\n# 사역 추진 프로세스\n## 준비에서 정착까지 4단계 실행 흐름\n- 기도 및 비전 공유 : 선교지 현황 조사와 중보기도 팀 구성\n- 현지 리서치 : 지역 리더십 연결 및 문화·언어 사전 탐방\n- 파일럿 사역 : 단기 팀 파송과 핵심 거점 프로그램 시범 운영\n- 자립 및 이양 : 현지 리더 양육을 통한 지속 가능한 사역 정착`
+  },
+  {
+    id: 'timeline',
+    name: '타임라인 (Timeline)',
+    badge: '연혁·일정',
+    sample: `<!-- type: timeline -->\n# 발리 선교센터 로드맵\n## 2023년부터 2026년까지의 핵심 이정표\n- 2023 Q2 : 사역 비전 선포 및 초기 후원 네트워크 결성\n- 2024 Q1 : 발리 거점 센터 개소 및 첫 현지어 예배 시작\n- 2025 Q3 : 차세대 미디어 스쿨 1기 수료 및 지역 교회 협력\n- 2026 Q4 : 동남아 3개 거점 통합 선교 허브 네트워크 완성`
+  },
+  {
+    id: 'matrix',
+    name: '2x2 매트릭스 (Matrix)',
+    badge: '핵심 비교',
+    sample: `<!-- type: matrix -->\n# 사역 우선순위 2x2 매트릭스\n## 긴급성과 장기적 파급력에 따른 전략 배치\n- Q1 · 즉각 실행 : 긴급성과 파급력이 모두 높은 핵심 사역 집중 투자\n- Q2 · 전략 육성 : 장기적 열매를 위한 현지 리더십 제자훈련 강화\n- Q3 · 시스템화 : 반복되는 행정·홍보 업무의 표준화 및 위임\n- Q4 · 점검 및 정리 : 비효율적 일회성 행사 축소 및 본질 회복`
   }
 ];
