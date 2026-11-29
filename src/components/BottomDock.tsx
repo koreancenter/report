@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Type,
   Palette,
@@ -115,6 +116,146 @@ export interface BottomDockProps {
   onChangeUiFontScale?: (scale: number) => void;
   isDimmed?: boolean;
   isGuestSession?: boolean;
+}
+
+interface DockButtonProps {
+  icon: React.ReactNode;
+  label?: string;
+  showActiveLabel?: boolean;
+  tooltip: string;
+  ariaLabel: string;
+  isActive?: boolean;
+  disabled?: boolean;
+  onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
+  className?: string;
+  children?: React.ReactNode;
+}
+
+function DockButton({
+  icon,
+  label,
+  showActiveLabel = true,
+  tooltip,
+  ariaLabel,
+  isActive = false,
+  disabled = false,
+  onClick,
+  className = '',
+  children,
+}: DockButtonProps) {
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const timerRef = useRef<number | null>(null);
+  const [tooltipPos, setTooltipPos] = useState<{ top: number; left: number } | null>(null);
+
+  const suppressTooltip = Boolean(disabled || (isActive && label && showActiveLabel) || isActive);
+
+  const clearTimer = useCallback(() => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }, []);
+
+  const hideTooltip = useCallback(() => {
+    clearTimer();
+    setTooltipPos(null);
+  }, [clearTimer]);
+
+  const scheduleTooltip = useCallback(() => {
+    if (suppressTooltip) return;
+    clearTimer();
+    timerRef.current = window.setTimeout(() => {
+      const el = btnRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const clampedLeft = Math.max(48, Math.min(rect.left + rect.width / 2, window.innerWidth - 48));
+      setTooltipPos({
+        top: rect.top - 8,
+        left: clampedLeft,
+      });
+    }, 100);
+  }, [clearTimer, suppressTooltip]);
+
+  useEffect(() => {
+    if (suppressTooltip) {
+      hideTooltip();
+    }
+  }, [suppressTooltip, hideTooltip]);
+
+  useEffect(() => {
+    return () => clearTimer();
+  }, [clearTimer]);
+
+  return (
+    <>
+      <button
+        ref={btnRef}
+        type="button"
+        disabled={disabled}
+        onClick={(e) => {
+          hideTooltip();
+          onClick?.(e);
+        }}
+        onMouseEnter={scheduleTooltip}
+        onMouseLeave={hideTooltip}
+        onFocus={scheduleTooltip}
+        onBlur={hideTooltip}
+        onPointerDown={hideTooltip}
+        aria-label={ariaLabel}
+        aria-pressed={isActive || undefined}
+        className={`h-8 min-w-8 px-2 rounded-md inline-flex items-center justify-center transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] disabled:opacity-30 disabled:pointer-events-none ${
+          isActive
+            ? 'bg-current/8 opacity-100 text-[var(--studio-ink)] font-medium'
+            : 'opacity-65 hover:opacity-100 hover:bg-current/6 text-[var(--studio-ink)]'
+        } ${className}`}
+      >
+        <span className="inline-flex items-center justify-center shrink-0">{icon}</span>
+        {children}
+        <AnimatePresence initial={false}>
+          {isActive && label && showActiveLabel && (
+            <motion.span
+              key="active-label"
+              initial={{ opacity: 0, width: 0 }}
+              animate={{ opacity: 1, width: 'auto' }}
+              exit={{ opacity: 0, width: 0 }}
+              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+              className="overflow-hidden whitespace-nowrap inline-flex items-center"
+            >
+              <span className="pl-1.5 text-[12px] font-medium tracking-[-0.01em] whitespace-nowrap">
+                {label}
+              </span>
+            </motion.span>
+          )}
+        </AnimatePresence>
+      </button>
+
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {tooltipPos && !suppressTooltip && (
+              <motion.div
+                role="tooltip"
+                initial={{ opacity: 0, y: 3 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 2 }}
+                transition={{ duration: 0.11, ease: [0.16, 1, 0.3, 1] }}
+                style={{
+                  position: 'fixed',
+                  top: `${tooltipPos.top}px`,
+                  left: `${tooltipPos.left}px`,
+                  transform: 'translate(-50%, -100%)',
+                  zIndex: 9999,
+                }}
+                className="px-2 py-1 rounded-[4px] bg-[var(--studio-ink)] text-[var(--studio-bg)] text-[11px] font-medium leading-tight tracking-[-0.01em] shadow-[0_6px_16px_-4px_rgba(0,0,0,0.28)] whitespace-nowrap pointer-events-none select-none"
+              >
+                {tooltip}
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
+    </>
+  );
 }
 
 export function BottomDock({
@@ -421,13 +562,6 @@ export function BottomDock({
     ...BIBLICAL_CATEGORIES.filter((c) => c.id !== 'all')
   ];
 
-  const toolBtnClass = (isActive: boolean) =>
-    `h-8 px-2.5 rounded-[2px] flex items-center gap-1.5 transition-colors duration-150 cursor-pointer whitespace-nowrap focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
-      isActive
-        ? 'bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] border border-[var(--studio-border-strong)] font-medium'
-        : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-alt)] border border-transparent'
-    }`;
-
   return (
     <div ref={containerRef} className="relative w-full shrink-0 select-none pointer-events-auto">
       {/* Anchored Editorial Drawer Shelf */}
@@ -701,217 +835,198 @@ export function BottomDock({
         )}
       </AnimatePresence>
 
-      {/* Anchored Editorial Control Bar (Always Legible, Hairline-Bounded) */}
+      {/* Anchored Editorial Control Bar (VS Code Codicon-Inspired Flat Toolbar) */}
       <div
         data-dimmed={isDimmed ? 'true' : 'false'}
-        className="min-h-12 py-1 px-4 sm:px-6 bg-[var(--studio-surface)] border-t border-[var(--studio-border)] flex items-center justify-between gap-2 text-[13px] text-[var(--studio-ink-secondary)] overflow-x-auto luxury-stealth-scroll"
+        className="min-h-12 py-1.5 px-4 sm:px-6 bg-[var(--studio-surface)] border-t border-[var(--studio-border)] flex items-center justify-between gap-2 text-[13px] text-[var(--studio-ink)] overflow-x-auto luxury-stealth-scroll"
       >
         {/* Left: Slide Actions & Deck List */}
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-0.5 shrink-0">
           {(onAddSlideAfter || onAddSlide) && (
-            <button
-              type="button"
+            <DockButton
+              icon={<Plus className="w-4 h-4" strokeWidth={1.5} />}
+              tooltip="현재 슬라이드 뒤에 추가"
+              ariaLabel="슬라이드 추가"
               onClick={() => (onAddSlideAfter ? onAddSlideAfter(currentSlideIdx) : onAddSlide?.())}
-              className="w-8 h-8 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-alt)] transition-colors cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)]"
-              title="현재 슬라이드 뒤에 추가"
-              aria-label="슬라이드 추가"
-            >
-              <Plus className="w-4 h-4" strokeWidth={1.5} />
-            </button>
+            />
           )}
 
           {onDuplicateSlide && (
-            <button
-              type="button"
+            <DockButton
+              icon={<Copy className="w-4 h-4" strokeWidth={1.5} />}
+              tooltip="현재 슬라이드 복제"
+              ariaLabel="슬라이드 복제"
               onClick={(e) => onDuplicateSlide(currentSlideIdx, e)}
-              className="w-8 h-8 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-alt)] transition-colors cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)]"
-              title="현재 슬라이드 복제"
-              aria-label="슬라이드 복제"
-            >
-              <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
-            </button>
+            />
           )}
 
           {onDeleteSlide && slidesCount > 1 && (
-            <button
-              type="button"
+            <DockButton
+              icon={<Trash2 className="w-4 h-4" strokeWidth={1.5} />}
+              tooltip="현재 슬라이드 삭제"
+              ariaLabel="슬라이드 삭제"
               onClick={(e) => onDeleteSlide(currentSlideIdx, e)}
-              className="w-8 h-8 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-alt)] transition-colors cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)]"
-              title="현재 슬라이드 삭제"
-              aria-label="슬라이드 삭제"
-            >
-              <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-            </button>
+            />
           )}
 
-          <span className="h-4 w-px bg-[var(--studio-border)] mx-1.5 shrink-0" aria-hidden="true" />
+          <span className="h-3.5 w-[1px] bg-current/15 mx-1.5 shrink-0" aria-hidden="true" />
 
-          <button
-            type="button"
+          <DockButton
+            icon={<Layers className="w-4 h-4" strokeWidth={1.5} />}
+            tooltip={`슬라이드 목록 (총 ${slidesCount}장)`}
+            ariaLabel="슬라이드 썸네일"
+            isActive={activeDrawer === 'slides'}
+            showActiveLabel={false}
             onClick={() => handleToggleDrawer('slides')}
-            className={toolBtnClass(activeDrawer === 'slides')}
-            title={`슬라이드 목록 (총 ${slidesCount}장)`}
-            aria-label="슬라이드 썸네일"
           >
-            <Layers className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span className="text-[13px] font-medium font-mono tabular-nums">{slidesCount}</span>
-          </button>
+            <span className="pl-1.5 text-[12px] font-medium font-mono tabular-nums">
+              {slidesCount}
+            </span>
+          </DockButton>
         </div>
 
-        {/* Center: Design & Asset Curatorial Tools */}
-        <div className="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
+        {/* Center: 3 Semantic Tool Groups (Style | Structure | Insert) */}
+        <div className="flex items-center gap-0.5 shrink-0">
+          {/* Group 1: Style (테마, 서체, 색조) */}
+          <DockButton
+            icon={<Palette className="w-4 h-4" strokeWidth={1.5} />}
+            label="테마"
+            tooltip={`테마 · ${currentTheme.name.split('(')[0].trim()}`}
+            ariaLabel="슬라이드 테마"
+            isActive={activeDrawer === 'theme'}
             onClick={() => handleToggleDrawer('theme')}
-            className={toolBtnClass(activeDrawer === 'theme')}
-            title={`테마 선택: ${currentTheme.name}`}
-            aria-label="슬라이드 테마"
-          >
-            <Palette className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span className="hidden lg:inline text-[13.5px] font-medium">테마</span>
-          </button>
+          />
 
-          <button
-            type="button"
+          <DockButton
+            icon={<Type className="w-4 h-4" strokeWidth={1.5} />}
+            label="서체"
+            tooltip={`서체 · ${currentFontSet.shortName}`}
+            ariaLabel="서체 선택"
+            isActive={activeDrawer === 'typography'}
             onClick={() => handleToggleDrawer('typography')}
-            className={toolBtnClass(activeDrawer === 'typography')}
-            title={`서체 선택: ${currentFontSet.shortName}`}
-            aria-label="서체 선택"
-          >
-            <Type className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span className="hidden lg:inline text-[13.5px] font-medium">서체</span>
-          </button>
+          />
 
-          <button
-            type="button"
+          <DockButton
+            icon={
+              <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth={1.5} />
+                <circle cx="12" cy="12" r="4.5" fill={activeAccentHex} />
+              </svg>
+            }
+            label="색조"
+            tooltip={`강조 색조 · ${currentAccentName}`}
+            ariaLabel="보완 악센트 컬러 선택기"
+            isActive={activeDrawer === 'palette'}
             onClick={() => handleToggleDrawer('palette')}
-            className={toolBtnClass(activeDrawer === 'palette')}
-            title={`강조 색조 (${currentAccentName}): ${activeAccentHex}`}
-            aria-label="보완 악센트 컬러 선택기"
-          >
-            <span
-              className="w-3 h-3 rounded-[2px] inline-block border border-[var(--studio-border-strong)] shrink-0"
-              style={{ backgroundColor: activeAccentHex }}
-            />
-            <span className="hidden xl:inline text-[13.5px] font-medium">색조</span>
-          </button>
+          />
 
-          <button
-            type="button"
+          <span className="h-3.5 w-[1px] bg-current/15 mx-1.5 shrink-0" aria-hidden="true" />
+
+          {/* Group 2: Structure (레이아웃, 전환) */}
+          <DockButton
+            icon={<Columns className="w-4 h-4" strokeWidth={1.5} />}
+            label="레이아웃"
+            tooltip={`레이아웃 · ${currentLayoutPreset.name}`}
+            ariaLabel="레이아웃 구조"
+            isActive={activeDrawer === 'layout'}
             onClick={() => handleToggleDrawer('layout')}
-            className={toolBtnClass(activeDrawer === 'layout')}
-            title={`레이아웃 구성: ${currentLayoutPreset.name}`}
-            aria-label="레이아웃 구조"
-          >
-            <Columns className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span className="hidden lg:inline text-[13.5px] font-medium">레이아웃</span>
-          </button>
+          />
 
-          <button
-            type="button"
+          <DockButton
+            icon={
+              <TransitionVisualIcon
+                type={transitionEffect}
+                className="w-4 h-4"
+                strokeWidth={1.5}
+              />
+            }
+            label="전환"
+            tooltip={`전환 · ${TRANSITION_LABEL_MAP[transitionEffect] || '효과 없음'}`}
+            ariaLabel="전환 갤러리"
+            isActive={activeDrawer === 'transition'}
             onClick={() => handleToggleDrawer('transition')}
-            className={toolBtnClass(activeDrawer === 'transition')}
-            title={`전환 효과: ${TRANSITION_LABEL_MAP[transitionEffect] || '효과 없음'}`}
-            aria-label="전환 갤러리"
-          >
-            <TransitionVisualIcon type={transitionEffect} className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span className="hidden xl:inline text-[13.5px] font-medium">전환</span>
-          </button>
+          />
 
-          <button
-            type="button"
+          <span className="h-3.5 w-[1px] bg-current/15 mx-1.5 shrink-0" aria-hidden="true" />
+
+          {/* Group 3: Insert (데이터, 심볼, 이미지) */}
+          <DockButton
+            icon={<Table2 className="w-4 h-4" strokeWidth={1.5} />}
+            label="데이터"
+            tooltip="표 / 차트 데이터 삽입"
+            ariaLabel="데이터 표 및 차트 삽입"
+            isActive={activeDrawer === 'data'}
             onClick={() => handleToggleDrawer('data')}
-            className={toolBtnClass(activeDrawer === 'data')}
-            title="표 및 차트 데이터 삽입"
-            aria-label="데이터 표 및 차트 삽입"
-          >
-            <Table2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span className="hidden lg:inline text-[13.5px] font-medium">데이터</span>
-          </button>
+          />
 
-          <button
-            type="button"
+          <DockButton
+            icon={<Shapes className="w-4 h-4" strokeWidth={1.5} />}
+            label="심볼"
+            tooltip="심볼 라이브러리"
+            ariaLabel="심볼 라이브러리"
+            isActive={activeDrawer === 'icon'}
             onClick={() => handleToggleDrawer('icon')}
-            className={toolBtnClass(activeDrawer === 'icon')}
-            title="심볼 라이브러리"
-            aria-label="심볼 라이브러리"
-          >
-            <Shapes className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span className="hidden xl:inline text-[13.5px] font-medium">심볼</span>
-          </button>
+          />
 
-          <button
-            type="button"
+          <DockButton
+            icon={<ImageIcon className="w-4 h-4" strokeWidth={1.5} />}
+            label="이미지"
+            tooltip="이미지 라이브러리"
+            ariaLabel="이미지 갤러리"
+            isActive={activeDrawer === 'image'}
             onClick={() => handleToggleDrawer('image')}
-            className={toolBtnClass(activeDrawer === 'image')}
-            title="이미지 라이브러리"
-            aria-label="이미지 갤러리"
-          >
-            <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span className="hidden lg:inline text-[13.5px] font-medium">이미지</span>
-          </button>
+          />
         </div>
 
-        {/* Right: Stepper, Playback, Export & Fullscreen */}
+        {/* Right: Stepper & Flattened Font Scale Control */}
         <div className="flex items-center gap-1 shrink-0">
           <div className="flex items-center gap-0.5">
-            <button
-              type="button"
-              onClick={onPrevSlide}
+            <DockButton
+              icon={<ChevronLeft className="w-4 h-4" strokeWidth={1.5} />}
+              tooltip="이전 슬라이드 (←)"
+              ariaLabel="이전 슬라이드"
               disabled={currentSlideIdx === 0}
-              className="w-7 h-8 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-alt)] disabled:opacity-30 transition-colors cursor-pointer"
-              title="이전 슬라이드 (←)"
-              aria-label="이전 슬라이드"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
-            </button>
+              onClick={onPrevSlide}
+            />
 
             <button
               type="button"
               onClick={() => handleToggleDrawer('slides')}
-              className="px-2 py-1 rounded-[2px] text-[13px] font-medium font-mono tabular-nums text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-alt)] transition-colors cursor-pointer select-none"
+              className="h-8 px-2 rounded-md text-[12.5px] font-medium font-mono tabular-nums opacity-75 hover:opacity-100 hover:bg-current/6 transition-colors cursor-pointer select-none whitespace-nowrap focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)]"
               title="클릭하여 전체 슬라이드 목록 열기"
+              aria-label="전체 슬라이드 목록 열기"
             >
-              <span className="font-semibold text-[var(--studio-ink)]">
+              <span className="font-semibold">
                 {String(currentSlideIdx + 1).padStart(2, '0')}
               </span>
-              <span className="mx-1 text-[var(--studio-ink-muted)]">/</span>
-              <span>{String(slidesCount).padStart(2, '0')}</span>
+              <span className="mx-1 opacity-55">/</span>
+              <span className="opacity-70">{String(slidesCount).padStart(2, '0')}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={onNextSlide}
+            <DockButton
+              icon={<ChevronRight className="w-4 h-4" strokeWidth={1.5} />}
+              tooltip="다음 슬라이드 (→)"
+              ariaLabel="다음 슬라이드"
               disabled={currentSlideIdx === slidesCount - 1}
-              className="w-7 h-8 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-alt)] disabled:opacity-30 transition-colors cursor-pointer"
-              title="다음 슬라이드 (→)"
-              aria-label="다음 슬라이드"
-            >
-              <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.5} />
-            </button>
+              onClick={onNextSlide}
+            />
           </div>
 
-          <span className="h-4 w-px bg-[var(--studio-border)] mx-1 shrink-0" aria-hidden="true" />
+          <span className="h-3.5 w-[1px] bg-current/15 mx-1.5 shrink-0" aria-hidden="true" />
 
-          {/* Global UI Font Scale Control (Senior Readability 90% ~ 145%) */}
-          <div
-            className="flex items-center gap-1.5 px-2 py-1 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] shrink-0"
-            title="앱 전체 화면의 글자 크기를 조절합니다 (90% ~ 145%)"
-          >
-            <span className="hidden md:inline text-[13px] font-medium text-[var(--studio-ink-secondary)] whitespace-nowrap pr-0.5">
+          {/* Flattened Global UI Font Scale Control (90% ~ 145%) */}
+          <div className="flex items-center gap-0.5 shrink-0">
+            <span className="hidden xl:inline text-[12px] font-medium opacity-65 whitespace-nowrap mr-1">
               글자 크기
             </span>
 
-            <button
-              type="button"
-              onClick={() => onChangeUiFontScale?.(Math.max(0.9, uiFontScale - 0.1))}
+            <DockButton
+              icon={<Minus className="w-4 h-4" strokeWidth={1.5} />}
+              tooltip="글자 축소 (-10%)"
+              ariaLabel="글자 크기 축소"
               disabled={uiFontScale <= 0.9}
-              className="w-6 h-6 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] disabled:opacity-30 transition-colors cursor-pointer shrink-0"
-              title="글자 축소 (-10%)"
-              aria-label="글자 크기 축소"
-            >
-              <Minus className="w-3.5 h-3.5" strokeWidth={1.8} />
-            </button>
+              onClick={() => onChangeUiFontScale?.(Math.max(0.9, uiFontScale - 0.1))}
+            />
 
             <input
               type="range"
@@ -920,29 +1035,26 @@ export function BottomDock({
               step="0.05"
               value={uiFontScale}
               onChange={(e) => onChangeUiFontScale?.(parseFloat(e.target.value))}
-              className="w-16 sm:w-24 h-1.5 bg-[var(--studio-border-strong)] rounded-[2px] appearance-none cursor-pointer accent-[var(--studio-accent)]"
+              className="dock-flat-slider w-16 sm:w-20 mx-1 shrink-0"
               aria-label="앱 전체 글자 크기 슬라이더"
               title={`현재 글자 크기: ${Math.round(uiFontScale * 100)}%`}
             />
 
-            <button
-              type="button"
-              onClick={() => onChangeUiFontScale?.(Math.min(1.45, uiFontScale + 0.1))}
+            <DockButton
+              icon={<Plus className="w-4 h-4" strokeWidth={1.5} />}
+              tooltip="글자 확대 (+10%)"
+              ariaLabel="글자 크기 확대"
               disabled={uiFontScale >= 1.45}
-              className="w-6 h-6 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] disabled:opacity-30 transition-colors cursor-pointer shrink-0"
-              title="글자 확대 (+10%)"
-              aria-label="글자 크기 확대"
-            >
-              <Plus className="w-3.5 h-3.5" strokeWidth={1.8} />
-            </button>
+              onClick={() => onChangeUiFontScale?.(Math.min(1.45, uiFontScale + 0.1))}
+            />
 
             <button
               type="button"
               onClick={() => onChangeUiFontScale?.(1)}
-              className={`px-1.5 py-0.5 rounded-[2px] font-mono text-[13px] font-medium tabular-nums transition-colors cursor-pointer min-w-[46px] text-center ${
+              className={`h-8 px-2 rounded-md font-mono text-[12px] font-medium tabular-nums transition-colors cursor-pointer min-w-[46px] text-center whitespace-nowrap hover:bg-current/6 focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
                 Math.abs(uiFontScale - 1) > 0.01
-                  ? 'text-[var(--studio-accent)] font-semibold hover:bg-[var(--studio-surface-hover)]'
-                  : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
+                  ? 'text-[var(--studio-accent)] font-semibold opacity-100'
+                  : 'opacity-65 hover:opacity-100'
               }`}
               title="클릭 시 기본 크기(100%)로 복원"
               aria-label="글자 크기 기본값으로 복원"

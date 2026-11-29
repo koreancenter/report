@@ -287,6 +287,59 @@ body {
 }
 
 /* ==========================================================================
+   Bottom Dock Monochrome Flat Range Slider (11px crisp circle thumb)
+   ========================================================================== */
+.dock-flat-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 2px;
+  border-radius: 9999px;
+  background: var(--studio-border-strong);
+  outline: none;
+  cursor: pointer;
+}
+
+.dock-flat-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 9999px;
+  background: var(--studio-ink);
+  border: 1.5px solid var(--studio-surface);
+  box-shadow: 0 0 0 1px var(--studio-border-strong);
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+
+.dock-flat-slider:hover::-webkit-slider-thumb,
+.dock-flat-slider:focus-visible::-webkit-slider-thumb {
+  transform: scale(1.14);
+}
+
+.dock-flat-slider::-moz-range-track {
+  height: 2px;
+  border-radius: 9999px;
+  background: var(--studio-border-strong);
+}
+
+.dock-flat-slider::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  border-radius: 9999px;
+  background: var(--studio-ink);
+  border: 1.5px solid var(--studio-surface);
+  box-shadow: 0 0 0 1px var(--studio-border-strong);
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+
+.dock-flat-slider:hover::-moz-range-thumb,
+.dock-flat-slider:focus-visible::-moz-range-thumb {
+  transform: scale(1.14);
+}
+
+/* ==========================================================================
    에디토리얼 매거진 산세리프 타이포그래피 위계
    ========================================================================== */
 [data-slide-renderer] {
