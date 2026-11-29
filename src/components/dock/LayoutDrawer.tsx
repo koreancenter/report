@@ -64,7 +64,7 @@ export const LayoutDrawer: React.FC<LayoutDrawerProps> = ({
 
       <HorizontalScrollShelf className="gap-2.5 pt-0.5 pb-0.5">
         {EDITORIAL_LAYOUTS.map((layout) => {
-          const isSelected = activeSlide?.type === layout.id;
+          const isSelected = activeSlide?.type === layout.id || activeSlide?.layoutPreset === layout.id;
           const isRecommended = activeAnalysis?.recommendedLayout === layout.id;
           const cleanName = layout.name.split('(')[0].trim();
 

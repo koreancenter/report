@@ -363,11 +363,21 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
       );
 
       // 1. 슬라이드가 완전히 비어있는 경우
+      const isDiagramType = layoutId === 'process' || layoutId === 'timeline' || layoutId === 'matrix';
+      const directive = isDiagramType ? `type: ${layoutId}` : `layout: ${layoutId}`;
+      const diagramLabelMap: Record<string, string> = {
+        process: '프로세스',
+        timeline: '타임라인',
+        matrix: '2x2 매트릭스',
+      };
+
       if (!trimmed) {
         const fallbackSample = targetLayout ? targetLayout.defaultSample : sampleMarkdown;
-        blocks[currentSlideIdx] = fallbackSample ? fallbackSample.trim() : `<!-- layout: ${layoutId} -->\n# 새로운 슬라이드\n## 부제목\n- 내용 1\n- 내용 2`;
+        blocks[currentSlideIdx] = fallbackSample
+          ? fallbackSample.trim()
+          : `<!-- ${directive} -->\n# 새로운 슬라이드\n## 부제목\n- 내용 1\n- 내용 2`;
         setMarkdown(blocks.join('\n\n---\n\n'));
-        const layoutLabel = targetLayout ? targetLayout.nameKo : layoutId;
+        const layoutLabel = targetLayout ? targetLayout.nameKo : (diagramLabelMap[layoutId] || layoutId);
         onToast('success', `'${layoutLabel}' 레이아웃이 적용되었습니다.`, '레이아웃 적용');
         return;
       }
@@ -384,40 +394,36 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
       }
 
       // 3. 기존 기타 레이아웃/타입 주석만 변경하는 경우: 기존 텍스트/이미지를 100% 보존하고 주석만 업데이트
-      const isDiagramType = layoutId === 'process' || layoutId === 'timeline' || layoutId === 'matrix';
-      const directive = isDiagramType ? `type: ${layoutId}` : `layout: ${layoutId}`;
-      const layoutCommentRegex = /<!--\s*([\s\S]*?)\s*-->/;
-      const match = currentBlock.match(layoutCommentRegex);
+      const allComments = Array.from(currentBlock.matchAll(/<!--\s*([\s\S]*?)\s*-->/g));
+      const styleComment = allComments.find((m) => {
+        const body = m[1].trim();
+        return !/^(?:notes?|대본|스크립트|메모)\s*:/i.test(body);
+      });
       let updatedBlock = currentBlock;
 
-      if (match) {
-        const fullComment = match[0];
-        const commentBody = match[1];
-        const isNotesOnly = /^(?:notes?|대본|스크립트|메모)\s*:/i.test(commentBody.trim());
+      if (styleComment) {
+        const fullComment = styleComment[0];
+        const commentBody = styleComment[1];
 
-        if (!isNotesOnly) {
-          if (/layout\s*:\s*[^,>]+/i.test(commentBody)) {
-            const updatedBody = commentBody.replace(/layout\s*:\s*[^,>]+/i, directive);
-            updatedBlock = currentBlock.replace(fullComment, `<!-- ${updatedBody.trim()} -->`);
-          } else if (/type\s*:\s*[^,>]+/i.test(commentBody)) {
-            const updatedBody = commentBody.replace(/type\s*:\s*[^,>]+/i, directive);
-            updatedBlock = currentBlock.replace(fullComment, `<!-- ${updatedBody.trim()} -->`);
-          } else {
-            const updatedBody = `${directive}, ${commentBody.trim()}`;
-            updatedBlock = currentBlock.replace(fullComment, `<!-- ${updatedBody} -->`);
-          }
+        if (/layout\s*:\s*[^,>]+/i.test(commentBody)) {
+          const updatedBody = commentBody.replace(/layout\s*:\s*[^,>]+/i, directive);
+          updatedBlock = currentBlock.replace(fullComment, `<!-- ${updatedBody.trim()} -->`);
+        } else if (/type\s*:\s*[^,>]+/i.test(commentBody)) {
+          const updatedBody = commentBody.replace(/type\s*:\s*[^,>]+/i, directive);
+          updatedBlock = currentBlock.replace(fullComment, `<!-- ${updatedBody.trim()} -->`);
         } else {
-          // 발표자 메모 주석만 있는 경우 상단에 주석 추가
-          updatedBlock = `<!-- ${directive} -->\n` + currentBlock.trimStart();
+          const updatedBody = `${directive}, ${commentBody.trim()}`;
+          updatedBlock = currentBlock.replace(fullComment, `<!-- ${updatedBody} -->`);
         }
       } else {
-        // 주석이 없는 경우 상단에 주석 추가
+        // 스타일 주석이 없는 경우 상단에 주석 추가
         updatedBlock = `<!-- ${directive} -->\n` + currentBlock.trimStart();
       }
 
       blocks[currentSlideIdx] = updatedBlock;
       setMarkdown(blocks.join('\n\n---\n\n'));
-      onToast('success', `'${layoutId}' 레이아웃이 적용되었습니다.`, '레이아웃 변경');
+      const displayLabel = diagramLabelMap[layoutId] || layoutId;
+      onToast('success', `'${displayLabel}' 레이아웃이 적용되었습니다.`, '레이아웃 변경');
     }
   }, [markdown, currentSlideIdx, slides, onToast]);
 
