@@ -6,7 +6,6 @@ import {
   ChevronRight, 
   Minimize2,
   Clock,
-  Sparkles,
   Scan,
   BookOpen
 } from 'lucide-react';
@@ -46,10 +45,7 @@ import { useResponsiveViewport } from './hooks/useResponsiveViewport';
 import { useSlideDeck } from './hooks/useSlideDeck';
 import { useStudioModals } from './hooks/useStudioModals';
 import { useSlideHotkeys } from './hooks/useSlideHotkeys';
-import { 
-  analyzeSlideContent, 
-  autoOptimizeAllSlides 
-} from './utils/slideContentAnalyzer';
+import { autoOptimizeAllSlides } from './utils/slideContentAnalyzer';
 import {
   updateSlideTextInMarkdown,
   SlideTextFieldHint,
@@ -480,13 +476,6 @@ export default function App() {
   } = useStudioModals();
 
   const [isSlidesDrawerOpen, setIsSlidesDrawerOpen] = useState(false);
-
-  // 슬라이드 컨텐츠 실시간 분석 (텍스트 분량 vs 이미지 밀도 ➔ 본문 집중 / 이미지 갤러리 레이아웃 추천)
-  const activeSlideAnalysis = useMemo(() => {
-    const current = slides[currentSlideIdx];
-    if (!current) return null;
-    return analyzeSlideContent(current, currentSlideIdx, slides.length);
-  }, [slides, currentSlideIdx]);
 
   // 전체 슬라이드 덱 일괄 자동 최적화 (텍스트 과다 ➔ 본문 집중, 이미지 중심 ➔ 이미지 갤러리)
   const handleAutoOptimizeAllSlides = useCallback(() => {
@@ -1383,21 +1372,6 @@ export default function App() {
                     {activeSlide?.title?.trim() || '제목 없는 장면'}
                   </span>
                 </div>
-
-                {activeSlideAnalysis?.shouldRecommendSwitch && (
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => handleApplyLayoutToCurrent(activeSlideAnalysis.recommendedLayout as string)}
-                      className="h-8 px-3 rounded-[2px] bg-[var(--studio-surface-alt)] hover:bg-[var(--studio-surface-hover)] border border-[var(--studio-border-strong)] text-[13px] font-medium text-[var(--studio-ink)] flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                      title={`컨텐츠 분석: ${activeSlideAnalysis.reason}\n클릭 시 '${activeSlideAnalysis.recommendedLayoutName}' 레이아웃이 즉시 적용됩니다`}
-                    >
-                      <Sparkles className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.7} />
-                      <span>{activeSlideAnalysis.recommendedLayoutName} 추천</span>
-                      <span className="text-[var(--studio-accent)] font-semibold">적용</span>
-                    </button>
-                  </div>
-                )}
               </div>
             )}
 
