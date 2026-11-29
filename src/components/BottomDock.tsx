@@ -26,7 +26,7 @@ import { getCuratedFontSet } from '../utils/typography';
 import { EDITORIAL_LAYOUTS } from '../constants/layouts';
 import { SLIDE_ICON_LIST, IconCategory } from '../utils/slideIcons';
 import { BIBLICAL_IMAGES, BIBLICAL_CATEGORIES, BiblicalImageItem } from '../data/biblicalImages';
-import { getComplementaryAccentsForTheme } from '../utils/themePalettes';
+import { getAccessibleTextColor, getComplementaryAccentsForTheme } from '../utils/themePalettes';
 import { batchOptimizeImages } from '../utils/imageUtils';
 import {
   getUserGalleryImages,
@@ -251,14 +251,17 @@ export function BottomDock({
   }, [isImageDrawerOpen]);
 
   const customThemeObj = customThemes.find((ct) => ct.id === currentThemeId);
+  const customAccessibleTextHex = customThemeObj
+    ? getAccessibleTextColor(customThemeObj.bgHex, customThemeObj.textHex)
+    : '';
   const currentTheme = customThemeObj
     ? {
         id: customThemeObj.id,
         name: customThemeObj.name,
         bg: `bg-[${customThemeObj.bgHex}]`,
-        text: `text-[${customThemeObj.textHex}]`,
+        text: `text-[${customAccessibleTextHex}]`,
         accent: 'text-custom-accent',
-        muted: `text-[${customThemeObj.textHex}]/60`,
+        muted: `text-[${customAccessibleTextHex}]/60`,
         fontFamily: '',
         fontClass: '',
         cardBg: `bg-[${customThemeObj.cardHex}]`,
@@ -268,7 +271,7 @@ export function BottomDock({
         previewColors: {
           bg: customThemeObj.bgHex,
           card: customThemeObj.cardHex,
-          text: customThemeObj.textHex,
+          text: customAccessibleTextHex,
           accent: customThemeObj.accentHex
         },
         accentHex: customThemeObj.accentHex,

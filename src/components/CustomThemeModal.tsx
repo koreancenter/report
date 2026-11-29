@@ -13,6 +13,7 @@ import { SLIDE_THEMES } from '../exporter';
 import { CuratedFontSetId } from '../types';
 import { CURATED_FONT_SETS, getCuratedFontSet } from '../utils/typography';
 import { getRecommendedFontForTheme } from '../utils/themeFontMatcher';
+import { getAccessibleTextColor, parseHexRgb, resolveAccessibleTextColor } from '../utils/themePalettes';
 
 export interface CustomThemeModalProps {
   isOpen: boolean;
@@ -145,11 +146,26 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
     return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.55;
   };
 
+  const contrastEvaluation = useMemo(
+    () => resolveAccessibleTextColor(bgHex, textHex),
+    [bgHex, textHex]
+  );
+
+  const handleBgHexChange = (nextBgHex: string) => {
+    setBgHex(nextBgHex);
+    if (parseHexRgb(nextBgHex)) {
+      const adjustedText = getAccessibleTextColor(nextBgHex, textHex);
+      if (adjustedText !== textHex) {
+        setTextHex(adjustedText);
+      }
+    }
+  };
+
   const handleInvertLightDark = () => {
     const currentlyLight = isHexLight(bgHex);
     const nextBg = currentlyLight ? '#0C0C0E' : '#F4F3EE';
     const nextCard = currentlyLight ? '#151518' : '#FFFFFF';
-    const nextText = currentlyLight ? '#F2EFE9' : '#111111';
+    const nextText = getAccessibleTextColor(nextBg, currentlyLight ? '#F2EFE9' : '#111111');
     setBgHex(nextBg);
     setCardHex(nextCard);
     setTextHex(nextText);
@@ -168,12 +184,13 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
   const handleSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     const finalName = name.trim() || (editingTheme ? editingTheme.name : '나만의 에디토리얼 테마');
+    const accessibleTextHex = getAccessibleTextColor(bgHex, textHex);
     onSaveTheme(
       {
         name: finalName,
         bgHex,
         cardHex,
-        textHex,
+        textHex: accessibleTextHex,
         accentHex,
         recommendedFontSetId: selectedFontSetId,
       },
@@ -355,17 +372,29 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
 
           {/* Section C: 4 Color Palette Editor */}
           <section className="pt-6 border-t border-[var(--studio-border)] space-y-3">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[14px] font-bold text-[var(--studio-ink)]">
                 상세 색상 구성
               </span>
               <span className="text-[13px] font-medium text-[var(--studio-ink-muted)]">
-                색상 변경 시 추천 서체가 실시간 재계산됩니다
+                {contrastEvaluation.contrastRatio > 0 ? (
+                  contrastEvaluation.adjusted ? (
+                    <span className="text-[var(--studio-accent)] font-semibold">
+                      WCAG 대비 보정 적용 ({contrastEvaluation.textHex} · {contrastEvaluation.contrastRatio.toFixed(1)}:1)
+                    </span>
+                  ) : (
+                    <span>
+                      WCAG 명도 대비 {contrastEvaluation.contrastRatio.toFixed(1)}:1 · 서체 실시간 매칭
+                    </span>
+                  )
+                ) : (
+                  '색상 변경 시 추천 서체가 실시간 재계산됩니다'
+                )}
               </span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {[
-                { label: '배경색', value: bgHex, setter: setBgHex },
+                { label: '배경색', value: bgHex, setter: handleBgHexChange },
                 { label: '카드/박스', value: cardHex, setter: setCardHex },
                 { label: '텍스트 본문', value: textHex, setter: setTextHex },
                 { label: '포인트 강조', value: accentHex, setter: setAccentHex },
@@ -535,7 +564,7 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
               className="w-full aspect-[16/9] rounded-[2px] border border-[var(--studio-border)] p-7 sm:p-9 flex flex-col justify-between overflow-hidden shadow-[var(--studio-canvas-shadow)] transition-all duration-300 relative select-none"
               style={{
                 backgroundColor: bgHex,
-                color: textHex,
+                color: contrastEvaluation.textHex,
                 fontFamily: currentFontSet.bodyFont,
               }}
             >

@@ -1,6 +1,6 @@
 import { SlideTheme, CuratedFontSetId } from '../types';
 import { SLIDE_THEMES } from '../exporter';
-import { hexToRgba } from './themePalettes';
+import { getAccessibleTextColor } from './themePalettes';
 
 export interface CustomThemeData {
   id: string;
@@ -51,13 +51,18 @@ export function saveCustomTheme(
   const currentList = loadCustomThemes();
   const themeId = existingId || `custom-${Date.now()}`;
   
+  const rawBgHex = data.bgHex.startsWith('#') ? data.bgHex : `#${data.bgHex}`;
+  const rawCardHex = data.cardHex.startsWith('#') ? data.cardHex : `#${data.cardHex}`;
+  const rawTextHex = data.textHex.startsWith('#') ? data.textHex : `#${data.textHex}`;
+  const rawAccentHex = data.accentHex.startsWith('#') ? data.accentHex : `#${data.accentHex}`;
+
   const newTheme: CustomThemeData = {
     id: themeId,
     name: data.name.trim() || '나만의 에디토리얼 테마',
-    bgHex: data.bgHex.startsWith('#') ? data.bgHex : `#${data.bgHex}`,
-    cardHex: data.cardHex.startsWith('#') ? data.cardHex : `#${data.cardHex}`,
-    textHex: data.textHex.startsWith('#') ? data.textHex : `#${data.textHex}`,
-    accentHex: data.accentHex.startsWith('#') ? data.accentHex : `#${data.accentHex}`,
+    bgHex: rawBgHex,
+    cardHex: rawCardHex,
+    textHex: getAccessibleTextColor(rawBgHex, rawTextHex),
+    accentHex: rawAccentHex,
     recommendedFontSetId: data.recommendedFontSetId,
     createdAt: Date.now()
   };
@@ -101,7 +106,7 @@ export function deleteCustomTheme(id: string): void {
  */
 export function customThemeToSlideTheme(custom: CustomThemeData): SlideTheme {
   const bg = custom.bgHex;
-  const text = custom.textHex;
+  const text = getAccessibleTextColor(bg, custom.textHex);
   const card = custom.cardHex;
   const accent = custom.accentHex;
 

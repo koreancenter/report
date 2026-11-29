@@ -6,6 +6,7 @@ import { CURATED_FONT_SETS } from '../../utils/typography';
 import { CustomThemeData } from '../../utils/customThemes';
 import { getRecommendedFontForTheme } from '../../utils/themeFontMatcher';
 import { STUDIO_THEMES, STUDIO_THEME_ORDER, StudioThemeId } from '../../utils/studioTheme';
+import { getAccessibleTextColor } from '../../utils/themePalettes';
 import { HorizontalScrollShelf } from './dockUtils';
 
 export interface ThemeDrawerProps {
@@ -128,6 +129,7 @@ export const ThemeDrawer: React.FC<ThemeDrawerProps> = ({
       {/* 2. Saved Custom Themes */}
       {customThemes.map((cTheme) => {
         const isSelected = currentThemeId === cTheme.id;
+        const accessibleTextHex = getAccessibleTextColor(cTheme.bgHex, cTheme.textHex);
         return (
           <div
             key={cTheme.id}
@@ -177,15 +179,15 @@ export const ThemeDrawer: React.FC<ThemeDrawerProps> = ({
 
             <div
               className="w-full h-14 rounded-[2px] p-1.5 flex flex-col justify-between overflow-hidden relative select-none my-auto border border-black/10"
-              style={{ backgroundColor: cTheme.bgHex, color: cTheme.textHex }}
+              style={{ backgroundColor: cTheme.bgHex, color: accessibleTextHex }}
             >
               <div className="flex items-center justify-between">
                 <div className="w-6 h-0.5" style={{ backgroundColor: cTheme.accentHex }} />
-                <div className="w-10 h-0.5 opacity-30" style={{ backgroundColor: cTheme.textHex }} />
+                <div className="w-10 h-0.5 opacity-30" style={{ backgroundColor: accessibleTextHex }} />
               </div>
               <div className="space-y-1">
-                <div className="h-1.5 w-16" style={{ backgroundColor: cTheme.textHex, opacity: 0.85 }} />
-                <div className="h-1 w-20" style={{ backgroundColor: cTheme.textHex, opacity: 0.4 }} />
+                <div className="h-1.5 w-16" style={{ backgroundColor: accessibleTextHex, opacity: 0.85 }} />
+                <div className="h-1 w-20" style={{ backgroundColor: accessibleTextHex, opacity: 0.4 }} />
               </div>
             </div>
           </div>

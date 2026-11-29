@@ -432,11 +432,134 @@ export function getComplementaryAccentsForTheme(themeId: ThemeId): Complementary
  * Converts a hex color string to rgba format
  */
 export function hexToRgba(hex: string, alpha: number = 1): string {
-  const cleanHex = hex.replace('#', '');
-  const r = parseInt(cleanHex.substring(0, 2), 16) || 0;
-  const g = parseInt(cleanHex.substring(2, 4), 16) || 0;
-  const b = parseInt(cleanHex.substring(4, 6), 16) || 0;
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  const rgb = parseHexRgb(hex);
+  if (!rgb) return `rgba(0, 0, 0, ${alpha})`;
+  return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
+}
+
+export interface AccessibleTextColorResult {
+  textHex: string;
+  contrastRatio: number;
+  originalContrastRatio: number;
+  adjusted: boolean;
+}
+
+/**
+ * Parses a 3-digit or 6-digit hex color string into RGB channels (0-255)
+ */
+export function parseHexRgb(hex: string): { r: number; g: number; b: number } | null {
+  if (!hex || typeof hex !== 'string') return null;
+  const clean = hex.trim().replace(/^#/, '');
+  if (/^[0-9a-fA-F]{3}$/.test(clean)) {
+    return {
+      r: parseInt(clean[0] + clean[0], 16),
+      g: parseInt(clean[1] + clean[1], 16),
+      b: parseInt(clean[2] + clean[2], 16),
+    };
+  }
+  if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+    return {
+      r: parseInt(clean.slice(0, 2), 16),
+      g: parseInt(clean.slice(2, 4), 16),
+      b: parseInt(clean.slice(4, 6), 16),
+    };
+  }
+  return null;
+}
+
+function normalizeHex(hex: string): string {
+  const rgb = parseHexRgb(hex);
+  if (!rgb) return hex;
+  const toHex = (n: number) => n.toString(16).padStart(2, '0').toUpperCase();
+  return `#${toHex(rgb.r)}${toHex(rgb.g)}${toHex(rgb.b)}`;
+}
+
+/**
+ * Computes WCAG 2.1 relative luminance for an sRGB hex color (0 to 1)
+ */
+export function getRelativeLuminance(hex: string): number | null {
+  const rgb = parseHexRgb(hex);
+  if (!rgb) return null;
+
+  const linearize = (channel: number) => {
+    const srgb = channel / 255;
+    return srgb <= 0.04045 ? srgb / 12.92 : Math.pow((srgb + 0.055) / 1.055, 2.4);
+  };
+
+  const r = linearize(rgb.r);
+  const g = linearize(rgb.g);
+  const b = linearize(rgb.b);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/**
+ * Calculates the WCAG contrast ratio (1 to 21) between a background and text hex color
+ */
+export function getWcagContrastRatio(bgHex: string, textHex: string): number {
+  const bgLum = getRelativeLuminance(bgHex);
+  const textLum = getRelativeLuminance(textHex);
+  if (bgLum === null || textLum === null) return 0;
+
+  const lighter = Math.max(bgLum, textLum);
+  const darker = Math.min(bgLum, textLum);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+/**
+ * Checks the WCAG contrast ratio between background and text colors, and adjusts the
+ * text color to pure black (#000000) or pure white (#FFFFFF) if below minContrastRatio (default 4.5).
+ */
+export function resolveAccessibleTextColor(
+  bgHex: string,
+  textHex: string,
+  minContrastRatio: number = 4.5
+): AccessibleTextColorResult {
+  const bgLum = getRelativeLuminance(bgHex);
+  if (bgLum === null) {
+    return {
+      textHex,
+      contrastRatio: 0,
+      originalContrastRatio: 0,
+      adjusted: false,
+    };
+  }
+
+  const normalizedBg = normalizeHex(bgHex);
+  const hasValidText = parseHexRgb(textHex) !== null;
+  const normalizedText = hasValidText ? normalizeHex(textHex) : '';
+  const originalContrastRatio = hasValidText ? getWcagContrastRatio(normalizedBg, normalizedText) : 0;
+
+  if (hasValidText && originalContrastRatio >= minContrastRatio) {
+    return {
+      textHex: normalizedText,
+      contrastRatio: originalContrastRatio,
+      originalContrastRatio,
+      adjusted: false,
+    };
+  }
+
+  const blackContrast = getWcagContrastRatio(normalizedBg, '#000000');
+  const whiteContrast = getWcagContrastRatio(normalizedBg, '#FFFFFF');
+  const bestTextHex = blackContrast >= whiteContrast ? '#000000' : '#FFFFFF';
+  const bestContrastRatio = Math.max(blackContrast, whiteContrast);
+
+  return {
+    textHex: bestTextHex,
+    contrastRatio: bestContrastRatio,
+    originalContrastRatio,
+    adjusted: !hasValidText || normalizedText !== bestTextHex,
+  };
+}
+
+/**
+ * Convenience helper returning an accessible hex text color (#000000, #FFFFFF, or original if >= minContrastRatio)
+ */
+export function getAccessibleTextColor(
+  bgHex: string,
+  textHex: string,
+  minContrastRatio: number = 4.5
+): string {
+  return resolveAccessibleTextColor(bgHex, textHex, minContrastRatio).textHex;
 }
 
 /**
