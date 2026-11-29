@@ -226,18 +226,6 @@ export const Header = React.memo(function Header({
                 <span>계정 만들기</span>
               </button>
             )}
-
-            {onLockSession && (
-              <button
-                type="button"
-                onClick={onLockSession}
-                className="hidden md:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[2px] text-[13px] font-medium text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                title="게스트 체험 종료 · 시작 화면으로 돌아가기"
-              >
-                <LogOut className="w-3.5 h-3.5 shrink-0" strokeWidth={1.7} />
-                <span>시작 화면</span>
-              </button>
-            )}
           </>
         ) : (
           <>
