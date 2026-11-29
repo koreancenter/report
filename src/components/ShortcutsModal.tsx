@@ -86,7 +86,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.985, opacity: 0, y: 8 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="w-full max-w-xl bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[var(--studio-canvas-shadow)] overflow-hidden text-[var(--studio-ink)] flex flex-col max-h-[88vh]"
+            className="w-full max-w-2xl bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[var(--studio-canvas-shadow)] overflow-hidden text-[var(--studio-ink)] flex flex-col max-h-[88vh]"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
@@ -95,15 +95,15 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
             {/* Modal Header */}
             <div className="flex items-start justify-between gap-4 px-6 sm:px-7 py-5 bg-[var(--studio-surface)] border-b border-[var(--studio-border)] shrink-0">
               <div className="flex items-start gap-3">
-                <Keyboard className="w-4 h-4 text-[var(--studio-accent)] mt-1 shrink-0" strokeWidth={1.6} />
+                <Keyboard className="w-5 h-5 text-[var(--studio-accent)] mt-0.5 shrink-0" strokeWidth={1.75} />
                 <div>
                   <h3
                     id="shortcuts-modal-title"
-                    className="font-sans text-[17px] sm:text-lg font-semibold text-[var(--studio-ink)] tracking-[-0.02em]"
+                    className="font-sans text-[18px] sm:text-[19px] font-bold text-[var(--studio-ink)] tracking-[-0.02em]"
                   >
                     키보드 단축키 가이드
                   </h3>
-                  <p className="text-xs text-[var(--studio-ink-muted)] mt-1">
+                  <p className="text-[13px] font-medium text-[var(--studio-ink-muted)] mt-1">
                     작업 효율을 높이는 Report M 핵심 단축키 목록입니다.
                   </p>
                 </div>
@@ -123,8 +123,8 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
             {/* Modal Body: Unboxed Hairline Editorial Index */}
             <div className="p-6 sm:p-7 max-h-[68vh] overflow-y-auto custom-scrollbar space-y-6">
               {SHORTCUT_GROUPS.map((group, groupIdx) => (
-                <section key={groupIdx} className="space-y-2">
-                  <div className="text-[11px] font-semibold tracking-[0.04em] text-[var(--studio-accent)]">
+                <section key={groupIdx} className="space-y-2.5">
+                  <div className="text-[13px] font-bold tracking-[0.04em] text-[var(--studio-accent)]">
                     {group.category}
                   </div>
 
@@ -132,16 +132,16 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
                     {group.items.map((item, itemIdx) => (
                       <div
                         key={itemIdx}
-                        className="flex items-center justify-between py-2.5 px-1 hover:bg-[var(--studio-surface-hover)]/45 transition-colors gap-4"
+                        className="flex items-center justify-between py-3 px-1 hover:bg-[var(--studio-surface-hover)]/45 transition-colors gap-4"
                       >
-                        <span className="text-xs text-[var(--studio-ink-secondary)] leading-relaxed">
+                        <span className="text-[15px] font-medium text-[var(--studio-ink-secondary)] leading-relaxed">
                           {item.desc}
                         </span>
                         <div className="flex items-center gap-1.5 shrink-0">
                           {item.keys.map((k, kIdx) => (
                             <kbd
                               key={kIdx}
-                              className="font-mono text-[11px] text-[var(--studio-ink)] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] px-2 py-0.5 rounded-[2px] tracking-tight whitespace-nowrap"
+                              className="font-mono text-[13px] font-medium text-[var(--studio-ink)] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] px-2.5 py-0.5 rounded-[2px] tracking-tight whitespace-nowrap"
                             >
                               {k}
                             </kbd>
@@ -155,10 +155,10 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
             </div>
 
             {/* Modal Footer */}
-            <div className="px-6 sm:px-7 py-4 bg-[var(--studio-surface-alt)]/60 border-t border-[var(--studio-border)] flex items-center justify-between gap-4 text-xs text-[var(--studio-ink-muted)] shrink-0">
-              <span className="text-[11px]">
+            <div className="px-6 sm:px-7 py-4 bg-[var(--studio-surface-alt)] border-t border-[var(--studio-border)] flex items-center justify-between gap-4 text-[13px] font-medium text-[var(--studio-ink-muted)] shrink-0">
+              <span>
                 어디서든{' '}
-                <kbd className="font-mono text-[var(--studio-ink)] bg-[var(--studio-surface)] border border-[var(--studio-border)] px-1.5 py-0.5 rounded-[2px] mx-0.5">
+                <kbd className="font-mono text-[var(--studio-ink)] bg-[var(--studio-surface)] border border-[var(--studio-border)] px-2 py-0.5 rounded-[2px] mx-0.5">
                   ?
                 </kbd>{' '}
                 키를 누르면 이 창이 열립니다.
@@ -166,7 +166,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
               <button
                 type="button"
                 onClick={onClose}
-                className="px-5 py-2 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-xs font-semibold transition-opacity cursor-pointer whitespace-nowrap shrink-0"
+                className="px-5 py-2 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-[14px] font-semibold transition-opacity cursor-pointer whitespace-nowrap shrink-0"
               >
                 확인
               </button>

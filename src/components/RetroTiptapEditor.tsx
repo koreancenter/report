@@ -62,10 +62,10 @@ const SlideImageNodeView: React.FC<NodeViewProps> = ({ node, selected, deleteNod
         )}
       </div>
       <div className="flex-1 min-w-0">
-        <div className="text-[12px] font-medium text-[var(--studio-ink)] truncate">
+        <div className="text-[14px] font-medium text-[var(--studio-ink)] truncate">
           {alt || '첨부 이미지'}
         </div>
-        <div className="text-[10.5px] font-mono text-[var(--studio-ink-muted)] truncate">
+        <div className="text-[13px] font-mono font-medium text-[var(--studio-ink-muted)] truncate">
           {src.startsWith('data:') ? '로컬 첨부 이미지 (임베디드)' : src}
         </div>
       </div>
@@ -434,7 +434,7 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
     editorProps: {
       attributes: {
         class:
-          'tiptap focus:outline-none min-h-[260px] px-1.5 py-2.5 font-sans text-[14px] leading-[1.85] tracking-[0.005em] select-text text-[var(--studio-ink)] [&_h1]:font-sans [&_h1]:text-xl [&_h1]:font-bold [&_h1]:tracking-[-0.025em] [&_h1]:mb-2 [&_h2]:font-sans [&_h2]:text-base [&_h2]:font-semibold [&_h2]:tracking-[-0.015em] [&_h2]:mb-1.5 [&_h3]:text-sm [&_h3]:font-semibold [&_h3]:text-[var(--studio-accent)] [&_h3]:mt-2 [&_h3]:mb-1 [&_p]:mb-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:mb-2 [&_blockquote]:border-l [&_blockquote]:border-[var(--studio-border-strong)] [&_blockquote]:pl-3 [&_blockquote]:text-[var(--studio-ink-secondary)] [&_code]:font-mono [&_code]:text-xs [&_code]:px-1 [&_code]:py-0.5 [&_code]:bg-[var(--studio-surface-alt)]',
+          'tiptap focus:outline-none min-h-[260px] px-1.5 py-2.5 font-sans text-[15px] leading-[1.8] tracking-[0.005em] select-text text-[var(--studio-ink)] [&_h1]:font-sans [&_h1]:text-xl [&_h1]:font-bold [&_h1]:tracking-[-0.025em] [&_h1]:mb-2 [&_h2]:font-sans [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:tracking-[-0.015em] [&_h2]:mb-1.5 [&_h3]:text-[15px] [&_h3]:font-semibold [&_h3]:text-[var(--studio-accent)] [&_h3]:mt-2 [&_h3]:mb-1 [&_p]:mb-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:mb-2 [&_blockquote]:border-l [&_blockquote]:border-[var(--studio-border-strong)] [&_blockquote]:pl-3 [&_blockquote]:text-[var(--studio-ink-secondary)] [&_code]:font-mono [&_code]:text-[13px] [&_code]:px-1 [&_code]:py-0.5 [&_code]:bg-[var(--studio-surface-alt)]',
       },
       handlePaste: (view, event) => {
         const items = event.clipboardData?.items;
@@ -506,7 +506,7 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
 
   if (!editor) {
     return (
-      <div className="p-4 text-center text-xs font-sans text-[var(--studio-ink-muted)]">
+      <div className="p-4 text-center text-[13px] font-medium font-sans text-[var(--studio-ink-muted)]">
         에디터를 로딩 중입니다...
       </div>
     );
@@ -684,9 +684,9 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
 
       {/* Quiet Speaker Notes Whisper */}
       {metaRef.current.speakerNotes && (
-        <div className="mt-2 px-3 py-2 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] text-xs text-[var(--studio-ink-secondary)] font-sans flex items-center gap-2.5">
-          <span className="font-medium text-[var(--studio-accent)] shrink-0">발표자 메모</span>
-          <span className="truncate leading-relaxed">{metaRef.current.speakerNotes}</span>
+        <div className="mt-2 px-3 py-2 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] text-[13px] text-[var(--studio-ink-secondary)] font-sans flex items-center gap-2.5">
+          <span className="font-semibold text-[var(--studio-accent)] shrink-0">발표자 메모</span>
+          <span className="truncate font-medium leading-relaxed">{metaRef.current.speakerNotes}</span>
         </div>
       )}
     </div>

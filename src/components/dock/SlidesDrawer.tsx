@@ -61,8 +61,8 @@ export const SlidesDrawer: React.FC<SlidesDrawerProps> = ({
             <div
               className={`relative w-full aspect-video rounded-[2px] overflow-hidden bg-[var(--studio-bg)] transition-all duration-150 border ${
                 isSelected
-                  ? 'opacity-100 border-[var(--studio-accent)] ring-1 ring-[var(--studio-accent)]'
-                  : 'opacity-80 group-hover:opacity-100 border-[var(--studio-border)]'
+                  ? 'border-[var(--studio-accent)] ring-1 ring-[var(--studio-accent)]'
+                  : 'border-[var(--studio-border)] group-hover:border-[var(--studio-border-strong)]'
               }`}
             >
               <SlideThumbnail
@@ -107,12 +107,12 @@ export const SlidesDrawer: React.FC<SlidesDrawerProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-2 px-0.5 text-[11px] leading-none">
+            <div className="flex items-center gap-2 px-0.5 text-[13px] leading-tight">
               <span
                 className={`font-mono tabular-nums shrink-0 transition-colors ${
                   isSelected
-                    ? 'text-[var(--studio-accent)] font-semibold'
-                    : 'text-[var(--studio-ink-muted)] group-hover:text-[var(--studio-ink-secondary)]'
+                    ? 'text-[var(--studio-accent)] font-bold'
+                    : 'text-[var(--studio-ink-muted)] font-medium group-hover:text-[var(--studio-ink-secondary)]'
                 }`}
               >
                 {String(idx + 1).padStart(2, '0')}
@@ -120,8 +120,8 @@ export const SlidesDrawer: React.FC<SlidesDrawerProps> = ({
               <span
                 className={`truncate transition-colors ${
                   isSelected
-                    ? 'text-[var(--studio-ink)] font-medium'
-                    : 'text-[var(--studio-ink-secondary)] group-hover:text-[var(--studio-ink)]'
+                    ? 'text-[var(--studio-ink)] font-semibold'
+                    : 'text-[var(--studio-ink-secondary)] font-medium group-hover:text-[var(--studio-ink)]'
                 }`}
               >
                 {s.title || '제목 없음'}
@@ -141,7 +141,7 @@ export const SlidesDrawer: React.FC<SlidesDrawerProps> = ({
           <div className="w-full aspect-video rounded-[2px] border border-dashed border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)]/40 group-hover:bg-[var(--studio-surface-alt)] group-hover:border-[var(--studio-accent)] flex items-center justify-center transition-colors">
             <Plus className="w-4 h-4 text-[var(--studio-ink-muted)] group-hover:text-[var(--studio-accent)] transition-colors" />
           </div>
-          <div className="px-0.5 text-[11px] leading-none text-[var(--studio-ink-muted)] group-hover:text-[var(--studio-ink)] transition-colors">
+          <div className="px-0.5 text-[13px] font-medium leading-tight text-[var(--studio-ink-muted)] group-hover:text-[var(--studio-ink)] transition-colors">
             새 장면 추가
           </div>
         </button>

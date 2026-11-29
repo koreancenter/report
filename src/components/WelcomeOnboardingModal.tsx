@@ -43,6 +43,8 @@ export interface WelcomeOnboardingModalProps {
   onChangeStudioTheme?: (themeId: StudioThemeId) => void;
   localAccount?: LocalAccountProfile | null;
   isPinSet?: boolean;
+  uiFontScale?: number;
+  onChangeUiFontScale?: (scale: number) => void;
 }
 
 type PrefacePanelTab = 'login' | 'create';
@@ -81,6 +83,8 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
   onChangeStudioTheme,
   localAccount = null,
   isPinSet = false,
+  uiFontScale = 1,
+  onChangeUiFontScale,
 }) => {
   const hasAccountOrPin = Boolean(localAccount) || isPinSet;
   const isGateMode = mode === 'gate';
@@ -344,19 +348,60 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             className="min-h-screen w-full max-w-6xl mx-auto px-6 sm:px-10 lg:px-14 flex flex-col justify-between"
           >
-            {/* 1. Editorial Cover Masthead with 5 Top-Right Theme Icons Only */}
-            <header className="flex items-center justify-between gap-6 py-6 border-b border-[var(--studio-border)]">
-              <div className="flex items-center gap-3 text-xs text-[var(--studio-ink-muted)] min-w-0">
-                <span className="font-semibold tracking-[-0.02em] text-[var(--studio-ink)] whitespace-nowrap shrink-0">
+            {/* 1. Editorial Cover Masthead with Text Scale Toggle & 5 Top-Right Theme Icons Only */}
+            <header className="flex items-center justify-between gap-4 sm:gap-6 py-5 border-b border-[var(--studio-border)]">
+              <div className="flex items-center gap-3 text-[13px] font-medium text-[var(--studio-ink-muted)] min-w-0">
+                <span className="text-[17px] font-bold tracking-[-0.025em] text-[var(--studio-ink)] whitespace-nowrap shrink-0">
                   Report M
                 </span>
-                <span aria-hidden="true">·</span>
-                <span className="truncate">
+                <span aria-hidden="true" className="hidden sm:inline">·</span>
+                <span className="hidden sm:inline truncate">
                   Editorial Cover &amp; Preface · report.kwavemission.org
                 </span>
               </div>
 
-              <div className="flex items-center gap-3 shrink-0">
+              <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+                {onChangeUiFontScale && (
+                  <>
+                    <div
+                      role="group"
+                      aria-label="글자 크기 선택"
+                      className="flex items-center gap-2 shrink-0"
+                    >
+                      <span className="hidden md:inline text-[13px] font-medium text-[var(--studio-ink-muted)] whitespace-nowrap">
+                        글자 크기
+                      </span>
+                      <div className="inline-flex items-center rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] p-0.5">
+                        <button
+                          type="button"
+                          onClick={() => onChangeUiFontScale(1)}
+                          aria-pressed={uiFontScale < 1.1}
+                          className={`px-2.5 py-1 rounded-[1px] text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
+                            uiFontScale < 1.1
+                              ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] font-semibold'
+                              : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] font-medium'
+                          }`}
+                        >
+                          보통
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onChangeUiFontScale(1.12)}
+                          aria-pressed={uiFontScale >= 1.1}
+                          className={`px-2.5 py-1 rounded-[1px] text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
+                            uiFontScale >= 1.1
+                              ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] font-semibold'
+                              : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] font-medium'
+                          }`}
+                        >
+                          크게
+                        </button>
+                      </div>
+                    </div>
+                    <span className="h-4 w-px bg-[var(--studio-border)] shrink-0" aria-hidden="true" />
+                  </>
+                )}
+
                 {onChangeStudioTheme && (
                   <div
                     role="group"
@@ -374,14 +419,14 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                           title={`${t.displayName} — ${t.subtitle}`}
                           aria-label={`${t.displayName} 테마`}
                           aria-pressed={isSelected}
-                          className={`w-7 h-7 rounded-[2px] flex items-center justify-center transition-all cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
+                          className={`w-8 h-8 rounded-[2px] flex items-center justify-center transition-all cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
                             isSelected
                               ? 'border border-[var(--studio-accent)] bg-[var(--studio-surface-hover)] ring-1 ring-[var(--studio-accent)]'
                               : 'border border-[var(--studio-border)] hover:border-[var(--studio-border-strong)] bg-transparent hover:bg-[var(--studio-surface-hover)]'
                           }`}
                         >
                           <span
-                            className="w-4 h-4 rounded-[1px] border border-black/15 flex items-center justify-center overflow-hidden"
+                            className="w-4 h-4 rounded-[1px] border border-black/20 flex items-center justify-center overflow-hidden"
                             style={{ backgroundColor: t.swatches.bg }}
                             aria-hidden="true"
                           >
@@ -402,12 +447,12 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                     <button
                       type="button"
                       onClick={handleCloseModalOnly}
-                      className="min-h-[36px] px-2.5 py-1.5 -mr-1.5 rounded-[2px] inline-flex items-center gap-1.5 text-xs font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                      className="min-h-[38px] px-3 py-1.5 -mr-1.5 rounded-[2px] inline-flex items-center gap-1.5 text-[14px] font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
                       title="스튜디오로 돌아가기 (ESC)"
                       aria-label="스튜디오로 돌아가기"
                     >
                       <span className="hidden sm:inline">스튜디오로 돌아가기</span>
-                      <X className="w-4 h-4" strokeWidth={1.6} />
+                      <X className="w-4 h-4" strokeWidth={1.8} />
                     </button>
                   </>
                 )}
@@ -424,20 +469,20 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                     aria-hidden="true"
                   />
 
-                  <p className="text-xs font-medium tracking-[0.04em] text-[var(--studio-accent)] mb-4">
+                  <p className="text-[13px] font-semibold tracking-[0.04em] text-[var(--studio-accent)] mb-4">
                     PREFACE · 선교 사역 보고 · 설교 프레젠테이션 스튜디오
                   </p>
 
                   <h1
                     id="welcome-masthead-title"
-                    className="text-4xl sm:text-5xl lg:text-[52px] font-bold tracking-[-0.035em] leading-[1.12] text-[var(--studio-ink)] text-balance"
+                    className="text-4xl sm:text-5xl lg:text-[54px] font-bold tracking-[-0.03em] leading-[1.15] text-[var(--studio-ink)] text-balance"
                   >
                     말씀과 사역의 기록을
                     <br />
                     가장 고요한 지면으로.
                   </h1>
 
-                  <p className="mt-6 text-[15px] sm:text-base leading-[1.85] text-[var(--studio-ink-secondary)] max-w-xl font-normal">
+                  <p className="mt-6 text-[16px] sm:text-[17px] leading-[1.75] text-[var(--studio-ink-secondary)] max-w-xl font-normal">
                     외부 AI나 네트워크 연결에 의존하지 않고 브라우저만으로 즉시 작동하는 100% 오프라인 에디토리얼 스튜디오입니다. 복잡한 편집 도구를 덜어내고, 16:9 지면의 여백과 명료한 활자만으로 사역의 본질을 전하세요.
                   </p>
 
@@ -457,7 +502,7 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                                   loginPinInputRef.current?.focus();
                                 }
                               }}
-                              className="min-h-[44px] px-7 py-3 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-sm font-semibold tracking-[-0.01em] transition-opacity inline-flex items-center justify-center gap-2.5 cursor-pointer whitespace-nowrap shrink-0"
+                              className="min-h-[48px] px-7 py-3.5 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-[15px] font-semibold tracking-[-0.01em] transition-opacity inline-flex items-center justify-center gap-2.5 cursor-pointer whitespace-nowrap shrink-0"
                             >
                               <Lock className="w-4 h-4" strokeWidth={1.8} />
                               <span>
@@ -471,7 +516,7 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                             <button
                               type="button"
                               onClick={handleLoginNoPin}
-                              className="min-h-[44px] px-7 py-3 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-sm font-semibold tracking-[-0.01em] transition-opacity inline-flex items-center justify-center gap-2.5 cursor-pointer whitespace-nowrap shrink-0"
+                              className="min-h-[48px] px-7 py-3.5 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-[15px] font-semibold tracking-[-0.01em] transition-opacity inline-flex items-center justify-center gap-2.5 cursor-pointer whitespace-nowrap shrink-0"
                             >
                               <LogIn className="w-4 h-4" strokeWidth={1.8} />
                               <span>
@@ -487,13 +532,13 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                             <button
                               type="button"
                               onClick={handleFocusCreateAccount}
-                              className={`min-h-[44px] px-5 py-3 rounded-[2px] border text-sm font-medium tracking-[-0.01em] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0 ${
+                              className={`min-h-[48px] px-6 py-3.5 rounded-[2px] border text-[15px] font-semibold tracking-[-0.01em] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0 ${
                                 rightTab === 'create'
                                   ? 'border-[var(--studio-accent)] bg-[var(--studio-surface-hover)] text-[var(--studio-ink)]'
                                   : 'border-[var(--studio-border-strong)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink)]'
                               }`}
                             >
-                              <UserPlus className="w-4 h-4 text-[var(--studio-accent)]" strokeWidth={1.7} />
+                              <UserPlus className="w-4 h-4 text-[var(--studio-accent)]" strokeWidth={1.8} />
                               <span>새 로컬 계정 만들기</span>
                             </button>
                           )}
@@ -504,9 +549,9 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                             <button
                               type="button"
                               onClick={handleEnterGuestMode}
-                              className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:underline underline-offset-4 transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:underline underline-offset-4 transition-colors cursor-pointer"
                             >
-                              <Compass className="w-3.5 h-3.5" strokeWidth={1.6} />
+                              <Compass className="w-4 h-4" strokeWidth={1.7} />
                               <span>게스트로 둘러보기</span>
                             </button>
                           </div>
@@ -517,7 +562,7 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                         <button
                           type="button"
                           onClick={handleFocusCreateAccount}
-                          className="min-h-[44px] px-7 py-3 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-sm font-semibold tracking-[-0.01em] transition-opacity inline-flex items-center justify-center gap-2.5 cursor-pointer whitespace-nowrap shrink-0"
+                          className="min-h-[48px] px-7 py-3.5 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-[15px] font-semibold tracking-[-0.01em] transition-opacity inline-flex items-center justify-center gap-2.5 cursor-pointer whitespace-nowrap shrink-0"
                         >
                           <UserPlus className="w-4 h-4" strokeWidth={1.8} />
                           <span>로컬 계정 만들기</span>
@@ -528,9 +573,9 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                           <button
                             type="button"
                             onClick={handleEnterGuestMode}
-                            className="min-h-[44px] px-5 py-3 rounded-[2px] border border-[var(--studio-border-strong)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] text-sm font-medium tracking-[-0.01em] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
+                            className="min-h-[48px] px-6 py-3.5 rounded-[2px] border border-[var(--studio-border-strong)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] text-[15px] font-semibold tracking-[-0.01em] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
                           >
-                            <Compass className="w-4 h-4 text-[var(--studio-ink-secondary)]" strokeWidth={1.7} />
+                            <Compass className="w-4 h-4 text-[var(--studio-ink-secondary)]" strokeWidth={1.8} />
                             <span>게스트로 둘러보기</span>
                           </button>
                         )}
@@ -541,7 +586,7 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                       <button
                         type="button"
                         onClick={handleCloseModalOnly}
-                        className="min-h-[44px] px-7 py-3 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-sm font-semibold tracking-[-0.01em] transition-opacity inline-flex items-center justify-center gap-2.5 cursor-pointer whitespace-nowrap shrink-0"
+                        className="min-h-[48px] px-7 py-3.5 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-[15px] font-semibold tracking-[-0.01em] transition-opacity inline-flex items-center justify-center gap-2.5 cursor-pointer whitespace-nowrap shrink-0"
                       >
                         <span>스튜디오로 돌아가기</span>
                         <ArrowRight className="w-4 h-4" strokeWidth={1.8} />
@@ -553,16 +598,16 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                           handleCloseModalOnly();
                           onOpenVaultSetup();
                         }}
-                        className="min-h-[44px] px-5 py-3 rounded-[2px] border border-[var(--studio-border-strong)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] text-sm font-medium tracking-[-0.01em] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
+                        className="min-h-[48px] px-6 py-3.5 rounded-[2px] border border-[var(--studio-border-strong)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] text-[15px] font-semibold tracking-[-0.01em] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
                       >
-                        <UserCheck className="w-4 h-4 text-[var(--studio-accent)]" strokeWidth={1.7} />
+                        <UserCheck className="w-4 h-4 text-[var(--studio-accent)]" strokeWidth={1.8} />
                         <span>내 계정 관리</span>
                       </button>
                     </div>
                   )}
 
                   {/* Quiet Browser-Only Assurance Line */}
-                  <p className="mt-5 text-xs text-[var(--studio-ink-muted)] leading-[1.75] max-w-lg">
+                  <p className="mt-6 text-[14px] font-medium text-[var(--studio-ink-muted)] leading-[1.7] max-w-xl">
                     {hasAccountOrPin
                       ? `이 브라우저에 '${localAccount?.accountName || '로컬 스튜디오'}' 로컬 계정이 보관되어 있습니다.${
                           isPinSet
@@ -573,7 +618,7 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                   </p>
                 </div>
 
-                {/* Right Column (5 cols): Local Account / Login Panel Only (Theme controls stay strictly in top-right icons) */}
+                {/* Right Column (5 cols): Local Account / Login Panel Only */}
                 <aside className="lg:col-span-5 border-t border-[var(--studio-border)] lg:border-t-0">
                   <div className="pt-8 lg:pt-0 lg:border-t lg:border-[var(--studio-border)]">
                     {/* Hairline Panel Header / Tab Bar */}
@@ -592,7 +637,7 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                               setLoginError('');
                               setRightTab('login');
                             }}
-                            className={`pb-3.5 text-xs font-semibold tracking-[-0.01em] border-b-2 -mb-px transition-colors cursor-pointer whitespace-nowrap ${
+                            className={`pb-3.5 text-[15px] font-semibold tracking-[-0.01em] border-b-2 -mb-px transition-colors cursor-pointer whitespace-nowrap ${
                               rightTab === 'login'
                                 ? 'border-[var(--studio-accent)] text-[var(--studio-ink)]'
                                 : 'border-transparent text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
@@ -605,7 +650,7 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                             role="tab"
                             aria-selected={rightTab === 'create'}
                             onClick={handleFocusCreateAccount}
-                            className={`pb-3.5 text-xs font-semibold tracking-[-0.01em] border-b-2 -mb-px transition-colors cursor-pointer whitespace-nowrap ${
+                            className={`pb-3.5 text-[15px] font-semibold tracking-[-0.01em] border-b-2 -mb-px transition-colors cursor-pointer whitespace-nowrap ${
                               rightTab === 'create'
                                 ? 'border-[var(--studio-accent)] text-[var(--studio-ink)]'
                                 : 'border-transparent text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
@@ -615,20 +660,20 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                           </button>
                         </div>
 
-                        <span className="hidden sm:inline pb-3.5 text-[11px] text-[var(--studio-ink-muted)] truncate shrink-0">
+                        <span className="hidden sm:inline pb-3.5 text-[13px] font-medium text-[var(--studio-ink-muted)] truncate shrink-0">
                           {rightTab === 'login' ? 'Local Session' : 'Browser Local'}
                         </span>
                       </div>
                     ) : (
                       <div className="flex items-center justify-between gap-4 lg:pt-4 pb-3.5 border-b border-[var(--studio-border)]">
-                        <span className="text-xs font-semibold tracking-[-0.01em] text-[var(--studio-ink)]">
+                        <span className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--studio-ink)]">
                           {hasAccountOrPin
                             ? isPinSet && isGateMode
                               ? '로그인 (PIN)'
                               : '로컬 계정 정보'
                             : '로컬 계정 만들기'}
                         </span>
-                        <span className="text-[11px] text-[var(--studio-ink-muted)] truncate shrink-0">
+                        <span className="text-[13px] font-medium text-[var(--studio-ink-muted)] truncate shrink-0">
                           {hasAccountOrPin ? 'Local Session' : 'Browser Local'}
                         </span>
                       </div>
@@ -637,13 +682,13 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                     {/* Panel 1: Existing Local Account Login / PIN Verification */}
                     {rightTab === 'login' && hasAccountOrPin && (
                       <div className="pt-5 space-y-5">
-                        <div className="pb-4 border-b border-[var(--studio-border)] space-y-1.5">
-                          <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-[var(--studio-accent)]">
+                        <div className="pb-4 border-b border-[var(--studio-border)] space-y-2">
+                          <div className="flex items-center justify-between gap-2 text-[13px] font-semibold text-[var(--studio-accent)]">
                             <span className="inline-flex items-center gap-1.5">
                               {isPinSet ? (
-                                <Lock className="w-3.5 h-3.5 shrink-0" />
+                                <Lock className="w-4 h-4 shrink-0" />
                               ) : (
-                                <HardDrive className="w-3.5 h-3.5 shrink-0" />
+                                <HardDrive className="w-4 h-4 shrink-0" />
                               )}
                               <span>
                                 {isPinSet
@@ -651,16 +696,16 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                                   : 'BROWSER LOCAL ACCOUNT'}
                               </span>
                             </span>
-                            <span className="text-[var(--studio-ink-muted)] font-normal">
+                            <span className="text-[var(--studio-ink-muted)] font-medium">
                               브라우저 전용
                             </span>
                           </div>
 
-                          <h3 className="text-lg font-semibold tracking-[-0.02em] text-[var(--studio-ink)]">
+                          <h3 className="text-[20px] font-bold tracking-[-0.02em] text-[var(--studio-ink)]">
                             {localAccount?.accountName || '로컬 스튜디오 계정'}
                           </h3>
                           {localAccount?.missionLabel && (
-                            <p className="text-xs text-[var(--studio-ink-secondary)]">
+                            <p className="text-[15px] font-medium text-[var(--studio-ink-secondary)]">
                               {localAccount.missionLabel}
                             </p>
                           )}
@@ -674,9 +719,9 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                                 onClick={() => loginPinInputRef.current?.focus()}
                                 className="cursor-text space-y-2.5"
                               >
-                                <div className="flex items-center justify-between text-[11px] text-[var(--studio-ink-secondary)]">
+                                <div className="flex items-center justify-between text-[13px] font-medium text-[var(--studio-ink-secondary)]">
                                   <span>4자리 잠금 PIN 입력</span>
-                                  <span className="text-[var(--studio-ink-muted)] font-mono">
+                                  <span className="text-[var(--studio-ink-muted)] font-mono font-medium">
                                     SHA-256
                                   </span>
                                 </div>
@@ -724,7 +769,7 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                                           className={`w-2.5 h-2.5 rounded-full transition-transform duration-150 ${
                                             filled
                                               ? 'bg-[var(--studio-ink)] scale-100'
-                                              : 'bg-[var(--studio-border-strong)] scale-50 opacity-50'
+                                              : 'bg-[var(--studio-border-strong)] scale-75'
                                           }`}
                                         />
                                       </div>
@@ -734,8 +779,8 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                               </div>
 
                               {loginError && (
-                                <div className="py-2 px-3 border-t border-b border-[var(--studio-accent)]/40 bg-[var(--studio-accent-soft)] flex items-center gap-2 text-xs text-[var(--studio-accent)] font-medium">
-                                  <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                                <div className="py-2.5 px-3 border-t border-b border-[var(--studio-accent)]/40 bg-[var(--studio-accent-soft)] flex items-center gap-2 text-[14px] text-[var(--studio-accent)] font-medium">
+                                  <ShieldAlert className="w-4 h-4 shrink-0" />
                                   <span>{loginError}</span>
                                 </div>
                               )}
@@ -748,7 +793,7 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                                     type="button"
                                     disabled={isVerifyingPin}
                                     onClick={() => handleLoginDigit(digit)}
-                                    className="h-10 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] hover:border-[var(--studio-border-strong)] active:bg-[var(--studio-surface-alt)] text-sm font-mono font-medium text-[var(--studio-ink)] transition-colors cursor-pointer"
+                                    className="h-11 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] hover:border-[var(--studio-border-strong)] active:bg-[var(--studio-surface-alt)] text-[16px] font-mono font-semibold text-[var(--studio-ink)] transition-colors cursor-pointer"
                                   >
                                     {digit}
                                   </button>
@@ -761,7 +806,7 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                                     setLoginError('');
                                     loginPinInputRef.current?.focus();
                                   }}
-                                  className="h-10 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[11px] font-medium text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+                                  className="h-11 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[13px] font-medium text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
                                 >
                                   지우기
                                 </button>
@@ -769,7 +814,7 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                                   type="button"
                                   disabled={isVerifyingPin}
                                   onClick={() => handleLoginDigit('0')}
-                                  className="h-10 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] hover:border-[var(--studio-border-strong)] active:bg-[var(--studio-surface-alt)] text-sm font-mono font-medium text-[var(--studio-ink)] transition-colors cursor-pointer"
+                                  className="h-11 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] hover:border-[var(--studio-border-strong)] active:bg-[var(--studio-surface-alt)] text-[16px] font-mono font-semibold text-[var(--studio-ink)] transition-colors cursor-pointer"
                                 >
                                   0
                                 </button>
@@ -777,20 +822,20 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                                   type="button"
                                   disabled={isVerifyingPin}
                                   onClick={handleLoginBackspace}
-                                  className="h-10 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] flex items-center justify-center text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+                                  className="h-11 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] flex items-center justify-center text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
                                   aria-label="한 글자 지우기"
                                 >
                                   <Delete className="w-4 h-4" />
                                 </button>
                               </div>
 
-                              <p className="text-[11px] leading-[1.65] text-[var(--studio-ink-muted)]">
+                              <p className="text-[13px] font-medium leading-[1.6] text-[var(--studio-ink-muted)]">
                                 PIN으로 로그인한 뒤 상단 ‘내 계정’에서 계정 정보 수정, PIN 변경 및 해제를 진행할 수 있습니다.
                               </p>
                             </div>
                           ) : (
                             <div className="space-y-4">
-                              <p className="text-xs leading-[1.75] text-[var(--studio-ink-secondary)]">
+                              <p className="text-[15px] leading-[1.65] text-[var(--studio-ink-secondary)]">
                                 현재 로컬 계정은 PIN 잠금 없이 바로 로그인할 수 있습니다. 로그인 후 필요하면 ‘내 계정’에서 4자리 PIN 잠금을 추가할 수 있습니다.
                               </p>
 
@@ -798,9 +843,9 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                                 <button
                                   type="button"
                                   onClick={handleLoginNoPin}
-                                  className="w-full min-h-[42px] px-4 py-2.5 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-xs font-semibold inline-flex items-center justify-center gap-2 transition-opacity cursor-pointer whitespace-nowrap"
+                                  className="w-full min-h-[46px] px-4 py-3 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-[15px] font-semibold inline-flex items-center justify-center gap-2 transition-opacity cursor-pointer whitespace-nowrap"
                                 >
-                                  <LogIn className="w-3.5 h-3.5" />
+                                  <LogIn className="w-4 h-4" />
                                   <span>
                                     {localAccount?.accountName
                                       ? `'${localAccount.accountName}'으로 로그인`
@@ -811,7 +856,7 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                                 <button
                                   type="button"
                                   onClick={handleFocusCreateAccount}
-                                  className="w-full min-h-[40px] px-4 py-2 rounded-[2px] border border-[var(--studio-border-strong)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
+                                  className="w-full min-h-[44px] px-4 py-2.5 rounded-[2px] border border-[var(--studio-border-strong)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] text-[15px] font-medium transition-colors cursor-pointer whitespace-nowrap"
                                 >
                                   다른 로컬 계정으로 새로 만들기
                                 </button>
@@ -823,7 +868,7 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                             <button
                               type="button"
                               onClick={handleCloseModalOnly}
-                              className="flex-1 min-h-[40px] px-4 py-2 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-xs font-semibold transition-opacity cursor-pointer whitespace-nowrap"
+                              className="flex-1 min-h-[44px] px-4 py-2.5 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-[15px] font-semibold transition-opacity cursor-pointer whitespace-nowrap"
                             >
                               스튜디오로 돌아가기
                             </button>
@@ -833,7 +878,7 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                                 handleCloseModalOnly();
                                 onOpenVaultSetup();
                               }}
-                              className="min-h-[40px] px-4 py-2 rounded-[2px] border border-[var(--studio-border-strong)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
+                              className="min-h-[44px] px-4 py-2.5 rounded-[2px] border border-[var(--studio-border-strong)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] text-[15px] font-medium transition-colors cursor-pointer whitespace-nowrap"
                             >
                               프로필 · PIN 관리
                             </button>
@@ -847,14 +892,14 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                       <div className="pt-5">
                         <form onSubmit={handleCreateInlineAccount} className="space-y-4">
                           {hasAccountOrPin && !isPinSet && (
-                            <p className="text-[11.5px] leading-[1.65] text-[var(--studio-ink-secondary)] pb-3 border-b border-[var(--studio-border)]">
+                            <p className="text-[14px] leading-[1.6] text-[var(--studio-ink-secondary)] pb-3 border-b border-[var(--studio-border)]">
                               새 로컬 프로필을 생성하면 기존 로컬 계정 이름({localAccount?.accountName})이 새 정보로 전환됩니다.
                             </p>
                           )}
 
                           {formError && (
-                            <div className="py-2 px-3 border-t border-b border-[var(--studio-accent)]/40 bg-[var(--studio-accent-soft)] flex items-center gap-2 text-xs text-[var(--studio-accent)] font-medium">
-                              <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                            <div className="py-2.5 px-3 border-t border-b border-[var(--studio-accent)]/40 bg-[var(--studio-accent-soft)] flex items-center gap-2 text-[14px] text-[var(--studio-accent)] font-medium">
+                              <ShieldAlert className="w-4 h-4 shrink-0" />
                               <span>{formError}</span>
                             </div>
                           )}
@@ -862,7 +907,7 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                           <div>
                             <label
                               htmlFor="welcome-account-name-input"
-                              className="block text-[11px] font-medium text-[var(--studio-ink-secondary)] mb-1.5"
+                              className="block text-[14px] font-semibold text-[var(--studio-ink-secondary)] mb-1.5"
                             >
                               계정 · 작성자 이름 <span className="text-[var(--studio-accent)]">*</span>
                             </label>
@@ -874,17 +919,17 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                               onChange={(e) => setAccountName(e.target.value)}
                               placeholder="예: 김은혜 선교사 · 새벽빛 교회"
                               maxLength={48}
-                              className="w-full px-3.5 py-2.5 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[13px] text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)] transition-colors"
+                              className="w-full px-3.5 py-2.5 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[15px] text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)] transition-colors"
                             />
                           </div>
 
                           <div>
                             <label
                               htmlFor="welcome-mission-label-input"
-                              className="block text-[11px] font-medium text-[var(--studio-ink-secondary)] mb-1.5"
+                              className="block text-[14px] font-semibold text-[var(--studio-ink-secondary)] mb-1.5"
                             >
                               사역 · 프로젝트 라벨{' '}
-                              <span className="text-[var(--studio-ink-muted)]">(선택)</span>
+                              <span className="text-[var(--studio-ink-muted)] font-medium">(선택)</span>
                             </label>
                             <input
                               id="welcome-mission-label-input"
@@ -893,14 +938,14 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                               onChange={(e) => setMissionLabel(e.target.value)}
                               placeholder="예: 2026 동남아시아 사역 보고 / 주일 설교"
                               maxLength={64}
-                              className="w-full px-3.5 py-2.5 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[13px] text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)] transition-colors"
+                              className="w-full px-3.5 py-2.5 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[15px] text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)] transition-colors"
                             />
                           </div>
 
                           <div className="pt-3 border-t border-[var(--studio-border)] space-y-3">
                             <div className="flex items-center justify-between gap-3">
-                              <div className="flex items-center gap-2 text-xs font-medium text-[var(--studio-ink)]">
-                                <Lock className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" />
+                              <div className="flex items-center gap-2 text-[15px] font-medium text-[var(--studio-ink)]">
+                                <Lock className="w-4 h-4 text-[var(--studio-accent)] shrink-0" />
                                 <span>4자리 잠금 PIN 함께 설정 (선택)</span>
                               </div>
                               <button
@@ -911,7 +956,7 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                                   setConfirmPin('');
                                   setFormError('');
                                 }}
-                                className={`px-2.5 py-1 rounded-[2px] border text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                                className={`px-3 py-1.5 rounded-[2px] border text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                                   enablePin
                                     ? 'bg-[var(--studio-accent)] border-[var(--studio-accent)] text-[var(--studio-accent-ink)]'
                                     : 'bg-transparent border-[var(--studio-border)] text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)]'
@@ -933,7 +978,7 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                                   }
                                   placeholder="4자리 PIN"
                                   aria-label="4자리 PIN 번호"
-                                  className="w-full text-center tracking-[0.35em] text-sm font-mono py-2 px-3 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)] transition-colors"
+                                  className="w-full text-center tracking-[0.35em] text-[16px] font-mono py-2.5 px-3 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)] transition-colors"
                                 />
                                 <input
                                   type="password"
@@ -945,12 +990,12 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                                   }
                                   placeholder="PIN 확인"
                                   aria-label="PIN 번호 확인"
-                                  className="w-full text-center tracking-[0.35em] text-sm font-mono py-2 px-3 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)] transition-colors"
+                                  className="w-full text-center tracking-[0.35em] text-[16px] font-mono py-2.5 px-3 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)] transition-colors"
                                 />
                               </div>
                             )}
 
-                            <p className="text-[11px] leading-[1.65] text-[var(--studio-ink-muted)]">
+                            <p className="text-[13px] font-medium leading-[1.6] text-[var(--studio-ink-muted)]">
                               모든 정보는 외부 서버 전송 없이 이 기기의 브라우저에만 저장됩니다.
                             </p>
                           </div>
@@ -963,9 +1008,9 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                                 (enablePin && (pin.length !== 4 || confirmPin.length !== 4)) ||
                                 isSubmitting
                               }
-                              className="w-full min-h-[42px] px-4 py-2.5 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 disabled:opacity-35 disabled:cursor-not-allowed text-[var(--studio-accent-ink)] text-xs font-semibold inline-flex items-center justify-center gap-2 transition-opacity cursor-pointer whitespace-nowrap"
+                              className="w-full min-h-[46px] px-4 py-3 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed text-[var(--studio-accent-ink)] text-[15px] font-semibold inline-flex items-center justify-center gap-2 transition-opacity cursor-pointer whitespace-nowrap"
                             >
-                              <Check className="w-3.5 h-3.5" />
+                              <Check className="w-4 h-4" />
                               <span>로컬 계정 만들고 시작</span>
                             </button>
                           </div>
@@ -984,8 +1029,8 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-10 lg:gap-14">
                   {EDITORIAL_SPREAD_ITEMS.map((item) => (
                     <article key={item.index} className="space-y-3">
-                      <div className="flex items-center gap-3 text-xs">
-                        <span className="font-mono font-medium tabular-nums text-[var(--studio-accent)]">
+                      <div className="flex items-center gap-3 text-[14px]">
+                        <span className="font-mono font-semibold tabular-nums text-[var(--studio-accent)]">
                           {item.index}
                         </span>
                         <span
@@ -994,11 +1039,11 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                         />
                       </div>
 
-                      <h2 className="text-[17px] font-semibold tracking-[-0.02em] leading-snug text-[var(--studio-ink)]">
+                      <h2 className="text-[19px] font-bold tracking-[-0.02em] leading-[1.4] text-[var(--studio-ink)]">
                         {item.title}
                       </h2>
 
-                      <p className="text-[13.5px] leading-[1.82] text-[var(--studio-ink-secondary)] font-normal">
+                      <p className="text-[15px] leading-[1.7] text-[var(--studio-ink-secondary)] font-normal">
                         {item.body}
                       </p>
                     </article>

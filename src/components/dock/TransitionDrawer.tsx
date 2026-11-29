@@ -44,7 +44,7 @@ export const TransitionDrawer: React.FC<TransitionDrawerProps> = ({
                   }`}
                 />
                 <span
-                  className={`text-xs font-medium truncate ${
+                  className={`text-[14px] font-semibold truncate ${
                     isSelected
                       ? 'text-[var(--studio-ink)]'
                       : 'text-[var(--studio-ink-secondary)] group-hover:text-[var(--studio-ink)]'
@@ -153,12 +153,12 @@ export const TransitionDrawer: React.FC<TransitionDrawerProps> = ({
                   <div className="w-10 h-6 rounded-[2px] flex items-center justify-center bg-[var(--studio-surface-alt)] border border-[var(--studio-border)]">
                     <RotateCcw className="w-3.5 h-3.5 text-[var(--studio-ink-secondary)]" />
                   </div>
-                  <span className="text-[9.5px] text-[var(--studio-ink-muted)]">직접 전환</span>
+                  <span className="text-[13px] font-medium text-[var(--studio-ink-muted)]">직접 전환</span>
                 </div>
               )}
             </div>
 
-            <div className="mt-1 flex items-center justify-between text-[10px] text-[var(--studio-ink-muted)]">
+            <div className="mt-1 flex items-center justify-between text-[13px] font-medium text-[var(--studio-ink-muted)]">
               <span>{item.badge}</span>
             </div>
           </button>

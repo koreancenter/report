@@ -179,13 +179,13 @@ export function LeftSidebar({
               }}
               title={tab.title}
               aria-current={isActive ? 'page' : undefined}
-              className={`relative flex items-center justify-center gap-1.5 py-2.5 px-2 text-[13px] tracking-[0.01em] whitespace-nowrap transition-colors duration-150 cursor-pointer focus-visible:outline-1 focus-visible:outline-inset focus-visible:outline-[var(--studio-accent)] ${
+              className={`relative flex items-center justify-center gap-1.5 py-2.5 px-2 text-[14px] tracking-[0.005em] whitespace-nowrap transition-colors duration-150 cursor-pointer focus-visible:outline-1 focus-visible:outline-inset focus-visible:outline-[var(--studio-accent)] ${
                 isActive
                   ? 'bg-[var(--studio-surface)] text-[var(--studio-ink)] font-semibold'
                   : 'text-[var(--studio-ink-secondary)] font-medium hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]/65'
               }`}
             >
-              <span className={isActive ? 'text-[var(--studio-accent)]' : 'opacity-80'}>
+              <span className={isActive ? 'text-[var(--studio-accent)]' : 'text-[var(--studio-ink-secondary)]'}>
                 {tab.icon}
               </span>
               <span>{tab.label}</span>
@@ -205,9 +205,9 @@ export function LeftSidebar({
         {/* View 0: Sejong Editorial Program Index */}
         {editorMode === 'outline' && (
           <div className="flex-1 flex flex-col min-h-0 overflow-y-auto custom-scrollbar pr-1">
-            <div className="flex items-center justify-between px-3 pb-2.5 mb-1 border-b border-[var(--studio-border)] text-[11px] tracking-[0.04em] text-[var(--studio-ink-muted)] shrink-0">
+            <div className="flex items-center justify-between px-3 pb-2.5 mb-1 border-b border-[var(--studio-border)] text-[13px] font-semibold tracking-[0.02em] text-[var(--studio-ink-muted)] shrink-0">
               <span>프로그램 목차</span>
-              <span className="font-mono tabular-nums">총 {String(slides.length).padStart(2, '0')}장</span>
+              <span className="font-mono tabular-nums font-medium">총 {String(slides.length).padStart(2, '0')}장</span>
             </div>
 
             <div className="divide-y divide-[var(--studio-border)]">
@@ -234,27 +234,27 @@ export function LeftSidebar({
                       className="w-full text-left px-3 py-3.5 flex items-baseline gap-3 cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)]"
                     >
                       <span
-                        className={`text-[11px] font-mono tabular-nums shrink-0 transition-colors ${
+                        className={`text-[13px] font-mono tabular-nums shrink-0 transition-colors ${
                           isActive
-                            ? 'text-[var(--studio-accent)] font-semibold'
-                            : 'text-[var(--studio-ink-muted)] group-hover:text-[var(--studio-ink-secondary)]'
+                            ? 'text-[var(--studio-accent)] font-bold'
+                            : 'text-[var(--studio-ink-muted)] font-medium group-hover:text-[var(--studio-ink-secondary)]'
                         }`}
                       >
                         {String(idx + 1).padStart(2, '0')}
                       </span>
 
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-1.5 text-[10.5px] tracking-[0.03em] text-[var(--studio-ink-muted)] mb-0.5">
-                          <span className={isActive ? 'text-[var(--studio-accent)] font-medium' : ''}>
+                        <div className="flex items-center gap-1.5 text-[13px] font-medium tracking-[0.01em] text-[var(--studio-ink-muted)] mb-0.5">
+                          <span className={isActive ? 'text-[var(--studio-accent)] font-semibold' : ''}>
                             {typeLabel}
                           </span>
                         </div>
 
                         <div
-                          className={`font-sans text-[14.5px] leading-[1.45] tracking-[-0.02em] truncate transition-colors ${
+                          className={`font-sans text-[15px] leading-[1.5] tracking-[-0.015em] truncate transition-colors ${
                             isActive
                               ? 'text-[var(--studio-ink)] font-semibold'
-                              : 'text-[var(--studio-ink-secondary)] font-medium group-hover:text-[var(--studio-ink)]'
+                              : 'text-[var(--studio-ink)] font-medium'
                           }`}
                         >
                           {cleanTitle}
@@ -262,9 +262,9 @@ export function LeftSidebar({
 
                         {cleanSub && (
                           <div
-                            className={`mt-0.5 text-[11.5px] leading-[1.5] truncate transition-colors ${
+                            className={`mt-0.5 text-[13.5px] leading-[1.55] truncate transition-colors ${
                               isActive
-                                ? 'text-[var(--studio-ink-secondary)]'
+                                ? 'text-[var(--studio-ink-secondary)] font-medium'
                                 : 'text-[var(--studio-ink-muted)] group-hover:text-[var(--studio-ink-secondary)]'
                             }`}
                           >
@@ -334,9 +334,9 @@ export function LeftSidebar({
                 <button
                   type="button"
                   onClick={onAddSlide}
-                  className="w-full py-2.5 px-3 rounded-[2px] border border-dashed border-[var(--studio-border-strong)] text-[12px] tracking-[0.02em] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:border-[var(--studio-accent)] hover:bg-[var(--studio-surface-alt)] transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                  className="w-full py-2.5 px-3 rounded-[2px] border border-dashed border-[var(--studio-border-strong)] text-[14px] font-medium tracking-[0.01em] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:border-[var(--studio-accent)] hover:bg-[var(--studio-surface-alt)] transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                 >
-                  <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <Plus className="w-4 h-4" strokeWidth={1.6} />
                   <span>새 장면 추가</span>
                 </button>
               </div>
@@ -408,15 +408,15 @@ export function LeftSidebar({
                   onClick={() =>
                     applyMarkdownFormat('\n---\n# 새로운 슬라이드\n## 부제목\n- 내용 1\n- 내용 2\n', '')
                   }
-                  className="ml-1.5 px-2 py-1 rounded-[2px] hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] text-[11px] font-sans flex items-center gap-1 cursor-pointer transition-colors"
+                  className="ml-1.5 px-2 py-1 rounded-[2px] hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] text-[13px] font-medium font-sans flex items-center gap-1 cursor-pointer transition-colors"
                   title="새 슬라이드 분할 구분자 (---)"
                 >
-                  <Plus className="w-3 h-3" strokeWidth={1.5} />
+                  <Plus className="w-3.5 h-3.5" strokeWidth={1.6} />
                   <span>장면 분할</span>
                 </button>
               </div>
 
-              <span className="text-[11px] text-[var(--studio-ink-muted)] font-mono tabular-nums shrink-0">
+              <span className="text-[13px] font-medium text-[var(--studio-ink-muted)] font-mono tabular-nums shrink-0">
                 {markdown.length}자
               </span>
             </div>
@@ -434,7 +434,7 @@ export function LeftSidebar({
               onClick={handleEditorCursorMove}
               onPaste={handlePaste}
               placeholder="마크다운 대본을 작성하세요. '---' 로 슬라이드가 분할됩니다."
-              className="flex-1 w-full bg-transparent text-[var(--studio-ink)] px-1.5 py-2.5 font-mono text-[13px] leading-[1.85] tracking-[0.01em] resize-none focus:outline-none custom-scrollbar select-text selection:bg-[var(--studio-accent)]/25 selection:text-[var(--studio-ink)] placeholder:text-[var(--studio-ink-muted)]"
+              className="flex-1 w-full bg-transparent text-[var(--studio-ink)] px-1.5 py-2.5 font-mono text-[15px] leading-[1.8] tracking-[0.005em] resize-none focus:outline-none custom-scrollbar select-text selection:bg-[var(--studio-accent)]/25 selection:text-[var(--studio-ink)] placeholder:text-[var(--studio-ink-muted)]"
               spellCheck={false}
             />
           </div>

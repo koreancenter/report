@@ -92,9 +92,11 @@ export interface ModalHubProps {
   localAccount?: LocalAccountProfile | null;
   isPinSet?: boolean;
 
-  // Theme
+  // Theme & UI Scale
   studioThemeId?: StudioThemeId;
   onChangeStudioTheme?: (themeId: StudioThemeId) => void;
+  uiFontScale?: number;
+  onChangeUiFontScale?: (scale: number) => void;
 
   // Toasts
   toasts: ToastMessage[];
@@ -124,12 +126,12 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
             >
               <div className="flex items-center justify-between px-6 sm:px-7 py-5 bg-[var(--studio-surface)] border-b border-[var(--studio-border)] shrink-0">
                 <div className="flex items-start gap-3">
-                  <Eye className="w-4 h-4 text-[var(--studio-accent)] mt-1 shrink-0" strokeWidth={1.6} />
+                  <Eye className="w-4 h-4 text-[var(--studio-accent)] mt-1 shrink-0" strokeWidth={1.7} />
                   <div>
-                    <h2 className="font-sans text-[17px] font-semibold text-[var(--studio-ink)] tracking-[-0.02em]">
+                    <h2 className="font-sans text-[18px] font-bold text-[var(--studio-ink)] tracking-[-0.02em]">
                       단일 HTML 실시간 시뮬레이터
                     </h2>
-                    <p className="text-[11px] text-[var(--studio-ink-muted)] mt-0.5">
+                    <p className="text-[13px] font-medium text-[var(--studio-ink-muted)] mt-1">
                       {props.exportPasscodeConfig.enabled && props.exportPasscodeConfig.passcode.trim().length >= 4
                         ? 'AES-256-GCM 암호화 잠금이 적용된 배포 빌드입니다. 비밀번호를 입력해 복호화를 테스트할 수 있습니다.'
                         : '외부 서버 없이 브라우저 단독으로 구동되는 독립형 배포 빌드입니다.'}
@@ -154,9 +156,9 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
                         setTimeout(() => URL.revokeObjectURL(url), 10000);
                       } catch (_) {}
                     }}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] bg-transparent hover:bg-[var(--studio-surface-hover)] border border-[var(--studio-border)] text-[var(--studio-ink)] text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-[2px] bg-transparent hover:bg-[var(--studio-surface-hover)] border border-[var(--studio-border)] text-[var(--studio-ink)] text-[14px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    <ExternalLink className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
+                    <ExternalLink className="w-4 h-4 text-[var(--studio-accent)]" />
                     <span>새 탭에서 열기</span>
                   </button>
 
@@ -182,14 +184,14 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
                 </div>
               </div>
 
-              <div className="px-6 sm:px-7 py-4 bg-[var(--studio-surface-alt)]/60 border-t border-[var(--studio-border)] flex items-center justify-between text-xs text-[var(--studio-ink-secondary)] shrink-0">
-                <span className="font-mono tabular-nums">
-                  파일 크기: <strong className="text-[var(--studio-ink)] font-medium">{htmlSizeKb.toFixed(1)} KB</strong>
+              <div className="px-6 sm:px-7 py-4 bg-[var(--studio-surface-alt)] border-t border-[var(--studio-border)] flex items-center justify-between text-[14px] text-[var(--studio-ink-secondary)] shrink-0">
+                <span className="font-mono font-medium tabular-nums">
+                  파일 크기: <strong className="text-[var(--studio-ink)] font-semibold">{htmlSizeKb.toFixed(1)} KB</strong>
                 </span>
                 <button
                   type="button"
                   onClick={props.onDownloadHtmlFile}
-                  className="px-5 py-2 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] font-medium text-xs tracking-wide transition-opacity cursor-pointer whitespace-nowrap shrink-0"
+                  className="px-5 py-2.5 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] font-semibold text-[14px] tracking-wide transition-opacity cursor-pointer whitespace-nowrap shrink-0"
                 >
                   지금 다운로드
                 </button>
@@ -301,6 +303,8 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
         onChangeStudioTheme={props.onChangeStudioTheme}
         localAccount={props.localAccount}
         isPinSet={props.isPinSet}
+        uiFontScale={props.uiFontScale}
+        onChangeUiFontScale={props.onChangeUiFontScale}
       />
 
       {/* Toast Notification Container */}

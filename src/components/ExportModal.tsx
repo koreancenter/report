@@ -281,7 +281,7 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.985, y: 8 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="relative w-full max-w-4xl h-[min(620px,88vh)] bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[var(--studio-canvas-shadow)] overflow-hidden z-10 text-[var(--studio-ink)] flex flex-col"
+            className="relative w-full max-w-4xl h-[min(680px,90vh)] bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[var(--studio-canvas-shadow)] overflow-hidden z-10 text-[var(--studio-ink)] flex flex-col"
             role="dialog"
             aria-modal="true"
             aria-labelledby="export-modal-title"
@@ -289,15 +289,15 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
             {/* Header */}
             <div className="flex items-start justify-between gap-4 px-6 sm:px-8 py-5 bg-[var(--studio-surface)] border-b border-[var(--studio-border)] shrink-0">
               <div className="flex items-start gap-3">
-                <Share2 className="w-4 h-4 text-[var(--studio-accent)] mt-1 shrink-0" strokeWidth={1.6} />
+                <Share2 className="w-5 h-5 text-[var(--studio-accent)] mt-0.5 shrink-0" strokeWidth={1.75} />
                 <div>
                   <h2
                     id="export-modal-title"
-                    className="text-[17px] sm:text-lg font-semibold tracking-[-0.02em] text-[var(--studio-ink)]"
+                    className="text-[18px] sm:text-[19px] font-bold tracking-[-0.02em] text-[var(--studio-ink)]"
                   >
                     슬라이드 내보내기 및 웹 공유
                   </h2>
-                  <p className="text-xs text-[var(--studio-ink-muted)] mt-1 font-normal">
+                  <p className="text-[13px] text-[var(--studio-ink-muted)] mt-1 font-medium">
                     고유 웹 링크 배포 및 오프라인 독립 파일 추출
                   </p>
                 </div>
@@ -325,7 +325,7 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                 role="tab"
                 aria-selected={mobileTab === 'web'}
                 onClick={() => setMobileTab('web')}
-                className={`py-3 text-xs font-semibold border-b-2 -mb-px transition-colors cursor-pointer whitespace-nowrap ${
+                className={`py-3 text-[14px] font-semibold border-b-2 -mb-px transition-colors cursor-pointer whitespace-nowrap ${
                   mobileTab === 'web'
                     ? 'border-[var(--studio-accent)] text-[var(--studio-ink)]'
                     : 'border-transparent text-[var(--studio-ink-muted)]'
@@ -338,7 +338,7 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                 role="tab"
                 aria-selected={mobileTab === 'offline'}
                 onClick={() => setMobileTab('offline')}
-                className={`py-3 text-xs font-semibold border-b-2 -mb-px transition-colors cursor-pointer whitespace-nowrap ${
+                className={`py-3 text-[14px] font-semibold border-b-2 -mb-px transition-colors cursor-pointer whitespace-nowrap ${
                   mobileTab === 'offline'
                     ? 'border-[var(--studio-accent)] text-[var(--studio-ink)]'
                     : 'border-transparent text-[var(--studio-ink-muted)]'
@@ -360,24 +360,24 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                 <section className="space-y-3.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <Globe className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.6} />
-                      <h3 className="text-[13.5px] font-semibold tracking-[-0.015em] text-[var(--studio-ink)]">
+                      <Globe className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.75} />
+                      <h3 className="text-[15px] font-bold tracking-[-0.015em] text-[var(--studio-ink)]">
                         웹 링크로 바로 공유
                       </h3>
                     </div>
-                    <span className="text-[11px] font-mono tracking-wide text-[var(--studio-ink-muted)] whitespace-nowrap">
+                    <span className="text-[13px] font-mono font-medium tracking-wide text-[var(--studio-ink-muted)] whitespace-nowrap">
                       {isEncryptionReady ? 'AES-256-GCM 잠금' : '즉시 배포'}
                     </span>
                   </div>
 
-                  <p className="text-xs text-[var(--studio-ink-secondary)] leading-[1.7]">
+                  <p className="text-[14px] text-[var(--studio-ink-secondary)] leading-[1.65]">
                     별도 파일 전송 없이 스마트폰·PC에서 바로 여는 고유 웹 링크를 생성합니다.
                   </p>
 
                   {!publishedUrl ? (
                     <div className="space-y-3">
-                      <div className="flex items-center rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)]/55 overflow-hidden focus-within:border-[var(--studio-accent)] transition-colors">
-                        <div className="flex items-center gap-1.5 px-3 py-2.5 border-r border-[var(--studio-border)] text-[var(--studio-accent)] text-xs font-mono shrink-0">
+                      <div className="flex items-center rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] overflow-hidden focus-within:border-[var(--studio-accent)] transition-colors">
+                        <div className="flex items-center gap-1.5 px-3 py-2.5 border-r border-[var(--studio-border)] text-[var(--studio-accent)] text-[13px] font-mono font-medium shrink-0">
                           <LinkIcon className="w-3.5 h-3.5 shrink-0" />
                           <span>kwavemission.org/</span>
                         </div>
@@ -392,12 +392,12 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                           }}
                           placeholder="custom-slug"
                           maxLength={40}
-                          className="flex-1 min-w-0 px-3 py-2.5 bg-transparent text-xs text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none font-mono tracking-wide"
+                          className="flex-1 min-w-0 px-3 py-2.5 bg-transparent text-[14px] text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none font-mono tracking-wide"
                         />
                       </div>
 
                       {publishError && (
-                        <p className="py-2 px-3 border-t border-b border-[var(--studio-accent)]/40 bg-[var(--studio-accent-soft)] text-[11px] text-[var(--studio-accent)] font-medium leading-relaxed">
+                        <p className="py-2 px-3 border-t border-b border-[var(--studio-accent)]/40 bg-[var(--studio-accent-soft)] text-[13px] text-[var(--studio-accent)] font-medium leading-relaxed">
                           {publishError}
                         </p>
                       )}
@@ -406,7 +406,7 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                         type="button"
                         onClick={handlePublish}
                         disabled={isPublishing || !slug.trim() || isEncryptionBlocked}
-                        className="w-full min-h-[40px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] font-semibold text-xs tracking-wide transition-opacity disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                        className="w-full min-h-[42px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] font-semibold text-[14px] tracking-wide transition-opacity disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
                       >
                         {isPublishing ? (
                           <>
@@ -415,7 +415,7 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                           </>
                         ) : (
                           <>
-                            {isEncryptionReady ? <Lock className="w-3.5 h-3.5" /> : <LinkIcon className="w-3.5 h-3.5" />}
+                            {isEncryptionReady ? <Lock className="w-4 h-4" /> : <LinkIcon className="w-4 h-4" />}
                             <span>{isEncryptionReady ? '암호화된 웹 링크 생성' : '웹 링크 생성 및 배포'}</span>
                           </>
                         )}
@@ -424,8 +424,8 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                   ) : (
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-[var(--studio-accent)] flex items-center gap-1.5">
-                          <Check className="w-3.5 h-3.5" />
+                        <span className="text-[14px] font-semibold text-[var(--studio-accent)] flex items-center gap-1.5">
+                          <Check className="w-4 h-4" />
                           웹 링크 배포 완료
                         </span>
                         <button
@@ -434,15 +434,15 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                             setPublishedUrl(null);
                             setPublishedLocalUrl(null);
                           }}
-                          className="text-[11px] text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] cursor-pointer flex items-center gap-1"
+                          className="text-[13px] font-medium text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] cursor-pointer flex items-center gap-1"
                         >
-                          <RefreshCw className="w-3 h-3" />
+                          <RefreshCw className="w-3.5 h-3.5" />
                           <span>주소 재설정</span>
                         </button>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)]/55">
-                        <span className="font-mono text-xs text-[var(--studio-accent)] truncate select-all">
+                      <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)]">
+                        <span className="font-mono text-[13px] font-medium text-[var(--studio-accent)] truncate select-all">
                           {publishedUrl}
                         </span>
                         {publishedLocalUrl && (
@@ -450,10 +450,10 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                             href={publishedLocalUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-[11px] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] flex items-center gap-1 px-2 py-1 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] shrink-0"
+                            className="text-[13px] font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] flex items-center gap-1 px-2.5 py-1 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] shrink-0"
                           >
                             <span>열기</span>
-                            <ExternalLink className="w-3 h-3" />
+                            <ExternalLink className="w-3.5 h-3.5" />
                           </a>
                         )}
                       </div>
@@ -462,7 +462,7 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                         <button
                           type="button"
                           onClick={handleCopyPublishedLink}
-                          className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-[2px] text-xs font-semibold transition-opacity cursor-pointer whitespace-nowrap ${
+                          className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-[2px] text-[13px] font-semibold transition-opacity cursor-pointer whitespace-nowrap ${
                             isCopiedPublishedUrl
                               ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)]'
                               : 'bg-[var(--studio-ink)] hover:opacity-90 text-[var(--studio-bg)]'
@@ -475,7 +475,7 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                         <button
                           type="button"
                           onClick={handleKakaoShare}
-                          className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
+                          className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap"
                         >
                           <MessageCircle className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
                           <span>{kakaoShareCopied ? '복사됨' : '카톡 공유'}</span>
@@ -484,7 +484,7 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                         <button
                           type="button"
                           onClick={() => setShowQrModal(true)}
-                          className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-xs font-medium text-[var(--studio-ink)] transition-colors cursor-pointer whitespace-nowrap"
+                          className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[13px] font-medium text-[var(--studio-ink)] transition-colors cursor-pointer whitespace-nowrap"
                         >
                           <QrCode className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
                           <span>QR코드</span>
@@ -503,15 +503,15 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex items-center gap-2.5 min-w-0">
                             {isSecurityEnabled ? (
-                              <ShieldCheck className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.7} />
+                              <ShieldCheck className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.75} />
                             ) : (
-                              <ShieldOff className="w-4 h-4 text-[var(--studio-ink-muted)] shrink-0" strokeWidth={1.6} />
+                              <ShieldOff className="w-4 h-4 text-[var(--studio-ink-muted)] shrink-0" strokeWidth={1.7} />
                             )}
                             <div className="min-w-0">
-                              <div className="text-xs font-semibold text-[var(--studio-ink)] truncate">
+                              <div className="text-[14px] font-semibold text-[var(--studio-ink)] truncate">
                                 출고 전 보안 점검
                               </div>
-                              <div className="text-[11px] text-[var(--studio-ink-muted)] truncate mt-0.5">
+                              <div className="text-[13px] font-medium text-[var(--studio-ink-muted)] truncate mt-0.5">
                                 {securitySummaryText}
                                 {exportAudit.mediaAudit.rawDataImageCount > 0
                                   ? ` · EXIF ${exportAudit.mediaAudit.rawDataImageCount}장`
@@ -524,12 +524,12 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                             <button
                               type="button"
                               onClick={() => setIsAuditExpanded((prev) => !prev)}
-                              className="px-2 py-1.5 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[11px] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                              className="px-2.5 py-1.5 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[13px] font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
                               aria-expanded={isAuditExpanded}
                             >
                               <span>상세</span>
                               <ChevronDown
-                                className={`w-3 h-3 transition-transform duration-150 ${
+                                className={`w-3.5 h-3.5 transition-transform duration-150 ${
                                   isAuditExpanded ? 'rotate-180' : ''
                                 }`}
                               />
@@ -538,7 +538,7 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                             <button
                               type="button"
                               onClick={onToggleSecurity}
-                              className={`px-2.5 py-1.5 rounded-[2px] border text-[11px] font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+                              className={`px-3 py-1.5 rounded-[2px] border text-[13px] font-semibold cursor-pointer transition-colors whitespace-nowrap ${
                                 isSecurityEnabled
                                   ? 'bg-[var(--studio-accent)] border-[var(--studio-accent)] text-[var(--studio-accent-ink)]'
                                   : 'bg-transparent border-[var(--studio-border)] text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
@@ -550,17 +550,17 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                         </div>
 
                         {isAuditExpanded && (
-                          <div className="pt-2 border-t border-[var(--studio-border)] divide-y divide-[var(--studio-border)] text-[11px]">
-                            <div className="py-2 flex items-center justify-between gap-2">
+                          <div className="pt-2 border-t border-[var(--studio-border)] divide-y divide-[var(--studio-border)] text-[13px]">
+                            <div className="py-2.5 flex items-center justify-between gap-2">
                               <div className="flex items-center gap-1.5 min-w-0">
                                 {isSecurityEnabled || securityMatchCount === 0 ? (
-                                  <CheckCircle2 className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" />
+                                  <CheckCircle2 className="w-4 h-4 text-[var(--studio-accent)] shrink-0" />
                                 ) : (
-                                  <AlertTriangle className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" />
+                                  <AlertTriangle className="w-4 h-4 text-[var(--studio-accent)] shrink-0" />
                                 )}
                                 <span className="text-[var(--studio-ink-secondary)] truncate">
                                   본문 · 메모:{' '}
-                                  <strong className="text-[var(--studio-ink)] font-medium">
+                                  <strong className="text-[var(--studio-ink)] font-semibold">
                                     {isSecurityEnabled
                                       ? `${securityMatchCount}곳 치환됨`
                                       : securityMatchCount > 0
@@ -580,16 +580,16 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                               )}
                             </div>
 
-                            <div className="py-2 flex items-center justify-between gap-2">
+                            <div className="py-2.5 flex items-center justify-between gap-2">
                               <div className="flex items-center gap-1.5 min-w-0">
                                 {exportAudit.riskySlugTerms.length === 0 ? (
-                                  <CheckCircle2 className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" />
+                                  <CheckCircle2 className="w-4 h-4 text-[var(--studio-accent)] shrink-0" />
                                 ) : (
-                                  <AlertTriangle className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" />
+                                  <AlertTriangle className="w-4 h-4 text-[var(--studio-accent)] shrink-0" />
                                 )}
                                 <span className="text-[var(--studio-ink-secondary)] truncate">
                                   Slug:{' '}
-                                  <strong className="text-[var(--studio-ink)] font-medium">
+                                  <strong className="text-[var(--studio-ink)] font-semibold">
                                     {exportAudit.riskySlugTerms.length > 0
                                       ? exportAudit.riskySlugTerms.join(', ')
                                       : `/${slug || '...'}`}
@@ -610,16 +610,16 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                               )}
                             </div>
 
-                            <div className="py-2 flex items-center justify-between gap-2">
+                            <div className="py-2.5 flex items-center justify-between gap-2">
                               <div className="flex items-center gap-1.5 min-w-0">
                                 {exportAudit.mediaAudit.exifSafe ? (
-                                  <ImageIcon className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" />
+                                  <ImageIcon className="w-4 h-4 text-[var(--studio-accent)] shrink-0" />
                                 ) : (
-                                  <AlertTriangle className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" />
+                                  <AlertTriangle className="w-4 h-4 text-[var(--studio-accent)] shrink-0" />
                                 )}
                                 <span className="text-[var(--studio-ink-secondary)] truncate">
                                   사진 EXIF:{' '}
-                                  <strong className="text-[var(--studio-ink)] font-medium">
+                                  <strong className="text-[var(--studio-ink)] font-semibold">
                                     {exportAudit.mediaAudit.totalImages === 0
                                       ? '이미지 없음'
                                       : exportAudit.mediaAudit.rawDataImageCount > 0
@@ -647,7 +647,7 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                               )}
                             </div>
 
-                            <div className="pt-2 flex items-center justify-between gap-2">
+                            <div className="pt-2.5 flex items-center justify-between gap-2">
                               {isSecurityEnabled && onChangeSecurityConfig ? (
                                 <button
                                   type="button"
@@ -657,15 +657,15 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                                       preventSearchIndexing: !securityConfig.preventSearchIndexing,
                                     })
                                   }
-                                  className="text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] cursor-pointer"
+                                  className="text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] font-medium cursor-pointer"
                                 >
                                   검색 차단 (noindex):{' '}
-                                  <strong className="text-[var(--studio-ink)]">
+                                  <strong className="text-[var(--studio-ink)] font-semibold">
                                     {securityConfig.preventSearchIndexing ? 'ON' : 'OFF'}
                                   </strong>
                                 </button>
                               ) : (
-                                <span className="text-[var(--studio-ink-muted)]">용어 치환 사전 관리</span>
+                                <span className="font-medium text-[var(--studio-ink-muted)]">용어 치환 사전 관리</span>
                               )}
 
                               {onOpenSecuritySettings && (
@@ -689,15 +689,15 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex items-center gap-2.5 min-w-0">
                             {passcodeEnabled ? (
-                              <Lock className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.7} />
+                              <Lock className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.75} />
                             ) : (
-                              <Unlock className="w-4 h-4 text-[var(--studio-ink-muted)] shrink-0" strokeWidth={1.6} />
+                              <Unlock className="w-4 h-4 text-[var(--studio-ink-muted)] shrink-0" strokeWidth={1.7} />
                             )}
                             <div className="min-w-0">
-                              <div className="text-xs font-semibold text-[var(--studio-ink)] truncate">
+                              <div className="text-[14px] font-semibold text-[var(--studio-ink)] truncate">
                                 열람 비밀번호 잠금 (AES-256-GCM)
                               </div>
-                              <div className="text-[11px] text-[var(--studio-ink-muted)] truncate mt-0.5">
+                              <div className="text-[13px] font-medium text-[var(--studio-ink-muted)] truncate mt-0.5">
                                 {isEncryptionReady
                                   ? '암호화 준비 완료 · 소스 보기로 원문 노출 차단'
                                   : passcodeEnabled
@@ -717,7 +717,7 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                                 enabled: !passcodeEnabled,
                               });
                             }}
-                            className={`px-2.5 py-1.5 rounded-[2px] border text-[11px] font-semibold cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+                            className={`px-3 py-1.5 rounded-[2px] border text-[13px] font-semibold cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
                               passcodeEnabled
                                 ? 'bg-[var(--studio-accent)] border-[var(--studio-accent)] text-[var(--studio-accent-ink)]'
                                 : 'bg-transparent border-[var(--studio-border)] text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
@@ -730,7 +730,7 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                         {passcodeEnabled && (
                           <div className="pt-2.5 border-t border-[var(--studio-border)] space-y-2.5">
                             <div className="grid grid-cols-2 gap-2.5">
-                              <div className="flex items-center rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)]/55 overflow-hidden focus-within:border-[var(--studio-accent)]">
+                              <div className="flex items-center rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] overflow-hidden focus-within:border-[var(--studio-accent)]">
                                 <input
                                   type={showExportPasscode ? 'text' : 'password'}
                                   value={exportPasscodeConfig.passcode}
@@ -746,15 +746,15 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                                   placeholder="비밀번호 (4자+)"
                                   autoComplete="new-password"
                                   aria-label="열람 비밀번호"
-                                  className="flex-1 min-w-0 px-2.5 py-2 bg-transparent text-xs text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none font-mono"
+                                  className="flex-1 min-w-0 px-2.5 py-2 bg-transparent text-[14px] text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none font-mono"
                                 />
                                 <button
                                   type="button"
                                   onClick={() => setShowExportPasscode((prev) => !prev)}
-                                  className="px-2 py-2 border-l border-[var(--studio-border)] text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] cursor-pointer"
+                                  className="px-2.5 py-2 border-l border-[var(--studio-border)] text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] cursor-pointer"
                                   aria-label={showExportPasscode ? '비밀번호 숨기기' : '비밀번호 보기'}
                                 >
-                                  {showExportPasscode ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                                  {showExportPasscode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                                 </button>
                               </div>
 
@@ -772,21 +772,21 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                                 placeholder="힌트 (선택)"
                                 aria-label="비밀번호 힌트"
                                 maxLength={60}
-                                className="w-full px-2.5 py-2 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)]/55 text-xs text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)]"
+                                className="w-full px-2.5 py-2 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] text-[14px] text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)]"
                               />
                             </div>
 
                             {!isPasscodeValid ? (
-                              <p className="text-[11px] text-[var(--studio-accent)] font-medium">
+                              <p className="text-[13px] text-[var(--studio-accent)] font-medium">
                                 비밀번호를 4자 이상 입력하면 암호화 배포가 활성화됩니다.
                               </p>
                             ) : isEncryptingHtml ? (
-                              <p className="text-[11px] text-[var(--studio-ink-secondary)] flex items-center gap-1.5">
-                                <Loader2 className="w-3 h-3 animate-spin text-[var(--studio-accent)]" />
+                              <p className="text-[13px] font-medium text-[var(--studio-ink-secondary)] flex items-center gap-1.5">
+                                <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--studio-accent)]" />
                                 <span>AES-256-GCM 암호문 생성 중...</span>
                               </p>
                             ) : (
-                              <p className="text-[11px] text-[var(--studio-ink-muted)]">
+                              <p className="text-[13px] font-medium text-[var(--studio-ink-muted)]">
                                 비밀번호는 브라우저에 저장되지 않으며 복호화 시에만 사용됩니다.
                               </p>
                             )}
@@ -800,15 +800,15 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
 
               {/* RIGHT COLUMN (6 cols): Offline Independent Exports (3 Clean Hairline-Divided Groups) */}
               <div
-                className={`md:col-span-6 min-h-0 overflow-y-auto custom-scrollbar px-6 sm:px-8 py-6 bg-[var(--studio-surface-elevated)]/35 ${
+                className={`md:col-span-6 min-h-0 overflow-y-auto custom-scrollbar px-6 sm:px-8 py-6 bg-[var(--studio-surface-elevated)] ${
                   mobileTab === 'offline' ? 'block' : 'hidden md:block'
                 }`}
               >
-                <div className="mb-4 flex items-center justify-between">
-                  <span className="text-[11px] font-semibold tracking-[0.04em] text-[var(--studio-ink-muted)] uppercase">
+                <div className="mb-4 flex items-center justify-between gap-2">
+                  <span className="text-[13px] font-semibold tracking-[0.04em] text-[var(--studio-ink-muted)] uppercase">
                     오프라인 파일 추출
                   </span>
-                  <span className="text-[11px] text-[var(--studio-ink-muted)]">
+                  <span className="text-[13px] font-medium text-[var(--studio-ink-muted)]">
                     외부 서버 연결 불필요
                   </span>
                 </div>
@@ -818,19 +818,19 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                   <section className="py-5 space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <FileCode className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.6} />
-                        <h3 className="text-[13.5px] font-semibold tracking-[-0.015em] text-[var(--studio-ink)]">
+                        <FileCode className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.75} />
+                        <h3 className="text-[15px] font-bold tracking-[-0.015em] text-[var(--studio-ink)]">
                           단일 독립 HTML
                         </h3>
                       </div>
                       {htmlSizeKb > 0 && (
-                        <span className="px-2 py-0.5 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[11px] text-[var(--studio-ink-muted)] font-mono tabular-nums">
+                        <span className="px-2 py-0.5 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[13px] font-medium text-[var(--studio-ink-muted)] font-mono tabular-nums">
                           {htmlSizeKb.toFixed(1)} KB
                         </span>
                       )}
                     </div>
 
-                    <p className="text-xs text-[var(--studio-ink-secondary)] leading-[1.65]">
+                    <p className="text-[14px] text-[var(--studio-ink-secondary)] leading-[1.65]">
                       인터넷 없이 브라우저만으로 영구 보관 및 실행 가능한 단일 HTML 파일입니다.
                     </p>
 
@@ -842,12 +842,12 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                           onDownloadHtml();
                           onClose();
                         }}
-                        className="col-span-2 flex items-center justify-center gap-2 py-2.5 px-3 rounded-[2px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] font-semibold text-xs transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+                        className="col-span-2 flex items-center justify-center gap-2 py-2.5 px-3 rounded-[2px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] font-semibold text-[14px] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
                       >
                         {isEncryptionReady ? (
-                          <Lock className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
+                          <Lock className="w-4 h-4 text-[var(--studio-accent)]" />
                         ) : (
-                          <Download className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
+                          <Download className="w-4 h-4 text-[var(--studio-accent)]" />
                         )}
                         <span>{isEncryptionReady ? '암호화 HTML 다운로드' : 'index.html 다운로드'}</span>
                       </button>
@@ -856,14 +856,14 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                         type="button"
                         disabled={isEncryptionBlocked}
                         onClick={onCopyHtml}
-                        className="flex items-center justify-center gap-1.5 py-2.5 px-2.5 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-xs text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer font-medium disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+                        className="flex items-center justify-center gap-1.5 py-2.5 px-2.5 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[13px] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer font-medium disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
                       >
                         {isCopiedHtml ? (
-                          <Check className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
+                          <Check className="w-4 h-4 text-[var(--studio-accent)]" />
                         ) : (
-                          <Copy className="w-3.5 h-3.5 text-[var(--studio-ink-muted)]" />
+                          <Copy className="w-4 h-4 text-[var(--studio-ink-muted)]" />
                         )}
-                        <span className={isCopiedHtml ? 'text-[var(--studio-accent)]' : ''}>
+                        <span className={isCopiedHtml ? 'text-[var(--studio-accent)] font-semibold' : ''}>
                           {isCopiedHtml ? '복사됨' : 'HTML 복사'}
                         </span>
                       </button>
@@ -876,9 +876,9 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                         onOpenSimulator();
                         onClose();
                       }}
-                      className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[11.5px] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="w-full flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[14px] font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                     >
-                      <Eye className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
+                      <Eye className="w-4 h-4 text-[var(--studio-accent)]" />
                       <span>
                         {isEncryptionReady
                           ? '암호화 HTML 복호화 시뮬레이터 테스트'
@@ -890,8 +890,8 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                   {/* Group 2: 16:9 Widescreen PDF */}
                   <section className="py-5 space-y-3">
                     <div className="flex items-center gap-2">
-                      <FileSpreadsheet className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.6} />
-                      <h3 className="text-[13.5px] font-semibold tracking-[-0.015em] text-[var(--studio-ink)]">
+                      <FileSpreadsheet className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.75} />
+                      <h3 className="text-[15px] font-bold tracking-[-0.015em] text-[var(--studio-ink)]">
                         16:9 와이드 PDF
                       </h3>
                     </div>
@@ -904,10 +904,10 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                             onPrintVectorPdf();
                             onClose();
                           }}
-                          className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] text-xs text-[var(--studio-ink)] transition-colors cursor-pointer font-medium whitespace-nowrap"
+                          className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] text-[14px] text-[var(--studio-ink)] transition-colors cursor-pointer font-medium whitespace-nowrap"
                           title="브라우저 네이티브 무손실 벡터 인쇄"
                         >
-                          <Printer className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
+                          <Printer className="w-4 h-4 text-[var(--studio-accent)]" />
                           <span>무손실 벡터 인쇄</span>
                         </button>
                       )}
@@ -916,11 +916,11 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                         type="button"
                         onClick={onExportPdf}
                         disabled={isExportingPdf}
-                        className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] text-xs text-[var(--studio-ink)] transition-colors disabled:opacity-40 cursor-pointer font-medium whitespace-nowrap ${
+                        className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] text-[14px] text-[var(--studio-ink)] transition-colors disabled:opacity-40 cursor-pointer font-medium whitespace-nowrap ${
                           !onPrintVectorPdf ? 'col-span-2' : ''
                         }`}
                       >
-                        <Download className={`w-3.5 h-3.5 text-[var(--studio-accent)] ${isExportingPdf ? 'animate-spin' : ''}`} />
+                        <Download className={`w-4 h-4 text-[var(--studio-accent)] ${isExportingPdf ? 'animate-spin' : ''}`} />
                         <span>{isExportingPdf ? (pdfProgress || '생성 중...') : '발표용 PDF 추출'}</span>
                       </button>
                     </div>
@@ -929,8 +929,8 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                   {/* Group 3: Markdown Script */}
                   <section className="pt-5 space-y-3">
                     <div className="flex items-center gap-2">
-                      <FileText className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.6} />
-                      <h3 className="text-[13.5px] font-semibold tracking-[-0.015em] text-[var(--studio-ink)]">
+                      <FileText className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.75} />
+                      <h3 className="text-[15px] font-bold tracking-[-0.015em] text-[var(--studio-ink)]">
                         마크다운 대본 (.md)
                       </h3>
                     </div>
@@ -941,9 +941,9 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                         onDownloadMarkdown();
                         onClose();
                       }}
-                      className="w-full flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] text-xs text-[var(--studio-ink)] transition-colors cursor-pointer font-medium"
+                      className="w-full flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] text-[14px] text-[var(--studio-ink)] transition-colors cursor-pointer font-medium"
                     >
-                      <Download className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
+                      <Download className="w-4 h-4 text-[var(--studio-accent)]" />
                       <span>마크다운 대본 다운로드</span>
                     </button>
                   </section>
@@ -952,14 +952,14 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
             </div>
 
             {/* Quiet Editorial Footer */}
-            <div className="px-6 sm:px-8 py-3.5 bg-[var(--studio-surface-alt)]/55 border-t border-[var(--studio-border)] flex items-center justify-between gap-4 shrink-0 text-xs">
-              <span className="text-[var(--studio-ink-muted)] truncate">
+            <div className="px-6 sm:px-8 py-3.5 bg-[var(--studio-surface-alt)] border-t border-[var(--studio-border)] flex items-center justify-between gap-4 shrink-0">
+              <span className="text-[13px] font-medium text-[var(--studio-ink-muted)] truncate">
                 모든 내보내기는 브라우저 내부에서 처리되며 외부 AI로 전송되지 않습니다.
               </span>
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-1.5 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="px-4 py-1.5 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[14px] text-[var(--studio-ink)] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 닫기
               </button>
@@ -979,7 +979,7 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                 <div className="flex items-center justify-between pb-3 border-b border-[var(--studio-border)]">
                   <div className="flex items-center gap-2">
                     <QrCode className="w-4 h-4 text-[var(--studio-accent)]" />
-                    <span className="text-sm font-semibold tracking-[-0.015em] text-[var(--studio-ink)]">
+                    <span className="text-[15px] font-bold tracking-[-0.015em] text-[var(--studio-ink)]">
                       모바일 QR코드 공유
                     </span>
                   </div>
@@ -993,7 +993,7 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                   </button>
                 </div>
 
-                <p className="text-xs text-[var(--studio-ink-secondary)] leading-relaxed">
+                <p className="text-[14px] text-[var(--studio-ink-secondary)] leading-relaxed">
                   스마트폰 카메라로 스캔하거나 주보 및 예배 스크린에 넣어 즉시 공유하세요.
                 </p>
 
@@ -1006,7 +1006,7 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                   />
                 </div>
 
-                <div className="text-[11px] font-mono text-[var(--studio-accent)] border-t border-b border-[var(--studio-border)] py-2.5 truncate">
+                <div className="text-[13px] font-medium font-mono text-[var(--studio-accent)] border-t border-b border-[var(--studio-border)] py-2.5 truncate">
                   {publishedUrl || `https://kwavemission.org/${slug}`}
                 </div>
 
@@ -1014,14 +1014,14 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                   <button
                     type="button"
                     onClick={handleCopyPublishedLink}
-                    className="flex-1 py-2.5 px-3 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] font-semibold text-xs transition-opacity cursor-pointer"
+                    className="flex-1 py-2.5 px-3 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] font-semibold text-[14px] transition-opacity cursor-pointer"
                   >
                     {isCopiedPublishedUrl ? '링크 복사됨' : '웹 주소 복사'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowQrModal(false)}
-                    className="py-2.5 px-4 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] font-medium text-xs cursor-pointer"
+                    className="py-2.5 px-4 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] font-medium text-[14px] cursor-pointer"
                   >
                     닫기
                   </button>

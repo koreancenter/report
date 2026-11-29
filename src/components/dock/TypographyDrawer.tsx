@@ -32,7 +32,7 @@ export const TypographyDrawer: React.FC<TypographyDrawerProps> = ({
             title={`${fontSet.name} — ${fontSet.description}`}
           >
             <div className="flex items-center justify-between w-full">
-              <span className="text-[10.5px] text-[var(--studio-ink-muted)] tracking-[0.04em] truncate">
+              <span className="text-[13px] font-medium text-[var(--studio-ink-muted)] tracking-[0.02em] truncate">
                 {fontSet.englishPair}
               </span>
               {isSelected && <Check className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0 ml-1.5" />}
@@ -40,13 +40,13 @@ export const TypographyDrawer: React.FC<TypographyDrawerProps> = ({
 
             <div className="my-auto select-none py-1">
               <div
-                className="text-base sm:text-lg font-medium text-[var(--studio-ink)] tracking-tight leading-snug truncate"
+                className="text-base sm:text-lg font-semibold text-[var(--studio-ink)] tracking-tight leading-snug truncate"
                 style={{ fontFamily: fontSet.fontFamily }}
               >
                 {cleanName}
               </div>
               <div
-                className="text-[11px] text-[var(--studio-ink-secondary)] italic tracking-normal truncate mt-1"
+                className="text-[13.5px] font-medium text-[var(--studio-ink-secondary)] italic tracking-normal truncate mt-1"
                 style={{ fontFamily: fontSet.headingFont }}
               >
                 {fontSet.englishSpecimen}

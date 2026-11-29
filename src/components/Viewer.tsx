@@ -212,29 +212,29 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
       </div>
 
       {/* Anchored Sejong Exhibition Viewer Footer Bar */}
-      <div className="relative h-12 px-4 sm:px-6 bg-[var(--studio-surface)] border-t border-[var(--studio-border)] flex items-center justify-between text-xs select-none shrink-0">
+      <div className="relative min-h-[52px] py-2 px-4 sm:px-6 bg-[var(--studio-surface)] border-t border-[var(--studio-border)] flex items-center justify-between text-[13px] select-none shrink-0">
         <div
           className="absolute top-0 left-0 h-[2px] bg-[var(--studio-accent)] transition-all duration-300 ease-out"
           style={{ width: `${progressPercent}%` }}
         />
 
         <div className="flex items-center gap-2.5 min-w-0 max-w-[55%]">
-          <span className="font-sans text-[13.5px] font-semibold tracking-[-0.015em] text-[var(--studio-ink)] truncate">
+          <span className="font-sans text-[15px] font-semibold tracking-[-0.015em] text-[var(--studio-ink)] truncate">
             {activeSlide?.title || currentTheme.name}
           </span>
-          <span className="hidden sm:inline text-[var(--studio-ink-muted)] opacity-45" aria-hidden="true">·</span>
-          <span className="hidden sm:inline text-[11px] text-[var(--studio-ink-muted)] truncate shrink-0">
+          <span className="hidden sm:inline text-[var(--studio-ink-muted)]" aria-hidden="true">·</span>
+          <span className="hidden sm:inline text-[13px] font-medium text-[var(--studio-ink-muted)] truncate shrink-0">
             {currentTheme.name.split('(')[0].trim()}
           </span>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="hidden md:inline text-[10.5px] font-mono text-[var(--studio-ink-muted)] mr-2">
+          <span className="hidden md:inline text-[13px] font-mono font-medium text-[var(--studio-ink-muted)] mr-2">
             ← / → · F
           </span>
-          <div className="px-2 text-[11.5px] text-[var(--studio-ink-muted)] font-mono tabular-nums">
+          <div className="px-2 text-[14px] text-[var(--studio-ink-muted)] font-mono tabular-nums">
             <span className="text-[var(--studio-ink)] font-semibold">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
-            <span className="opacity-45 mx-1">/</span>
+            <span className="mx-1">/</span>
             <span>{String(slides.length).padStart(2, '0')}</span>
           </div>
 
@@ -242,35 +242,35 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
             type="button"
             onClick={() => changeSlide((prev) => Math.max(0, prev - 1))}
             disabled={currentSlideIdx === 0}
-            className="w-8 h-8 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] disabled:opacity-30 transition-colors cursor-pointer"
+            className="w-9 h-9 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] disabled:opacity-35 transition-colors cursor-pointer"
             title="이전 슬라이드 (←)"
             aria-label="이전 슬라이드"
           >
-            <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
+            <ChevronLeft className="w-4 h-4" strokeWidth={1.6} />
           </button>
 
           <button
             type="button"
             onClick={() => changeSlide((prev) => Math.min(slides.length - 1, prev + 1))}
             disabled={currentSlideIdx === slides.length - 1}
-            className="w-8 h-8 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] disabled:opacity-30 transition-colors cursor-pointer"
+            className="w-9 h-9 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] disabled:opacity-35 transition-colors cursor-pointer"
             title="다음 슬라이드 (→)"
             aria-label="다음 슬라이드"
           >
-            <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
+            <ChevronRight className="w-4 h-4" strokeWidth={1.6} />
           </button>
 
           <button
             type="button"
             onClick={toggleFullscreen}
-            className="w-8 h-8 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer"
+            className="w-9 h-9 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer"
             title={isFullscreen ? '전체화면 종료 (F)' : '전체화면 (F)'}
             aria-label={isFullscreen ? '전체화면 종료' : '전체화면'}
           >
             {isFullscreen ? (
-              <Minimize2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <Minimize2 className="w-4 h-4" strokeWidth={1.6} />
             ) : (
-              <Maximize2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <Maximize2 className="w-4 h-4" strokeWidth={1.6} />
             )}
           </button>
         </div>

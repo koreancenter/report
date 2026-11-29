@@ -224,7 +224,7 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.985, opacity: 0, y: 8 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="w-full max-w-3xl bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[var(--studio-canvas-shadow)] overflow-hidden flex flex-col max-h-[90vh] text-[var(--studio-ink)]"
+            className="w-full max-w-4xl bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[var(--studio-canvas-shadow)] overflow-hidden flex flex-col max-h-[90vh] text-[var(--studio-ink)]"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
@@ -233,15 +233,15 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
             {/* Modal Header */}
             <div className="flex items-start justify-between gap-4 px-6 sm:px-7 py-5 bg-[var(--studio-surface)] border-b border-[var(--studio-border)] shrink-0">
               <div className="flex items-start gap-3">
-                <ShieldCheck className="w-4 h-4 text-[var(--studio-accent)] mt-1 shrink-0" strokeWidth={1.6} />
+                <ShieldCheck className="w-5 h-5 text-[var(--studio-accent)] mt-0.5 shrink-0" strokeWidth={1.75} />
                 <div>
                   <h3
                     id="mission-security-title"
-                    className="font-sans text-[17px] sm:text-lg font-semibold text-[var(--studio-ink)] tracking-[-0.02em]"
+                    className="font-sans text-[18px] sm:text-[19px] font-bold text-[var(--studio-ink)] tracking-[-0.02em]"
                   >
                     선교 보안 · 기독교 용어 마스킹
                   </h3>
-                  <p className="text-xs text-[var(--studio-ink-muted)] mt-1">
+                  <p className="text-[13px] font-medium text-[var(--studio-ink-muted)] mt-1">
                     원본 원고는 그대로 보관하고, 화면·발표·HTML·PDF 출력 시에만 한/영 민감 용어를 안전하게 변환합니다.
                   </p>
                 </div>
@@ -264,7 +264,7 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveTab('overview')}
-                  className={`py-3 border-b-2 text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`py-3.5 border-b-2 text-[14px] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     activeTab === 'overview'
                       ? 'border-[var(--studio-accent)] text-[var(--studio-ink)] font-semibold'
                       : 'border-transparent text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] font-medium'
@@ -275,7 +275,7 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveTab('dictionary')}
-                  className={`py-3 border-b-2 text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`py-3.5 border-b-2 text-[14px] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     activeTab === 'dictionary'
                       ? 'border-[var(--studio-accent)] text-[var(--studio-ink)] font-semibold'
                       : 'border-transparent text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] font-medium'
@@ -288,24 +288,24 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
               <button
                 type="button"
                 onClick={handleToggleEnabled}
-                className={`mb-2.5 sm:mb-0 px-3.5 py-1.5 rounded-[2px] border text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-center ${
+                className={`mb-2.5 sm:mb-0 px-3.5 py-1.5 rounded-[2px] border text-[13px] font-semibold flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-center ${
                   config.enabled
                     ? 'bg-[var(--studio-accent)] border-[var(--studio-accent)] text-[var(--studio-accent-ink)]'
                     : 'bg-transparent border-[var(--studio-border)] text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
                 }`}
               >
                 {config.enabled ? (
-                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" strokeWidth={1.8} />
+                  <ShieldCheck className="w-4 h-4 shrink-0" strokeWidth={1.8} />
                 ) : (
-                  <ShieldOff className="w-3.5 h-3.5 text-[var(--studio-ink-muted)] shrink-0" strokeWidth={1.7} />
+                  <ShieldOff className="w-4 h-4 text-[var(--studio-ink-muted)] shrink-0" strokeWidth={1.7} />
                 )}
                 <span>{config.enabled ? '보호 켜짐' : '보호 꺼짐'}</span>
-                <span className="font-mono tabular-nums opacity-80">· {scanResult.totalMatches}곳</span>
+                <span className="font-mono tabular-nums">· {scanResult.totalMatches}곳</span>
               </button>
             </div>
 
             {/* Scrollable Body */}
-            <div className="p-6 sm:p-7 overflow-y-auto space-y-6 text-[13px] text-[var(--studio-ink-secondary)] custom-scrollbar flex-1">
+            <div className="p-6 sm:p-7 overflow-y-auto space-y-6 text-[14px] text-[var(--studio-ink-secondary)] custom-scrollbar flex-1">
               {activeTab === 'overview' && (
                 <div className="space-y-6">
                   {/* Local Account & Privacy Status Link */}
@@ -317,14 +317,14 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
                         <UserPlus className="w-4 h-4 text-[var(--studio-ink-muted)] mt-0.5 shrink-0" />
                       )}
                       <div className="min-w-0">
-                        <div className="text-xs font-semibold text-[var(--studio-ink)] truncate">
+                        <div className="text-[14px] font-semibold text-[var(--studio-ink)] truncate">
                           {effectiveAccount
                             ? `로컬 계정 · ${effectiveAccount.accountName}`
                             : effectivePinSet
                             ? '로컬 PIN 잠금 활성 (프로필 미등록)'
                             : '로컬 계정 미설정 · 현재 브라우저 전용 저장 중'}
                         </div>
-                        <p className="text-[11.5px] text-[var(--studio-ink-muted)] mt-0.5">
+                        <p className="text-[13px] font-medium text-[var(--studio-ink-muted)] mt-0.5">
                           {effectivePinSet
                             ? '4자리 브라우저 PIN 보호가 활성화되어 있으며 보안 사전은 기기 내부에만 저장됩니다.'
                             : '보안 사전과 대체 단어는 외부 서버 전송 없이 이 브라우저에만 보관됩니다.'}
@@ -339,7 +339,7 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
                           onClose();
                           onOpenLocalAccount();
                         }}
-                        className="text-xs font-medium text-[var(--studio-accent)] hover:underline underline-offset-4 cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-center"
+                        className="text-[14px] font-semibold text-[var(--studio-accent)] hover:underline underline-offset-4 cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-center"
                       >
                         {effectiveAccount || effectivePinSet ? '로컬 계정 · PIN 관리 →' : '로컬 계정 만들기 →'}
                       </button>
@@ -348,7 +348,7 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
 
                   {/* 01. Mode Selector (Clean Hairline Options) */}
                   <section className="space-y-3">
-                    <div className="text-xs font-semibold text-[var(--studio-ink)] tracking-[-0.01em]">
+                    <div className="text-[14px] font-bold text-[var(--studio-ink)] tracking-[-0.01em]">
                       01 · 마스킹 변환 방식
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -362,14 +362,14 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1.5">
-                          <span className="font-semibold text-[var(--studio-ink)]">
+                          <span className="text-[15px] font-semibold text-[var(--studio-ink)]">
                             중립 대체어 치환 (추천)
                           </span>
                           {config.mode === 'semantic' && (
                             <Check className="w-4 h-4 text-[var(--studio-accent)] shrink-0" />
                           )}
                         </div>
-                        <p className="text-xs text-[var(--studio-ink-secondary)] leading-[1.7]">
+                        <p className="text-[14px] text-[var(--studio-ink-secondary)] leading-[1.65]">
                           선교·교회·복음·Mission 등을 NGO 및 지역 교류 보고서 톤의 자연스러운 단어로 치환합니다.
                         </p>
                       </button>
@@ -384,14 +384,14 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1.5">
-                          <span className="font-semibold text-[var(--studio-ink)]">
+                          <span className="text-[15px] font-semibold text-[var(--studio-ink)]">
                             부분 가림 마스킹 (선* / M****)
                           </span>
                           {config.mode === 'redact' && (
                             <Check className="w-4 h-4 text-[var(--studio-accent)] shrink-0" />
                           )}
                         </div>
-                        <p className="text-xs text-[var(--studio-ink-secondary)] leading-[1.7]">
+                        <p className="text-[14px] text-[var(--studio-ink-secondary)] leading-[1.65]">
                           기독교 용어 및 등록된 고유명사의 첫 글자만 남기고 별표(*) 기호로 직접 가립니다.
                         </p>
                       </button>
@@ -402,10 +402,10 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
                   <section className="border-t border-b border-[var(--studio-border)] divide-y divide-[var(--studio-border)]">
                     <div className="py-4 flex items-center justify-between gap-4">
                       <div>
-                        <div className="font-semibold text-[var(--studio-ink)] text-[13px]">
+                        <div className="font-semibold text-[var(--studio-ink)] text-[15px]">
                           한국어 조사 자동 보정 (은/는 · 이/가 · 을/를 · 으로/로)
                         </div>
-                        <p className="text-xs text-[var(--studio-ink-secondary)] mt-1 leading-relaxed">
+                        <p className="text-[14px] text-[var(--studio-ink-secondary)] mt-1 leading-relaxed">
                           단어 교체로 받침 유무가 달라져도 ‘선교가 → 현장 협력이’, ‘복음을 → 핵심 가치를’처럼 문장을 매끄럽게 맞춥니다.
                         </p>
                       </div>
@@ -414,7 +414,7 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
                         onClick={() =>
                           onChangeConfig({ ...config, autoFixParticles: !config.autoFixParticles })
                         }
-                        className={`px-3.5 py-1.5 rounded-[2px] border text-xs font-semibold shrink-0 cursor-pointer transition-colors whitespace-nowrap ${
+                        className={`px-3.5 py-2 rounded-[2px] border text-[13px] font-semibold shrink-0 cursor-pointer transition-colors whitespace-nowrap ${
                           config.autoFixParticles
                             ? 'bg-[var(--studio-accent)] border-[var(--studio-accent)] text-[var(--studio-accent-ink)]'
                             : 'bg-transparent border-[var(--studio-border)] text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)]'
@@ -426,10 +426,10 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
 
                     <div className="py-4 flex items-center justify-between gap-4">
                       <div>
-                        <div className="font-semibold text-[var(--studio-ink)] text-[13px]">
+                        <div className="font-semibold text-[var(--studio-ink)] text-[15px]">
                           검색엔진 노출 차단 (noindex · nofollow)
                         </div>
-                        <p className="text-xs text-[var(--studio-ink-secondary)] mt-1 leading-relaxed">
+                        <p className="text-[14px] text-[var(--studio-ink-secondary)] mt-1 leading-relaxed">
                           보안 모드에서 웹 링크나 단일 HTML을 배포할 때 검색엔진 크롤러 수집 차단 태그를 자동 삽입합니다.
                         </p>
                       </div>
@@ -441,7 +441,7 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
                             preventSearchIndexing: !config.preventSearchIndexing,
                           })
                         }
-                        className={`px-3.5 py-1.5 rounded-[2px] border text-xs font-semibold shrink-0 cursor-pointer transition-colors whitespace-nowrap ${
+                        className={`px-3.5 py-2 rounded-[2px] border text-[13px] font-semibold shrink-0 cursor-pointer transition-colors whitespace-nowrap ${
                           config.preventSearchIndexing
                             ? 'bg-[var(--studio-accent)] border-[var(--studio-accent)] text-[var(--studio-accent-ink)]'
                             : 'bg-transparent border-[var(--studio-border)] text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)]'
@@ -455,13 +455,13 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
                   {/* 03. Live Scan Result */}
                   <section className="space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-[var(--studio-ink)]">
+                      <span className="text-[14px] font-bold text-[var(--studio-ink)]">
                         02 · 현재 문서 내 탐지된 용어 검수 ({scanResult.totalMatches}건)
                       </span>
                       <button
                         type="button"
                         onClick={() => setActiveTab('dictionary')}
-                        className="text-xs text-[var(--studio-accent)] hover:underline underline-offset-4 cursor-pointer font-medium whitespace-nowrap"
+                        className="text-[14px] text-[var(--studio-accent)] hover:underline underline-offset-4 cursor-pointer font-semibold whitespace-nowrap"
                       >
                         고유명사 · 단어 추가 →
                       </button>
@@ -472,25 +472,25 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
                         {scanResult.matches.map((item) => (
                           <div
                             key={item.ruleId}
-                            className="py-2.5 px-1 flex items-center justify-between gap-3 text-[12.5px]"
+                            className="py-2.5 px-1 flex items-center justify-between gap-3 text-[14px]"
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
-                              <span className="font-medium text-[var(--studio-ink)] truncate">
+                              <span className="font-semibold text-[var(--studio-ink)] truncate">
                                 {item.source}
                               </span>
                               <ArrowRight className="w-3.5 h-3.5 text-[var(--studio-ink-muted)] shrink-0" />
-                              <span className="text-[var(--studio-accent)] font-medium truncate">
+                              <span className="text-[var(--studio-accent)] font-semibold truncate">
                                 {item.replacement}
                               </span>
                             </div>
-                            <span className="font-mono tabular-nums text-xs text-[var(--studio-ink-muted)] shrink-0">
+                            <span className="font-mono tabular-nums text-[13px] font-medium text-[var(--studio-ink-muted)] shrink-0">
                               {item.count}회
                             </span>
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <p className="py-6 border-t border-b border-[var(--studio-border)] text-center text-xs text-[var(--studio-ink-muted)]">
+                      <p className="py-6 border-t border-b border-[var(--studio-border)] text-center text-[14px] font-medium text-[var(--studio-ink-muted)]">
                         현재 슬라이드 원고에서 사전에 등록된 민감 용어가 발견되지 않았습니다.
                       </p>
                     )}
@@ -498,7 +498,7 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
 
                   {/* 04. Quick Test Sandbox */}
                   <section className="pt-2 space-y-2.5">
-                    <div className="text-xs font-semibold text-[var(--studio-ink)]">
+                    <div className="text-[14px] font-bold text-[var(--studio-ink)]">
                       문장 변환 즉시 테스트
                     </div>
                     <input
@@ -506,11 +506,11 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
                       value={testInput}
                       onChange={(e) => setTestInput(e.target.value)}
                       placeholder="테스트할 문장을 입력해 보세요..."
-                      className="w-full px-3.5 py-2.5 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)]/60 text-[13px] text-[var(--studio-ink)] focus:outline-none focus:border-[var(--studio-accent)] focus:bg-[var(--studio-surface)] transition-colors"
+                      className="w-full px-3.5 py-2.5 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] text-[15px] text-[var(--studio-ink)] focus:outline-none focus:border-[var(--studio-accent)] focus:bg-[var(--studio-surface)] transition-colors"
                     />
-                    <div className="text-[12.5px] text-[var(--studio-ink)] px-1 py-2 border-b border-[var(--studio-border)] leading-relaxed">
-                      <span className="text-[var(--studio-ink-muted)] mr-2">변환 결과:</span>
-                      <span className="font-medium">{samplePreviewText}</span>
+                    <div className="text-[14px] text-[var(--studio-ink)] px-1 py-2 border-b border-[var(--studio-border)] leading-relaxed">
+                      <span className="font-medium text-[var(--studio-ink-muted)] mr-2">변환 결과:</span>
+                      <span className="font-semibold">{samplePreviewText}</span>
                     </div>
                   </section>
                 </div>
@@ -520,7 +520,7 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
                 <div className="space-y-5">
                   {/* Add Custom Rule Form */}
                   <form onSubmit={handleAddCustomRule} className="pb-5 border-b border-[var(--studio-border)] space-y-3">
-                    <div className="text-xs font-semibold text-[var(--studio-ink)]">
+                    <div className="text-[14px] font-bold text-[var(--studio-ink)]">
                       우리 현장 고유명사 · 커스텀 단어 추가
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2.5">
@@ -529,24 +529,24 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
                         value={newSource}
                         onChange={(e) => setNewSource(e.target.value)}
                         placeholder="원본 단어 (예: 태국, 김은혜)"
-                        className="px-3.5 py-2 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)]/60 text-[13px] text-[var(--studio-ink)] focus:outline-none focus:border-[var(--studio-accent)] focus:bg-[var(--studio-surface)] transition-colors"
+                        className="px-3.5 py-2.5 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] text-[14px] text-[var(--studio-ink)] focus:outline-none focus:border-[var(--studio-accent)] focus:bg-[var(--studio-surface)] transition-colors"
                       />
                       <input
                         type="text"
                         value={newReplacement}
                         onChange={(e) => setNewReplacement(e.target.value)}
                         placeholder="대체 단어 (예: M국, 김OO 코디)"
-                        className="px-3.5 py-2 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)]/60 text-[13px] text-[var(--studio-ink)] focus:outline-none focus:border-[var(--studio-accent)] focus:bg-[var(--studio-surface)] transition-colors"
+                        className="px-3.5 py-2.5 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] text-[14px] text-[var(--studio-ink)] focus:outline-none focus:border-[var(--studio-accent)] focus:bg-[var(--studio-surface)] transition-colors"
                       />
                       <button
                         type="submit"
-                        className="px-4 py-2 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                        className="px-4 py-2.5 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-[14px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                       >
                         <Plus className="w-4 h-4" />
                         <span>추가</span>
                       </button>
                     </div>
-                    <p className="text-[11px] text-[var(--studio-ink-muted)]">
+                    <p className="text-[13px] font-medium text-[var(--studio-ink-muted)]">
                       추가한 단어는 외부 서버로 전송되지 않고 현재 기기 브라우저에만 안전하게 저장됩니다.
                     </p>
                   </form>
@@ -559,7 +559,7 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
                           key={key}
                           type="button"
                           onClick={() => setCategoryFilter(key)}
-                          className={`px-2.5 py-1 rounded-[2px] border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                          className={`px-3 py-1.5 rounded-[2px] border text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
                             categoryFilter === key
                               ? 'bg-[var(--studio-surface-alt)] border-[var(--studio-accent)] text-[var(--studio-ink)] font-semibold'
                               : 'border-transparent text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
@@ -570,14 +570,14 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
                       ))}
                     </div>
 
-                    <div className="relative sm:w-52">
-                      <Search className="w-3.5 h-3.5 text-[var(--studio-ink-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <div className="relative sm:w-56">
+                      <Search className="w-4 h-4 text-[var(--studio-ink-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="사전 단어 검색..."
-                        className="w-full pl-8 pr-3 py-1.5 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)]/60 text-xs text-[var(--studio-ink)] focus:outline-none focus:border-[var(--studio-accent)] focus:bg-[var(--studio-surface)] transition-colors"
+                        className="w-full pl-9 pr-3 py-2 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] text-[14px] text-[var(--studio-ink)] focus:outline-none focus:border-[var(--studio-accent)] focus:bg-[var(--studio-surface)] transition-colors"
                       />
                     </div>
                   </div>
@@ -587,11 +587,9 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
                     {filteredRules.map((rule) => (
                       <div
                         key={rule.id}
-                        className={`px-1 py-2.5 flex items-center justify-between gap-3 transition-opacity ${
-                          rule.enabled ? 'opacity-100' : 'opacity-50'
-                        }`}
+                        className="px-1 py-2.5 flex items-center justify-between gap-3"
                       >
-                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1 text-[14px]">
                           <input
                             type="checkbox"
                             checked={rule.enabled}
@@ -599,12 +597,24 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
                             aria-label={`${rule.source} 마스킹 사용`}
                             className="w-4 h-4 accent-[var(--studio-accent)] cursor-pointer shrink-0"
                           />
-                          <span className="font-medium text-[var(--studio-ink)] min-w-[92px] truncate">
+                          <span
+                            className={`font-semibold min-w-[96px] truncate ${
+                              rule.enabled
+                                ? 'text-[var(--studio-ink)]'
+                                : 'text-[var(--studio-ink-muted)] line-through'
+                            }`}
+                          >
                             {rule.source}
                           </span>
                           <ArrowRight className="w-3.5 h-3.5 text-[var(--studio-ink-muted)] shrink-0" />
                           {rule.isCustom ? (
-                            <span className="text-[var(--studio-accent)] font-medium truncate">
+                            <span
+                              className={`font-semibold truncate ${
+                                rule.enabled
+                                  ? 'text-[var(--studio-accent)]'
+                                  : 'text-[var(--studio-ink-muted)] line-through'
+                              }`}
+                            >
                               {rule.semanticReplacement}
                             </span>
                           ) : (
@@ -615,13 +625,17 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
                                 handleUpdateDefaultReplacement(rule.id, e.target.value)
                               }
                               aria-label={`${rule.source} 대체어 수정`}
-                              className="flex-1 min-w-0 px-2 py-1 rounded-[2px] border border-transparent hover:border-[var(--studio-border)] focus:border-[var(--studio-accent)] bg-transparent text-[12.5px] text-[var(--studio-accent)] font-medium focus:outline-none"
+                              className={`flex-1 min-w-0 px-2 py-1 rounded-[2px] border border-transparent hover:border-[var(--studio-border)] focus:border-[var(--studio-accent)] bg-transparent text-[14px] font-semibold focus:outline-none ${
+                                rule.enabled
+                                  ? 'text-[var(--studio-accent)]'
+                                  : 'text-[var(--studio-ink-muted)] line-through'
+                              }`}
                             />
                           )}
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
-                          <span className="text-[11px] text-[var(--studio-ink-muted)]">
+                          <span className="text-[13px] font-medium text-[var(--studio-ink-muted)]">
                             {rule.isCustom ? '내 단어' : CATEGORY_LABELS[rule.category]}
                           </span>
                           {rule.isCustom && (
@@ -632,7 +646,7 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
                               title="삭제"
                               aria-label={`${rule.source} 삭제`}
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="w-4 h-4" />
                             </button>
                           )}
                         </div>
@@ -644,7 +658,7 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
                     <button
                       type="button"
                       onClick={handleResetDefaults}
-                      className="px-3 py-1.5 rounded-[2px] border border-[var(--studio-border)] hover:bg-[var(--studio-surface-hover)] text-xs text-[var(--studio-ink-secondary)] flex items-center gap-1.5 cursor-pointer"
+                      className="px-3.5 py-2 rounded-[2px] border border-[var(--studio-border)] hover:bg-[var(--studio-surface-hover)] text-[13px] font-medium text-[var(--studio-ink-secondary)] flex items-center gap-1.5 cursor-pointer"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                       <span>기본 사전으로 초기화</span>
@@ -655,16 +669,16 @@ export const MissionSecurityModal: React.FC<MissionSecurityModalProps> = ({
             </div>
 
             {/* Footer */}
-            <div className="px-6 sm:px-7 py-4 bg-[var(--studio-surface-alt)]/60 border-t border-[var(--studio-border)] flex items-center justify-between gap-3 shrink-0">
-              <div className="flex items-center gap-2 text-[11px] text-[var(--studio-ink-muted)] min-w-0 truncate">
-                <Shield className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" />
+            <div className="px-6 sm:px-7 py-4 bg-[var(--studio-surface-alt)] border-t border-[var(--studio-border)] flex items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--studio-ink-muted)] min-w-0 truncate">
+                <Shield className="w-4 h-4 text-[var(--studio-accent)] shrink-0" />
                 <span className="truncate">원본 마크다운 문서는 수정되지 않으며 로컬에만 적용됩니다</span>
               </div>
 
               <button
                 type="button"
                 onClick={onClose}
-                className="px-5 py-2 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-xs font-semibold transition-opacity cursor-pointer whitespace-nowrap shrink-0"
+                className="px-5 py-2 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-[14px] font-semibold transition-opacity cursor-pointer whitespace-nowrap shrink-0"
               >
                 확인 및 적용
               </button>

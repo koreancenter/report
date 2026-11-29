@@ -193,32 +193,32 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({
         <motion.div
           animate={shake ? { x: [-10, 10, -8, 8, -4, 4, 0] } : {}}
           transition={{ duration: 0.5 }}
-          className="relative w-full max-w-sm bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[var(--studio-canvas-shadow)] p-8 sm:p-10 flex flex-col items-center text-center text-[var(--studio-ink)]"
+          className="relative w-full max-w-md bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[var(--studio-canvas-shadow)] p-8 sm:p-10 flex flex-col items-center text-center text-[var(--studio-ink)]"
         >
           {/* Architectural Accent Rule */}
           <div className="h-[2px] w-10 bg-[var(--studio-accent)] mb-6" aria-hidden="true" />
 
           {hasPinLock ? (
             <>
-              <Lock className="w-5 h-5 stroke-[1.6] text-[var(--studio-accent)] mb-3.5" />
+              <Lock className="w-5 h-5 stroke-[1.75] text-[var(--studio-accent)] mb-3.5" />
 
               {effectiveAccount && (
                 <div className="mb-2 space-y-0.5">
-                  <p className="text-xs font-semibold tracking-[-0.01em] text-[var(--studio-accent)]">
+                  <p className="text-[14px] font-bold tracking-[-0.01em] text-[var(--studio-accent)]">
                     {effectiveAccount.accountName}
                   </p>
                   {effectiveAccount.missionLabel && (
-                    <p className="text-[11px] text-[var(--studio-ink-muted)] truncate max-w-[260px]">
+                    <p className="text-[13px] font-medium text-[var(--studio-ink-muted)] truncate max-w-[300px]">
                       {effectiveAccount.missionLabel}
                     </p>
                   )}
                 </div>
               )}
 
-              <h2 className="text-xl font-bold tracking-[-0.025em] text-[var(--studio-ink)]">
+              <h2 className="text-[22px] font-bold tracking-[-0.025em] text-[var(--studio-ink)]">
                 Report M 로그인 · 잠금 해제
               </h2>
-              <p className="text-xs text-[var(--studio-ink-secondary)] mt-2 leading-[1.7] max-w-[260px]">
+              <p className="text-[14px] text-[var(--studio-ink-secondary)] mt-2 leading-[1.65] max-w-[300px]">
                 세션을 계속하려면 설정된 4자리 보안 PIN 번호를 입력해 주세요.
               </p>
 
@@ -229,7 +229,7 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({
                   return (
                     <div
                       key={index}
-                      className={`w-3.5 h-3.5 rounded-[2px] border transition-all duration-150 ${
+                      className={`w-4 h-4 rounded-[2px] border transition-all duration-150 ${
                         filled
                           ? 'bg-[var(--studio-accent)] border-[var(--studio-accent)] scale-110'
                           : 'bg-transparent border-[var(--studio-border-strong)]'
@@ -242,25 +242,25 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({
               {/* Error / Prompt Line */}
               <div className="h-6 flex items-center justify-center mb-3">
                 {errorMsg ? (
-                  <p className="text-xs text-[var(--studio-accent)] font-medium animate-in fade-in flex items-center gap-1.5">
-                    <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                  <p className="text-[13px] text-[var(--studio-accent)] font-semibold animate-in fade-in flex items-center gap-1.5">
+                    <ShieldAlert className="w-4 h-4 shrink-0" />
                     <span>{errorMsg}</span>
                   </p>
                 ) : (
-                  <span className="text-[11px] text-[var(--studio-ink-muted)]">
+                  <span className="text-[13px] font-medium text-[var(--studio-ink-muted)]">
                     숫자 키패드 또는 키보드 입력
                   </span>
                 )}
               </div>
 
               {/* Keypad Dial */}
-              <div className="grid grid-cols-3 gap-2 w-full max-w-[256px] my-1">
+              <div className="grid grid-cols-3 gap-2.5 w-full max-w-[272px] my-1">
                 {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => (
                   <button
                     key={digit}
                     type="button"
                     onClick={() => handleDigit(digit)}
-                    className="h-12 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] active:bg-[var(--studio-surface-alt)] text-lg font-medium text-[var(--studio-ink)] transition-colors cursor-pointer font-mono tabular-nums"
+                    className="h-13 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] active:bg-[var(--studio-surface-alt)] text-[20px] font-semibold text-[var(--studio-ink)] transition-colors cursor-pointer font-mono tabular-nums"
                   >
                     {digit}
                   </button>
@@ -269,7 +269,7 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({
                 <button
                   type="button"
                   onClick={handleClear}
-                  className="h-12 rounded-[2px] border border-transparent hover:border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-xs font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+                  className="h-13 rounded-[2px] border border-transparent hover:border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[14px] font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
                   title="초기화 (ESC)"
                 >
                   초기화
@@ -278,7 +278,7 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({
                 <button
                   type="button"
                   onClick={() => handleDigit('0')}
-                  className="h-12 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] active:bg-[var(--studio-surface-alt)] text-lg font-medium text-[var(--studio-ink)] transition-colors cursor-pointer font-mono tabular-nums"
+                  className="h-13 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] active:bg-[var(--studio-surface-alt)] text-[20px] font-semibold text-[var(--studio-ink)] transition-colors cursor-pointer font-mono tabular-nums"
                 >
                   0
                 </button>
@@ -286,44 +286,44 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({
                 <button
                   type="button"
                   onClick={handleDelete}
-                  className="h-12 rounded-[2px] border border-transparent hover:border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] flex items-center justify-center transition-colors cursor-pointer"
+                  className="h-13 rounded-[2px] border border-transparent hover:border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] flex items-center justify-center transition-colors cursor-pointer"
                   title="지우기 (Backspace)"
                   aria-label="지우기"
                 >
-                  <Delete className="w-5 h-5" strokeWidth={1.6} />
+                  <Delete className="w-5 h-5" strokeWidth={1.7} />
                 </button>
               </div>
 
-              <div className="mt-7 pt-5 border-t border-[var(--studio-border)] w-full flex items-center justify-center gap-1.5 text-[11px] text-[var(--studio-ink-muted)]">
-                <KeyRound className="w-3.5 h-3.5 text-[var(--studio-ink-secondary)]" />
+              <div className="mt-7 pt-5 border-t border-[var(--studio-border)] w-full flex items-center justify-center gap-1.5 text-[13px] font-medium text-[var(--studio-ink-muted)]">
+                <KeyRound className="w-4 h-4 text-[var(--studio-ink-secondary)]" />
                 <span>로컬 브라우저 암호화 보호 (SHA-256)</span>
               </div>
             </>
           ) : subMode === 'login' && effectiveAccount ? (
             <>
-              <UserCheck className="w-5 h-5 stroke-[1.6] text-[var(--studio-accent)] mb-3.5" />
+              <UserCheck className="w-5 h-5 stroke-[1.75] text-[var(--studio-accent)] mb-3.5" />
 
-              <h2 className="text-xl font-bold tracking-[-0.025em] text-[var(--studio-ink)]">
+              <h2 className="text-[22px] font-bold tracking-[-0.025em] text-[var(--studio-ink)]">
                 로컬 계정 로그인
               </h2>
-              <p className="text-xs text-[var(--studio-ink-secondary)] mt-2 leading-[1.7] max-w-[260px]">
+              <p className="text-[14px] text-[var(--studio-ink-secondary)] mt-2 leading-[1.65] max-w-[300px]">
                 이 브라우저에 저장된 로컬 프로필을 선택해 작업을 이어가세요.
               </p>
 
               {/* Stored Account Readout */}
               <div className="w-full my-7 py-4 border-t border-b border-[var(--studio-border)] text-left space-y-1">
-                <div className="text-[11px] font-medium text-[var(--studio-accent)]">
+                <div className="text-[13px] font-semibold text-[var(--studio-accent)]">
                   저장된 로컬 계정
                 </div>
-                <div className="text-base font-semibold tracking-[-0.015em] text-[var(--studio-ink)] truncate">
+                <div className="text-[18px] font-bold tracking-[-0.015em] text-[var(--studio-ink)] truncate">
                   {effectiveAccount.accountName}
                 </div>
                 {effectiveAccount.missionLabel && (
-                  <div className="text-xs text-[var(--studio-ink-secondary)] truncate">
+                  <div className="text-[14px] font-medium text-[var(--studio-ink-secondary)] truncate">
                     {effectiveAccount.missionLabel}
                   </div>
                 )}
-                <div className="text-[11px] text-[var(--studio-ink-muted)] pt-1">
+                <div className="text-[13px] font-medium text-[var(--studio-ink-muted)] pt-1">
                   PIN 잠금 미설정 · 바로 로그인 가능
                 </div>
               </div>
@@ -332,7 +332,7 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({
                 <button
                   type="button"
                   onClick={onUnlock}
-                  className="w-full min-h-[42px] px-4 py-2.5 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-xs font-semibold inline-flex items-center justify-center gap-2 transition-opacity cursor-pointer whitespace-nowrap"
+                  className="w-full min-h-[44px] px-4 py-2.5 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-[14px] font-semibold inline-flex items-center justify-center gap-2 transition-opacity cursor-pointer whitespace-nowrap"
                 >
                   <LogIn className="w-4 h-4" />
                   <span>이 계정으로 로그인</span>
@@ -344,38 +344,38 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({
                     setErrorMsg('');
                     setSubMode('create');
                   }}
-                  className="w-full min-h-[40px] px-4 py-2 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-xs font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                  className="w-full min-h-[42px] px-4 py-2 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[14px] font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <UserPlus className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
+                  <UserPlus className="w-4 h-4 text-[var(--studio-accent)]" />
                   <span>새 로컬 계정 만들기</span>
                 </button>
               </div>
 
-              <div className="mt-7 pt-5 border-t border-[var(--studio-border)] w-full text-[11px] text-[var(--studio-ink-muted)]">
+              <div className="mt-7 pt-5 border-t border-[var(--studio-border)] w-full text-[13px] font-medium text-[var(--studio-ink-muted)]">
                 외부 서버 전송 없이 이 브라우저에만 보관됩니다.
               </div>
             </>
           ) : (
             <form onSubmit={handleCreateAndLogin} className="w-full text-left space-y-4">
               <div className="text-center space-y-1.5 mb-2">
-                <UserPlus className="w-5 h-5 stroke-[1.6] text-[var(--studio-accent)] mx-auto" />
-                <h2 className="text-lg font-bold tracking-[-0.02em] text-[var(--studio-ink)]">
+                <UserPlus className="w-5 h-5 stroke-[1.75] text-[var(--studio-accent)] mx-auto" />
+                <h2 className="text-[20px] font-bold tracking-[-0.02em] text-[var(--studio-ink)]">
                   새 로컬 계정 만들기
                 </h2>
-                <p className="text-xs text-[var(--studio-ink-muted)] leading-relaxed">
+                <p className="text-[14px] text-[var(--studio-ink-muted)] leading-relaxed">
                   브라우저 전용 로컬 프로필을 만들고 바로 로그인합니다.
                 </p>
               </div>
 
               {errorMsg && (
-                <div className="py-2 px-3 border-t border-b border-[var(--studio-accent)]/40 bg-[var(--studio-accent-soft)] flex items-center gap-2 text-xs text-[var(--studio-accent)] font-medium">
-                  <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                <div className="py-2 px-3 border-t border-b border-[var(--studio-accent)]/40 bg-[var(--studio-accent-soft)] flex items-center gap-2 text-[13px] text-[var(--studio-accent)] font-semibold">
+                  <ShieldAlert className="w-4 h-4 shrink-0" />
                   <span>{errorMsg}</span>
                 </div>
               )}
 
               <div>
-                <label className="block text-[11px] font-medium text-[var(--studio-ink-secondary)] mb-1.5">
+                <label className="block text-[13px] font-semibold text-[var(--studio-ink-secondary)] mb-1.5">
                   계정 · 작성자 이름 <span className="text-[var(--studio-accent)]">*</span>
                 </label>
                 <input
@@ -385,12 +385,12 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({
                   placeholder="예: 박바울 선교사"
                   maxLength={48}
                   autoFocus
-                  className="w-full px-3 py-2 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)]/50 text-[13px] text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)] focus:bg-[var(--studio-surface)] transition-colors"
+                  className="w-full px-3.5 py-2.5 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] text-[15px] text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)] focus:bg-[var(--studio-surface)] transition-colors"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-[var(--studio-ink-secondary)] mb-1.5">
+                <label className="block text-[13px] font-semibold text-[var(--studio-ink-secondary)] mb-1.5">
                   사역 · 프로젝트 라벨 (선택)
                 </label>
                 <input
@@ -399,13 +399,13 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({
                   onChange={(e) => setNewMissionLabel(e.target.value)}
                   placeholder="예: 2026 현장 사역 보고"
                   maxLength={64}
-                  className="w-full px-3 py-2 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)]/50 text-[13px] text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)] focus:bg-[var(--studio-surface)] transition-colors"
+                  className="w-full px-3.5 py-2.5 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] text-[15px] text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)] focus:bg-[var(--studio-surface)] transition-colors"
                 />
               </div>
 
               <div className="pt-2 border-t border-[var(--studio-border)] space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-[var(--studio-ink)]">4자리 PIN 잠금 (선택)</span>
+                  <span className="text-[14px] font-semibold text-[var(--studio-ink)]">4자리 PIN 잠금 (선택)</span>
                   <button
                     type="button"
                     onClick={() => {
@@ -413,7 +413,7 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({
                       setNewPin('');
                       setConfirmNewPin('');
                     }}
-                    className={`px-2.5 py-1 rounded-[2px] border text-[11px] font-semibold transition-colors cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-[2px] border text-[13px] font-semibold transition-colors cursor-pointer ${
                       enableNewPin
                         ? 'bg-[var(--studio-accent)] border-[var(--studio-accent)] text-[var(--studio-accent-ink)]'
                         : 'bg-transparent border-[var(--studio-border)] text-[var(--studio-ink-secondary)]'
@@ -432,7 +432,7 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({
                       value={newPin}
                       onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                       placeholder="4자리 PIN"
-                      className="w-full text-center tracking-[0.35em] text-sm font-mono py-2 px-2 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)]/50 text-[var(--studio-ink)] focus:outline-none focus:border-[var(--studio-accent)]"
+                      className="w-full text-center tracking-[0.35em] text-[15px] font-mono py-2.5 px-2 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] text-[var(--studio-ink)] focus:outline-none focus:border-[var(--studio-accent)]"
                     />
                     <input
                       type="password"
@@ -441,7 +441,7 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({
                       value={confirmNewPin}
                       onChange={(e) => setConfirmNewPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                       placeholder="PIN 확인"
-                      className="w-full text-center tracking-[0.35em] text-sm font-mono py-2 px-2 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)]/50 text-[var(--studio-ink)] focus:outline-none focus:border-[var(--studio-accent)]"
+                      className="w-full text-center tracking-[0.35em] text-[15px] font-mono py-2.5 px-2 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] text-[var(--studio-ink)] focus:outline-none focus:border-[var(--studio-accent)]"
                     />
                   </div>
                 )}
@@ -455,9 +455,9 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({
                     (enableNewPin && (newPin.length !== 4 || confirmNewPin.length !== 4)) ||
                     isVerifying
                   }
-                  className="w-full min-h-[42px] px-4 py-2 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 disabled:opacity-35 text-[var(--studio-accent-ink)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-opacity cursor-pointer"
+                  className="w-full min-h-[44px] px-4 py-2.5 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 disabled:opacity-35 text-[var(--studio-accent-ink)] text-[14px] font-semibold inline-flex items-center justify-center gap-1.5 transition-opacity cursor-pointer"
                 >
-                  <Check className="w-3.5 h-3.5" />
+                  <Check className="w-4 h-4" />
                   <span>로컬 계정 만들고 로그인</span>
                 </button>
 
@@ -468,9 +468,9 @@ export const LocalVaultLock: React.FC<LocalVaultLockProps> = ({
                       setErrorMsg('');
                       setSubMode('login');
                     }}
-                    className="w-full py-2 text-xs font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="w-full py-2 text-[14px] font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] inline-flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <ArrowLeft className="w-4 h-4" />
                     <span>기존 계정으로 돌아가기</span>
                   </button>
                 )}

@@ -405,7 +405,7 @@ export function BottomDock({
             exit={{ y: 12, opacity: 0 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
             style={{
-              height: 'clamp(222px, calc(222px * var(--ui-font-scale, 1)), 304px)'
+              height: 'clamp(256px, calc(256px * var(--ui-font-scale, 1)), 340px)'
             }}
             className="absolute bottom-full left-0 right-0 z-40 bg-[var(--studio-surface)] border-t border-[var(--studio-border)] shadow-[0_-14px_36px_rgba(0,0,0,0.12)] px-4 sm:px-6 py-3.5 flex flex-col overflow-hidden"
           >
@@ -429,7 +429,7 @@ export function BottomDock({
                     {activeDrawer === 'icon' && <Shapes className="w-4 h-4" strokeWidth={1.5} />}
                     {activeDrawer === 'image' && <ImageIcon className="w-4 h-4" strokeWidth={1.5} />}
                   </span>
-                  <span className="font-sans text-[14.5px] font-semibold text-[var(--studio-ink)] tracking-[-0.02em]">
+                  <span className="font-sans text-[15px] font-semibold text-[var(--studio-ink)] tracking-[-0.02em]">
                     {activeDrawer === 'slides' && `슬라이드 · ${slidesCount}장`}
                     {activeDrawer === 'typography' && '서체 큐레이션'}
                     {activeDrawer === 'theme' && '스튜디오 · 슬라이드 테마'}
@@ -440,12 +440,12 @@ export function BottomDock({
                     {activeDrawer === 'image' && '사진 라이브러리'}
                   </span>
                   {activeDrawer === 'slides' && (
-                    <span className="hidden sm:inline-block text-[11px] text-[var(--studio-ink-muted)] ml-1 tabular-nums">
+                    <span className="hidden sm:inline-block text-[13px] font-medium text-[var(--studio-ink-muted)] ml-1 tabular-nums">
                       {String(currentSlideIdx + 1).padStart(2, '0')}번 선택 중
                     </span>
                   )}
                   {activeDrawer === 'transition' && (
-                    <span className="hidden sm:inline-block text-[11px] text-[var(--studio-accent)] ml-1">
+                    <span className="hidden sm:inline-block text-[13px] font-medium text-[var(--studio-accent)] ml-1">
                       · {TRANSITION_LABEL_MAP[transitionEffect] || '효과 없음'}
                     </span>
                   )}
@@ -480,7 +480,7 @@ export function BottomDock({
                           title={`전환 속도: ${transitionDuration.toFixed(2)}초`}
                           aria-label="슬라이드 전환 애니메이션 속도"
                         />
-                        <span className="text-[11px] font-mono tabular-nums text-[var(--studio-ink)] min-w-[34px] text-right">
+                        <span className="text-[13px] font-medium font-mono tabular-nums text-[var(--studio-ink)] min-w-[38px] text-right">
                           {transitionDuration.toFixed(2)}s
                         </span>
                       </div>
@@ -654,13 +654,8 @@ export function BottomDock({
 
       {/* Anchored Editorial Control Bar (Always Legible, Hairline-Bounded) */}
       <div
-        className={`min-h-12 py-1 px-4 sm:px-6 bg-[var(--studio-surface)] border-t border-[var(--studio-border)] flex items-center justify-between gap-2 text-xs text-[var(--studio-ink-secondary)] transition-opacity duration-200 overflow-x-auto luxury-stealth-scroll ${
-          activeDrawer
-            ? 'opacity-100'
-            : isDimmed
-            ? 'opacity-65 hover:opacity-100 focus-within:opacity-100'
-            : 'opacity-100'
-        }`}
+        data-dimmed={isDimmed ? 'true' : 'false'}
+        className="min-h-12 py-1 px-4 sm:px-6 bg-[var(--studio-surface)] border-t border-[var(--studio-border)] flex items-center justify-between gap-2 text-[13px] text-[var(--studio-ink-secondary)] overflow-x-auto luxury-stealth-scroll"
       >
         {/* Left: Slide Actions & Deck List */}
         <div className="flex items-center gap-1 shrink-0">
@@ -710,7 +705,7 @@ export function BottomDock({
             aria-label="슬라이드 썸네일"
           >
             <Layers className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span className="text-[11px] font-mono tabular-nums">{slidesCount}</span>
+            <span className="text-[13px] font-medium font-mono tabular-nums">{slidesCount}</span>
           </button>
         </div>
 
@@ -724,7 +719,7 @@ export function BottomDock({
             aria-label="슬라이드 테마"
           >
             <Palette className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span className="hidden lg:inline text-[11.5px]">테마</span>
+            <span className="hidden lg:inline text-[13.5px] font-medium">테마</span>
           </button>
 
           <button
@@ -735,7 +730,7 @@ export function BottomDock({
             aria-label="서체 선택"
           >
             <Type className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span className="hidden lg:inline text-[11.5px]">서체</span>
+            <span className="hidden lg:inline text-[13.5px] font-medium">서체</span>
           </button>
 
           <button
@@ -749,7 +744,7 @@ export function BottomDock({
               className="w-3 h-3 rounded-[2px] inline-block border border-[var(--studio-border-strong)] shrink-0"
               style={{ backgroundColor: activeAccentHex }}
             />
-            <span className="hidden xl:inline text-[11.5px]">색조</span>
+            <span className="hidden xl:inline text-[13.5px] font-medium">색조</span>
           </button>
 
           <button
@@ -760,7 +755,7 @@ export function BottomDock({
             aria-label="레이아웃 구조"
           >
             <Columns className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span className="hidden lg:inline text-[11.5px]">레이아웃</span>
+            <span className="hidden lg:inline text-[13.5px] font-medium">레이아웃</span>
           </button>
 
           <button
@@ -771,7 +766,7 @@ export function BottomDock({
             aria-label="전환 갤러리"
           >
             <TransitionVisualIcon type={transitionEffect} className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span className="hidden xl:inline text-[11.5px]">전환</span>
+            <span className="hidden xl:inline text-[13.5px] font-medium">전환</span>
           </button>
 
           <button
@@ -782,7 +777,7 @@ export function BottomDock({
             aria-label="심볼 라이브러리"
           >
             <Shapes className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span className="hidden xl:inline text-[11.5px]">심볼</span>
+            <span className="hidden xl:inline text-[13.5px] font-medium">심볼</span>
           </button>
 
           <button
@@ -793,7 +788,7 @@ export function BottomDock({
             aria-label="이미지 갤러리"
           >
             <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span className="hidden lg:inline text-[11.5px]">이미지</span>
+            <span className="hidden lg:inline text-[13.5px] font-medium">이미지</span>
           </button>
         </div>
 
@@ -814,13 +809,13 @@ export function BottomDock({
             <button
               type="button"
               onClick={() => handleToggleDrawer('slides')}
-              className="px-2 py-1 rounded-[2px] text-[11.5px] font-mono tabular-nums text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-alt)] transition-colors cursor-pointer select-none"
+              className="px-2 py-1 rounded-[2px] text-[13px] font-medium font-mono tabular-nums text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-alt)] transition-colors cursor-pointer select-none"
               title="클릭하여 전체 슬라이드 목록 열기"
             >
               <span className="font-semibold text-[var(--studio-ink)]">
                 {String(currentSlideIdx + 1).padStart(2, '0')}
               </span>
-              <span className="mx-1 opacity-50">/</span>
+              <span className="mx-1 text-[var(--studio-ink-muted)]">/</span>
               <span>{String(slidesCount).padStart(2, '0')}</span>
             </button>
 
@@ -843,7 +838,7 @@ export function BottomDock({
             className="flex items-center gap-1.5 px-2 py-1 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] shrink-0"
             title="앱 전체 화면의 글자 크기를 조절합니다 (90% ~ 145%)"
           >
-            <span className="hidden md:inline text-[11px] font-medium text-[var(--studio-ink-secondary)] whitespace-nowrap pr-0.5">
+            <span className="hidden md:inline text-[13px] font-medium text-[var(--studio-ink-secondary)] whitespace-nowrap pr-0.5">
               글자 크기
             </span>
 
@@ -884,7 +879,7 @@ export function BottomDock({
             <button
               type="button"
               onClick={() => onChangeUiFontScale?.(1)}
-              className={`px-1.5 py-0.5 rounded-[2px] font-mono text-[11px] tabular-nums transition-colors cursor-pointer min-w-[42px] text-center ${
+              className={`px-1.5 py-0.5 rounded-[2px] font-mono text-[13px] font-medium tabular-nums transition-colors cursor-pointer min-w-[46px] text-center ${
                 Math.abs(uiFontScale - 1) > 0.01
                   ? 'text-[var(--studio-accent)] font-semibold hover:bg-[var(--studio-surface-hover)]'
                   : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'

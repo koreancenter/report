@@ -192,7 +192,7 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-3xl bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[var(--studio-canvas-shadow)] overflow-hidden flex flex-col max-h-[92vh] text-[var(--studio-ink)]"
+        className="relative w-full max-w-4xl bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] shadow-[var(--studio-canvas-shadow)] overflow-hidden flex flex-col max-h-[92vh] text-[var(--studio-ink)]"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
@@ -201,15 +201,15 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
         {/* 1. Header */}
         <div className="flex items-start justify-between gap-4 px-6 sm:px-7 py-5 bg-[var(--studio-surface)] border-b border-[var(--studio-border)] shrink-0">
           <div className="flex items-start gap-3">
-            <Palette className="w-4 h-4 text-[var(--studio-accent)] mt-1 shrink-0" strokeWidth={1.6} />
+            <Palette className="w-5 h-5 text-[var(--studio-accent)] mt-0.5 shrink-0" strokeWidth={1.75} />
             <div>
               <h3
                 id="custom-theme-modal-title"
-                className="font-sans text-[17px] sm:text-lg font-semibold text-[var(--studio-ink)] tracking-[-0.02em]"
+                className="font-sans text-[18px] sm:text-[19px] font-bold text-[var(--studio-ink)] tracking-[-0.02em]"
               >
                 {editingTheme ? '커스텀 테마 수정 및 서체 매칭' : '새 커스텀 테마 만들기'}
               </h3>
-              <p className="text-xs text-[var(--studio-ink-muted)] mt-1">
+              <p className="text-[13px] font-medium text-[var(--studio-ink-muted)] mt-1">
                 테마 색상 분위기에 어울리는 서체 세트를 자동으로 추천하고 함께 전환합니다.
               </p>
             </div>
@@ -230,7 +230,7 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
           {/* Section A: Theme Name & Invert */}
           <section className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[var(--studio-ink-secondary)] mb-1.5">
+              <label className="block text-[13px] font-semibold text-[var(--studio-ink-secondary)] mb-1.5">
                 테마 이름
               </label>
               <input
@@ -239,17 +239,17 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
                 onChange={(e) => setName(e.target.value)}
                 placeholder="예: 2026 선교보고 모노크롬, 에디토리얼 라이트"
                 maxLength={40}
-                className="w-full px-3.5 py-2.5 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)]/60 text-sm text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)] focus:bg-[var(--studio-surface)] transition-colors"
+                className="w-full px-3.5 py-2.5 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] text-[15px] text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)] focus:bg-[var(--studio-surface)] transition-colors"
               />
             </div>
             <div className="flex flex-col justify-end">
               <button
                 type="button"
                 onClick={handleInvertLightDark}
-                className="w-full h-[42px] px-3 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-xs font-medium text-[var(--studio-ink)] flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                className="w-full h-[44px] px-3.5 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[14px] font-medium text-[var(--studio-ink)] flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
                 title="라이트 / 다크 배경 반전 및 어울리는 서체 재분석"
               >
-                <RefreshCw className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
+                <RefreshCw className="w-4 h-4 text-[var(--studio-accent)]" />
                 <span>라이트 / 다크 반전</span>
               </button>
             </div>
@@ -258,10 +258,10 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
           {/* Section B: Theme Selection Presets */}
           <section className="pt-6 border-t border-[var(--studio-border)] space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--studio-border)]">
-              <span className="text-xs font-semibold text-[var(--studio-ink)] pb-2.5">
+              <span className="text-[14px] font-bold text-[var(--studio-ink)] pb-2.5">
                 테마 프리셋 불러오기
               </span>
-              <div className="flex items-center gap-5 text-xs">
+              <div className="flex items-center gap-5 text-[14px]">
                 <button
                   type="button"
                   onClick={() => setPresetCategory('starter')}
@@ -299,7 +299,7 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
                       className="p-3 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)]/60 text-left transition-colors flex flex-col justify-between gap-2 cursor-pointer"
                     >
                       <div className="flex items-center justify-between w-full gap-2">
-                        <span className="text-xs font-medium text-[var(--studio-ink)] truncate">
+                        <span className="text-[14px] font-semibold text-[var(--studio-ink)] truncate">
                           {preset.name}
                         </span>
                         <div className="flex items-center gap-0.5 shrink-0">
@@ -308,9 +308,9 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
                           <span className="w-3 h-3 rounded-[1px] border border-[var(--studio-border-strong)]" style={{ backgroundColor: preset.accentHex }} />
                         </div>
                       </div>
-                      <div className="flex items-center justify-between text-[11px] text-[var(--studio-ink-muted)]">
+                      <div className="flex items-center justify-between text-[13px] font-medium text-[var(--studio-ink-muted)]">
                         <span className="truncate">{preset.desc}</span>
-                        <span className="text-[var(--studio-accent)] shrink-0 ml-1.5 font-mono text-[10px]">
+                        <span className="text-[var(--studio-accent)] shrink-0 ml-1.5 font-mono text-[13px] font-semibold">
                           {fontMatch?.badge || 'FONT'}
                         </span>
                       </div>
@@ -319,7 +319,7 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
                 })}
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-48 overflow-y-auto pr-1 custom-scrollbar">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-52 overflow-y-auto pr-1 custom-scrollbar">
                 {Object.values(SLIDE_THEMES).map((theme) => {
                   const cleanName = theme.name.split('(')[0].trim();
                   const p = theme.previewColors || { bg: '#18181B', card: '#27272A', text: '#FAFAFA', accent: '#E4E4E7' };
@@ -331,19 +331,19 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
                       key={theme.id}
                       type="button"
                       onClick={() => handleApplyCuratedTheme(theme.id)}
-                      className="p-2.5 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)]/60 text-left transition-colors cursor-pointer flex flex-col justify-between gap-1.5"
+                      className="p-3 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)]/60 text-left transition-colors cursor-pointer flex flex-col justify-between gap-1.5"
                     >
                       <div className="flex items-center justify-between w-full gap-2">
-                        <span className="text-xs font-medium text-[var(--studio-ink)] truncate">
+                        <span className="text-[14px] font-semibold text-[var(--studio-ink)] truncate">
                           {cleanName}
                         </span>
                         <span
-                          className="w-2.5 h-2.5 rounded-[1px] shrink-0 border border-[var(--studio-border-strong)]"
+                          className="w-3 h-3 rounded-[1px] shrink-0 border border-[var(--studio-border-strong)]"
                           style={{ backgroundColor: p.accent }}
                         />
                       </div>
-                      <div className="flex items-center justify-between text-[10px] text-[var(--studio-ink-muted)] font-mono">
-                        <span className="text-[var(--studio-accent)]">{fontInfo?.badge || 'SANS'}</span>
+                      <div className="flex items-center justify-between text-[13px] font-medium text-[var(--studio-ink-muted)] font-mono">
+                        <span className="text-[var(--studio-accent)] font-semibold">{fontInfo?.badge || 'SANS'}</span>
                         <span>{theme.categoryBadge || 'PRESET'}</span>
                       </div>
                     </button>
@@ -355,11 +355,11 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
 
           {/* Section C: 4 Color Palette Editor */}
           <section className="pt-6 border-t border-[var(--studio-border)] space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[var(--studio-ink)]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[14px] font-bold text-[var(--studio-ink)]">
                 상세 색상 구성
               </span>
-              <span className="text-[11px] text-[var(--studio-ink-muted)]">
+              <span className="text-[13px] font-medium text-[var(--studio-ink-muted)]">
                 색상 변경 시 추천 서체가 실시간 재계산됩니다
               </span>
             </div>
@@ -371,11 +371,11 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
                 { label: '포인트 강조', value: accentHex, setter: setAccentHex },
               ].map((item) => (
                 <div key={item.label} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-[11px] text-[var(--studio-ink-secondary)]">
+                  <div className="flex items-center justify-between text-[13px] font-medium text-[var(--studio-ink-secondary)]">
                     <span>{item.label}</span>
-                    <span className="font-mono uppercase text-[10px] text-[var(--studio-ink-muted)]">{item.value}</span>
+                    <span className="font-mono uppercase text-[13px] text-[var(--studio-ink-muted)]">{item.value}</span>
                   </div>
-                  <div className="flex items-center gap-2 p-1.5 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)]/50">
+                  <div className="flex items-center gap-2 p-2 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)]">
                     <input
                       type="color"
                       value={item.value}
@@ -387,7 +387,7 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
                       value={item.value}
                       onChange={(e) => item.setter(e.target.value)}
                       maxLength={7}
-                      className="flex-1 min-w-0 px-1.5 py-0.5 bg-transparent text-[11px] font-mono text-[var(--studio-ink)] uppercase focus:outline-none"
+                      className="flex-1 min-w-0 px-1.5 py-0.5 bg-transparent text-[13px] font-medium font-mono text-[var(--studio-ink)] uppercase focus:outline-none"
                     />
                   </div>
                 </div>
@@ -399,23 +399,23 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
           <section className="pt-6 border-t border-[var(--studio-border)] space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <span className="text-xs font-semibold text-[var(--studio-ink)]">
+                <span className="text-[14px] font-bold text-[var(--studio-ink)]">
                   테마 분위기 추천 서체
                 </span>
-                <p className="text-[11px] text-[var(--studio-ink-muted)] mt-0.5">
+                <p className="text-[13px] font-medium text-[var(--studio-ink-muted)] mt-0.5">
                   {fontRecommendation.reason}
                 </p>
               </div>
 
-              <label className="relative flex items-center gap-2 cursor-pointer select-none shrink-0 self-start sm:self-center">
+              <label className="relative flex items-center gap-2.5 cursor-pointer select-none shrink-0 self-start sm:self-center">
                 <input
                   type="checkbox"
                   checked={autoSwitchFont}
                   onChange={(e) => setAutoSwitchFont(e.target.checked)}
                   className="sr-only peer"
                 />
-                <div className="relative w-8 h-4.5 bg-[var(--studio-surface-alt)] border border-[var(--studio-border-strong)] rounded-[2px] peer peer-checked:bg-[var(--studio-accent)] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-[var(--studio-ink)] peer-checked:after:bg-[var(--studio-accent-ink)] after:rounded-[1px] after:h-3 after:w-3 after:transition-all peer-checked:after:translate-x-3.5" />
-                <span className="text-xs font-medium text-[var(--studio-ink-secondary)]">
+                <div className="relative w-9 h-5 bg-[var(--studio-surface-alt)] border border-[var(--studio-border-strong)] rounded-[2px] peer peer-checked:bg-[var(--studio-accent)] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-[var(--studio-ink)] peer-checked:after:bg-[var(--studio-accent-ink)] after:rounded-[1px] after:h-3.5 after:w-3.5 after:transition-all peer-checked:after:translate-x-4" />
+                <span className="text-[14px] font-medium text-[var(--studio-ink-secondary)]">
                   서체 자동 전환
                 </span>
               </label>
@@ -423,22 +423,22 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
 
             <div className="py-4 border-t border-b border-[var(--studio-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-1">
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="font-semibold text-[var(--studio-accent)]">
+                <div className="flex items-center gap-2 text-[14px]">
+                  <span className="font-bold text-[var(--studio-accent)]">
                     추천 · {recFontSet.name}
                   </span>
-                  <span className="text-[11px] text-[var(--studio-ink-muted)] font-mono">
+                  <span className="text-[13px] font-medium text-[var(--studio-ink-muted)] font-mono">
                     {recFontSet.badge}
                   </span>
                 </div>
                 <div
-                  className="text-base text-[var(--studio-ink)] font-medium tracking-tight"
+                  className="text-[17px] text-[var(--studio-ink)] font-semibold tracking-tight"
                   style={{ fontFamily: recFontSet.fontFamily }}
                 >
                   {recFontSet.previewSpecimen}
                 </div>
                 <div
-                  className="text-xs text-[var(--studio-ink-secondary)]"
+                  className="text-[14px] font-medium text-[var(--studio-ink-secondary)]"
                   style={{ fontFamily: recFontSet.headingFont }}
                 >
                   {recFontSet.englishSpecimen}
@@ -450,14 +450,14 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setSelectedFontSetId(fontRecommendation.fontSetId)}
-                    className="px-3.5 py-1.5 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] font-semibold text-xs transition-opacity flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    className="px-3.5 py-2 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] font-semibold text-[13px] transition-opacity flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>추천 서체 선택</span>
                   </button>
                 ) : (
-                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] border border-[var(--studio-accent)] text-[var(--studio-accent)] text-xs font-medium whitespace-nowrap">
-                    <Check className="w-3.5 h-3.5 stroke-[2.2]" />
+                  <div className="flex items-center gap-1.5 px-3.5 py-2 rounded-[2px] border border-[var(--studio-accent)] text-[var(--studio-accent)] text-[13px] font-semibold whitespace-nowrap">
+                    <Check className="w-4 h-4 stroke-[2.2]" />
                     <span>현재 선택됨</span>
                   </div>
                 )}
@@ -465,7 +465,7 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowAllFonts((prev) => !prev)}
-                  className="px-3 py-1.5 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-xs text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer whitespace-nowrap"
+                  className="px-3.5 py-2 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[13px] font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer whitespace-nowrap"
                 >
                   {showAllFonts ? '목록 닫기' : '다른 서체 보기'}
                 </button>
@@ -474,11 +474,11 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
 
             {showAllFonts && (
               <div className="space-y-2.5 pt-1">
-                <div className="text-[11px] text-[var(--studio-ink-muted)] flex items-center justify-between">
+                <div className="text-[13px] font-medium text-[var(--studio-ink-muted)] flex items-center justify-between">
                   <span>전체 {Object.keys(CURATED_FONT_SETS).length}종 큐레이션 서체</span>
                   <span>클릭 시 미리보기에 즉시 적용됩니다</span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-1 custom-scrollbar">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-52 overflow-y-auto pr-1 custom-scrollbar">
                   {Object.values(CURATED_FONT_SETS).map((font) => {
                     const isSelected = selectedFontSetId === font.id;
                     const isRecommended = fontRecommendation.fontSetId === font.id;
@@ -487,25 +487,25 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
                         key={font.id}
                         type="button"
                         onClick={() => setSelectedFontSetId(font.id)}
-                        className={`p-2.5 rounded-[2px] border text-left transition-colors cursor-pointer flex flex-col justify-between gap-1 ${
+                        className={`p-3 rounded-[2px] border text-left transition-colors cursor-pointer flex flex-col justify-between gap-1 ${
                           isSelected
                             ? 'bg-[var(--studio-surface-alt)] border-[var(--studio-accent)]'
                             : 'bg-transparent border-[var(--studio-border)] hover:bg-[var(--studio-surface-hover)]'
                         }`}
                       >
                         <div className="flex items-center justify-between w-full">
-                          <span className="text-xs font-medium text-[var(--studio-ink)] truncate">
+                          <span className="text-[14px] font-semibold text-[var(--studio-ink)] truncate">
                             {font.shortName}
                           </span>
                           {isRecommended && (
-                            <span className="text-[10px] text-[var(--studio-accent)] shrink-0">추천</span>
+                            <span className="text-[13px] font-semibold text-[var(--studio-accent)] shrink-0">추천</span>
                           )}
                           {isSelected && !isRecommended && (
-                            <Check className="w-3 h-3 text-[var(--studio-accent)] shrink-0" />
+                            <Check className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" />
                           )}
                         </div>
                         <div
-                          className="text-[11px] text-[var(--studio-ink-secondary)] truncate"
+                          className="text-[13px] font-medium text-[var(--studio-ink-secondary)] truncate"
                           style={{ fontFamily: font.fontFamily }}
                         >
                           태초에 말씀이 계시니라
@@ -521,11 +521,11 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
           {/* Section E: Live 16:9 Real-time Preview */}
           <section className="pt-6 border-t border-[var(--studio-border)] space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[var(--studio-ink)]">
+              <span className="text-[14px] font-bold text-[var(--studio-ink)]">
                 실시간 16:9 슬라이드 프리뷰
               </span>
-              <div className="flex items-center gap-2 text-[11px] text-[var(--studio-ink-muted)]">
-                <span className="text-[var(--studio-accent)]">{currentFontSet.shortName}</span>
+              <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--studio-ink-muted)]">
+                <span className="text-[var(--studio-accent)] font-semibold">{currentFontSet.shortName}</span>
                 <span aria-hidden="true">·</span>
                 <span>{name || '에디토리얼 테마'}</span>
               </div>
@@ -546,7 +546,7 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
                 >
                   {currentFontSet.badge}
                 </span>
-                <span className="text-[11px] font-mono tabular-nums opacity-55">01 / 08</span>
+                <span className="text-[11px] font-mono tabular-nums opacity-75">01 / 08</span>
               </div>
 
               <div className="my-auto space-y-3.5">
@@ -557,7 +557,7 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
                   {name || '우리의 비전과 2026 사역 결산'}
                 </h4>
                 <p
-                  className="text-xs sm:text-sm opacity-80 max-w-lg leading-relaxed line-clamp-2"
+                  className="text-xs sm:text-sm max-w-lg leading-relaxed line-clamp-2"
                   style={{ fontFamily: currentFontSet.bodyFont }}
                 >
                   어둠을 밝히고 땅 끝까지 나아가는 생명의 사역 결산 보고서. 단아한 서체와 테마 컬러가 조화를 이룹니다.
@@ -571,11 +571,11 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
                     <span style={{ color: accentHex }} className="font-medium">—</span>
                     <span className="text-xs font-medium">현장 선교지 동역 결실 보고</span>
                   </div>
-                  <ArrowRight className="w-3.5 h-3.5 opacity-60" style={{ color: accentHex }} />
+                  <ArrowRight className="w-3.5 h-3.5" style={{ color: accentHex }} />
                 </div>
               </div>
 
-              <div className="pt-2 flex items-center justify-between text-[10px] opacity-55 tracking-wider">
+              <div className="pt-2 flex items-center justify-between text-[10px] tracking-wider">
                 <span>에디토리얼 프레젠테이션</span>
                 <span className="uppercase">{currentFontSet.englishPair}</span>
               </div>
@@ -584,7 +584,7 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
         </div>
 
         {/* 3. Modal Footer Actions */}
-        <div className="flex items-center justify-between px-6 sm:px-7 py-4 bg-[var(--studio-surface-alt)]/60 border-t border-[var(--studio-border)] shrink-0">
+        <div className="flex items-center justify-between px-6 sm:px-7 py-4 bg-[var(--studio-surface-alt)] border-t border-[var(--studio-border)] shrink-0">
           <div>
             {editingTheme && onDeleteTheme && (
               confirmingDelete ? (
@@ -595,14 +595,14 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
                       onDeleteTheme(editingTheme.id);
                       onClose();
                     }}
-                    className="px-3 py-1.5 rounded-[2px] text-xs font-semibold bg-[var(--studio-ink)] hover:opacity-90 text-[var(--studio-bg)] transition-opacity cursor-pointer"
+                    className="px-3.5 py-2 rounded-[2px] text-[13px] font-semibold bg-[var(--studio-ink)] hover:opacity-90 text-[var(--studio-bg)] transition-opacity cursor-pointer"
                   >
                     삭제 확인
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmingDelete(false)}
-                    className="px-3 py-1.5 rounded-[2px] border border-[var(--studio-border)] text-xs text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] bg-transparent transition-colors cursor-pointer"
+                    className="px-3.5 py-2 rounded-[2px] border border-[var(--studio-border)] text-[13px] font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] bg-transparent transition-colors cursor-pointer"
                   >
                     취소
                   </button>
@@ -611,9 +611,9 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setConfirmingDelete(true)}
-                  className="px-3 py-2 rounded-[2px] text-xs font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-3.5 py-2 rounded-[2px] text-[14px] font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <Trash2 className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
+                  <Trash2 className="w-4 h-4 text-[var(--studio-accent)]" />
                   <span>테마 삭제</span>
                 </button>
               )
@@ -624,16 +624,16 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-[2px] border border-[var(--studio-border)] text-xs font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-[2px] border border-[var(--studio-border)] text-[14px] font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer"
             >
               취소
             </button>
             <button
               type="button"
               onClick={() => handleSubmit()}
-              className="px-5 py-2 rounded-[2px] text-xs font-semibold bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] transition-opacity flex items-center gap-2 cursor-pointer whitespace-nowrap"
+              className="px-5 py-2 rounded-[2px] text-[14px] font-semibold bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] transition-opacity flex items-center gap-2 cursor-pointer whitespace-nowrap"
             >
-              <Check className="w-3.5 h-3.5 stroke-[2.2]" />
+              <Check className="w-4 h-4 stroke-[2.2]" />
               <span>
                 {autoSwitchFont ? '테마 저장 및 추천 서체 동시 적용' : '테마 저장 및 즉시 적용'}
               </span>

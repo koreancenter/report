@@ -59,7 +59,7 @@ export const ThemeDrawer: React.FC<ThemeDrawerProps> = ({
                 title={`${st.displayName} — ${st.subtitle}`}
               >
                 <div className="flex items-center justify-between w-full mb-1">
-                  <span className="text-[10px] tracking-[0.06em] uppercase text-[var(--studio-ink-muted)] font-medium">
+                  <span className="text-[13px] tracking-[0.04em] uppercase text-[var(--studio-ink-muted)] font-semibold">
                     {st.labelEn}
                   </span>
                   {isSelected && <Check className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={2} />}
@@ -78,14 +78,14 @@ export const ThemeDrawer: React.FC<ThemeDrawerProps> = ({
                     />
                   </div>
                   <div className="space-y-1">
-                    <div className="text-[10.5px] font-semibold tracking-[-0.02em] leading-none" style={{ color: st.swatches.ink }}>
+                    <div className="text-[13px] font-semibold tracking-[-0.02em] leading-none" style={{ color: st.swatches.ink }}>
                       {st.displayName}
                     </div>
                     <div className="h-0.5 w-16 opacity-35" style={{ backgroundColor: st.swatches.ink }} />
                   </div>
                 </div>
 
-                <div className="text-[10.5px] text-[var(--studio-ink-secondary)] truncate mt-1">
+                <div className="text-[13px] font-medium text-[var(--studio-ink-secondary)] truncate mt-1">
                   {st.subtitle}
                 </div>
               </button>
@@ -104,23 +104,23 @@ export const ThemeDrawer: React.FC<ThemeDrawerProps> = ({
         title="나만의 커스텀 테마 생성 및 저장"
       >
         <div className="flex items-center justify-between w-full">
-          <span className="text-[10.5px] text-[var(--studio-accent)] tracking-[0.08em] font-medium">
+          <span className="text-[13px] text-[var(--studio-accent)] tracking-[0.04em] font-semibold">
             스튜디오
           </span>
           <Plus className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0 transition-transform group-hover:rotate-90 duration-200" />
         </div>
 
         <div className="my-auto select-none py-1">
-          <div className="text-sm font-medium text-[var(--studio-ink)] tracking-tight leading-snug flex items-center gap-1.5">
+          <div className="text-[15px] font-semibold text-[var(--studio-ink)] tracking-tight leading-snug flex items-center gap-1.5">
             <Palette className="w-4 h-4 text-[var(--studio-accent)]" />
             새 테마 만들기
           </div>
-          <div className="text-[11px] text-[var(--studio-ink-muted)] truncate mt-1">
+          <div className="text-[13px] font-medium text-[var(--studio-ink-muted)] truncate mt-1">
             배경·카드·강조색 조합
           </div>
         </div>
 
-        <div className="text-[10.5px] text-[var(--studio-ink-muted)]">
+        <div className="text-[13px] font-medium text-[var(--studio-ink-muted)]">
           저장 및 바로 적용
         </div>
       </button>
@@ -139,7 +139,7 @@ export const ThemeDrawer: React.FC<ThemeDrawerProps> = ({
             onClick={() => onChangeTheme?.(cTheme.id)}
           >
             <div className="flex items-center justify-between w-full mb-1">
-              <span className="text-[10px] tracking-[0.06em] text-[var(--studio-accent)] font-medium">
+              <span className="text-[13px] tracking-[0.03em] text-[var(--studio-accent)] font-semibold">
                 사용자 테마
               </span>
               <div className="flex items-center gap-1">
@@ -171,7 +171,7 @@ export const ThemeDrawer: React.FC<ThemeDrawerProps> = ({
               </div>
             </div>
 
-            <div className="text-xs font-medium text-[var(--studio-ink)] truncate mb-1">
+            <div className="text-[14px] font-semibold text-[var(--studio-ink)] truncate mb-1">
               {cTheme.name}
             </div>
 
@@ -220,7 +220,7 @@ export const ThemeDrawer: React.FC<ThemeDrawerProps> = ({
             >
               <div className="flex items-center justify-between w-full mb-1">
                 <span
-                  className={`text-xs font-medium truncate ${
+                  className={`text-[14px] font-semibold truncate ${
                     isSelected ? 'text-[var(--studio-accent)]' : 'text-[var(--studio-ink)]'
                   }`}
                 >
@@ -265,7 +265,7 @@ export const ThemeDrawer: React.FC<ThemeDrawerProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between w-full mt-1 text-[10.5px]">
+              <div className="flex items-center justify-between w-full mt-1 text-[13px] font-medium">
                 <span
                   className="text-[var(--studio-ink-muted)] truncate flex items-center gap-1"
                   title={`추천 서체: ${fontInfo?.name}`}

@@ -63,8 +63,8 @@ export const ImageDrawer: React.FC<ImageDrawerProps> = ({
       {isDraggingOverShelf && (
         <div className="absolute inset-0 z-30 bg-[var(--studio-surface)]/95 border border-dashed border-[var(--studio-accent)] flex flex-col items-center justify-center rounded-[2px] m-1 pointer-events-none transition-all">
           <UploadCloud className="w-8 h-8 text-[var(--studio-accent)] mb-2" />
-          <span className="text-sm font-medium text-[var(--studio-ink)]">사진을 여기에 놓으세요</span>
-          <span className="text-xs text-[var(--studio-ink-muted)] mt-0.5">
+          <span className="text-[15px] font-semibold text-[var(--studio-ink)]">사진을 여기에 놓으세요</span>
+          <span className="text-[13px] font-medium text-[var(--studio-ink-muted)] mt-0.5">
             16:9 고해상도 WebP 자동 최적화 등록
           </span>
         </div>
@@ -83,7 +83,7 @@ export const ImageDrawer: React.FC<ImageDrawerProps> = ({
         className="hidden"
       />
 
-      <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar text-[11px] shrink-0 pb-0.5">
+      <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar text-[13px] font-medium shrink-0 pb-0.5">
         {galleryCategories.map((cat) => (
           <button
             key={cat.id}
@@ -91,7 +91,7 @@ export const ImageDrawer: React.FC<ImageDrawerProps> = ({
             onClick={() => onSelectImageCategory(cat.id)}
             className={`px-3 py-1 rounded-[2px] transition-colors shrink-0 cursor-pointer border ${
               selectedImageCategory === cat.id
-                ? 'text-[var(--studio-ink)] font-medium bg-[var(--studio-surface-hover)] border-[var(--studio-border-strong)]'
+                ? 'text-[var(--studio-ink)] font-semibold bg-[var(--studio-surface-hover)] border-[var(--studio-border-strong)]'
                 : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] border-transparent hover:bg-[var(--studio-surface-alt)]'
             }`}
           >
@@ -99,11 +99,11 @@ export const ImageDrawer: React.FC<ImageDrawerProps> = ({
           </button>
         ))}
         {ministryContext && (
-          <div className="ml-auto hidden sm:flex items-center gap-1.5 text-[11px] text-[var(--studio-ink-muted)] shrink-0 select-none">
-            <Sparkles className="w-3 h-3 text-[var(--studio-accent)]" strokeWidth={1.5} />
-            <span className="text-[var(--studio-ink)]">{ministryContext.label}</span>
-            <span className="opacity-40">·</span>
-            <span className="text-[var(--studio-accent)]">{ministryContext.badge}</span>
+          <div className="ml-auto hidden sm:flex items-center gap-1.5 text-[13px] font-medium text-[var(--studio-ink-muted)] shrink-0 select-none">
+            <Sparkles className="w-3.5 h-3.5 text-[var(--studio-accent)]" strokeWidth={1.5} />
+            <span className="text-[var(--studio-ink)] font-semibold">{ministryContext.label}</span>
+            <span aria-hidden="true">·</span>
+            <span className="text-[var(--studio-accent)] font-semibold">{ministryContext.badge}</span>
           </div>
         )}
       </div>
@@ -112,7 +112,7 @@ export const ImageDrawer: React.FC<ImageDrawerProps> = ({
         {isOptimizingImages && (
           <div className="h-full aspect-video shrink-0 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] flex flex-col items-center justify-center gap-1.5 p-3 text-center select-none">
             <Loader2 className="w-5 h-5 text-[var(--studio-accent)] animate-spin" strokeWidth={1.5} />
-            <span className="text-xs font-medium text-[var(--studio-ink)]">
+            <span className="text-[13.5px] font-medium text-[var(--studio-ink)]">
               WebP 최적화 중 ({optimizationProgress?.current}/{optimizationProgress?.total})
             </span>
           </div>
@@ -146,8 +146,8 @@ export const ImageDrawer: React.FC<ImageDrawerProps> = ({
 
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-2.5 flex flex-col justify-end text-left z-15">
                 <div className="mb-2">
-                  <span className="text-xs font-medium text-white truncate block">{img.name}</span>
-                  <span className="text-[10px] text-white/80 font-mono truncate block">
+                  <span className="text-[13.5px] font-semibold text-white truncate block">{img.name}</span>
+                  <span className="text-[13px] text-white font-mono truncate block">
                     {img.width}×{img.height} · {formatBytes(img.optimizedSizeBytes)}
                   </span>
                 </div>
@@ -159,10 +159,10 @@ export const ImageDrawer: React.FC<ImageDrawerProps> = ({
                       e.stopPropagation();
                       onSelectUserImage(img, 'smart-fit');
                     }}
-                    className="flex-1 py-1 px-1.5 rounded-[2px] bg-white hover:bg-white/90 text-[#0A0A0A] font-medium text-[10px] flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                    className="flex-1 py-1 px-1.5 rounded-[2px] bg-white hover:bg-white/90 text-[#0A0A0A] font-semibold text-[13px] flex items-center justify-center gap-1 transition-colors cursor-pointer"
                     title="현재 슬라이드 내용에 맞게 최적화하여 자동 배치"
                   >
-                    <Sparkles className="w-2.5 h-2.5 shrink-0" strokeWidth={1.5} />
+                    <Sparkles className="w-3 h-3 shrink-0" strokeWidth={1.5} />
                     <span className="truncate">맞춤 배치</span>
                   </button>
 
@@ -172,7 +172,7 @@ export const ImageDrawer: React.FC<ImageDrawerProps> = ({
                       e.stopPropagation();
                       onSelectUserImage(img, 'append');
                     }}
-                    className="py-1 px-2 rounded-[2px] bg-white/15 hover:bg-white/25 text-white text-[10px] transition-colors cursor-pointer shrink-0"
+                    className="py-1 px-2 rounded-[2px] bg-white/20 hover:bg-white/30 text-white font-medium text-[13px] transition-colors cursor-pointer shrink-0"
                     title="단순 이미지 삽입"
                   >
                     단순 삽입
@@ -183,18 +183,18 @@ export const ImageDrawer: React.FC<ImageDrawerProps> = ({
           ))}
 
         {selectedImageCategory === 'user' && userImages.length === 0 && !isOptimizingImages && (
-          <div className="flex items-center gap-4 px-6 py-4 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] text-[var(--studio-ink-secondary)] text-xs my-auto mx-auto max-w-md">
+          <div className="flex items-center gap-4 px-6 py-4 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] text-[var(--studio-ink-secondary)] text-[14px] my-auto mx-auto max-w-lg">
             <UploadCloud className="w-5 h-5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.6} />
             <div className="flex flex-col flex-1">
-              <span className="text-[var(--studio-ink)] font-medium">등록된 사용자 사진이 없습니다</span>
-              <span className="text-[var(--studio-ink-muted)] text-[11px] mt-0.5 leading-relaxed">
+              <span className="text-[var(--studio-ink)] font-semibold">등록된 사용자 사진이 없습니다</span>
+              <span className="text-[var(--studio-ink-muted)] text-[13px] font-medium mt-0.5 leading-relaxed">
                 사진을 추가하면 16:9 WebP로 자동 최적화 보관됩니다.
               </span>
             </div>
             <button
               type="button"
               onClick={() => userImageInputRef.current?.click()}
-              className="px-3.5 py-1.5 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] font-medium text-xs transition-opacity shrink-0 cursor-pointer"
+              className="px-3.5 py-1.5 rounded-[2px] bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] font-semibold text-[13.5px] transition-colors shrink-0 cursor-pointer"
             >
               사진 등록
             </button>
@@ -218,8 +218,8 @@ export const ImageDrawer: React.FC<ImageDrawerProps> = ({
                 className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-2.5 flex flex-col justify-end text-left">
-                <span className="text-xs font-medium text-white truncate">{img.title}</span>
-                <span className="text-[10px] text-white/80 truncate">{img.scripture}</span>
+                <span className="text-[13.5px] font-semibold text-white truncate">{img.title}</span>
+                <span className="text-[13px] font-medium text-white truncate">{img.scripture}</span>
               </div>
             </button>
           ))}

@@ -41,19 +41,19 @@ export const PaletteDrawer: React.FC<PaletteDrawerProps> = ({
                   >
                     {isSelected && <Check className="w-3 h-3" style={{ color: checkColor }} />}
                   </span>
-                  <span className="text-[10.5px] text-[var(--studio-ink-muted)] tracking-[0.04em] truncate">
+                  <span className="text-[13px] font-medium text-[var(--studio-ink-muted)] tracking-[0.02em] truncate">
                     {accent.harmonyType}
                   </span>
                 </div>
               </div>
 
               <div className="my-auto py-1">
-                <div className="text-xs font-medium tracking-tight truncate text-[var(--studio-ink)]">
+                <div className="text-[14px] font-semibold tracking-tight truncate text-[var(--studio-ink)]">
                   {accent.name}
                 </div>
               </div>
 
-              <div className="pt-1 flex items-center justify-between font-mono text-[10.5px] text-[var(--studio-ink-muted)]">
+              <div className="pt-1 flex items-center justify-between font-mono text-[13px] font-medium text-[var(--studio-ink-muted)]">
                 <span className="uppercase">{accent.hex}</span>
               </div>
             </button>
@@ -63,7 +63,7 @@ export const PaletteDrawer: React.FC<PaletteDrawerProps> = ({
         {/* Custom Color Picker Card */}
         <div className="p-3 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] flex flex-col justify-between">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[10.5px] tracking-[0.06em] text-[var(--studio-ink-secondary)] font-medium">
+            <span className="text-[13px] tracking-[0.02em] text-[var(--studio-ink-secondary)] font-semibold">
               직접 조색
             </span>
             <Pipette className="w-3.5 h-3.5 text-[var(--studio-ink-muted)]" />
@@ -93,7 +93,7 @@ export const PaletteDrawer: React.FC<PaletteDrawerProps> = ({
                     if (val.length === 7) onChangeAccentColor?.(val);
                   }
                 }}
-                className="w-full bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] px-1.5 py-1 text-[11px] font-mono text-[var(--studio-ink)] text-center tracking-wider focus:outline-none focus:border-[var(--studio-accent)]"
+                className="w-full bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] px-1.5 py-1 text-[13px] font-medium font-mono text-[var(--studio-ink)] text-center tracking-wider focus:outline-none focus:border-[var(--studio-accent)]"
                 placeholder="#HEX"
                 maxLength={7}
               />
@@ -103,7 +103,7 @@ export const PaletteDrawer: React.FC<PaletteDrawerProps> = ({
           <button
             type="button"
             onClick={() => onChangeAccentColor?.('')}
-            className="w-full py-1 rounded-[2px] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] border border-[var(--studio-border)] text-[10.5px] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] text-center transition-colors cursor-pointer"
+            className="w-full py-1 rounded-[2px] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] border border-[var(--studio-border)] text-[13px] font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] text-center transition-colors cursor-pointer"
           >
             기본값 복원
           </button>

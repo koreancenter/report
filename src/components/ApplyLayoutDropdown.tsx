@@ -127,12 +127,12 @@ export const ApplyLayoutDropdown: React.FC<ApplyLayoutDropdownProps> = ({
   }, [onApplyLayout]);
 
   const buttonStyle = variant === 'canvas'
-    ? `flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] border text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+    ? `flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] border text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
         isOpen
           ? 'bg-[var(--studio-surface-hover)] border-[var(--studio-border-strong)] text-[var(--studio-ink)]'
           : 'bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] border-[var(--studio-border)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)]'
       }`
-    : `flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] border text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+    : `flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] border text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
         isOpen
           ? 'bg-[var(--studio-surface-hover)] border-[var(--studio-border-strong)] text-[var(--studio-ink)]'
           : 'bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] border-[var(--studio-border)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)]'
@@ -148,29 +148,29 @@ export const ApplyLayoutDropdown: React.FC<ApplyLayoutDropdownProps> = ({
         aria-haspopup="listbox"
         aria-expanded={isOpen}
       >
-        <LayoutTemplate className={`w-3.5 h-3.5 ${isOpen || currentMatchedLayout ? 'text-[var(--studio-accent)]' : 'text-[var(--studio-ink-muted)]'}`} strokeWidth={1.5} />
+        <LayoutTemplate className={`w-4 h-4 ${isOpen || currentMatchedLayout ? 'text-[var(--studio-accent)]' : 'text-[var(--studio-ink-muted)]'}`} strokeWidth={1.6} />
         <span className="font-sans">
           {currentMatchedLayout ? currentMatchedLayout.nameKo : '레이아웃 적용'}
         </span>
-        <ChevronDown className={`w-3 h-3 text-[var(--studio-ink-muted)] transition-transform duration-200 ${isOpen ? 'rotate-180 text-[var(--studio-accent)]' : ''}`} strokeWidth={1.5} />
+        <ChevronDown className={`w-3.5 h-3.5 text-[var(--studio-ink-muted)] transition-transform duration-200 ${isOpen ? 'rotate-180 text-[var(--studio-accent)]' : ''}`} strokeWidth={1.6} />
       </button>
 
       {isOpen && (
         <div
-          className="absolute right-0 top-full mt-1.5 w-80 bg-[var(--studio-surface)] border border-[var(--studio-border-strong)] rounded-[2px] shadow-[0_14px_36px_rgba(0,0,0,0.35)] p-2 z-50 select-none"
+          className="absolute right-0 top-full mt-1.5 w-[360px] bg-[var(--studio-surface-elevated)] border border-[var(--studio-border-strong)] rounded-[2px] shadow-[0_14px_36px_rgba(0,0,0,0.28)] p-2.5 z-50 select-none"
           role="listbox"
           aria-label="사전 정의된 슬라이드 레이아웃 라이브러리"
         >
-          <div className="flex items-center justify-between px-2.5 py-2 mb-1 border-b border-[var(--studio-border)]">
-            <span className="text-[11px] tracking-wider text-[var(--studio-accent)] font-medium">
+          <div className="flex items-center justify-between px-2.5 py-2 mb-1.5 border-b border-[var(--studio-border)]">
+            <span className="text-[13px] tracking-wide text-[var(--studio-accent)] font-semibold">
               레이아웃 라이브러리
             </span>
-            <span className="text-[11px] text-[var(--studio-ink-muted)]">
+            <span className="text-[13px] font-medium text-[var(--studio-ink-muted)]">
               내용 보존 재서식화
             </span>
           </div>
 
-          <div className="space-y-1 max-h-[380px] overflow-y-auto pr-0.5 custom-scrollbar">
+          <div className="space-y-1.5 max-h-[400px] overflow-y-auto pr-0.5 custom-scrollbar">
             {PREDEFINED_SLIDE_LAYOUTS.map((layout) => {
               const isSelected = currentMatchedLayout?.id === layout.id;
 
@@ -192,18 +192,18 @@ export const ApplyLayoutDropdown: React.FC<ApplyLayoutDropdownProps> = ({
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2 mb-0.5">
                       <div className="flex items-center gap-1.5 truncate">
-                        <span className={`text-xs font-medium tracking-tight ${isSelected ? 'text-[var(--studio-ink)]' : 'text-[var(--studio-ink-secondary)] group-hover:text-[var(--studio-ink)]'}`}>
+                        <span className={`text-[14px] font-semibold tracking-tight ${isSelected ? 'text-[var(--studio-ink)]' : 'text-[var(--studio-ink-secondary)] group-hover:text-[var(--studio-ink)]'}`}>
                           {layout.name}
                         </span>
-                        <span className="text-[10px] text-[var(--studio-ink-muted)]">
+                        <span className="text-[13px] font-medium text-[var(--studio-ink-muted)]">
                           · {layout.badge}
                         </span>
                       </div>
                       {isSelected && (
-                        <Check className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.6} />
+                        <Check className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.8} />
                       )}
                     </div>
-                    <p className="text-[11px] text-[var(--studio-ink-muted)] leading-relaxed font-sans line-clamp-1">
+                    <p className="text-[13px] text-[var(--studio-ink-muted)] leading-relaxed font-sans line-clamp-1">
                       {layout.nameKo} — {layout.description}
                     </p>
                   </div>
@@ -212,7 +212,7 @@ export const ApplyLayoutDropdown: React.FC<ApplyLayoutDropdownProps> = ({
             })}
           </div>
 
-          <div className="mt-1.5 pt-2 px-2.5 pb-1 border-t border-[var(--studio-border)] text-[10px] text-[var(--studio-ink-muted)] font-sans">
+          <div className="mt-2 pt-2.5 px-2.5 pb-1 border-t border-[var(--studio-border)] text-[13px] font-medium text-[var(--studio-ink-muted)] font-sans">
             선택 즉시 슬라이드 마크다운이 해당 구조로 자동 재배치됩니다.
           </div>
         </div>
