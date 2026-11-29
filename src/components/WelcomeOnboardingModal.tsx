@@ -16,6 +16,8 @@ import {
   Building2,
   Sparkles,
   FileText,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { StudioThemeId, isLightHex } from '../utils/studioTheme';
 import { ThemeId, SlideTheme } from '../types';
@@ -214,10 +216,12 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
   const [activeFooterModal, setActiveFooterModal] = useState<FooterModalKind>(null);
   const [copiedKakao, setCopiedKakao] = useState(false);
   const [previewThemeId, setPreviewThemeId] = useState<ThemeId>('sacred-ivory');
+  const [previewSlideIdx, setPreviewSlideIdx] = useState<number>(0);
 
   const previewThemes = CURATED_PREVIEW_THEME_IDS.map((id) => resolveSlidePreviewTheme(id));
   const activePreviewTheme =
     previewThemes.find((t) => t.id === previewThemeId) || previewThemes[0];
+  const totalPreviewSlides = 3;
 
   // Create Local Account form state
   const [accountName, setAccountName] = useState<string>('');
@@ -258,6 +262,7 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
     setShowKeypad(false);
     setShowFirstTimeCreateForm(false);
     setIsPreviewHidden(false);
+    setPreviewSlideIdx(0);
     setActiveFooterModal(null);
   }, [isOpen, isGateMode, hasAccountOrPin, localAccount, getDefaultTab]);
 
@@ -1188,72 +1193,201 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                               ? 'rgba(255, 255, 255, 0.14)'
                               : 'rgba(28, 25, 23, 0.16)',
                           }}
-                          className="w-full aspect-video rounded-[2px] border p-6 sm:p-8 lg:p-9 xl:p-11 flex flex-col justify-between relative overflow-hidden transition-[background-color,color,border-color] duration-200 ease-out"
+                          className="w-full aspect-video rounded-[2px] border p-6 sm:p-8 lg:p-9 xl:p-11 relative overflow-hidden transition-[background-color,color,border-color] duration-200 ease-out"
                         >
-                          {/* Slide Top Header Bar */}
-                          <div className="flex items-center justify-between gap-4">
-                            <span
-                              style={{ color: activePreviewTheme.accent }}
-                              className="font-mono text-[10.5px] sm:text-[11.5px] font-semibold tracking-[0.14em] uppercase transition-colors duration-200 whitespace-nowrap truncate"
+                          <AnimatePresence mode="wait" initial={false}>
+                            <motion.div
+                              key={`${activePreviewTheme.id}-${previewSlideIdx}`}
+                              initial={{ opacity: 0, x: 12 }}
+                              animate={{ opacity: 1, x: 0 }}
+                              exit={{ opacity: 0, x: -12 }}
+                              transition={{ duration: 0.2, ease: 'easeOut' }}
+                              className="w-full h-full flex flex-col justify-between"
                             >
-                              2 TIMOTHY 4:2 · SERMON EDITORIAL
-                            </span>
-                            <span
-                              style={{ color: activePreviewTheme.muted }}
-                              className="font-mono text-[11px] tabular-nums tracking-[0.06em] transition-colors duration-200 whitespace-nowrap shrink-0"
-                            >
-                              01 / 08
-                            </span>
-                          </div>
-
-                          {/* Slide Center Editorial Quote Typography */}
-                          <div className="my-auto py-3 sm:py-4">
-                            <div
-                              style={{ backgroundColor: activePreviewTheme.accent }}
-                              className="w-8 sm:w-10 h-[2px] mb-4 sm:mb-5 transition-colors duration-200"
-                              aria-hidden="true"
-                            />
-
-                            <blockquote className="m-0">
-                              <p
-                                style={{ color: activePreviewTheme.text }}
-                                className="font-[family-name:var(--font-serif)] text-[22px] sm:text-[27px] lg:text-[26px] xl:text-[33px] font-semibold tracking-[-0.025em] leading-[1.42] text-balance transition-colors duration-200"
-                              >
-                                너는 말씀을 전파하라
-                                <br />
-                                때를 얻든지 못 얻든지{' '}
+                              {/* Slide Top Header Bar */}
+                              <div className="flex items-center justify-between gap-4">
                                 <span
                                   style={{ color: activePreviewTheme.accent }}
-                                  className="transition-colors duration-200"
+                                  className="font-mono text-[10.5px] sm:text-[11.5px] font-semibold tracking-[0.14em] uppercase whitespace-nowrap truncate"
                                 >
-                                  항상 힘쓰라
+                                  {previewSlideIdx === 0
+                                    ? '2 TIMOTHY 4:2 · SERMON EDITORIAL'
+                                    : previewSlideIdx === 1
+                                    ? '2026 FIELD REPORT · KEY METRICS'
+                                    : 'ANNUAL MINISTRY ARCHIVE · 2026'}
                                 </span>
-                              </p>
-                            </blockquote>
 
-                            <p
-                              style={{ color: activePreviewTheme.muted }}
-                              className="mt-3 sm:mt-4 text-[12.5px] sm:text-[13.5px] font-medium tracking-[-0.01em] transition-colors duration-200"
-                            >
-                              디모데후서 4장 2절 · 사역과 강단을 위한 에디토리얼 인용 지면
-                            </p>
-                          </div>
+                                <div
+                                  style={{ color: activePreviewTheme.muted }}
+                                  className="flex items-center gap-1.5 font-mono text-[11px] tabular-nums tracking-[0.06em] whitespace-nowrap shrink-0"
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setPreviewSlideIdx(
+                                        (prev) => (prev - 1 + totalPreviewSlides) % totalPreviewSlides
+                                      );
+                                      if (isGateMode && isPinSet && rightTab === 'login') {
+                                        loginPinInputRef.current?.focus();
+                                      }
+                                    }}
+                                    aria-label="이전 샘플 슬라이드"
+                                    title="이전 샘플 슬라이드"
+                                    className="w-5 h-5 rounded-[2px] inline-flex items-center justify-center opacity-70 hover:opacity-100 hover:bg-current/10 transition-opacity cursor-pointer"
+                                  >
+                                    <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.8} />
+                                  </button>
+                                  <span>
+                                    0{previewSlideIdx + 1} / 0{totalPreviewSlides}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setPreviewSlideIdx((prev) => (prev + 1) % totalPreviewSlides);
+                                      if (isGateMode && isPinSet && rightTab === 'login') {
+                                        loginPinInputRef.current?.focus();
+                                      }
+                                    }}
+                                    aria-label="다음 샘플 슬라이드"
+                                    title="다음 샘플 슬라이드"
+                                    className="w-5 h-5 rounded-[2px] inline-flex items-center justify-center opacity-70 hover:opacity-100 hover:bg-current/10 transition-opacity cursor-pointer"
+                                  >
+                                    <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.8} />
+                                  </button>
+                                </div>
+                              </div>
 
-                          {/* Slide Bottom Framing Caption */}
-                          <div
-                            style={{
-                              borderColor: activePreviewTheme.isDark
-                                ? 'rgba(255, 255, 255, 0.12)'
-                                : 'rgba(28, 25, 23, 0.12)',
-                              color: activePreviewTheme.muted,
-                            }}
-                            className="pt-3 sm:pt-3.5 border-t flex items-center justify-between gap-4 text-[11px] sm:text-[12px] font-medium tracking-[0.02em] transition-colors duration-200"
-                          >
-                            <span className="truncate">Report M · 16:9 Editorial Framing</span>
-                            <span className="font-mono text-[10.5px] sm:text-[11px] opacity-80 whitespace-nowrap shrink-0">
-                              16 : 9
-                            </span>
-                          </div>
+                              {/* Slide Center Body */}
+                              {previewSlideIdx === 0 && (
+                                <div className="my-auto py-3 sm:py-4">
+                                  <div
+                                    style={{ backgroundColor: activePreviewTheme.accent }}
+                                    className="w-8 sm:w-10 h-[2px] mb-4 sm:mb-5"
+                                    aria-hidden="true"
+                                  />
+
+                                  <blockquote className="m-0">
+                                    <p
+                                      style={{ color: activePreviewTheme.text }}
+                                      className="font-[family-name:var(--font-serif)] text-[22px] sm:text-[27px] lg:text-[26px] xl:text-[33px] font-semibold tracking-[-0.025em] leading-[1.42] text-balance"
+                                    >
+                                      너는 말씀을 전파하라
+                                      <br />
+                                      때를 얻든지 못 얻든지{' '}
+                                      <span style={{ color: activePreviewTheme.accent }}>
+                                        항상 힘쓰라
+                                      </span>
+                                    </p>
+                                  </blockquote>
+
+                                  <p
+                                    style={{ color: activePreviewTheme.muted }}
+                                    className="mt-3 sm:mt-4 text-[12.5px] sm:text-[13.5px] font-medium tracking-[-0.01em]"
+                                  >
+                                    디모데후서 4장 2절 · 사역과 강단을 위한 에디토리얼 인용 지면
+                                  </p>
+                                </div>
+                              )}
+
+                              {previewSlideIdx === 1 && (
+                                <div className="my-auto py-3 sm:py-4 space-y-4 sm:space-y-5">
+                                  <div className="grid grid-cols-3 gap-3 sm:gap-5">
+                                    {[
+                                      { value: '12개국', label: '협력 현지 선교지' },
+                                      { value: '1,480+', label: '말씀·제자 양육 수료' },
+                                      { value: '100%', label: '로컬 오프라인 보관' },
+                                    ].map((metric, mIdx) => (
+                                      <div
+                                        key={mIdx}
+                                        style={{
+                                          borderColor: activePreviewTheme.isDark
+                                            ? 'rgba(255, 255, 255, 0.16)'
+                                            : 'rgba(28, 25, 23, 0.16)',
+                                        }}
+                                        className="pt-2.5 sm:pt-3 border-t space-y-1"
+                                      >
+                                        <div
+                                          style={{
+                                            color:
+                                              mIdx === 0
+                                                ? activePreviewTheme.accent
+                                                : activePreviewTheme.text,
+                                          }}
+                                          className="font-mono text-[20px] sm:text-[26px] lg:text-[24px] xl:text-[30px] font-bold tracking-[-0.03em] tabular-nums leading-none"
+                                        >
+                                          {metric.value}
+                                        </div>
+                                        <div
+                                          style={{ color: activePreviewTheme.muted }}
+                                          className="text-[11px] sm:text-[12.5px] font-medium leading-snug"
+                                        >
+                                          {metric.label}
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+
+                                  <p
+                                    style={{ color: activePreviewTheme.muted }}
+                                    className="text-[12px] sm:text-[13.5px] font-medium tracking-[-0.01em]"
+                                  >
+                                    현장의 결실과 주요 지표를 과장 없이 명료한 수치와 여백으로 정리합니다
+                                  </p>
+                                </div>
+                              )}
+
+                              {previewSlideIdx === 2 && (
+                                <div className="my-auto py-3 sm:py-4">
+                                  <div
+                                    style={{ color: activePreviewTheme.accent }}
+                                    className="font-mono text-[10.5px] sm:text-[11.5px] font-semibold tracking-[0.16em] uppercase mb-2.5 sm:mb-3"
+                                  >
+                                    KWAVE MISSION EDITORIAL
+                                  </div>
+
+                                  <h3
+                                    style={{ color: activePreviewTheme.text }}
+                                    className="font-[family-name:var(--font-serif)] text-[23px] sm:text-[29px] lg:text-[28px] xl:text-[35px] font-semibold tracking-[-0.03em] leading-[1.32] text-balance"
+                                  >
+                                    어둠을 비추는
+                                    <br />
+                                    <span style={{ color: activePreviewTheme.accent }}>
+                                      2026 현장 사역 결산
+                                    </span>
+                                  </h3>
+
+                                  <p
+                                    style={{ color: activePreviewTheme.muted }}
+                                    className="mt-3 sm:mt-4 text-[12px] sm:text-[13px] font-medium tracking-[0.01em]"
+                                  >
+                                    2026년 11월 · 케이웨이브 미션 선교지원실
+                                  </p>
+                                </div>
+                              )}
+
+                              {/* Slide Bottom Framing Caption */}
+                              <div
+                                style={{
+                                  borderColor: activePreviewTheme.isDark
+                                    ? 'rgba(255, 255, 255, 0.12)'
+                                    : 'rgba(28, 25, 23, 0.12)',
+                                  color: activePreviewTheme.muted,
+                                }}
+                                className="pt-3 sm:pt-3.5 border-t flex items-center justify-between gap-4 text-[11px] sm:text-[12px] font-medium tracking-[0.02em]"
+                              >
+                                <span className="truncate">
+                                  {previewSlideIdx === 0
+                                    ? 'Report M · 16:9 Editorial Framing'
+                                    : previewSlideIdx === 1
+                                    ? 'Report M · Ministry Summary Layout'
+                                    : 'Report M · Editorial Cover Layout'}
+                                </span>
+                                <span className="font-mono text-[10.5px] sm:text-[11px] opacity-80 whitespace-nowrap shrink-0">
+                                  16 : 9
+                                </span>
+                              </div>
+                            </motion.div>
+                          </AnimatePresence>
                         </article>
 
                         {/* Interactive Real Slide Theme Switcher */}
