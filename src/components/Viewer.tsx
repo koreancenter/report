@@ -3,8 +3,15 @@ import { SlideData, ThemeId, ExporterConfig } from '../types';
 import { SLIDE_THEMES } from '../exporter';
 import { SlideRenderer } from './SlideRenderer';
 import { parseMarkdownToSlides } from '../parser';
-import { ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+
+import { 
+  createSlideVariants, 
+  getSlideTransitionConfig 
+} from '../utils/transitionVariants';
+
+import { getStudioToneFromTheme, loadStudioTheme, STUDIO_THEMES } from '../utils/studioTheme';
 
 interface ViewerProps {
   markdown: string;
@@ -19,41 +26,14 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [scaleFactor, setScaleFactor] = useState<number>(0.5);
   const containerRef = useRef<HTMLDivElement>(null);
-  
-  const currentTheme = SLIDE_THEMES[themeId] || SLIDE_THEMES['deep-mission'];
-  
-  const transitionType = exportConfig?.transition || 'none';
+
+  const studioThemeId = loadStudioTheme();
+  const currentTheme = SLIDE_THEMES[themeId] || SLIDE_THEMES[STUDIO_THEMES[studioThemeId].slideThemeId] || SLIDE_THEMES['studio-bw'];
+  const studioTone = getStudioToneFromTheme(currentTheme);
+
+  const transitionType = exportConfig?.transition || 'slide';
   const animationSpeed = exportConfig?.animationSpeed || 'normal';
-  
-  const getDuration = () => {
-    switch (animationSpeed) {
-      case 'none': return 0;
-      case 'fast': return 0.2;
-      case 'slow': return 0.8;
-      case 'normal':
-      default: return 0.4;
-    }
-  };
-
-  const duration = getDuration();
-
-  const variants = {
-    initial: (dir: number) => {
-      if (transitionType === 'none') return { opacity: 1, x: 0, scale: 1 };
-      if (transitionType === 'fade') return { opacity: 0, x: 0, scale: 1 };
-      if (transitionType === 'zoom') return { opacity: 0, scale: 0.9 };
-      // slide
-      return { opacity: 0, x: dir > 0 ? 50 : -50, scale: 1 };
-    },
-    animate: { opacity: 1, x: 0, scale: 1 },
-    exit: (dir: number) => {
-      if (transitionType === 'none') return { opacity: 1, x: 0, scale: 1 };
-      if (transitionType === 'fade') return { opacity: 0, x: 0, scale: 1 };
-      if (transitionType === 'zoom') return { opacity: 0, scale: 1.1 };
-      // slide
-      return { opacity: 0, x: dir > 0 ? -50 : 50, scale: 1 };
-    }
-  };
+  const transitionMode = exportConfig?.transitionMode || 'popLayout';
 
   useEffect(() => {
     setSlides(parseMarkdownToSlides(markdown));
@@ -74,21 +54,20 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
   const resizeSlides = () => {
     if (!containerRef.current) return;
     const container = containerRef.current;
-    
-    // Get container dimensions minus some padding for safety
-    const containerWidth = container.clientWidth - (isFullscreen ? 0 : 32); 
+
+    const containerWidth = container.clientWidth - (isFullscreen ? 0 : 32);
     const containerHeight = container.clientHeight - (isFullscreen ? 0 : 32);
 
     const targetRatio = 1920 / 1080;
     const containerRatio = containerWidth / containerHeight;
-    
+
     let bestScale = 1;
     if (containerRatio > targetRatio) {
       bestScale = containerHeight / 1080;
     } else {
       bestScale = containerWidth / 1920;
     }
-    
+
     setScaleFactor(bestScale > 0 ? bestScale : 0.5);
   };
 
@@ -129,7 +108,6 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [slides.length]);
 
-  // 마우스 휠로 위/아래 슬라이드 이동
   const lastWheelTimeRef = useRef<number>(0);
 
   useEffect(() => {
@@ -163,9 +141,13 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
 
   if (slides.length === 0) {
     return (
-      <div className="w-screen h-screen flex flex-col items-center justify-center bg-[#090b0e] text-white">
-        <div className="w-8 h-8 rounded-full border-2 border-amber-500 border-t-transparent animate-spin mb-4" />
-        <p className="text-sm text-[#94a3b8]">슬라이드를 불러오는 중입니다...</p>
+      <div
+        data-studio-theme={studioThemeId}
+        data-studio-tone={studioTone}
+        className="w-screen h-screen flex flex-col items-center justify-center bg-[var(--studio-bg)] text-[var(--studio-ink)] gap-3 font-sans"
+      >
+        <Loader2 className="w-6 h-6 text-[var(--studio-accent)] animate-spin" strokeWidth={1.5} />
+        <p className="font-sans text-sm font-medium text-[var(--studio-ink-secondary)]">전시 슬라이드를 준비하고 있습니다</p>
       </div>
     );
   }
@@ -174,100 +156,123 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
   const progressPercent = slides.length > 1 ? (currentSlideIdx / (slides.length - 1)) * 100 : 100;
 
   return (
-    <div className="w-screen h-screen flex flex-col bg-[#090b0e] overflow-hidden">
-      <div 
+    <div
+      data-studio-theme={studioThemeId}
+      data-studio-tone={studioTone}
+      className="group/viewer relative w-screen h-screen flex flex-col bg-[var(--studio-bg)] text-[var(--studio-ink)] overflow-hidden font-sans"
+    >
+      <div
         ref={containerRef}
-        className="flex-1 flex items-center justify-center relative p-0 md:p-4 overflow-hidden bg-[#0c0d0f]"
+        style={{ backgroundImage: isFullscreen ? undefined : 'var(--studio-stage-vignette)' }}
+        className="flex-1 flex items-center justify-center relative p-0 md:p-6 overflow-hidden"
       >
-        <div 
-          className="absolute shadow-[0_40px_100px_-20px_rgba(0,0,0,0.9),0_20px_40px_-15px_rgba(0,0,0,0.7)] rounded-xl ring-1 ring-white/[0.1] border border-white/[0.06] pointer-events-auto select-none overflow-hidden"
+        <div
+          className={`absolute pointer-events-auto select-none overflow-hidden transition-all duration-200 ${
+            isFullscreen ? 'rounded-none' : 'rounded-[2px] ring-1 ring-[var(--studio-border-strong)]'
+          }`}
           style={{
             width: '1920px',
             height: '1080px',
             transform: `translate(-50%, -50%) scale(${scaleFactor})`,
             left: '50%',
             top: '50%',
-            transformOrigin: 'center center'
+            transformOrigin: 'center center',
+            boxShadow: isFullscreen ? 'none' : 'var(--studio-canvas-shadow)'
           }}
         >
-          {transitionType === 'none' ? (
-            <div key={currentSlideIdx} className="absolute inset-0 duration-0">
-              <SlideRenderer slide={activeSlide} currentTheme={currentTheme} />
-              
-              {/* 마스터 슬라이드 카운터 푸터 */}
-              <div className="absolute bottom-[35px] left-[100px] right-[100px] flex items-center justify-between text-[16px] opacity-35 tracking-wider uppercase pointer-events-none select-none">
-                <span className={currentTheme.fontClass}>{currentTheme.name}</span>
-                <span className={`font-mono font-bold ${currentTheme.fontClass}`}>
-                  {String(currentSlideIdx + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
-                </span>
-              </div>
-            </div>
-          ) : (
-            <AnimatePresence mode="wait" custom={direction}>
-              <motion.div
-                key={currentSlideIdx}
-                custom={direction}
-                variants={variants}
-                initial="initial"
-                animate="animate"
-                exit="exit"
-                transition={{ duration, ease: "easeInOut" }}
-                className="absolute inset-0"
-              >
-                <SlideRenderer slide={activeSlide} currentTheme={currentTheme} />
-                
-                {/* 마스터 슬라이드 카운터 푸터 */}
-                <div className="absolute bottom-[35px] left-[100px] right-[100px] flex items-center justify-between text-[16px] opacity-35 tracking-wider uppercase pointer-events-none select-none">
-                  <span className={currentTheme.fontClass}>{currentTheme.name}</span>
-                  <span className={`font-mono font-bold ${currentTheme.fontClass}`}>
-                    {String(currentSlideIdx + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
-                  </span>
-                </div>
-              </motion.div>
-            </AnimatePresence>
-          )}
+          <AnimatePresence mode={transitionMode} custom={direction} initial={false}>
+            <motion.div
+              key={currentSlideIdx}
+              custom={direction}
+              variants={createSlideVariants(transitionType)}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={getSlideTransitionConfig(transitionType, animationSpeed)}
+              className="absolute inset-0 w-full h-full will-change-transform"
+              style={{
+                backfaceVisibility: 'hidden',
+                WebkitBackfaceVisibility: 'hidden',
+                transformStyle: 'preserve-3d'
+              }}
+            >
+              <SlideRenderer
+                slide={activeSlide}
+                currentTheme={currentTheme}
+                slideIndex={currentSlideIdx}
+                totalSlides={slides.length}
+                masterConfig={exportConfig?.masterConfig}
+                onNavigateToSlide={changeSlide}
+                allSlides={slides}
+                fontSetId={exportConfig?.fontSetId}
+              />
+            </motion.div>
+          </AnimatePresence>
         </div>
       </div>
-      <div className={`h-16 shrink-0 bg-[#121316] border-t border-white/[0.07] flex flex-col relative z-20 transition-all duration-500 ${isFullscreen ? 'h-0 overflow-hidden border-t-0 opacity-0' : ''}`}>
-        {/* Progress bar */}
-        <div className="absolute top-0 left-0 right-0 h-0.5 bg-white/[0.05]">
-          <div 
-            className="h-full bg-[#c8a97e] transition-all duration-300 ease-out"
-            style={{ width: `${progressPercent}%` }}
-          />
+
+      {/* Anchored Sejong Exhibition Viewer Footer Bar */}
+      <div className="relative min-h-[52px] py-2 px-4 sm:px-6 bg-[var(--studio-surface)] border-t border-[var(--studio-border)] flex items-center justify-between text-[13px] select-none shrink-0">
+        <div
+          className="absolute top-0 left-0 h-[2px] bg-[var(--studio-accent)] transition-all duration-300 ease-out"
+          style={{ width: `${progressPercent}%` }}
+        />
+
+        <div className="flex items-center gap-2.5 min-w-0 max-w-[55%]">
+          <span className="font-sans text-[15px] font-semibold tracking-[-0.015em] text-[var(--studio-ink)] truncate">
+            {activeSlide?.title || currentTheme.name}
+          </span>
+          <span className="hidden sm:inline text-[var(--studio-ink-muted)]" aria-hidden="true">·</span>
+          <span className="hidden sm:inline text-[13px] font-medium text-[var(--studio-ink-muted)] truncate shrink-0">
+            {currentTheme.name.split('(')[0].trim()}
+          </span>
         </div>
-        
-        <div className="flex-1 flex items-center justify-between px-6 pt-1">
-          <div className="text-xs text-stone-400 font-mono tracking-wider">
-            <span className="text-[#c8a97e] font-semibold">{String(currentSlideIdx + 1).padStart(2, '0')}</span> / {String(slides.length).padStart(2, '0')}
-          </div>
-          
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => changeSlide(prev => Math.max(0, prev - 1))}
-              disabled={currentSlideIdx === 0}
-              className="p-1.5 rounded-md hover:bg-white/[0.06] text-stone-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-            <button
-              onClick={() => changeSlide(prev => Math.min(slides.length - 1, prev + 1))}
-              disabled={currentSlideIdx === slides.length - 1}
-              className="p-1.5 rounded-md hover:bg-white/[0.06] text-stone-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </button>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span className="hidden md:inline text-[13px] font-mono font-medium text-[var(--studio-ink-muted)] mr-2">
+            ← / → · F
+          </span>
+          <div className="px-2 text-[14px] text-[var(--studio-ink-muted)] font-mono tabular-nums">
+            <span className="text-[var(--studio-ink)] font-semibold">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
+            <span className="mx-1">/</span>
+            <span>{String(slides.length).padStart(2, '0')}</span>
           </div>
 
-          <div>
-            <button
-              onClick={toggleFullscreen}
-              className="p-1.5 rounded-md hover:bg-white/[0.06] text-stone-400 hover:text-white transition-colors"
-              title="전체화면 (F)"
-            >
-              <Maximize2 className="w-4 h-4" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => changeSlide((prev) => Math.max(0, prev - 1))}
+            disabled={currentSlideIdx === 0}
+            className="w-9 h-9 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] disabled:opacity-35 transition-colors cursor-pointer"
+            title="이전 슬라이드 (←)"
+            aria-label="이전 슬라이드"
+          >
+            <ChevronLeft className="w-4 h-4" strokeWidth={1.6} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => changeSlide((prev) => Math.min(slides.length - 1, prev + 1))}
+            disabled={currentSlideIdx === slides.length - 1}
+            className="w-9 h-9 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] disabled:opacity-35 transition-colors cursor-pointer"
+            title="다음 슬라이드 (→)"
+            aria-label="다음 슬라이드"
+          >
+            <ChevronRight className="w-4 h-4" strokeWidth={1.6} />
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            className="w-9 h-9 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer"
+            title={isFullscreen ? '전체화면 종료 (F)' : '전체화면 (F)'}
+            aria-label={isFullscreen ? '전체화면 종료' : '전체화면'}
+          >
+            {isFullscreen ? (
+              <Minimize2 className="w-4 h-4" strokeWidth={1.6} />
+            ) : (
+              <Maximize2 className="w-4 h-4" strokeWidth={1.6} />
+            )}
+          </button>
         </div>
       </div>
     </div>

@@ -1,29 +1,205 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Nanum+Gothic:wght@400;700&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Playfair Display", Georgia, serif;
-  --font-display: "Outfit", "Plus Jakarta Sans", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --font-nanum: "Nanum Gothic", sans-serif;
-  --color-stone-850: #201e1b;
+  --font-editorial-sans: "Pretendard", "Plus Jakarta Sans", "IBM Plex Sans KR", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-editorial-sans);
+  --font-display: var(--font-editorial-sans);
+  --font-serif: "Cormorant Garamond", "Noto Serif KR", "Playfair Display", ui-serif, Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-nanum: "Nanum Gothic", "Pretendard", ui-sans-serif, system-ui, sans-serif;
 }
 
-body {
-  background-color: #0c0d0f;
-  color: #f3efe6;
-  font-family: var(--font-sans);
+:root {
+  --ui-font-scale: 1;
+  --font-editorial-sans: "Pretendard", "Plus Jakarta Sans", "IBM Plex Sans KR", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", ui-sans-serif, system-ui, sans-serif;
 }
 
 /* ==========================================================================
-   글로벌 럭셔리 다크 티타늄 스크롤바 (Custom Quiet Luxury Dark Scrollbar)
+   Report M — Global 5-Theme Editorial Design System (`data-studio-theme`)
+   High-Contrast Crisp Editorial Palettes: spring | summer | autumn | winter | bw
    ========================================================================== */
 
-/* WebKit & Blink 브라우저 (Chrome, Edge, Whale, Safari 등) */
+:root,
+:root[data-studio-theme="bw"],
+[data-studio-theme="bw"] {
+  --studio-bg: #FFFFFF;
+  --studio-surface: #F5F5F5;
+  --studio-surface-elevated: #FFFFFF;
+  --studio-surface-alt: #EBEBEB;
+  --studio-surface-hover: #E2E2E2;
+  --studio-ink: #0A0A0A;
+  --studio-ink-secondary: #222222;
+  --studio-ink-muted: #3A3A3A;
+  --studio-border: rgba(10, 10, 10, 0.18);
+  --studio-border-strong: rgba(10, 10, 10, 0.30);
+  --studio-accent: #111111;
+  --studio-accent-ink: #FFFFFF;
+  --studio-accent-soft: rgba(17, 17, 17, 0.08);
+  --studio-backdrop: rgba(10, 10, 10, 0.50);
+  --studio-canvas-shadow: 0 20px 44px -16px rgba(10, 10, 10, 0.16);
+  --studio-stage-vignette: radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0) 76%);
+  --studio-scroll-thumb: rgba(10, 10, 10, 0.24);
+  --studio-scroll-thumb-hover: rgba(10, 10, 10, 0.44);
+  --studio-scroll-track: rgba(10, 10, 10, 0.05);
+}
+
+:root[data-studio-theme="spring"],
+[data-studio-theme="spring"] {
+  --studio-bg: #FAFBF9;
+  --studio-surface: #F1F5EE;
+  --studio-surface-elevated: #FFFFFF;
+  --studio-surface-alt: #E7EEE3;
+  --studio-surface-hover: #DCE6D7;
+  --studio-ink: #111915;
+  --studio-ink-secondary: #223028;
+  --studio-ink-muted: #34443B;
+  --studio-border: rgba(17, 25, 21, 0.16);
+  --studio-border-strong: rgba(17, 25, 21, 0.28);
+  --studio-accent: #24543B;
+  --studio-accent-ink: #FFFFFF;
+  --studio-accent-soft: rgba(36, 84, 59, 0.09);
+  --studio-backdrop: rgba(17, 25, 21, 0.48);
+  --studio-canvas-shadow: 0 20px 44px -16px rgba(17, 25, 21, 0.15);
+  --studio-stage-vignette: radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, 0.8) 0%, rgba(250, 251, 249, 0) 76%);
+  --studio-scroll-thumb: rgba(17, 25, 21, 0.24);
+  --studio-scroll-thumb-hover: rgba(17, 25, 21, 0.42);
+  --studio-scroll-track: rgba(17, 25, 21, 0.05);
+}
+
+:root[data-studio-theme="summer"],
+[data-studio-theme="summer"] {
+  --studio-bg: #F8FAFC;
+  --studio-surface: #EDF3F7;
+  --studio-surface-elevated: #FFFFFF;
+  --studio-surface-alt: #E2ECF3;
+  --studio-surface-hover: #D6E3ED;
+  --studio-ink: #0E1A24;
+  --studio-ink-secondary: #1E3140;
+  --studio-ink-muted: #314454;
+  --studio-border: rgba(14, 26, 36, 0.16);
+  --studio-border-strong: rgba(14, 26, 36, 0.28);
+  --studio-accent: #144B69;
+  --studio-accent-ink: #FFFFFF;
+  --studio-accent-soft: rgba(20, 75, 105, 0.09);
+  --studio-backdrop: rgba(14, 26, 36, 0.48);
+  --studio-canvas-shadow: 0 20px 44px -16px rgba(14, 26, 36, 0.16);
+  --studio-stage-vignette: radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, 0.8) 0%, rgba(248, 250, 252, 0) 76%);
+  --studio-scroll-thumb: rgba(14, 26, 36, 0.24);
+  --studio-scroll-thumb-hover: rgba(14, 26, 36, 0.42);
+  --studio-scroll-track: rgba(14, 26, 36, 0.05);
+}
+
+:root[data-studio-theme="autumn"],
+[data-studio-theme="autumn"] {
+  --studio-bg: #FBF9F5;
+  --studio-surface: #F3ECE1;
+  --studio-surface-elevated: #FFFFFF;
+  --studio-surface-alt: #EAE0D1;
+  --studio-surface-hover: #E0D3C0;
+  --studio-ink: #1A1410;
+  --studio-ink-secondary: #2F251F;
+  --studio-ink-muted: #463A32;
+  --studio-border: rgba(26, 20, 16, 0.16);
+  --studio-border-strong: rgba(26, 20, 16, 0.28);
+  --studio-accent: #8A381D;
+  --studio-accent-ink: #FFFFFF;
+  --studio-accent-soft: rgba(138, 56, 29, 0.09);
+  --studio-backdrop: rgba(26, 20, 16, 0.50);
+  --studio-canvas-shadow: 0 20px 44px -16px rgba(26, 20, 16, 0.16);
+  --studio-stage-vignette: radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, 0.8) 0%, rgba(251, 249, 245, 0) 76%);
+  --studio-scroll-thumb: rgba(26, 20, 16, 0.24);
+  --studio-scroll-thumb-hover: rgba(26, 20, 16, 0.44);
+  --studio-scroll-track: rgba(26, 20, 16, 0.05);
+}
+
+:root[data-studio-theme="winter"],
+[data-studio-theme="winter"] {
+  --studio-bg: #F7F9FB;
+  --studio-surface: #EBF0F5;
+  --studio-surface-elevated: #FFFFFF;
+  --studio-surface-alt: #E0E7EF;
+  --studio-surface-hover: #D4DEE9;
+  --studio-ink: #10161D;
+  --studio-ink-secondary: #222E3B;
+  --studio-ink-muted: #364352;
+  --studio-border: rgba(16, 22, 29, 0.16);
+  --studio-border-strong: rgba(16, 22, 29, 0.28);
+  --studio-accent: #1F3F5B;
+  --studio-accent-ink: #FFFFFF;
+  --studio-accent-soft: rgba(31, 63, 91, 0.09);
+  --studio-backdrop: rgba(16, 22, 29, 0.48);
+  --studio-canvas-shadow: 0 20px 44px -16px rgba(16, 22, 29, 0.16);
+  --studio-stage-vignette: radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, 0.8) 0%, rgba(247, 249, 251, 0) 76%);
+  --studio-scroll-thumb: rgba(16, 22, 29, 0.24);
+  --studio-scroll-thumb-hover: rgba(16, 22, 29, 0.42);
+  --studio-scroll-track: rgba(16, 22, 29, 0.05);
+}
+
+body {
+  background-color: var(--studio-bg);
+  color: var(--studio-ink);
+  font-family: var(--font-editorial-sans);
+  font-size: calc(16px * var(--ui-font-scale, 1));
+  letter-spacing: 0.005em;
+  line-height: 1.62;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.25s ease, color 0.25s ease;
+  --text-xs: calc(0.8125rem * var(--ui-font-scale, 1));
+  --text-sm: calc(0.9375rem * var(--ui-font-scale, 1));
+  --text-base: calc(1rem * var(--ui-font-scale, 1));
+  --text-lg: calc(1.125rem * var(--ui-font-scale, 1));
+  --text-xl: calc(1.25rem * var(--ui-font-scale, 1));
+  --text-2xl: calc(1.5rem * var(--ui-font-scale, 1));
+  --text-3xl: calc(1.875rem * var(--ui-font-scale, 1));
+}
+
+/* Editorial Typographic Hierarchy Utility Classes */
+.editorial-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.editorial-heading {
+  font-family: var(--font-sans);
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.editorial-caption {
+  font-family: var(--font-sans);
+  letter-spacing: 0.02em;
+  line-height: 1.55;
+}
+
+/* 앱 전역 문자 크기 배율 대응 (고정 px 텍스트 유틸리티 포함) */
+.text-\[9\.5px\] { font-size: calc(9.5px * var(--ui-font-scale, 1)); }
+.text-\[10px\] { font-size: calc(10px * var(--ui-font-scale, 1)); }
+.text-\[10\.5px\] { font-size: calc(10.5px * var(--ui-font-scale, 1)); }
+.text-\[11px\] { font-size: calc(11px * var(--ui-font-scale, 1)); }
+.text-\[11\.5px\] { font-size: calc(11.5px * var(--ui-font-scale, 1)); }
+.text-\[12px\] { font-size: calc(12px * var(--ui-font-scale, 1)); }
+.text-\[13px\] { font-size: calc(13px * var(--ui-font-scale, 1)); }
+.text-\[13\.5px\] { font-size: calc(13.5px * var(--ui-font-scale, 1)); }
+.text-\[14px\] { font-size: calc(14px * var(--ui-font-scale, 1)); }
+.text-\[14\.5px\] { font-size: calc(14.5px * var(--ui-font-scale, 1)); }
+.text-\[15px\] { font-size: calc(15px * var(--ui-font-scale, 1)); }
+.text-\[16px\] { font-size: calc(16px * var(--ui-font-scale, 1)); }
+.text-\[17px\] { font-size: calc(17px * var(--ui-font-scale, 1)); }
+.text-\[18px\] { font-size: calc(18px * var(--ui-font-scale, 1)); }
+.text-\[19px\] { font-size: calc(19px * var(--ui-font-scale, 1)); }
+.text-\[20px\] { font-size: calc(20px * var(--ui-font-scale, 1)); }
+.text-\[22px\] { font-size: calc(22px * var(--ui-font-scale, 1)); }
+.text-\[28px\] { font-size: calc(28px * var(--ui-font-scale, 1)); }
+
+/* ==========================================================================
+   스튜디오 미니멀 스크롤바
+   ========================================================================== */
+
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 4px;
+  height: 4px;
 }
 
 ::-webkit-scrollbar-track {
@@ -31,33 +207,31 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
-  border-radius: 9999px;
-  transition: background-color 0.2s ease;
+  background: var(--studio-scroll-thumb);
+  border-radius: 2px;
+  transition: background-color 0.25s ease;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(200, 169, 126, 0.45); /* 은은한 샴페인 틴트 */
+  background: var(--studio-scroll-thumb-hover);
 }
 
 ::-webkit-scrollbar-thumb:active {
-  background: rgba(200, 169, 126, 0.65);
+  background: var(--studio-ink-secondary);
 }
 
 ::-webkit-scrollbar-corner {
   background: transparent;
 }
 
-/* Firefox 표준 속성 */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
+  scrollbar-color: var(--studio-scroll-thumb) transparent;
 }
 
-/* 섬세한 컴팩트 투명 트랙 스크롤바 유틸리티 */
 .custom-scrollbar::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 4px;
+  height: 4px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
@@ -65,64 +239,203 @@ body {
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 9999px;
+  background: var(--studio-scroll-thumb);
+  border-radius: 2px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(200, 169, 126, 0.45);
+  background: var(--studio-scroll-thumb-hover);
 }
 
 .custom-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
+  scrollbar-color: var(--studio-scroll-thumb) transparent;
 }
 
 /* ==========================================================================
-   전체 프론트엔드 텍스트 일반 폰트 적용 (타이틀 H1, H2 및 .slide-title 제외)
-   Remove all bold font styles across the entire frontend except for slide titles
+   스텔스 수평 스크롤바 (Ultra-Thin 3px Scrollbar)
    ========================================================================== */
-
-/* 1. strong, b, th, h3, h4, h5, h6 등 브라우저 기본 볼드 태그 초기화 */
-strong:not(h1 *):not(h2 *):not(.slide-title *),
-b:not(h1 *):not(h2 *):not(.slide-title *),
-th:not(h1 *):not(h2 *):not(.slide-title *),
-h3:not(.slide-title),
-h4:not(.slide-title),
-h5:not(.slide-title),
-h6:not(.slide-title) {
-  font-weight: 400 !important;
+.luxury-stealth-scroll::-webkit-scrollbar {
+  height: 3px !important;
+  width: 3px !important;
 }
 
-/* 2. Tailwind의 볼드 유틸리티 클래스가 H1, H2, .slide-title 외부의 모든 요소에 적용될 때 400으로 오버라이드 */
-:not(h1):not(h2):not(.slide-title):not(h1 *):not(h2 *):not(.slide-title *).font-semibold,
-:not(h1):not(h2):not(.slide-title):not(h1 *):not(h2 *):not(.slide-title *).font-bold,
-:not(h1):not(h2):not(.slide-title):not(h1 *):not(h2 *):not(.slide-title *).font-extrabold,
-:not(h1):not(h2):not(.slide-title):not(h1 *):not(h2 *):not(.slide-title *).font-black {
-  font-weight: 400 !important;
+.luxury-stealth-scroll::-webkit-scrollbar-track {
+  background: var(--studio-scroll-track) !important;
+  border-radius: 2px !important;
+  margin: 0 24px !important;
 }
 
-/* 3. 복합 클래스 및 중첩 요소에 대한 안전한 볼드 제거 */
-*:not(h1):not(h2):not(.slide-title):not(h1 *):not(h2 *):not(.slide-title *) > .font-semibold,
-*:not(h1):not(h2):not(.slide-title):not(h1 *):not(h2 *):not(.slide-title *) > .font-bold,
-*:not(h1):not(h2):not(.slide-title):not(h1 *):not(h2 *):not(.slide-title *) > .font-extrabold,
-*:not(h1):not(h2):not(.slide-title):not(h1 *):not(h2 *):not(.slide-title *) > .font-black {
-  font-weight: 400 !important;
+.luxury-stealth-scroll::-webkit-scrollbar-thumb {
+  background: var(--studio-scroll-thumb) !important;
+  border-radius: 2px !important;
+  border: none !important;
+  transition: background-color 0.2s ease, opacity 0.2s ease !important;
 }
 
-/* 4. inline style 속성으로 font-weight가 지정된 경우 (타이틀 제외) */
-*:not(h1):not(h2):not(.slide-title):not(h1 *):not(h2 *):not(.slide-title *)[style*="font-weight"] {
-  font-weight: 400 !important;
+.luxury-stealth-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--studio-scroll-thumb-hover) !important;
 }
 
-/* 5. 타이틀 (H1, H2, .slide-title)은 시인성을 위해 볼드체 유지 */
-html body h1,
-html body h2,
-html body .slide-title,
-html body h1 *,
-html body h2 *,
-html body .slide-title * {
-  font-weight: 700 !important;
+.luxury-stealth-scroll::-webkit-scrollbar-thumb:active {
+  background: var(--studio-ink) !important;
+}
+
+.luxury-stealth-scroll {
+  scrollbar-width: thin !important;
+  scrollbar-color: var(--studio-scroll-thumb) transparent !important;
+}
+
+/* ==========================================================================
+   Bottom Dock Monochrome Flat Range Slider (11px crisp circle thumb)
+   ========================================================================== */
+.dock-flat-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 2px;
+  border-radius: 9999px;
+  background: var(--studio-border-strong);
+  outline: none;
+  cursor: pointer;
+}
+
+.dock-flat-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 9999px;
+  background: var(--studio-ink);
+  border: 1.5px solid var(--studio-surface);
+  box-shadow: 0 0 0 1px var(--studio-border-strong);
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+
+.dock-flat-slider:hover::-webkit-slider-thumb,
+.dock-flat-slider:focus-visible::-webkit-slider-thumb {
+  transform: scale(1.14);
+}
+
+.dock-flat-slider::-moz-range-track {
+  height: 2px;
+  border-radius: 9999px;
+  background: var(--studio-border-strong);
+}
+
+.dock-flat-slider::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  border-radius: 9999px;
+  background: var(--studio-ink);
+  border: 1.5px solid var(--studio-surface);
+  box-shadow: 0 0 0 1px var(--studio-border-strong);
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+
+.dock-flat-slider:hover::-moz-range-thumb,
+.dock-flat-slider:focus-visible::-moz-range-thumb {
+  transform: scale(1.14);
+}
+
+/* ==========================================================================
+   에디토리얼 매거진 산세리프 타이포그래피 위계
+   ========================================================================== */
+[data-slide-renderer] {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+[data-slide-renderer] h1,
+[data-slide-renderer] h2,
+[data-slide-renderer] h3,
+[data-slide-renderer] h4,
+[data-slide-renderer] .slide-title,
+[data-slide-renderer] .slide-heading {
+  letter-spacing: -0.025em;
+  line-height: 1.22;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  white-space: pre-line;
+}
+
+[data-slide-renderer] p,
+[data-slide-renderer] li,
+[data-slide-renderer] blockquote,
+[data-slide-renderer] td,
+[data-slide-renderer] th,
+[data-slide-renderer] .slide-body,
+[data-slide-renderer] .slide-desc {
+  line-height: 1.8;
+  letter-spacing: 0.005em;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+[data-slide-renderer] .slide-desc,
+[data-slide-renderer] blockquote {
+  white-space: pre-line;
+}
+
+/* ==========================================================================
+   큐레이션 서체 (Curated Typography) — Clean Sans-Serif Editorial Default
+   ========================================================================== */
+:root {
+  --slide-font-family: "Pretendard", "Plus Jakarta Sans", "IBM Plex Sans KR", "Noto Sans KR", ui-sans-serif, system-ui, sans-serif;
+  --slide-heading-font: "Plus Jakarta Sans", "Pretendard", "IBM Plex Sans KR", "Noto Sans KR", ui-sans-serif, system-ui, sans-serif;
+  --slide-body-font: "Pretendard", "Plus Jakarta Sans", "Noto Sans KR", ui-sans-serif, system-ui, sans-serif;
+}
+
+[data-slide-renderer] {
+  font-family: var(--slide-font-family, sans-serif);
+  font-size: 16px;
+  --ui-font-scale: 1;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+}
+
+[data-slide-renderer] h1,
+[data-slide-renderer] h2,
+[data-slide-renderer] h3,
+[data-slide-renderer] h4,
+[data-slide-renderer] .slide-heading,
+[data-slide-renderer] .slide-title {
+  font-family: var(--slide-heading-font, var(--slide-font-family, sans-serif)) !important;
+}
+
+[data-slide-renderer] p,
+[data-slide-renderer] li,
+[data-slide-renderer] .slide-body,
+[data-slide-renderer] .slide-desc,
+[data-slide-renderer] blockquote {
+  font-family: var(--slide-body-font, var(--slide-font-family, sans-serif)) !important;
+}
+
+/* 고정폭 코드/숫자 뱃지는 monospace 명확히 유지 */
+[data-slide-renderer] .font-mono,
+[data-slide-renderer] [class*="font-mono"],
+[data-slide-renderer] code {
+  font-family: var(--font-mono, monospace) !important;
+}
+
+/* 동적 악센트 및 커스텀 테마 유틸리티 */
+.text-custom-accent {
+  color: var(--accent-color, var(--studio-accent)) !important;
+}
+.bg-custom-accent {
+  background-color: var(--accent-color, var(--studio-accent)) !important;
+}
+.bg-custom-accent-subtle {
+  background-color: var(--accent-bg, var(--studio-accent-soft)) !important;
+}
+.border-custom-accent-subtle {
+  border-color: var(--accent-border, var(--studio-border)) !important;
 }
 
 /* ==========================================================================
@@ -182,4 +495,3 @@ html body .slide-title * {
     position: relative !important;
   }
 }
-

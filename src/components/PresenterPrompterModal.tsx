@@ -7,7 +7,6 @@ import {
   Square, 
   Clock, 
   RotateCcw, 
-  Sparkles, 
   Type, 
   ArrowDown, 
   Layers, 
@@ -38,8 +37,8 @@ export const PresenterPrompterModal: React.FC<PresenterPrompterModalProps> = ({
   slides,
   currentSlideIdx,
   onSelectSlide,
-  markdown,
-  onUpdateMarkdown,
+  markdown: _markdown,
+  onUpdateMarkdown: _onUpdateMarkdown,
   timerSeconds,
   isTimerRunning,
   onToggleTimer,
@@ -49,7 +48,6 @@ export const PresenterPrompterModal: React.FC<PresenterPrompterModalProps> = ({
   const [fontSize, setFontSize] = useState<number>(20); // 16 to 32px
   const [autoScroll, setAutoScroll] = useState<boolean>(false);
   const [scrollSpeed, setScrollSpeed] = useState<number>(1);
-  const [loadingAiNote, setLoadingAiNote] = useState<boolean>(false);
   const [copiedNote, setCopiedNote] = useState<boolean>(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -103,49 +101,24 @@ export const PresenterPrompterModal: React.FC<PresenterPrompterModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, slides.length, currentSlideIdx, onClose, onSelectSlide, onToggleTimer]);
 
-  if (!isOpen) return null;
-
-  // AI 슬라이드 강연 대본 실시간 생성
-  const handleGenerateAiSpeakerNotes = async () => {
-    if (!activeSlide) return;
-    setLoadingAiNote(true);
-
-    try {
-      const slideContent = `제목: ${activeSlide.title}\n부제목: ${activeSlide.subtitle || ''}\n항목: ${activeSlide.items.join(', ')}\n본문: ${activeSlide.content.join(' ')}`;
-      const prompt = `당신은 청중의 마음을 움직이는 명강사이자 설교자입니다.
-아래 슬라이드를 발표할 때 발표자가 자연스럽고 설득력 있게 구두로 말할 수 있는 '발표 대본(Speaker Notes)'을 작성하십시오.
-호흡 조절 팁, 강조할 핵심 어조, 청중과의 공감 멘트를 포함하여 약 30~50초 분량으로 정갈하게 작성하십시오.`;
-
-      const res = await fetch('/api/gemini', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, context: slideContent })
-      });
-
-      const data = await res.json();
-      const generatedNote = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-
-      if (generatedNote) {
-        // 현재 슬라이드의 마크다운 블록에 <!-- note: ... --> 주석 주입
-        const blocks = markdown.split(/(?:\r?\n|^)\\?---(?:\r?\n|$)/);
-        if (blocks[currentSlideIdx] !== undefined) {
-          let blk = blocks[currentSlideIdx].trim();
-          // 기존 note 주석이 있으면 교체, 없으면 맨 앞에 추가
-          if (blk.includes('<!-- note:') || blk.includes('<!-- notes:')) {
-            blk = blk.replace(/<!--\s*notes?\s*:[\s\S]*?-->/, `<!-- note: ${generatedNote} -->`);
-          } else {
-            blk = `<!-- note: ${generatedNote} -->\n\n` + blk;
-          }
-          blocks[currentSlideIdx] = blk;
-          onUpdateMarkdown(blocks.join('\n\n---\n\n'));
-        }
-      }
-    } catch (err) {
-      console.error('Failed to generate AI speaker note:', err);
-    } finally {
-      setLoadingAiNote(false);
+  // 슬라이드 내용을 기반으로 로컬에서 정갈한 구조화 개요 대본 생성 (오프라인 0ms)
+  const currentNoteText = React.useMemo(() => {
+    if (!activeSlide) return '작성된 대본이 없습니다.';
+    if (activeSlide.speakerNotes && activeSlide.speakerNotes.trim()) {
+      return activeSlide.speakerNotes.trim();
     }
-  };
+    const sections: string[] = [];
+    sections.push(`[슬라이드 개요] ${activeSlide.title}${activeSlide.subtitle ? ' — ' + activeSlide.subtitle : ''}`);
+    if (activeSlide.items && activeSlide.items.length > 0) {
+      sections.push(`[핵심 요점]\n` + activeSlide.items.map((it, idx) => `  ${idx + 1}. ${it}`).join('\n'));
+    }
+    if (activeSlide.content && activeSlide.content.length > 0) {
+      sections.push(`[상세 본문]\n` + activeSlide.content.map(c => `  • ${c}`).join('\n'));
+    }
+    return sections.join('\n\n') || '슬라이드 본문 내용이 없습니다.';
+  }, [activeSlide]);
+
+  if (!isOpen) return null;
 
   const handleCopyNote = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -153,164 +126,166 @@ export const PresenterPrompterModal: React.FC<PresenterPrompterModalProps> = ({
     setTimeout(() => setCopiedNote(false), 2000);
   };
 
-  // 대본 텍스트 (명시적 speakerNotes 또는 슬라이드 본문 요약)
-  const currentNoteText = activeSlide?.speakerNotes || 
-    (activeSlide ? `${activeSlide.title}${activeSlide.subtitle ? ' - ' + activeSlide.subtitle : ''}\n\n${activeSlide.items.map(item => `• ${item}`).join('\n')}\n\n${activeSlide.content.join('\n')}` : '작성된 대본이 없습니다.');
-
   return (
-    <div className="fixed inset-0 z-50 bg-[#0c0d0f]/95 backdrop-blur-2xl flex flex-col text-stone-100 select-none animate-in fade-in duration-200">
-      
-      {/* 1. 상단 프롬프터 헤더 바 */}
-      <div className="h-14 px-6 bg-[#121316] border-b border-white/[0.07] flex items-center justify-between shrink-0">
-        
-        {/* 좌측: 모드 명칭 & 타이머 */}
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2 text-stone-200 font-medium text-xs">
-            <Tv className="w-3.5 h-3.5 text-[#c8a97e]" />
-            <span className="tracking-wide">발표자 프롬프터 모드</span>
+    <div className="fixed inset-0 z-50 bg-[var(--studio-bg)] flex flex-col text-[var(--studio-ink)] select-none animate-in fade-in duration-150">
+
+      {/* 1. Anchored Prompter Header Bar */}
+      <div className="h-14 px-4 sm:px-6 bg-[var(--studio-surface)] border-b border-[var(--studio-border)] flex items-center justify-between gap-3 shrink-0">
+
+        {/* Left: Mode Title & Stopwatch */}
+        <div className="flex items-center gap-3 sm:gap-5">
+          <div className="flex items-center gap-2 text-[var(--studio-ink)] whitespace-nowrap shrink-0">
+            <Tv className="w-4 h-4 text-[var(--studio-accent)]" strokeWidth={1.75} />
+            <span className="font-sans text-[16px] font-bold tracking-[-0.02em]">발표자 프롬프터</span>
           </div>
 
-          <div className="h-4 w-px bg-white/[0.08]" />
-
-          {/* 대형 발표자 스톱워치 */}
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={onToggleTimer}
-              className={`flex items-center gap-2 px-3 py-1 rounded-lg text-xs font-mono transition-colors ${
-                isTimerRunning 
-                  ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30 font-medium' 
-                  : 'bg-white/[0.05] hover:bg-white/[0.08] text-stone-300 border border-white/[0.08]'
+              className={`flex items-center gap-2 px-3 py-1 rounded-[2px] border text-[13px] font-mono tabular-nums transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                isTimerRunning
+                  ? 'bg-[var(--studio-surface-hover)] border-[var(--studio-accent)] text-[var(--studio-ink)] font-semibold'
+                  : 'bg-transparent border-[var(--studio-border)] hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink-secondary)] font-medium'
               }`}
-              title={isTimerRunning ? "타이머 일시정지 (Space)" : "타이머 시작 (Space)"}
+              title={isTimerRunning ? '타이머 일시정지 (Space)' : '타이머 시작 (Space)'}
             >
-              <Clock className={`w-3.5 h-3.5 ${isTimerRunning ? 'text-rose-400 animate-pulse' : 'text-[#c8a97e]'}`} />
-              <span className="text-sm font-semibold">{formatTimer(timerSeconds)}</span>
-              <span className="text-[10px] text-stone-400 font-sans">({isTimerRunning ? '진행 중' : '정지'})</span>
+              <Clock className={`w-4 h-4 ${isTimerRunning ? 'text-[var(--studio-accent)]' : 'text-[var(--studio-ink-muted)]'}`} strokeWidth={1.6} />
+              <span className="text-[15px] font-semibold">{formatTimer(timerSeconds)}</span>
+              <span className="hidden sm:inline text-[13px] font-medium text-[var(--studio-ink-secondary)] font-sans">({isTimerRunning ? '진행 중' : '정지'})</span>
             </button>
 
             {timerSeconds > 0 && (
               <button
+                type="button"
                 onClick={onResetTimer}
-                className="p-1 rounded-md hover:bg-white/10 text-stone-400 hover:text-stone-200 transition-colors"
+                className="p-1.5 rounded-[2px] border border-transparent hover:border-[var(--studio-border)] hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
                 title="타이머 초기화"
+                aria-label="타이머 초기화"
               >
-                <RotateCcw className="w-3 h-3" />
+                <RotateCcw className="w-4 h-4" strokeWidth={1.6} />
               </button>
             )}
           </div>
         </div>
 
-        {/* 중앙: 슬라이드 페이징 인디케이터 */}
-        <div className="flex items-center gap-2">
+        {/* Center: Slide Pagination */}
+        <div className="flex items-center gap-1.5">
           <button
+            type="button"
             onClick={() => onSelectSlide(prev => Math.max(0, (typeof prev === 'number' ? prev : currentSlideIdx) - 1))}
             disabled={currentSlideIdx === 0}
-            className="w-8 h-8 rounded-lg bg-white/[0.05] hover:bg-white/[0.09] disabled:opacity-30 border border-white/[0.08] flex items-center justify-center transition-colors"
-            title="이전 슬라이드 (◀)"
+            className="w-8 h-8 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] hover:bg-[var(--studio-surface-hover)] disabled:opacity-35 flex items-center justify-center transition-colors cursor-pointer"
+            title="이전 슬라이드 (←)"
+            aria-label="이전 슬라이드"
           >
-            <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft className="w-4 h-4" strokeWidth={1.6} />
           </button>
 
-          <div className="px-4 py-1 rounded-lg bg-white/[0.05] border border-white/[0.08] font-mono text-sm">
-            <span className="text-[#c8a97e] font-semibold">{currentSlideIdx + 1}</span>
-            <span className="text-stone-500 mx-1">/</span>
-            <span className="text-stone-400">{slides.length}</span>
+          <div className="px-3.5 py-1 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] font-mono tabular-nums text-[14px]">
+            <span className="text-[var(--studio-ink)] font-semibold">{currentSlideIdx + 1}</span>
+            <span className="text-[var(--studio-ink-muted)] mx-1.5">/</span>
+            <span className="font-medium text-[var(--studio-ink-secondary)]">{slides.length}</span>
           </div>
 
           <button
+            type="button"
             onClick={() => onSelectSlide(prev => Math.min(slides.length - 1, (typeof prev === 'number' ? prev : currentSlideIdx) + 1))}
             disabled={currentSlideIdx === slides.length - 1}
-            className="w-8 h-8 rounded-lg bg-white/[0.05] hover:bg-white/[0.09] disabled:opacity-30 border border-white/[0.08] flex items-center justify-center transition-colors"
-            title="다음 슬라이드 (▶)"
+            className="w-8 h-8 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] hover:bg-[var(--studio-surface-hover)] disabled:opacity-35 flex items-center justify-center transition-colors cursor-pointer"
+            title="다음 슬라이드 (→)"
+            aria-label="다음 슬라이드"
           >
-            <ChevronRight className="w-4 h-4" />
+            <ChevronRight className="w-4 h-4" strokeWidth={1.6} />
           </button>
         </div>
 
-        {/* 우측: 폰트 조절 & 닫기 */}
-        <div className="flex items-center gap-3">
-          {/* 폰트 크기 조절 */}
-          <div className="flex items-center gap-1 bg-white/[0.05] border border-white/[0.08] rounded-lg p-1 text-xs text-stone-300">
+        {/* Right: Typography Scale, Auto-scroll & Close */}
+        <div className="flex items-center gap-2">
+          <div className="hidden sm:flex items-center gap-1 bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] rounded-[2px] p-0.5 text-[13px] text-[var(--studio-ink-secondary)]">
             <button
+              type="button"
               onClick={() => setFontSize(prev => Math.max(16, prev - 2))}
-              className="px-2 py-0.5 rounded hover:bg-white/10 font-medium"
+              className="px-2.5 py-1 rounded-[2px] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)] font-semibold cursor-pointer transition-colors"
               title="글자 작게"
             >
               A-
             </button>
-            <span className="font-mono text-[11px] px-1 text-stone-400">{fontSize}px</span>
+            <span className="font-mono tabular-nums text-[13px] font-medium px-1.5 text-[var(--studio-ink-secondary)]">{fontSize}px</span>
             <button
+              type="button"
               onClick={() => setFontSize(prev => Math.min(32, prev + 2))}
-              className="px-2 py-0.5 rounded hover:bg-white/10 font-medium"
+              className="px-2.5 py-1 rounded-[2px] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)] font-semibold cursor-pointer transition-colors"
               title="글자 크게"
             >
               A+
             </button>
           </div>
 
-          {/* 자동 스크롤 토글 */}
           <button
+            type="button"
             onClick={() => setAutoScroll(prev => !prev)}
-            className={`flex items-center gap-1.5 px-3 py-1 rounded-lg border text-xs transition-colors ${
-              autoScroll 
-                ? 'bg-[#c8a97e]/20 text-[#f5ede0] border-[#c8a97e]/40 font-semibold' 
-                : 'bg-white/[0.05] hover:bg-white/[0.08] text-stone-300 border-white/[0.08]'
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] border text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              autoScroll
+                ? 'bg-[var(--studio-accent)] border-[var(--studio-accent)] text-[var(--studio-accent-ink)] font-semibold'
+                : 'bg-[var(--studio-surface-alt)] border-[var(--studio-border)] hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)]'
             }`}
             title="핸즈프리 자동 스크롤"
           >
-            <ArrowDown className={`w-3.5 h-3.5 ${autoScroll ? 'animate-bounce text-[#c8a97e]' : ''}`} />
-            <span>자동 스크롤 {autoScroll ? 'ON' : 'OFF'}</span>
+            <ArrowDown className={`w-4 h-4 ${autoScroll ? 'text-[var(--studio-accent-ink)]' : 'text-[var(--studio-ink-muted)]'}`} strokeWidth={1.6} />
+            <span>자동 스크롤 {autoScroll ? '켜짐' : '꺼짐'}</span>
           </button>
 
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.12] text-stone-400 hover:text-white border border-white/[0.08] transition-colors"
+            className="p-2 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
             title="프롬프터 닫기 (ESC / P)"
+            aria-label="프롬프터 닫기"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" strokeWidth={1.6} />
           </button>
         </div>
 
       </div>
 
-      {/* 2. 본문 듀얼 화면 (좌: 현재 + 다음 슬라이드 미리보기 / 우: 대형 프롬프터 대본) */}
-      <div className="flex-1 flex min-h-0 p-6 gap-6 overflow-hidden">
-        
-        {/* 좌측 패널: 슬라이드 듀얼 모니터링 (현재 슬라이드 + 다음 슬라이드) */}
-        <div className="w-[420px] flex flex-col gap-4 shrink-0 overflow-y-auto custom-scrollbar pr-1">
-          
-          {/* 현재 슬라이드 카드 */}
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between text-xs text-stone-300 font-medium tracking-wider">
-              <span>현재 송출 중 (#{currentSlideIdx + 1})</span>
-              <span className="text-[10px] text-[#c8a97e] font-mono tracking-widest uppercase">
-                LIVE STAGE
+      {/* 2. Dual Stage & Script Workspace */}
+      <div className="flex-1 flex flex-col lg:flex-row min-h-0 p-4 sm:p-6 gap-5 sm:gap-6 overflow-hidden">
+
+        {/* Left Panel: Current + Next Slide */}
+        <div className="w-full lg:w-[380px] flex flex-row lg:flex-col gap-4 lg:gap-6 shrink-0 overflow-x-auto lg:overflow-y-auto custom-scrollbar pr-1">
+
+          {/* Active Slide Card */}
+          <div className="flex flex-col gap-2 min-w-[260px] lg:min-w-0 flex-1 lg:flex-initial">
+            <div className="flex items-center justify-between text-[13px] text-[var(--studio-accent)] font-semibold tracking-wide">
+              <span>현재 송출 중</span>
+              <span className="font-mono tabular-nums text-[var(--studio-ink-secondary)]">
+                {String(currentSlideIdx + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
               </span>
             </div>
-            
-            <div className="aspect-[16/9] w-full rounded-2xl bg-[#16171b] border border-[#c8a97e]/60 p-5 flex flex-col justify-between shadow-2xl relative overflow-hidden">
-              <div className="absolute top-0 left-0 w-1 h-full bg-[#c8a97e]" />
+
+            <div className="aspect-[16/9] w-full rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden">
               <div>
                 {activeSlide?.category && (
-                  <span className="text-[10px] text-stone-400 font-mono tracking-widest uppercase block mb-1.5">
+                  <span className="text-[13px] text-[var(--studio-accent)] tracking-wider block mb-2 font-semibold">
                     {activeSlide.category}
                   </span>
                 )}
-                <h3 className="text-base font-semibold text-white line-clamp-2 leading-snug">
+                <h3 className="font-sans text-[17px] sm:text-[18px] font-bold text-[var(--studio-ink)] line-clamp-2 leading-snug tracking-[-0.02em]">
                   {activeSlide?.title || '제목 없음'}
                 </h3>
                 {activeSlide?.subtitle && (
-                  <p className="text-xs text-stone-400 mt-1 line-clamp-1">
+                  <p className="text-[13.5px] font-medium text-[var(--studio-ink-secondary)] mt-1.5 line-clamp-1">
                     {activeSlide.subtitle}
                   </p>
                 )}
               </div>
 
               {activeSlide?.items && activeSlide.items.length > 0 && (
-                <div className="space-y-1 mt-2">
+                <div className="space-y-1.5 mt-3">
                   {activeSlide.items.slice(0, 3).map((it, idx) => (
-                    <div key={idx} className="text-[11px] text-stone-300 flex items-center gap-1.5 truncate">
-                      <span className="w-1 h-1 rounded-full bg-[#c8a97e] shrink-0" />
+                    <div key={idx} className="text-[13px] font-medium text-[var(--studio-ink-secondary)] flex items-center gap-2 truncate">
+                      <span className="text-[var(--studio-accent)] shrink-0">—</span>
                       <span className="truncate">{it}</span>
                     </div>
                   ))}
@@ -319,40 +294,42 @@ export const PresenterPrompterModal: React.FC<PresenterPrompterModalProps> = ({
             </div>
           </div>
 
-          {/* 다음 슬라이드 카드 (발표자가 다음 말을 미리 준비하도록 지원) */}
-          <div className="flex flex-col gap-2 opacity-80 hover:opacity-100 transition-opacity">
-            <div className="flex items-center justify-between text-xs text-stone-400 font-medium">
-              <span>다음 슬라이드 (#{currentSlideIdx + 2})</span>
-              <span className="text-[10px] text-stone-500 font-mono tracking-widest uppercase">NEXT STAGE</span>
+          {/* Next Slide Card */}
+          <div className="flex flex-col gap-2 min-w-[260px] lg:min-w-0 flex-1 lg:flex-initial">
+            <div className="flex items-center justify-between text-[13px] text-[var(--studio-ink-secondary)] font-semibold">
+              <span>다음 슬라이드</span>
+              <span className="font-mono tabular-nums text-[var(--studio-ink-muted)]">
+                #{String(Math.min(slides.length, currentSlideIdx + 2)).padStart(2, '0')}
+              </span>
             </div>
 
             {nextSlide ? (
-              <div 
+              <div
                 onClick={() => onSelectSlide(currentSlideIdx + 1)}
-                className="aspect-[16/9] w-full rounded-2xl bg-[#141518] border border-white/[0.08] p-5 flex flex-col justify-between cursor-pointer hover:border-white/[0.2] transition-all"
+                className="aspect-[16/9] w-full rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] hover:bg-[var(--studio-surface-hover)] hover:border-[var(--studio-accent)] p-5 sm:p-6 flex flex-col justify-between cursor-pointer transition-colors"
               >
                 <div>
                   {nextSlide.category && (
-                    <span className="text-[10px] text-stone-500 font-mono tracking-widest uppercase block mb-1.5">
+                    <span className="text-[13px] font-medium text-[var(--studio-ink-muted)] tracking-wider block mb-1.5">
                       {nextSlide.category}
                     </span>
                   )}
-                  <h4 className="text-sm font-semibold text-stone-300 line-clamp-2">
+                  <h4 className="font-sans text-[15px] sm:text-[16px] font-bold text-[var(--studio-ink)] line-clamp-2 leading-snug tracking-[-0.015em]">
                     {nextSlide.title}
                   </h4>
                   {nextSlide.subtitle && (
-                    <p className="text-[11px] text-stone-500 mt-1 line-clamp-1">
+                    <p className="text-[13px] font-medium text-[var(--studio-ink-secondary)] mt-1.5 line-clamp-1">
                       {nextSlide.subtitle}
                     </p>
                   )}
                 </div>
-                <div className="text-[10px] text-stone-500 flex items-center justify-between">
-                  <span>클릭하여 바로 넘어가기</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
+                <div className="text-[13px] font-medium text-[var(--studio-ink-secondary)] flex items-center justify-between">
+                  <span>클릭하여 바로 이동</span>
+                  <ChevronRight className="w-4 h-4" strokeWidth={1.6} />
                 </div>
               </div>
             ) : (
-              <div className="aspect-[16/9] w-full rounded-2xl bg-[#141518] border border-dashed border-white/[0.08] p-5 flex flex-col items-center justify-center text-stone-500 text-xs">
+              <div className="aspect-[16/9] w-full rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] p-5 sm:p-6 flex flex-col items-center justify-center text-[var(--studio-ink-muted)] text-[14px] font-medium">
                 <span>프레젠테이션의 마지막 슬라이드입니다.</span>
               </div>
             )}
@@ -360,68 +337,63 @@ export const PresenterPrompterModal: React.FC<PresenterPrompterModalProps> = ({
 
         </div>
 
-        {/* 우측 패널: 대형 텔레프롬프터 대본 리더기 */}
-        <div className="flex-1 flex flex-col min-h-0 bg-[#141518] border border-white/[0.08] rounded-2xl p-6 shadow-2xl relative overflow-hidden">
-          
-          {/* 대본 도구 모음 헤더 */}
-          <div className="flex items-center justify-between pb-4 border-b border-white/[0.08] shrink-0">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-stone-300">발표자 강연 대본 (Speaker Script)</span>
-              {activeSlide?.speakerNotes ? (
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/[0.06] text-stone-300 border border-white/[0.08] font-mono">
-                  전용 대본 등록됨
-                </span>
-              ) : (
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/[0.04] text-stone-400 border border-white/[0.06] font-mono">
-                  슬라이드 요약 표시 중
-                </span>
-              )}
+        {/* Right Panel: Teleprompter Script Reader */}
+        <div className="flex-1 flex flex-col min-h-0 bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[2px] p-5 sm:p-7 relative overflow-hidden">
+
+          {/* Script Header */}
+          <div className="flex items-center justify-between pb-4 border-b border-[var(--studio-border)] shrink-0">
+            <div className="flex items-center gap-2.5 text-[14px]">
+              <span className="font-sans text-[16px] font-bold tracking-[-0.015em] text-[var(--studio-ink)]">발표자 강연 대본</span>
+              <span aria-hidden="true" className="text-[var(--studio-ink-muted)]">·</span>
+              <span className="font-medium text-[var(--studio-ink-secondary)]">
+                {activeSlide?.speakerNotes ? '전용 대본 등록됨' : '슬라이드 요약 표시 중'}
+              </span>
             </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => handleCopyNote(currentNoteText)}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.09] text-stone-300 hover:text-white text-xs border border-white/[0.08] transition-colors"
-                title="대본 클립보드 복사"
-              >
-                {copiedNote ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-stone-400" />}
-                <span>{copiedNote ? '복사됨' : '대본 복사'}</span>
-              </button>
-
-              <button
-                onClick={handleGenerateAiSpeakerNotes}
-                disabled={loadingAiNote}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#ece5d8] hover:bg-[#f5efe6] text-[#121316] font-semibold text-xs shadow-sm transition-all disabled:opacity-50"
-                title="슬라이드 내용을 분석하여 자연스러운 30~50초 강연 구어체 대본을 생성합니다."
-              >
-                <Sparkles className={`w-3.5 h-3.5 ${loadingAiNote ? 'animate-spin' : ''}`} />
-                <span>{loadingAiNote ? 'AI 대본 작성 중...' : 'AI 대본 생성'}</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => handleCopyNote(currentNoteText)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              title="대본 클립보드 복사"
+            >
+              {copiedNote ? <Check className="w-4 h-4 text-[var(--studio-accent)]" strokeWidth={1.6} /> : <Copy className="w-4 h-4 text-[var(--studio-ink-muted)]" strokeWidth={1.6} />}
+              <span>{copiedNote ? '복사됨' : '대본 복사'}</span>
+            </button>
           </div>
 
-          {/* 대형 스크롤 가능한 대본 본문 */}
-          <div 
+          {/* Scrollable Script Body (Optimal 68ch Editorial Measure) */}
+          <div
             ref={scrollRef}
-            className="flex-1 overflow-y-auto custom-scrollbar py-6 px-4 space-y-6 text-stone-200 leading-relaxed font-sans"
+            className="flex-1 overflow-y-auto custom-scrollbar py-6 sm:py-8 px-2 sm:px-6 text-[var(--studio-ink)] leading-[1.85] tracking-[0.01em] font-sans"
             style={{ fontSize: `${fontSize}px` }}
           >
-            {currentNoteText.split('\n\n').map((paragraph, pIdx) => (
-              <p key={pIdx} className="leading-relaxed tracking-normal font-normal">
-                {paragraph}
-              </p>
-            ))}
+            <div className="max-w-[68ch] mx-auto w-full space-y-6">
+              {currentNoteText.split('\n\n').map((paragraph, pIdx) => (
+                <p key={pIdx} className="leading-[1.85] font-normal whitespace-pre-line">
+                  {paragraph}
+                </p>
+              ))}
+            </div>
           </div>
 
-          {/* 하단 진행 안내 바 */}
-          <div className="pt-3 border-t border-white/[0.08] flex items-center justify-between text-xs text-stone-400 shrink-0 font-sans">
-            <div className="flex items-center gap-4">
-              <span>단축키: <kbd className="px-1.5 py-0.5 rounded bg-white/[0.08] text-stone-300 font-mono text-[10px]">← / →</kbd> 슬라이드 전환</span>
-              <span><kbd className="px-1.5 py-0.5 rounded bg-white/[0.08] text-stone-300 font-mono text-[10px]">Space</kbd> 타이머 토글</span>
-              <span><kbd className="px-1.5 py-0.5 rounded bg-white/[0.08] text-stone-300 font-mono text-[10px]">ESC</kbd> 닫기</span>
+          {/* Footer Shortcuts */}
+          <div className="pt-4 border-t border-[var(--studio-border)] flex flex-wrap items-center justify-between gap-2 text-[13px] font-medium text-[var(--studio-ink-muted)] shrink-0 font-sans">
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+              <span>
+                <kbd className="px-2 py-0.5 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] text-[var(--studio-accent)] font-mono text-[13px] mr-1">← / →</kbd>
+                슬라이드 전환
+              </span>
+              <span>
+                <kbd className="px-2 py-0.5 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] text-[var(--studio-accent)] font-mono text-[13px] mr-1">Space</kbd>
+                타이머 토글
+              </span>
+              <span>
+                <kbd className="px-2 py-0.5 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] text-[var(--studio-accent)] font-mono text-[13px] mr-1">ESC</kbd>
+                닫기
+              </span>
             </div>
-            <div className="text-[11px] text-[#c8a97e] font-mono">
-              진행률 {Math.round(((currentSlideIdx + 1) / slides.length) * 100)}%
+            <div className="text-[13px] text-[var(--studio-accent)] font-mono tabular-nums font-semibold">
+              진행률 {Math.round(((currentSlideIdx + 1) / Math.max(1, slides.length)) * 100)}%
             </div>
           </div>
 

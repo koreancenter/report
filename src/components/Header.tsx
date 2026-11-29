@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { 
-  PanelLeftClose, 
+import {
+  PanelLeftClose,
   PanelLeft,
   Plus,
   FilePlus,
@@ -8,18 +8,29 @@ import {
   Download,
   Menu,
   RotateCcw,
-  FileDown,
   Tv,
   Printer,
   Keyboard,
-  Save,
   X,
-  FileText,
-  SlidersHorizontal
+  Scan,
+  ShieldCheck,
+  Image as ImageIcon,
+  Check,
+  Loader2,
+  Maximize2,
+  Play,
+  UserPlus,
+  UserCheck,
+  LogOut
 } from 'lucide-react';
 import { DEFAULT_MARKDOWN } from '../defaultMarkdown';
+import { SlideData } from '../types';
+import { STUDIO_THEMES, STUDIO_THEME_ORDER, StudioThemeId } from '../utils/studioTheme';
+import { LocalAccountProfile } from '../utils/vaultCrypto';
 
 export interface HeaderProps {
+  activeSlide?: SlideData;
+  onApplyLayout?: (layoutId: string) => void;
   slidesCount?: number;
   currentSlideIdx?: number;
   setCurrentSlideIdx?: (val: number | ((prev: number) => number)) => void;
@@ -42,6 +53,29 @@ export interface HeaderProps {
   onOpenPrompter?: () => void;
   onManualSave?: () => void;
   onOpenShortcuts?: () => void;
+  isEdgeToEdge?: boolean;
+  onToggleEdgeToEdge?: () => void;
+  onOpenLegalNotice?: () => void;
+  onOpenVaultSetup?: () => void;
+  onOpenOnboarding?: () => void;
+  onLockSession?: () => void;
+  isPinSet?: boolean;
+  localAccount?: LocalAccountProfile | null;
+  isGuestSession?: boolean;
+  canCreateAccountInGuest?: boolean;
+  onOpenImageGallery?: () => void;
+  isFocusReadMode?: boolean;
+  onToggleFocusReadMode?: () => void;
+  isDimmed?: boolean;
+  sidebarMode?: 'outline' | 'tiptap' | 'markdown';
+  onSelectSidebarMode?: (mode: 'outline' | 'tiptap' | 'markdown') => void;
+  onOpenMissionSecurity?: () => void;
+  isMissionSecurityEnabled?: boolean;
+  studioThemeId?: StudioThemeId;
+  onChangeStudioTheme?: (themeId: StudioThemeId) => void;
+  onPreviewStudioTheme?: (themeId: StudioThemeId | null) => void;
+  uiFontScale?: number;
+  onChangeUiFontScale?: (scale: number) => void;
 }
 
 export const Header = React.memo(function Header({
@@ -52,25 +86,65 @@ export const Header = React.memo(function Header({
   onResetMarkdown,
   docTitle: _docTitle,
   setDocTitle: _setDocTitle,
-  saveStatus: _saveStatus,
+  saveStatus = 'saved',
   isSidebarOpen,
   onToggleSidebar,
   onAddSlide,
   onOpenFileImport,
   onDownloadMarkdown,
-  onExportPdf,
+  onExportPdf: _onExportPdf,
   onPrintVectorPdf,
   isPlaying: _isPlaying,
   onTogglePlay: _onTogglePlay,
-  onToggleFullscreen: _onToggleFullscreen,
-  onOpenExporter: _onOpenExporter,
+  onToggleFullscreen,
+  onOpenExporter,
   onOpenPrompter,
   onManualSave,
-  onOpenShortcuts
+  onOpenShortcuts,
+  isEdgeToEdge,
+  onToggleEdgeToEdge,
+  onOpenLegalNotice: _onOpenLegalNotice,
+  onOpenVaultSetup,
+  onOpenOnboarding: _onOpenOnboarding,
+  onLockSession,
+  isPinSet,
+  localAccount = null,
+  isGuestSession = false,
+  canCreateAccountInGuest = false,
+  onOpenImageGallery,
+  isFocusReadMode: _isFocusReadMode = false,
+  onToggleFocusReadMode,
+  isDimmed = false,
+  sidebarMode: _sidebarMode = 'outline',
+  onSelectSidebarMode: _onSelectSidebarMode,
+  activeSlide: _activeSlide,
+  onApplyLayout: _onApplyLayout,
+  onOpenMissionSecurity,
+  isMissionSecurityEnabled = false,
+  studioThemeId = 'bw',
+  onChangeStudioTheme,
+  onPreviewStudioTheme,
+  uiFontScale: _uiFontScale = 1,
+  onChangeUiFontScale: _onChangeUiFontScale
 }: HeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  // AutoSave Visual Pulse State
+  const [isPulsing, setIsPulsing] = useState(false);
+  const prevSaveStatusRef = useRef(saveStatus);
+
+  useEffect(() => {
+    if (prevSaveStatusRef.current === 'saving' && saveStatus === 'saved') {
+      setIsPulsing(true);
+      const timer = setTimeout(() => {
+        setIsPulsing(false);
+      }, 1600);
+      return () => clearTimeout(timer);
+    }
+    prevSaveStatusRef.current = saveStatus;
+  }, [saveStatus]);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -100,288 +174,563 @@ export const Header = React.memo(function Header({
   }, [isMenuOpen, isShortcutsOpen]);
 
   return (
-    <header className="h-13 px-3 sm:px-4 bg-[#121316] border-b border-neutral-800 flex items-center justify-between shrink-0 z-40 select-none shadow-xs font-sans text-[#f3efe6]">
-      
-      {/* ================= Zone 1: Brand Wordmark ================= */}
-      <div className="flex items-center gap-2.5 sm:gap-3">
-        {/* Sidebar Collapse/Expand Toggle */}
+    <header
+      className="min-h-14 py-1.5 px-4 sm:px-6 bg-[var(--studio-surface)] border-b border-[var(--studio-border)] flex items-center justify-between gap-3 sm:gap-4 shrink-0 z-40 select-none font-[family-name:var(--font-editorial-sans)] text-[var(--studio-ink)]"
+    >
+      {/* Zone 1 (Left): Sidebar Toggle & Single-Line Editorial Sans-Serif Wordmark */}
+      <div className="flex items-center gap-3 shrink-0">
         <button
+          type="button"
           onClick={onToggleSidebar}
-          className="p-1.5 rounded-lg border border-neutral-800 bg-[#16171b] text-stone-400 hover:text-white hover:bg-stone-800/60 cursor-pointer"
-          title={isSidebarOpen ? "사이드바 접기 (Ctrl+\\ / Ctrl+B)" : "사이드바 열기 (Ctrl+\\ / Ctrl+B)"}
+          className="w-8 h-8 rounded-[3px] flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-current/6 focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] transition-all cursor-pointer shrink-0"
+          title={isSidebarOpen ? '사이드바 접기 (Ctrl+\\ / Ctrl+B)' : '사이드바 열기 (Ctrl+\\ / Ctrl+B)'}
           aria-label="사이드바 토글"
         >
-          {isSidebarOpen ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeft className="w-4 h-4" />}
+          {isSidebarOpen ? (
+            <PanelLeftClose className="w-4 h-4" strokeWidth={1.5} />
+          ) : (
+            <PanelLeft className="w-4 h-4" strokeWidth={1.5} />
+          )}
         </button>
 
-        {/* Brand Wordmark */}
-        <span className="text-xs font-semibold tracking-[0.2em] uppercase text-stone-100 font-mono">
-          SLIDE STUDIO
+        <span className="h-3.5 w-[1px] bg-current/15 shrink-0" aria-hidden="true" />
+
+        <span className="font-sans text-[18px] font-bold tracking-[-0.03em] text-[var(--studio-ink)] whitespace-nowrap shrink-0 leading-none">
+          Report M
         </span>
       </div>
 
-      {/* ================= Actions: Main Menu ================= */}
-      <div className="flex items-center gap-2">
-        {/* Consolidated Main Dropdown Menu Trigger: [ ☰ 메인 메뉴 ] */}
+      {/* Zone 3 (Right): Quiet Save Status or Guest Badge, Minimal Theme Swatches, Menu & Primary CTA */}
+      <div className="flex items-center gap-1.5 shrink-0">
+        {isGuestSession ? (
+          <>
+            <div
+              className="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[3px] text-[12px] text-[var(--studio-ink)] opacity-70 select-none whitespace-nowrap shrink-0"
+              title="게스트 체험 모드에서는 편집 내용이 브라우저에 저장되지 않습니다."
+            >
+              <span
+                className="w-1.5 h-1.5 rounded-full bg-[var(--studio-accent)] shrink-0"
+                aria-hidden="true"
+              />
+              <span>게스트 체험 모드 · 저장되지 않음</span>
+            </div>
+
+            {canCreateAccountInGuest && onOpenVaultSetup && (
+              <button
+                type="button"
+                onClick={onOpenVaultSetup}
+                className="hidden md:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[3px] border border-[var(--studio-border)] bg-transparent hover:bg-current/6 text-[13px] font-medium opacity-80 hover:opacity-100 transition-all cursor-pointer whitespace-nowrap shrink-0"
+                title="브라우저 전용 로컬 계정 만들기"
+              >
+                <UserPlus className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
+                <span>계정 만들기</span>
+              </button>
+            )}
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={onManualSave}
+              title={
+                saveStatus === 'saving'
+                  ? '변경사항 입력 중... (3초간 멈추면 자동 저장됩니다)'
+                  : '모든 변경사항이 안전하게 자동 저장되었습니다 (클릭 시 즉시 저장 / Ctrl+S)'
+              }
+              className={`hidden sm:flex items-center gap-1.5 px-2.5 h-8 rounded-[3px] text-[13px] font-medium transition-all cursor-pointer select-none whitespace-nowrap focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
+                saveStatus === 'saving' || isPulsing
+                  ? 'text-[var(--studio-accent)] opacity-100'
+                  : 'opacity-60 hover:opacity-100 hover:bg-current/6'
+              }`}
+            >
+              {saveStatus === 'saving' && <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.5} />}
+              {isPulsing && saveStatus !== 'saving' && <Check className="w-3.5 h-3.5" strokeWidth={1.5} />}
+              <span>
+                {saveStatus === 'saving' ? '저장 중' : isPulsing ? '저장 완료' : '저장됨'}
+              </span>
+            </button>
+
+            {/* Quiet Local Account / My Account Status Trigger */}
+            {onOpenVaultSetup && (
+              <button
+                type="button"
+                onClick={onOpenVaultSetup}
+                className="hidden lg:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[3px] text-[13px] font-medium opacity-75 hover:opacity-100 hover:bg-current/6 transition-all cursor-pointer whitespace-nowrap max-w-[180px]"
+                title={
+                  localAccount || isPinSet
+                    ? `내 계정 (${localAccount?.accountName || 'PIN 활성'})`
+                    : '로컬 계정 만들기 · 로그인'
+                }
+              >
+                {localAccount || isPinSet ? (
+                  <UserCheck className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
+                ) : (
+                  <UserPlus className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
+                )}
+                <span className="truncate">
+                  {localAccount
+                    ? localAccount.accountName
+                    : isPinSet
+                    ? '내 계정'
+                    : '로그인'}
+                </span>
+              </button>
+            )}
+
+            {/* Quiet Logout / Return to Welcome Gate Trigger */}
+            {onLockSession && (localAccount || isPinSet) && (
+              <button
+                type="button"
+                onClick={onLockSession}
+                className="hidden xl:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[3px] text-[13px] font-medium opacity-60 hover:opacity-100 hover:bg-current/6 transition-all cursor-pointer whitespace-nowrap shrink-0"
+                title={
+                  isPinSet
+                    ? '로그아웃하고 세션 잠금 (Ctrl+L)'
+                    : '로그아웃 · 시작 화면으로 이동 (Ctrl+L)'
+                }
+              >
+                <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                <span>로그아웃</span>
+              </button>
+            )}
+          </>
+        )}
+
+        <span className="hidden sm:inline-block h-3.5 w-[1px] bg-current/15 mx-1 shrink-0" aria-hidden="true" />
+
+        {/* Minimal 5-Theme Swatches (Spring / Summer / Autumn / Winter / Black & White) */}
+        {onChangeStudioTheme && (
+          <div
+            role="group"
+            aria-label="스튜디오 테마 선택"
+            onMouseLeave={() => onPreviewStudioTheme?.(null)}
+            className="flex items-center gap-1 px-0.5 shrink-0"
+          >
+            {STUDIO_THEME_ORDER.map((id) => {
+              const item = STUDIO_THEMES[id];
+              const isSelected = studioThemeId === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onMouseEnter={() => onPreviewStudioTheme?.(id)}
+                  onFocus={() => onPreviewStudioTheme?.(id)}
+                  onBlur={() => onPreviewStudioTheme?.(null)}
+                  onClick={() => {
+                    onPreviewStudioTheme?.(null);
+                    onChangeStudioTheme(id);
+                  }}
+                  title={`${item.displayName} — ${item.subtitle}`}
+                  aria-label={`${item.displayName} 테마`}
+                  aria-pressed={isSelected}
+                  className={`w-6 h-6 rounded-[3px] flex items-center justify-center transition-all cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
+                    isSelected
+                      ? 'ring-1 ring-[var(--studio-accent)] opacity-100'
+                      : 'opacity-70 hover:opacity-100 hover:bg-current/6'
+                  }`}
+                >
+                  <span
+                    className="w-3.5 h-3.5 rounded-[2px] border border-black/15 flex items-center justify-center overflow-hidden"
+                    style={{ backgroundColor: item.swatches.bg }}
+                    aria-hidden="true"
+                  >
+                    <span
+                      className="w-1.5 h-1.5 rounded-[1px]"
+                      style={{ backgroundColor: item.swatches.accent }}
+                    />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <span className="h-3.5 w-[1px] bg-current/15 mx-1 shrink-0" aria-hidden="true" />
+
+        {/* Main Studio Menu */}
         <div className="relative" ref={menuRef}>
           <button
-            onClick={() => setIsMenuOpen(prev => !prev)}
-            className={`p-2 rounded-lg border cursor-pointer ${
+            type="button"
+            onClick={() => {
+              onPreviewStudioTheme?.(null);
+              setIsMenuOpen((prev) => !prev);
+            }}
+            className={`h-8 px-2.5 rounded-[3px] flex items-center gap-1.5 text-[13px] font-medium whitespace-nowrap transition-all cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
               isMenuOpen
-                ? 'bg-stone-800 text-white border-neutral-700 shadow-xs'
-                : 'bg-[#16171b] hover:bg-[#202228] border-neutral-800 text-stone-300 hover:text-white'
+                ? 'bg-current/8 opacity-100 text-[var(--studio-ink)]'
+                : 'opacity-65 hover:opacity-100 hover:bg-current/6 text-[var(--studio-ink)]'
             }`}
-            title="메인 메뉴 (설정, 도구, 단축키)"
-            aria-label="메인 메뉴 열기"
+            title="전체 메뉴"
+            aria-label="전체 메뉴 열기"
+            aria-expanded={isMenuOpen}
           >
-            <Menu className="w-4 h-4" />
+            <Menu className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+            <span className="hidden sm:inline">메뉴</span>
           </button>
 
-          {/* Consolidated Dropdown Menu Panel (AppMainMenu) */}
           {isMenuOpen && (
-            <div className="absolute right-0 top-full mt-2 w-64 bg-[#141519]/95 backdrop-blur-xl border border-neutral-800 rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.85)] p-2 z-50 animate-in fade-in slide-in-from-top-1 duration-150 text-xs">
-              
-              {/* Category 1: 슬라이드 & 파일 (Slides & File) */}
-              <div className="px-2 py-1 text-[10px] font-mono tracking-widest text-[#c8a97e]/90 uppercase font-medium">
-                슬라이드 편집 & 파일
-              </div>
+            <div className="absolute right-0 top-full mt-2 w-72 sm:w-80 bg-[var(--studio-surface-elevated)] border border-[var(--studio-border-strong)] rounded-[3px] shadow-[var(--studio-canvas-shadow)] p-2.5 z-50 space-y-2.5 max-h-[82vh] overflow-y-auto custom-scrollbar">
+              {/* Group 1: Document & Draft */}
+              <div className="space-y-0.5">
+                <div className="px-2.5 pt-1 pb-1 text-[11px] font-mono opacity-55 tracking-[0.04em]">
+                  문서 · 원고
+                </div>
 
-              {/* 새 프로젝트 추가 */}
-              <button
-                onClick={() => {
-                  onNewProject?.();
-                  setIsMenuOpen(false);
-                }}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center gap-2.5 cursor-pointer"
-              >
-                <FilePlus className="w-3.5 h-3.5 text-[#c8a97e] shrink-0" />
-                <span>새 프로젝트 추가</span>
-              </button>
-
-              <button
-                onClick={() => {
-                  onAddSlide();
-                  setIsMenuOpen(false);
-                }}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center gap-2.5 cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                <span>새 슬라이드 추가</span>
-              </button>
-
-              <button
-                onClick={() => {
-                  onOpenFileImport();
-                  setIsMenuOpen(false);
-                }}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center gap-2.5 cursor-pointer"
-              >
-                <FolderOpen className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                <span>프로젝트 열기 / 가져오기 (.md)</span>
-              </button>
-
-              <button
-                onClick={() => {
-                  onDownloadMarkdown();
-                  setIsMenuOpen(false);
-                }}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center gap-2.5 cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                <span>마크다운 대본 다운로드 (.md)</span>
-              </button>
-
-              {onManualSave && (
                 <button
+                  type="button"
                   onClick={() => {
-                    onManualSave();
+                    onNewProject?.();
                     setIsMenuOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center justify-between cursor-pointer"
+                  className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-current/6 flex items-center gap-2.5 cursor-pointer transition-colors"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <Save className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                    <span>대본 즉시 저장</span>
-                  </div>
-                  <span className="text-[10px] text-stone-500 font-mono">Ctrl+S</span>
+                  <FilePlus className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
+                  <span>새 프로젝트</span>
                 </button>
-              )}
 
-              <div className="h-px bg-neutral-800 my-1.5" />
-
-              {/* Category 2: 발표 도구 (Presentation Tools) */}
-              <div className="px-2 py-1 text-[10px] font-mono tracking-widest text-[#c8a97e]/90 uppercase font-medium">
-                발표 도구
-              </div>
-
-              {onOpenPrompter && (
                 <button
+                  type="button"
                   onClick={() => {
-                    onOpenPrompter();
+                    onAddSlide();
                     setIsMenuOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center justify-between cursor-pointer"
+                  className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-current/6 flex items-center gap-2.5 cursor-pointer transition-colors"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <Tv className="w-3.5 h-3.5 text-[#c8a97e] shrink-0" />
-                    <span>발표자 프롬프터 모드</span>
-                  </div>
-                  <span className="text-[10px] text-stone-500 font-mono">P</span>
+                  <Plus className="w-4 h-4 opacity-60 shrink-0" strokeWidth={1.5} />
+                  <span>새 슬라이드 추가</span>
                 </button>
-              )}
 
-              <button
-                onClick={() => {
-                  onPrintVectorPdf();
-                  setIsMenuOpen(false);
-                }}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center justify-between cursor-pointer"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Printer className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                  <span>고선명 벡터 PDF 인쇄</span>
-                </div>
-                <span className="text-[10px] text-stone-500 font-mono">Ctrl+P</span>
-              </button>
+                {onOpenImageGallery && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onOpenImageGallery();
+                      setIsMenuOpen(false);
+                    }}
+                    className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-current/6 flex items-center gap-2.5 cursor-pointer transition-colors"
+                  >
+                    <ImageIcon className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
+                    <span>성경 · 선교 이미지 갤러리</span>
+                  </button>
+                )}
 
-              <button
-                onClick={() => {
-                  onExportPdf();
-                  setIsMenuOpen(false);
-                }}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center gap-2.5 cursor-pointer"
-              >
-                <FileDown className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                <span>래스터 PDF 일괄 추출</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onOpenFileImport();
+                    setIsMenuOpen(false);
+                  }}
+                  className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-current/6 flex items-center gap-2.5 cursor-pointer transition-colors"
+                >
+                  <FolderOpen className="w-4 h-4 opacity-60 shrink-0" strokeWidth={1.5} />
+                  <span>파일 열기 · 가져오기</span>
+                </button>
 
-              <div className="h-px bg-neutral-800 my-1.5" />
-
-              {/* Category 3: 환경설정 및 가이드 (Preferences & Info) */}
-              <div className="px-2 py-1 text-[10px] font-mono tracking-widest text-[#c8a97e]/90 uppercase font-medium">
-                환경설정 & 가이드
+                <button
+                  type="button"
+                  onClick={() => {
+                    onDownloadMarkdown();
+                    setIsMenuOpen(false);
+                  }}
+                  className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-current/6 flex items-center gap-2.5 cursor-pointer transition-colors"
+                >
+                  <Download className="w-4 h-4 opacity-60 shrink-0" strokeWidth={1.5} />
+                  <span>마크다운 (.md) 다운로드</span>
+                </button>
               </div>
 
-              <button
-                onClick={() => {
-                  if (onOpenShortcuts) {
-                    onOpenShortcuts();
-                  } else {
-                    setIsShortcutsOpen(true);
-                  }
-                  setIsMenuOpen(false);
-                }}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800/60 flex items-center justify-between cursor-pointer"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Keyboard className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                  <span>단축키 가이드</span>
+              <div className="h-px bg-[var(--studio-border)]" />
+
+              {/* Group 2: Present & Export */}
+              <div className="space-y-0.5">
+                <div className="px-2.5 pt-1 pb-1 text-[11px] font-mono opacity-55 tracking-[0.04em]">
+                  발표 · 배포
                 </div>
-                <span className="text-[10px] text-stone-500 font-mono">?</span>
-              </button>
 
-              <button
-                onClick={() => {
-                  onResetMarkdown(DEFAULT_MARKDOWN);
-                  setIsMenuOpen(false);
-                }}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg text-stone-400 hover:text-stone-200 hover:bg-stone-800/60 flex items-center gap-2.5 cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                <span>에디토리얼 예제 대본 복원</span>
-              </button>
+                {onOpenPrompter && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onOpenPrompter();
+                      setIsMenuOpen(false);
+                    }}
+                    className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-current/6 flex items-center justify-between gap-2.5 cursor-pointer transition-colors"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <Tv className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
+                      <span>발표자 프롬프터</span>
+                    </div>
+                    <span className="text-[11px] font-mono opacity-55">P</span>
+                  </button>
+                )}
 
+                {onToggleFocusReadMode && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onToggleFocusReadMode();
+                      setIsMenuOpen(false);
+                    }}
+                    className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-current/6 flex items-center justify-between gap-2.5 cursor-pointer transition-colors"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <Maximize2 className="w-4 h-4 opacity-60 shrink-0" strokeWidth={1.5} />
+                      <span>집중 읽기 모드</span>
+                    </div>
+                    <span className="text-[11px] font-mono opacity-55">R</span>
+                  </button>
+                )}
+
+                {onOpenExporter && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onOpenExporter();
+                      setIsMenuOpen(false);
+                    }}
+                    className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-current/6 flex items-center justify-between gap-2.5 cursor-pointer transition-colors"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <Download className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
+                      <span>HTML · 웹 링크 배포</span>
+                    </div>
+                    <span className="text-[11px] font-mono opacity-55">E</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onPrintVectorPdf();
+                    setIsMenuOpen(false);
+                  }}
+                  className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-current/6 flex items-center justify-between gap-2.5 cursor-pointer transition-colors"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Printer className="w-4 h-4 opacity-60 shrink-0" strokeWidth={1.5} />
+                    <span>고선명 PDF 인쇄</span>
+                  </div>
+                  <span className="text-[11px] font-mono opacity-55">Ctrl+P</span>
+                </button>
+              </div>
+
+              <div className="h-px bg-[var(--studio-border)]" />
+
+              {/* Group 3: Account, Security & View */}
+              <div className="space-y-0.5">
+                <div className="px-2.5 pt-1 pb-1 text-[11px] font-mono opacity-55 tracking-[0.04em]">
+                  계정 · 보안 · 화면
+                </div>
+
+                {onOpenVaultSetup && (!isGuestSession || canCreateAccountInGuest) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onOpenVaultSetup();
+                      setIsMenuOpen(false);
+                    }}
+                    className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-current/6 flex items-center justify-between gap-2.5 cursor-pointer transition-colors"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {!isGuestSession && (localAccount || isPinSet) ? (
+                        <UserCheck className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
+                      ) : (
+                        <UserPlus className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
+                      )}
+                      <span className="truncate">
+                        {isGuestSession
+                          ? '로컬 계정 만들기'
+                          : localAccount
+                          ? `내 계정 · ${localAccount.accountName}`
+                          : isPinSet
+                          ? '내 계정 · PIN 보안 관리'
+                          : '로컬 계정 만들기'}
+                      </span>
+                    </div>
+                    {!isGuestSession && isPinSet && (
+                      <span className="text-[11px] font-mono opacity-55 shrink-0">
+                        PIN
+                      </span>
+                    )}
+                  </button>
+                )}
+
+                {onLockSession && (isPinSet || localAccount || isGuestSession) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onLockSession();
+                      setIsMenuOpen(false);
+                    }}
+                    className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-accent)] hover:bg-current/6 flex items-center justify-between gap-2.5 cursor-pointer transition-colors"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                      <span>
+                        {isGuestSession
+                          ? '시작 화면으로 돌아가기'
+                          : isPinSet
+                          ? '로그아웃 · 화면 잠금'
+                          : '로그아웃'}
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-mono opacity-55 shrink-0">
+                      {isGuestSession ? '게스트' : isPinSet ? 'PIN' : '세션'}
+                    </span>
+                  </button>
+                )}
+
+                {onOpenMissionSecurity && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onOpenMissionSecurity();
+                      setIsMenuOpen(false);
+                    }}
+                    className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-current/6 flex items-center justify-between gap-2.5 cursor-pointer transition-colors"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <ShieldCheck
+                        className={`w-4 h-4 shrink-0 ${
+                          isMissionSecurityEnabled
+                            ? 'text-[var(--studio-accent)]'
+                            : 'opacity-60'
+                        }`}
+                        strokeWidth={1.5}
+                      />
+                      <span>선교 보안 · 용어 마스킹</span>
+                    </div>
+                    <span
+                      className={`text-[11px] font-mono ${
+                        isMissionSecurityEnabled
+                          ? 'text-[var(--studio-accent)] font-medium'
+                          : 'opacity-55'
+                      }`}
+                    >
+                      {isMissionSecurityEnabled ? 'ON' : 'OFF'}
+                    </span>
+                  </button>
+                )}
+
+                {onToggleEdgeToEdge && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onToggleEdgeToEdge();
+                      setIsMenuOpen(false);
+                    }}
+                    className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-current/6 flex items-center gap-2.5 cursor-pointer transition-colors"
+                  >
+                    <Scan className="w-4 h-4 opacity-60 shrink-0" strokeWidth={1.5} />
+                    <span>{isEdgeToEdge ? '포스터 프레임 모드로 전환' : '전체화면 엣지 투 엣지'}</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (onOpenShortcuts) {
+                      onOpenShortcuts();
+                    } else {
+                      setIsShortcutsOpen(true);
+                    }
+                    setIsMenuOpen(false);
+                  }}
+                  className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-current/6 flex items-center justify-between gap-2.5 cursor-pointer transition-colors"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Keyboard className="w-4 h-4 opacity-60 shrink-0" strokeWidth={1.5} />
+                    <span>단축키 가이드</span>
+                  </div>
+                  <span className="text-[11px] font-mono opacity-55">?</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onResetMarkdown(DEFAULT_MARKDOWN);
+                    setIsMenuOpen(false);
+                  }}
+                  className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] opacity-70 hover:opacity-100 hover:bg-current/6 flex items-center gap-2.5 cursor-pointer transition-all"
+                >
+                  <RotateCcw className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                  <span>기본 템플릿으로 복원</span>
+                </button>
+              </div>
             </div>
           )}
         </div>
+
+        {onToggleFullscreen && (
+          <button
+            type="button"
+            onClick={onToggleFullscreen}
+            className="h-8 px-3.5 rounded-[3px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-[13px] font-medium tracking-[0.01em] whitespace-nowrap shrink-0 transition-opacity cursor-pointer flex items-center gap-1.5 focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-accent)]"
+            title="전체화면 발표 시작 (F)"
+          >
+            <Play className="w-3.5 h-3.5 fill-current shrink-0" strokeWidth={1.5} />
+            <span>발표 시작</span>
+          </button>
+        )}
       </div>
 
-      {/* ================= Keyboard Shortcuts Guide Modal ================= */}
+      {/* Fallback Keyboard Shortcuts Guide Modal */}
       {isShortcutsOpen && (
-        <div 
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4 animate-in fade-in duration-150"
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--studio-backdrop)] p-4"
           onClick={() => setIsShortcutsOpen(false)}
         >
-          <div 
-            className="w-full max-w-md bg-[#141519] border border-neutral-800 rounded-2xl p-5 shadow-2xl relative select-none"
+          <div
+            className="w-full max-w-md bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[3px] shadow-[var(--studio-canvas-shadow)] relative select-none text-[var(--studio-ink)] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-3.5 border-b border-neutral-800">
-              <div className="flex items-center gap-2">
-                <Keyboard className="w-4 h-4 text-[#c8a97e]" />
-                <h3 className="text-sm font-semibold text-stone-100">키보드 단축키 가이드</h3>
+            <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--studio-border)]">
+              <div className="flex items-center gap-2.5">
+                <Keyboard className="w-4 h-4 text-[var(--studio-accent)]" strokeWidth={1.5} />
+                <h3 className="font-sans text-[13px] font-medium tracking-[-0.01em] text-[var(--studio-ink)]">키보드 단축키 가이드</h3>
               </div>
               <button
+                type="button"
                 onClick={() => setIsShortcutsOpen(false)}
-                className="p-1 rounded-md text-stone-400 hover:text-stone-100 transition-colors"
+                className="w-8 h-8 rounded-[3px] flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-current/6 transition-all cursor-pointer"
+                aria-label="닫기"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
-            <div className="py-3 space-y-2 text-xs">
-              <div className="flex items-center justify-between py-1.5 border-b border-neutral-800/60">
-                <span className="text-stone-300">이전 / 다음 슬라이드</span>
-                <span className="font-mono text-[11px] text-[#c8a97e] bg-stone-900 px-2 py-0.5 rounded border border-neutral-800">
-                  ← / →, PgUp / PgDn, K / J
-                </span>
-              </div>
-              <div className="flex items-center justify-between py-1.5 border-b border-neutral-800/60">
-                <span className="text-stone-300">슬라이드쇼 재생 / 정지</span>
-                <span className="font-mono text-[11px] text-[#c8a97e] bg-stone-900 px-2 py-0.5 rounded border border-neutral-800">
-                  Space
-                </span>
-              </div>
-              <div className="flex items-center justify-between py-1.5 border-b border-neutral-800/60">
-                <span className="text-stone-300">전체화면 프레젠테이션</span>
-                <span className="font-mono text-[11px] text-[#c8a97e] bg-stone-900 px-2 py-0.5 rounded border border-neutral-800">
-                  F, Ctrl + Enter
-                </span>
-              </div>
-              <div className="flex items-center justify-between py-1.5 border-b border-neutral-800/60">
-                <span className="text-stone-300">발표자 프롬프터 모드</span>
-                <span className="font-mono text-[11px] text-[#c8a97e] bg-stone-900 px-2 py-0.5 rounded border border-neutral-800">
-                  P
-                </span>
-              </div>
-              <div className="flex items-center justify-between py-1.5 border-b border-neutral-800/60">
-                <span className="text-stone-300">슬라이드 배포 및 내보내기 모달</span>
-                <span className="font-mono text-[11px] text-[#c8a97e] bg-stone-900 px-2 py-0.5 rounded border border-neutral-800">
-                  E
-                </span>
-              </div>
-              <div className="flex items-center justify-between py-1.5 border-b border-neutral-800/60">
-                <span className="text-stone-300">사이드바 접기 / 열기</span>
-                <span className="font-mono text-[11px] text-[#c8a97e] bg-stone-900 px-2 py-0.5 rounded border border-neutral-800">
-                  Ctrl + B
-                </span>
-              </div>
-              <div className="flex items-center justify-between py-1.5 border-b border-neutral-800/60">
-                <span className="text-stone-300">대본 즉시 저장</span>
-                <span className="font-mono text-[11px] text-[#c8a97e] bg-stone-900 px-2 py-0.5 rounded border border-neutral-800">
-                  Ctrl + S
-                </span>
-              </div>
-              <div className="flex items-center justify-between py-1.5">
-                <span className="text-stone-300">고선명 벡터 PDF 인쇄</span>
-                <span className="font-mono text-[11px] text-[#c8a97e] bg-stone-900 px-2 py-0.5 rounded border border-neutral-800">
-                  Ctrl + P
-                </span>
-              </div>
+            <div className="px-6 py-2 divide-y divide-[var(--studio-border)]">
+              {[
+                ['이전 / 다음 슬라이드', '← / →, PgUp / PgDn, K / J'],
+                ['슬라이드쇼 재생 / 정지', 'Space'],
+                ['전체화면 프레젠테이션', 'F, Ctrl + Enter'],
+                ['발표자 프롬프터 모드', 'P'],
+                ['슬라이드 배포 및 내보내기 모달', 'E'],
+                ['사이드바 접기 / 열기', 'Ctrl + B'],
+                ['대본 즉시 저장', 'Ctrl + S'],
+                ['고선명 벡터 PDF 인쇄', 'Ctrl + P']
+              ].map(([label, keys]) => (
+                <div key={label} className="flex items-center justify-between py-2.5 gap-3">
+                  <span className="text-[13px] font-medium text-[var(--studio-ink-secondary)]">{label}</span>
+                  <span className="font-mono text-[11px] opacity-75 bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] px-2 py-0.5 rounded-[3px] shrink-0">
+                    {keys}
+                  </span>
+                </div>
+              ))}
             </div>
 
-            <div className="pt-2 text-right">
+            <div className="px-6 py-3.5 bg-[var(--studio-surface-alt)] border-t border-[var(--studio-border)] text-right">
               <button
+                type="button"
                 onClick={() => setIsShortcutsOpen(false)}
-                className="px-3 py-1.5 bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs rounded-lg transition-colors cursor-pointer"
+                className="h-8 px-4 bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-[13px] font-medium rounded-[3px] transition-opacity cursor-pointer"
               >
-                닫기
+                확인
               </button>
             </div>
           </div>
         </div>
       )}
-
     </header>
   );
 });

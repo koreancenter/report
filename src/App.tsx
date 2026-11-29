@@ -1,516 +1,811 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { 
   Play, 
   Square, 
   ChevronLeft, 
   ChevronRight, 
-  Maximize2, 
   Minimize2,
-  Eye,
-  X,
-  ExternalLink,
   Clock,
-  Save
+  Scan,
+  BookOpen
 } from 'lucide-react';
 import { Header } from './components/Header';
-import { LeftSidebar } from './components/LeftSidebar';
+import { LeftSidebar, SidebarViewMode } from './components/LeftSidebar';
 import { SlideRenderer } from './components/SlideRenderer';
-import { SlideActionControls } from './components/SlideActionControls';
 import { Viewer } from './components/Viewer';
-import { ToastContainer, ToastMessage } from './components/Toast';
-import { PresenterPrompterModal } from './components/PresenterPrompterModal';
-import { ExportModal } from './components/ExportModal';
-import { BottomDock } from './components/BottomDock';
-import { ShortcutsModal } from './components/ShortcutsModal';
+import { BottomDock, TransitionVisualIcon } from './components/BottomDock';
+import { ModalHub } from './components/ModalHub';
+import { ToastMessage, ToastContainer } from './components/Toast';
+import { WelcomeOnboardingModal } from './components/WelcomeOnboardingModal';
+import { LegalNoticeModal, LegalTabKey } from './components/LegalNoticeModal';
+import {
+  isVaultPinSet,
+  isLocalSessionLoggedOut,
+  lockVaultSession,
+  logoutLocalSession,
+  unlockVaultSession,
+  getLocalAccountProfile,
+  LocalAccountProfile,
+} from './utils/vaultCrypto';
 import { motion, AnimatePresence } from 'motion/react';
-import { DEFAULT_MARKDOWN } from './defaultMarkdown';
-import { parseMarkdownToSlides } from './parser';
 import { SLIDE_THEMES, generateSingleHtmlCode } from './exporter';
-import { SlideData, ExporterConfig, ThemeId } from './types';
-import { getSlideCategory } from './utils/slideUtils';
-
-const NEW_PROJECT_MARKDOWN = `<!-- layout: cover -->
-# 새 프레젠테이션
-## 부제목이나 프로젝트 주제를 입력하세요
-- 작성자: 발표자
-- 날짜: 2026
-
----
-
-<!-- layout: split -->
-# 첫 번째 슬라이드
-## 핵심 아젠다 및 주요 메시지
-
-좌측에는 핵심 대형 타이포그래피를 배치하고, 우측 영역에는 구체적인 설명과 핵심 목록을 기술합니다.
-
-### 핵심 추진 과제
-- 첫 번째 목표: 텍스트 중심의 고품격 미니멀리즘
-- 두 번째 목표: 0ms 즉각 반응하는 에디터 환경
-- 세 번째 목표: 영구 보존 가능한 단일 독립 HTML 배포
-
----
-
-<!-- layout: quote -->
-# 핵심 메시지
-## 인상적인 문장으로 마무리하세요
-
-> "디자인은 단순함 속에서 가장 강력한 힘을 발휘합니다."
-— 에디토리얼 슬라이드 스튜디오`;
+import { ExporterConfig, ThemeId, CuratedFontSetId, SlideTheme } from './types';
+import { applyCuratedTypography, CURATED_FONT_SETS } from './utils/typography';
+import { createThemeWithCustomAccent, hexToRgba } from './utils/themePalettes';
+import { CustomThemeModal } from './components/CustomThemeModal';
+import { 
+  loadCustomThemes, 
+  saveCustomTheme, 
+  deleteCustomTheme, 
+  customThemeToSlideTheme, 
+  CustomThemeData 
+} from './utils/customThemes';
+import { usePresentationTimer } from './hooks/usePresentationTimer';
+import { useResponsiveViewport } from './hooks/useResponsiveViewport';
+import { useSlideDeck } from './hooks/useSlideDeck';
+import { useStudioModals } from './hooks/useStudioModals';
+import { useSlideHotkeys } from './hooks/useSlideHotkeys';
+import { autoOptimizeAllSlides } from './utils/slideContentAnalyzer';
+import {
+  updateSlideTextInMarkdown,
+  SlideTextFieldHint,
+} from './utils/slideUtils';
+import {
+  StudioThemeId,
+  STUDIO_THEMES,
+  loadStudioTheme,
+  saveStudioTheme,
+  applyStudioThemeToRoot,
+  getStudioThemeFromSlideThemeId,
+} from './utils/studioTheme';
+import {
+  MissionSecurityConfig,
+  DEFAULT_MISSION_SECURITY_CONFIG,
+  loadMissionSecurityConfig,
+  saveMissionSecurityConfig,
+  applyMissionSecurityToSlides,
+  applyMissionSecurityToText,
+  applyMissionSecurityToMasterConfig,
+  scanSecurityMatches,
+  scrubEmbeddedImagesExifInMarkdown,
+  generateNeutralSlug,
+  ExportPasscodeConfig,
+  encryptHtmlForPasscode,
+} from './utils/missionSecurity';
 
 export default function App() {
-  // Toast notifications
+  // 1. Toast notifications (capped to prevent stacked spam, deduplicated)
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
-  const addToast = (type: 'success' | 'error' | 'info', message: string, title?: string) => {
+  const addToast = useCallback((type: 'success' | 'error' | 'info', message: string, title?: string) => {
     const id = Math.random().toString(36).substring(2, 9);
-    setToasts(prev => [...prev, { id, type, message, title }]);
+    setToasts(prev => {
+      // Prevent identical duplicate toasts from appearing simultaneously
+      if (prev.some(t => t.message === message && t.title === title)) {
+        return prev;
+      }
+      return [...prev.slice(-1), { id, type, message, title }];
+    });
     setTimeout(() => {
       setToasts(prev => prev.filter(t => t.id !== id));
-    }, 3200);
-  };
-  const dismissToast = (id: string) => {
-    setToasts(prev => prev.filter(t => t.id !== id));
-  };
-
-  // Sidebar visibility
-  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true);
-
-  // Markdown state
-  const [markdown, setMarkdown] = useState<string>(() => {
-    const saved = localStorage.getItem('atelier_slide_markdown') || localStorage.getItem('retro_slide_markdown');
-    return saved !== null ? saved : DEFAULT_MARKDOWN;
-  });
-
-  const [slides, setSlides] = useState<SlideData[]>(() => parseMarkdownToSlides(markdown));
-  const [currentSlideIdx, setCurrentSlideIdx] = useState<number>(0);
-  const [slideDirection, setSlideDirection] = useState<number>(1);
-
-  const changeSlideIdx = useCallback((newIdx: number | ((prev: number) => number)) => {
-    setCurrentSlideIdx((prev) => {
-      const next = typeof newIdx === 'function' ? newIdx(prev) : newIdx;
-      if (next > prev) setSlideDirection(1);
-      else if (next < prev) setSlideDirection(-1);
-      return next;
-    });
+    }, 2600);
   }, []);
 
-  const [activeTab, setActiveTab] = useState<string>('editor');
+  const dismissToast = useCallback((id: string) => {
+    setToasts(prev => prev.filter(t => t.id !== id));
+  }, []);
+
+  // 1-B. Vault Startup, Login, Guest & Logout Session Gating (evaluated first for strict storage isolation)
+  const isPinSetInitial = isVaultPinSet();
+  const [isVaultLockedState, setIsVaultLockedState] = useState<boolean>(
+    () => isPinSetInitial || isLocalSessionLoggedOut()
+  );
+  const [isPinSetState, setIsPinSetState] = useState<boolean>(isPinSetInitial);
+  const [localAccountState, setLocalAccountState] = useState<LocalAccountProfile | null>(() =>
+    getLocalAccountProfile()
+  );
+  // Strictly in-memory Guest Mode (never persisted to sessionStorage/localStorage)
+  const [isGuestSession, setIsGuestSession] = useState<boolean>(false);
+  const [gateRequestedTab, setGateRequestedTab] = useState<'login' | 'create' | null>(null);
+  const [legalInitialTab, setLegalInitialTab] = useState<LegalTabKey>('privacy');
+
+  const hasAccountOrPin = Boolean(localAccountState) || isPinSetState;
+  const isAuthenticated = (hasAccountOrPin && !isVaultLockedState) || isGuestSession;
+  const isSandboxMode = !isAuthenticated || isGuestSession;
+
+  // 2. Sidebar visibility (Zen Focus Mode), Focus Mode, Active Editing Dimming & Resizable Width (+20% expanded base)
+  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true);
+  const [sidebarMode, setSidebarMode] = useState<SidebarViewMode>('outline');
+  const [isFocusReadMode, setIsFocusReadMode] = useState<boolean>(false);
+  const [isEditingText, setIsEditingText] = useState<boolean>(false);
+  const [sidebarCustomWidth, setSidebarCustomWidth] = useState<number | null>(() => {
+    if (isSandboxMode) return null;
+    try {
+      const saved = localStorage.getItem('slideos_sidebar_width');
+      if (saved) {
+        const parsed = parseInt(saved, 10);
+        if (!Number.isNaN(parsed) && parsed >= 384 && parsed <= 640) {
+          return parsed;
+        }
+      }
+    } catch (_) {}
+    return null;
+  });
+  const [isResizingSidebar, setIsResizingSidebar] = useState<boolean>(false);
+
+  const handleSelectSidebarMode = useCallback((mode: SidebarViewMode) => {
+    setIsSidebarOpen(true);
+    setSidebarMode(mode);
+  }, []);
+
+  const handleStartSidebarResize = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const asideEl = (e.currentTarget.parentElement as HTMLElement | null);
+    const startWidth = asideEl ? asideEl.getBoundingClientRect().width : (sidebarCustomWidth ?? 428);
+    setIsResizingSidebar(true);
+
+    const onMouseMove = (moveEvt: MouseEvent) => {
+      const maxAllowed = Math.min(640, Math.max(460, Math.floor(window.innerWidth * 0.48)));
+      const nextWidth = Math.round(Math.min(maxAllowed, Math.max(384, startWidth + (moveEvt.clientX - startX))));
+      setSidebarCustomWidth(nextWidth);
+    };
+
+    const onMouseUp = () => {
+      setIsResizingSidebar(false);
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+      setSidebarCustomWidth((latest) => {
+        if (latest !== null && !isSandboxMode) {
+          try {
+            localStorage.setItem('slideos_sidebar_width', String(latest));
+          } catch (_) {}
+        }
+        return latest;
+      });
+    };
+
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+  }, [sidebarCustomWidth, isSandboxMode]);
+
+  const handleResetSidebarWidth = useCallback(() => {
+    setSidebarCustomWidth(null);
+    if (!isSandboxMode) {
+      try {
+        localStorage.removeItem('slideos_sidebar_width');
+      } catch (_) {}
+    }
+  }, [isSandboxMode]);
+
+  const toggleFocusReadMode = useCallback(() => {
+    const nextMode = !isFocusReadMode;
+    setIsFocusReadMode(nextMode);
+    if (nextMode) {
+      setIsEditingText(false);
+    }
+    addToast(
+      'info',
+      nextMode 
+        ? '집중 모드가 활성화되었습니다. 캔버스 외 도구가 숨겨집니다. (ESC 또는 R로 복귀)'
+        : '집중 모드가 종료되었습니다.',
+      '집중 모드'
+    );
+  }, [isFocusReadMode, addToast]);
+
+  // 3. Slide Deck State (Modular Hook - strictly sandboxed unless authenticated & non-guest)
+  const {
+    markdown,
+    setMarkdown,
+    slides,
+    currentSlideIdx,
+    changeSlideIdx,
+    slideDirection,
+    docTitle,
+    handleUpdateDocTitle,
+    saveStatus,
+    handleManualSave,
+    handleNewProject,
+    handleResetTemplate,
+    enterGuestSandbox,
+    reloadFromStorage,
+    moveSlide,
+    draggedIdx,
+    dragOverIdx,
+    handleDragStart,
+    handleDragOver,
+    handleDragEnd,
+    handleDrop,
+    handleAddSlideAfter,
+    handleAddSlide,
+    handleDuplicateSlide,
+    handleDeleteSlide,
+    handleMoveSlideUp,
+    handleMoveSlideDown,
+    handleInsertIconToCurrentSlide,
+    handleInsertTableToCurrentSlide,
+    handleInsertChartToCurrentSlide,
+    onSortTable,
+    tableSortState,
+    handleApplyLayoutToCurrent,
+    handleInsertImageToCurrentSlide
+  } = useSlideDeck({ onToast: addToast, isSandbox: isSandboxMode });
+
+  const [isTableSortable, setIsTableSortable] = useState<boolean>(false);
+
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [pdfProgress, setPdfProgress] = useState<string>('');
 
-  // Export & Theme config
-  const [exportConfig, setExportConfig] = useState<ExporterConfig>({
-    themeId: 'sacred-ivory',
-    transition: 'none',
-    animationSpeed: 'normal',
-    includeNavigation: true,
-    slideIndicator: true,
-    presenterNotes: false
-  });
-
-  const [copied, setCopied] = useState<boolean>(false);
-  const [showHtmlPreview, setShowHtmlPreview] = useState<boolean>(false);
-  const [isExportModalOpen, setIsExportModalOpen] = useState<boolean>(false);
-
-  // Icon inserter into active slide markdown
-  const handleInsertIconToCurrentSlide = (iconId: string) => {
-    const token = `:${iconId}: `;
-    const blocks = markdown.split(/(?:\r?\n|^)\\?---(?:\r?\n|$)/);
-    if (currentSlideIdx >= 0 && currentSlideIdx < blocks.length) {
-      const currentBlock = blocks[currentSlideIdx];
-      blocks[currentSlideIdx] = currentBlock.trimEnd() + `\n- ${token}새 아이콘 항목`;
-      setMarkdown(blocks.join('\n\n---\n\n'));
-      addToast('success', `:${iconId}: 아이콘이 현재 슬라이드에 추가되었습니다.`, '아이콘 삽입');
-    }
-  };
-
-  // Layout applicator
-  const handleApplyLayoutToCurrent = (layoutId: string, sampleMarkdown?: string) => {
-    const blocks = markdown.split(/(?:\r?\n|^)\\?---(?:\r?\n|$)/).map(b => b.trim());
-    if (currentSlideIdx >= 0 && currentSlideIdx < blocks.length) {
-      if (sampleMarkdown) {
-        blocks[currentSlideIdx] = sampleMarkdown.trim();
-      } else {
-        let currentBlock = blocks[currentSlideIdx];
-        if (/<!--.*?-->/.test(currentBlock)) {
-          currentBlock = currentBlock.replace(/<!--(.*?)-->/, (_, inner) => {
-            if (/layout:\s*[^,>]+/i.test(inner)) {
-              return `<!--${inner.replace(/layout:\s*[^,>]+/i, `layout: ${layoutId}`)}-->`;
-            }
-            return `<!--${inner.trim()}, layout: ${layoutId}-->`;
-          });
-        } else {
-          currentBlock = `<!-- layout: ${layoutId} -->\n` + currentBlock;
-        }
-        blocks[currentSlideIdx] = currentBlock;
-      }
-      setMarkdown(blocks.join('\n\n---\n\n'));
-      addToast('success', `'${layoutId}' 레이아웃이 적용되었습니다.`, '레이아웃 변경');
-    }
-  };
-
-  // Instant save
-  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('saved');
-
-  const handleManualSave = () => {
-    setSaveStatus('saving');
-    localStorage.setItem('atelier_slide_markdown', markdown);
-    setTimeout(() => {
-      setSaveStatus('saved');
-      addToast('success', '대본이 안전하게 저장되었습니다.', '저장 완료');
-    }, 150);
-  };
-
-  const handleDownloadRawMarkdown = () => {
+  // Transition Animation Duration state (seconds)
+  const [transitionDuration, setTransitionDuration] = useState<number>(() => {
+    if (isSandboxMode) return 0.3;
     try {
-      const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', 'retro_presentation.md');
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    } catch (err) {
-      console.error('Failed to download markdown:', err);
+      const saved = localStorage.getItem('atelier_slide_transition_duration');
+      return saved ? parseFloat(saved) : 0.3;
+    } catch (_) {
+      return 0.3;
     }
-  };
-
-  // Autoplay
-  const [isPlaying, setIsPlaying] = useState<boolean>(false);
-
-  // Document Title
-  const [docTitle, setDocTitle] = useState<string>(() => {
-    return localStorage.getItem('atelier_slide_title') || '에디토리얼 슬라이드';
   });
 
-  const handleUpdateDocTitle = (newTitle: string) => {
-    setDocTitle(newTitle);
-    localStorage.setItem('atelier_slide_title', newTitle);
-  };
-
-  const handleNewProject = () => {
-    setMarkdown(NEW_PROJECT_MARKDOWN);
-    changeSlideIdx(0);
-    handleUpdateDocTitle('새 프레젠테이션');
-    localStorage.setItem('atelier_slide_markdown', NEW_PROJECT_MARKDOWN);
-    addToast('success', '새로운 프레젠테이션 프로젝트가 생성되었습니다.', '새 프로젝트');
-  };
-  const autoPlayIntervalSec = 4;
-  const playTimerRef = useRef<NodeJS.Timeout | null>(null);
-
-  // Slide scaling
-  const previewContainerRef = useRef<HTMLDivElement>(null);
-  const [scaleFactor, setScaleFactor] = useState<number>(0.5);
-
-  // Drag and drop
-  const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
-  const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
-
-  const moveSlide = (fromIdx: number, toIdx: number) => {
-    if (toIdx < 0 || toIdx >= slides.length) return;
-    const updatedSlides = [...slides];
-    const [movedItem] = updatedSlides.splice(fromIdx, 1);
-    updatedSlides.splice(toIdx, 0, movedItem);
-    const newMarkdown = updatedSlides.map(s => s.rawText.trim()).join('\n\n---\n\n');
-    setMarkdown(newMarkdown);
-    changeSlideIdx(toIdx);
-  };
-
-  const handleDragStart = (_: React.DragEvent, idx: number) => {
-    setDraggedIdx(idx);
-  };
-  const handleDragOver = (e: React.DragEvent, idx: number) => {
-    e.preventDefault();
-    if (draggedIdx === null || draggedIdx === idx) return;
-    setDragOverIdx(idx);
-  };
-  const handleDragEnd = () => {
-    setDraggedIdx(null);
-    setDragOverIdx(null);
-  };
-  const handleDrop = (e: React.DragEvent, targetIdx: number) => {
-    e.preventDefault();
-    if (draggedIdx === null || draggedIdx === targetIdx) return;
-    const updatedSlides = [...slides];
-    const [draggedItem] = updatedSlides.splice(draggedIdx, 1);
-    updatedSlides.splice(targetIdx, 0, draggedItem);
-    const newMarkdown = updatedSlides.map(s => s.rawText.trim()).join('\n\n---\n\n');
-    setMarkdown(newMarkdown);
-    changeSlideIdx(targetIdx);
-    setDraggedIdx(null);
-    setDragOverIdx(null);
-  };
-
-  // Ultra-fast markdown parse and autosave
-  useEffect(() => {
-    const parsed = parseMarkdownToSlides(markdown);
-    setSlides(parsed);
-    changeSlideIdx(prev => prev >= parsed.length ? Math.max(0, parsed.length - 1) : prev);
-
-    // Save to local storage asynchronously
-    const timer = setTimeout(() => {
-      localStorage.setItem('retro_slide_markdown', markdown);
-      setSaveStatus('saved');
-    }, 150);
-
-    return () => clearTimeout(timer);
-  }, [markdown, changeSlideIdx]);
-
-  // Autoplay cycle
-  useEffect(() => {
-    if (isPlaying) {
-      playTimerRef.current = setInterval(() => {
-        changeSlideIdx(prev => {
-          if (prev < slides.length - 1) {
-            return prev + 1;
-          } else {
-            setIsPlaying(false);
-            return prev;
-          }
-        });
-      }, autoPlayIntervalSec * 1000);
-    } else {
-      if (playTimerRef.current) clearInterval(playTimerRef.current);
+  const handleChangeTransitionDuration = useCallback((duration: number) => {
+    const clamped = Math.round(Math.min(1.0, Math.max(0.1, duration)) * 100) / 100;
+    setTransitionDuration(clamped);
+    setExportConfig(prev => ({ ...prev, transitionDuration: clamped }));
+    if (!isSandboxMode) {
+      try {
+        localStorage.setItem('atelier_slide_transition_duration', String(clamped));
+      } catch (_) {}
     }
+  }, [isSandboxMode]);
 
-    return () => {
-      if (playTimerRef.current) clearInterval(playTimerRef.current);
+  // App-wide UI Font Scale (60+ accessibility zoom slider: 0.90 ~ 1.45)
+  const [uiFontScale, setUiFontScale] = useState<number>(() => {
+    if (isSandboxMode) return 1;
+    try {
+      const saved = localStorage.getItem('slideos_ui_font_scale');
+      if (saved) {
+        const parsed = parseFloat(saved);
+        if (!Number.isNaN(parsed)) {
+          return Math.min(1.45, Math.max(0.9, parsed));
+        }
+      }
+    } catch (_) {}
+    return 1;
+  });
+
+  const handleChangeUiFontScale = useCallback((nextScale: number) => {
+    const clamped = Math.round(Math.min(1.45, Math.max(0.9, nextScale)) * 100) / 100;
+    setUiFontScale(clamped);
+    if (!isSandboxMode) {
+      try {
+        localStorage.setItem('slideos_ui_font_scale', String(clamped));
+      } catch (_) {}
+    }
+  }, [isSandboxMode]);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--ui-font-scale', String(uiFontScale));
+  }, [uiFontScale]);
+
+  // Active Dynamic Color Accent (Palette Harmony Selector)
+  const [customAccentColor, setCustomAccentColor] = useState<string | null>(() => {
+    if (isSandboxMode) return null;
+    try {
+      return localStorage.getItem('atelier_slide_accent_color') || null;
+    } catch (_) {
+      return null;
+    }
+  });
+
+  // Global 5-Theme Editorial State (spring | summer | autumn | winter | bw)
+  const [studioThemeId, setStudioThemeId] = useState<StudioThemeId>(() =>
+    isSandboxMode ? 'bw' : loadStudioTheme()
+  );
+  const [previewStudioThemeId, setPreviewStudioThemeId] = useState<StudioThemeId | null>(null);
+  const effectiveStudioThemeId = previewStudioThemeId || studioThemeId;
+  const effectiveStudioThemeDef = STUDIO_THEMES[effectiveStudioThemeId] || STUDIO_THEMES.bw;
+
+  // 4. Export & Theme config
+  const [exportConfig, setExportConfig] = useState<ExporterConfig>(() => {
+    if (isSandboxMode) {
+      return {
+        themeId: STUDIO_THEMES.bw.slideThemeId,
+        customAccentColor: undefined,
+        fontSetId: 'editorial-minimal',
+        transition: 'none',
+        transitionDuration: 0.3,
+        animationSpeed: 'normal',
+        includeNavigation: true,
+        slideIndicator: true,
+        presenterNotes: false
+      };
+    }
+    const initialStudioTheme = STUDIO_THEMES[loadStudioTheme()] || STUDIO_THEMES.bw;
+    let savedTheme: ThemeId = initialStudioTheme.slideThemeId;
+    let savedAccent: string | undefined = undefined;
+    let savedDuration = 0.3;
+    try {
+      savedTheme = (localStorage.getItem('atelier_slide_theme_id') as ThemeId) || initialStudioTheme.slideThemeId;
+      savedAccent = localStorage.getItem('atelier_slide_accent_color') || undefined;
+      const d = localStorage.getItem('atelier_slide_transition_duration');
+      if (d) savedDuration = parseFloat(d);
+    } catch (_) {}
+    return {
+      themeId: savedTheme,
+      customAccentColor: savedAccent,
+      fontSetId: 'editorial-minimal',
+      transition: 'none',
+      transitionDuration: savedDuration,
+      animationSpeed: 'normal',
+      includeNavigation: true,
+      slideIndicator: true,
+      presenterNotes: false
     };
-  }, [isPlaying, slides.length, autoPlayIntervalSec, changeSlideIdx]);
+  });
 
-  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
-  const [showFullscreenHud, setShowFullscreenHud] = useState<boolean>(false);
-  const hudTimerRef = useRef<NodeJS.Timeout | null>(null);
-
-  // Stopwatch timer
-  const [timerSeconds, setTimerSeconds] = useState<number>(0);
-  const [isTimerRunning, setIsTimerRunning] = useState<boolean>(false);
+  // Active Typography Font Set (Curated Pairs)
+  const [activeFontSetId, setActiveFontSetId] = useState<CuratedFontSetId>(() => {
+    if (isSandboxMode) return 'editorial-minimal';
+    try {
+      return (localStorage.getItem('atelier_slide_font_set') as CuratedFontSetId) || 'editorial-minimal';
+    } catch {
+      return 'editorial-minimal';
+    }
+  });
 
   useEffect(() => {
-    let interval: NodeJS.Timeout | null = null;
-    if (isTimerRunning || isPlaying) {
-      interval = setInterval(() => {
-        setTimerSeconds(prev => prev + 1);
-      }, 1000);
-    }
-    return () => {
-      if (interval) clearInterval(interval);
-    };
-  }, [isTimerRunning, isPlaying]);
+    applyCuratedTypography(activeFontSetId);
+  }, [activeFontSetId]);
 
-  const formatTimer = (totalSec: number) => {
-    const mins = Math.floor(totalSec / 60);
-    const secs = totalSec % 60;
-    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-  };
+  // 4-B. Custom Themes State & Storage (strictly empty & in-memory in sandbox)
+  const [customThemes, setCustomThemes] = useState<CustomThemeData[]>(() =>
+    isSandboxMode ? [] : loadCustomThemes()
+  );
+  const [isCustomThemeModalOpen, setIsCustomThemeModalOpen] = useState(false);
+  const [editingCustomTheme, setEditingCustomTheme] = useState<CustomThemeData | null>(null);
 
-  const handleResetTimer = () => {
-    setTimerSeconds(0);
-    setIsTimerRunning(false);
-  };
+  // 4-C. Mission Security Masking State & Passcode State (strictly default in sandbox)
+  const [securityConfig, setSecurityConfig] = useState<MissionSecurityConfig>(() =>
+    isSandboxMode ? { ...DEFAULT_MISSION_SECURITY_CONFIG } : loadMissionSecurityConfig()
+  );
+  const [exportPasscodeConfig, setExportPasscodeConfig] = useState<ExportPasscodeConfig>({
+    enabled: false,
+    passcode: '',
+    hint: '',
+  });
 
-  // Prompter & Shortcuts modal state
-  const [showPrompterModal, setShowPrompterModal] = useState<boolean>(false);
-  const [isShortcutsOpen, setIsShortcutsOpen] = useState<boolean>(false);
+  // Combine predefined SLIDE_THEMES with all user-saved custom themes
+  const allThemes = useMemo<Record<string, SlideTheme>>(() => {
+    const customMap: Record<string, SlideTheme> = {};
+    customThemes.forEach(ct => {
+      customMap[ct.id] = customThemeToSlideTheme(ct);
+    });
+    return { ...SLIDE_THEMES, ...customMap };
+  }, [customThemes]);
 
-  const handleChangeTheme = (themeId: ThemeId) => {
-    setExportConfig(prev => ({ ...prev, themeId }));
-    const themeName = SLIDE_THEMES[themeId]?.name.split('(')[0].trim() || themeId;
-    addToast('success', `'${themeName}' 테마가 적용되었습니다.`, '테마 변경');
-  };
+  // 5. Timer & Viewport Custom Hooks
+  const {
+    timerSeconds,
+    isTimerRunning,
+    isPlaying,
+    setIsPlaying,
+    togglePlay,
+    toggleTimer,
+    resetTimer,
+    formatTimer
+  } = usePresentationTimer({
+    slidesCount: slides.length,
+    currentSlideIdx,
+    onNextSlide: () => changeSlideIdx(prev => Math.min(slides.length - 1, prev + 1))
+  });
 
-  // 16:9 responsive scaler with strict aspect-ratio locking
-  const resizeSlides = useCallback(() => {
-    const isFs = !!document.fullscreenElement;
-    let containerWidth: number;
-    let containerHeight: number;
+  const {
+    previewContainerRef,
+    scaleFactor,
+    isFullscreen,
+    isEdgeToEdge,
+    toggleEdgeToEdge,
+    syncEdgeToEdgeFromStorage,
+    showFullscreenHud,
+    handleStageMouseMove,
+    toggleFullscreen,
+    resizeSlides
+  } = useResponsiveViewport({
+    isSidebarOpen: isSidebarOpen && !isFocusReadMode,
+    isSandbox: isSandboxMode,
+    onToast: addToast
+  });
 
-    if (isFs) {
-      containerWidth = window.innerWidth;
-      containerHeight = window.innerHeight;
-    } else {
-      if (!previewContainerRef.current) return;
-      // Generous breathing room so canvas floats with elegant elevation
-      const padX = window.innerWidth < 640 ? 20 : 44;
-      const padY = window.innerWidth < 640 ? 20 : 44;
-      containerWidth = Math.max(260, previewContainerRef.current.clientWidth - padX);
-      containerHeight = Math.max(150, previewContainerRef.current.clientHeight - padY);
-    }
-    
-    const designWidth = 1920;
-    const designHeight = 1080;
-    const scaleX = containerWidth / designWidth;
-    const scaleY = containerHeight / designHeight;
-    const bestScale = Math.min(scaleX, scaleY);
-    setScaleFactor(bestScale > 0 ? bestScale : 0.5);
-  }, []);
-
-  // Sync canvas scale during sidebar width transition (Zen Focus Mode)
+  // Re-scale canvas when Focus Read Mode, UI Font Scale, or Sidebar Width changes
   useEffect(() => {
     resizeSlides();
     const t1 = setTimeout(resizeSlides, 60);
-    const t2 = setTimeout(resizeSlides, 160);
-    const t3 = setTimeout(resizeSlides, 310);
+    const t2 = setTimeout(resizeSlides, 180);
+    const t3 = setTimeout(resizeSlides, 320);
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
       clearTimeout(t3);
     };
-  }, [isSidebarOpen, resizeSlides]);
+  }, [isFocusReadMode, uiFontScale, sidebarCustomWidth, resizeSlides]);
 
-  const handleStageMouseMove = () => {
-    if (!document.fullscreenElement) return;
-    setShowFullscreenHud(true);
-    if (hudTimerRef.current) clearTimeout(hudTimerRef.current);
-    hudTimerRef.current = setTimeout(() => {
-      setShowFullscreenHud(false);
-    }, 2800);
-  };
+  // 6. Presentation Transition Indicator
+  const [showTransitionIndicator, setShowTransitionIndicator] = useState<boolean>(false);
+  const transitionIndicatorTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const isInitialMountRef = useRef<boolean>(true);
 
-  const toggleFullscreen = () => {
-    const stage = document.getElementById('slide-stage-preview');
-    if (stage) {
-      if (!document.fullscreenElement) {
-        stage.requestFullscreen().catch(() => {});
-      } else {
-        document.exitFullscreen();
-      }
-    }
-  };
-
-  // Mount keyboard shortcuts & ResizeObserver for dynamic canvas fitting
   useEffect(() => {
-    resizeSlides();
-    const handleResize = () => resizeSlides();
-    window.addEventListener('resize', handleResize);
-
-    // Dynamic resize observer for instant responsive canvas scaling
-    const container = previewContainerRef.current;
-    let observer: ResizeObserver | null = null;
-    if (container) {
-      observer = new ResizeObserver(() => {
-        resizeSlides();
-      });
-      observer.observe(container);
+    if (isInitialMountRef.current) {
+      isInitialMountRef.current = false;
+      return;
     }
-
-    const handleFullscreenChange = () => {
-      const isFs = !!document.fullscreenElement;
-      setIsFullscreen(isFs);
-      if (!isFs) setShowFullscreenHud(false);
-      setTimeout(resizeSlides, 60);
-    };
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Allow shortcuts inside editor only if modifier is pressed
-      const isInput = e.target instanceof HTMLTextAreaElement || 
-                      e.target instanceof HTMLInputElement || 
-                      (e.target as HTMLElement)?.isContentEditable;
-
-      // Ctrl + S: Manual save
-      if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
-        e.preventDefault();
-        handleManualSave();
-        return;
-      }
-
-      // Ctrl + Enter: Fullscreen presentation
-      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-        e.preventDefault();
-        toggleFullscreen();
-        return;
-      }
-
-      // Ctrl + \ or Ctrl + B: Toggle sidebar (Zen Focus Mode)
-      if ((e.ctrlKey || e.metaKey) && (e.key === '\\' || e.key === 'b' || e.key === 'B')) {
-        e.preventDefault();
-        setIsSidebarOpen(prev => !prev);
-        return;
-      }
-
-      // Ctrl + P: Native Vector Print
-      if ((e.ctrlKey || e.metaKey) && (e.key === 'p' || e.key === 'P')) {
-        e.preventDefault();
-        window.print();
-        return;
-      }
-
-      if (isInput) return;
-
-      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === 'j' || e.key === 'J') {
-        e.preventDefault();
-        changeSlideIdx(prev => Math.min(slides.length - 1, prev + 1));
-      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'k' || e.key === 'K') {
-        e.preventDefault();
-        changeSlideIdx(prev => Math.max(0, prev - 1));
-      } else if (e.key === ' ') {
-        e.preventDefault();
-        setIsPlaying(prev => !prev);
-      } else if (e.key === 'Home') {
-        e.preventDefault();
-        changeSlideIdx(0);
-      } else if (e.key === 'End') {
-        e.preventDefault();
-        changeSlideIdx(slides.length - 1);
-      } else if (e.key === 'f' || e.key === 'F') {
-        e.preventDefault();
-        toggleFullscreen();
-      } else if (e.key === 'p' || e.key === 'P') {
-        e.preventDefault();
-        setShowPrompterModal(prev => !prev);
-      } else if (e.key === 'e' || e.key === 'E') {
-        e.preventDefault();
-        setIsExportModalOpen(prev => !prev);
-      } else if (e.key === '?' || (e.shiftKey && e.key === '/')) {
-        e.preventDefault();
-        setIsShortcutsOpen(prev => !prev);
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-
+    if (exportConfig.transition !== 'none') {
+      setShowTransitionIndicator(true);
+      if (transitionIndicatorTimerRef.current) clearTimeout(transitionIndicatorTimerRef.current);
+      transitionIndicatorTimerRef.current = setTimeout(() => {
+        setShowTransitionIndicator(false);
+      }, 1300);
+    }
     return () => {
-      window.removeEventListener('resize', handleResize);
-      document.removeEventListener('fullscreenchange', handleFullscreenChange);
-      window.removeEventListener('keydown', handleKeyDown);
-      if (observer) observer.disconnect();
-      if (hudTimerRef.current) clearTimeout(hudTimerRef.current);
+      if (transitionIndicatorTimerRef.current) clearTimeout(transitionIndicatorTimerRef.current);
     };
-  }, [slides.length, changeSlideIdx, resizeSlides]);
+  }, [currentSlideIdx, exportConfig.transition]);
 
-  // Mouse wheel navigation
-  const lastWheelTimeRef = useRef<number>(0);
+  // 7. Modals & UI States (Streamlined via useStudioModals Hook)
+  const {
+    copied,
+    setCopied,
+    showHtmlPreview,
+    setShowHtmlPreview,
+    isExportModalOpen,
+    setIsExportModalOpen,
+    showPrompterModal,
+    setShowPrompterModal,
+    isShortcutsOpen,
+    setIsShortcutsOpen,
+    isLegalModalOpen,
+    setIsLegalModalOpen,
+    isVaultSetupModalOpen,
+    setIsVaultSetupModalOpen,
+    isImageGalleryOpen,
+    setIsImageGalleryOpen,
+    isMissionSecurityOpen,
+    setIsMissionSecurityOpen,
+    isOnboardingOpen,
+    setIsOnboardingOpen,
+    closeAllModals
+  } = useStudioModals();
+
+  const [isSlidesDrawerOpen, setIsSlidesDrawerOpen] = useState(false);
+
+  // 전체 슬라이드 덱 일괄 자동 최적화 (텍스트 과다 ➔ 본문 집중, 이미지 중심 ➔ 이미지 갤러리)
+  const handleAutoOptimizeAllSlides = useCallback(() => {
+    const result = autoOptimizeAllSlides(slides, markdown);
+    if (result.optimizedCount > 0) {
+      setMarkdown(result.updatedMarkdown);
+      addToast(
+        'success',
+        `총 ${result.optimizedCount}개 슬라이드가 컨텐츠 특성(본문 집중 / 이미지 갤러리)에 맞춰 자동 최적화되었습니다.`,
+        '컨텐츠 기반 자동 최적화 완료'
+      );
+    } else {
+      addToast(
+        'info',
+        '모든 슬라이드가 이미 컨텐츠에 최적화된 레이아웃을 사용하고 있습니다.',
+        '최적화 상태 유지'
+      );
+    }
+  }, [slides, markdown, setMarkdown, addToast]);
+
+  const handleInlineEditSlideText = useCallback(
+    (oldText: string, newText: string, fieldHint?: SlideTextFieldHint) => {
+      setMarkdown((prev) =>
+        updateSlideTextInMarkdown(prev, currentSlideIdx, oldText, newText, fieldHint)
+      );
+    },
+    [currentSlideIdx, setMarkdown]
+  );
+
+  // 8. Session Transition Helpers (Sandbox Isolation vs Hydrated Owner Storage)
+  const handleOpenLegalNotice = useCallback(
+    (tab: LegalTabKey = 'privacy') => {
+      setLegalInitialTab(tab);
+      setIsLegalModalOpen(true);
+    },
+    [setIsLegalModalOpen]
+  );
+
+  const resetWorkspaceToSandbox = useCallback(() => {
+    enterGuestSandbox();
+    setSidebarCustomWidth(null);
+    setTransitionDuration(0.3);
+    setUiFontScale(1);
+    setCustomAccentColor(null);
+    setStudioThemeId('bw');
+    setPreviewStudioThemeId(null);
+    setActiveFontSetId('editorial-minimal');
+    setExportConfig({
+      themeId: STUDIO_THEMES.bw.slideThemeId,
+      customAccentColor: undefined,
+      fontSetId: 'editorial-minimal',
+      transition: 'none',
+      transitionDuration: 0.3,
+      animationSpeed: 'normal',
+      includeNavigation: true,
+      slideIndicator: true,
+      presenterNotes: false,
+    });
+    setCustomThemes([]);
+    setSecurityConfig({ ...DEFAULT_MISSION_SECURITY_CONFIG });
+    setExportPasscodeConfig({ enabled: false, passcode: '', hint: '' });
+    syncEdgeToEdgeFromStorage(true);
+  }, [enterGuestSandbox, syncEdgeToEdgeFromStorage]);
+
+  const hydrateWorkspaceFromStorage = useCallback(() => {
+    reloadFromStorage();
+    try {
+      const savedWidth = localStorage.getItem('slideos_sidebar_width');
+      if (savedWidth) {
+        const parsed = parseInt(savedWidth, 10);
+        setSidebarCustomWidth(!Number.isNaN(parsed) && parsed >= 384 && parsed <= 640 ? parsed : null);
+      } else {
+        setSidebarCustomWidth(null);
+      }
+    } catch {
+      setSidebarCustomWidth(null);
+    }
+
+    const loadedStudioTheme = loadStudioTheme();
+    const studioDef = STUDIO_THEMES[loadedStudioTheme] || STUDIO_THEMES.bw;
+    setStudioThemeId(loadedStudioTheme);
+    setPreviewStudioThemeId(null);
+
+    let savedSlideTheme: ThemeId = studioDef.slideThemeId;
+    let savedAccent: string | null = null;
+    let savedDuration = 0.3;
+    let savedFontSet: CuratedFontSetId = 'editorial-minimal';
+    let savedFontScale = 1;
+    try {
+      savedSlideTheme = (localStorage.getItem('atelier_slide_theme_id') as ThemeId) || studioDef.slideThemeId;
+      savedAccent = localStorage.getItem('atelier_slide_accent_color') || null;
+      const d = localStorage.getItem('atelier_slide_transition_duration');
+      if (d) savedDuration = parseFloat(d);
+      savedFontSet = (localStorage.getItem('atelier_slide_font_set') as CuratedFontSetId) || 'editorial-minimal';
+      const s = localStorage.getItem('slideos_ui_font_scale');
+      if (s) {
+        const parsedScale = parseFloat(s);
+        if (!Number.isNaN(parsedScale)) {
+          savedFontScale = Math.min(1.45, Math.max(0.9, parsedScale));
+        }
+      }
+    } catch (_) {}
+
+    setTransitionDuration(savedDuration);
+    setUiFontScale(savedFontScale);
+    setCustomAccentColor(savedAccent);
+    setActiveFontSetId(savedFontSet);
+    setExportConfig(prev => ({
+      ...prev,
+      themeId: savedSlideTheme,
+      customAccentColor: savedAccent || undefined,
+      fontSetId: savedFontSet,
+      transitionDuration: savedDuration,
+    }));
+    setCustomThemes(loadCustomThemes());
+    setSecurityConfig(loadMissionSecurityConfig());
+    setExportPasscodeConfig({ enabled: false, passcode: '', hint: '' });
+    syncEdgeToEdgeFromStorage(false);
+  }, [reloadFromStorage, syncEdgeToEdgeFromStorage]);
+
+  // Re-scale canvas when workspace mounts or layout parameters change
   useEffect(() => {
-    const container = previewContainerRef.current;
-    if (!container) return;
-
-    const handleWheel = (e: WheelEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (target && target.closest('input, textarea, select, [contenteditable="true"]')) return;
-      if (Math.abs(e.deltaY) < 15) return;
-
-      const now = Date.now();
-      if (now - lastWheelTimeRef.current < 350) {
-        e.preventDefault();
-        return;
-      }
-      e.preventDefault();
-      lastWheelTimeRef.current = now;
-
-      if (e.deltaY > 0) {
-        changeSlideIdx(prev => Math.min(slides.length - 1, prev + 1));
-      } else if (e.deltaY < 0) {
-        changeSlideIdx(prev => Math.max(0, prev - 1));
-      }
+    if (!isAuthenticated) return;
+    resizeSlides();
+    const t1 = setTimeout(resizeSlides, 60);
+    const t2 = setTimeout(resizeSlides, 180);
+    const t3 = setTimeout(resizeSlides, 320);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
     };
+  }, [isAuthenticated, isFocusReadMode, uiFontScale, sidebarCustomWidth, resizeSlides]);
 
-    container.addEventListener('wheel', handleWheel, { passive: false });
-    return () => container.removeEventListener('wheel', handleWheel);
-  }, [slides.length, changeSlideIdx]);
+  const handleEnterGuest = useCallback(() => {
+    closeAllModals();
+    setIsCustomThemeModalOpen(false);
+    resetWorkspaceToSandbox();
+    setIsGuestSession(true);
+    addToast(
+      'info',
+      '게스트 체험 모드로 입장했습니다. 편집 내용은 브라우저에 저장되지 않습니다.',
+      '게스트 체험 모드'
+    );
+  }, [closeAllModals, resetWorkspaceToSandbox, addToast]);
 
+  const handleUnlockVault = useCallback(() => {
+    unlockVaultSession();
+    setIsGuestSession(false);
+    setIsVaultLockedState(false);
+    const nextPinSet = isVaultPinSet();
+    const nextProfile = getLocalAccountProfile();
+    setIsPinSetState(nextPinSet);
+    setLocalAccountState(nextProfile);
+    hydrateWorkspaceFromStorage();
+    addToast(
+      'success',
+      nextProfile
+        ? `'${nextProfile.accountName}' 로컬 계정으로 로그인되었습니다.`
+        : 'Report M 세션 잠금이 해제되었습니다.',
+      '로그인 완료'
+    );
+  }, [hydrateWorkspaceFromStorage, addToast]);
+
+  const handleLockSession = useCallback(() => {
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+    const wasGuest = isGuestSession;
+    closeAllModals();
+    setIsCustomThemeModalOpen(false);
+    const pinWasSet = isVaultPinSet();
+    const hadAccount = Boolean(getLocalAccountProfile());
+
+    if (!wasGuest) {
+      if (pinWasSet) {
+        lockVaultSession();
+        setIsVaultLockedState(true);
+      } else if (hadAccount) {
+        logoutLocalSession();
+        setIsVaultLockedState(true);
+      }
+    } else {
+      setIsVaultLockedState(true);
+    }
+
+    setIsGuestSession(false);
+    resetWorkspaceToSandbox();
+    addToast(
+      'info',
+      wasGuest
+        ? '게스트 체험이 종료되어 시작 화면으로 이동했습니다.'
+        : pinWasSet
+        ? '로그아웃되어 세션이 잠겼습니다. 다시 로그인해 주세요.'
+        : hadAccount
+        ? '로컬 계정에서 로그아웃되어 시작 화면으로 이동했습니다.'
+        : '시작 화면으로 이동했습니다.',
+      wasGuest ? '시작 화면 이동' : '로그아웃'
+    );
+  }, [isGuestSession, closeAllModals, resetWorkspaceToSandbox, addToast]);
+
+  const handlePinConfigured = useCallback(() => {
+    const nextPinSet = isVaultPinSet();
+    const nextProfile = getLocalAccountProfile();
+    setIsPinSetState(nextPinSet);
+    setLocalAccountState(nextProfile);
+    setIsGuestSession(false);
+
+    if (!nextPinSet && !nextProfile) {
+      closeAllModals();
+      setIsVaultLockedState(true);
+      resetWorkspaceToSandbox();
+      return;
+    }
+
+    unlockVaultSession();
+    try {
+      localStorage.setItem('slideos_welcome_completed', 'true');
+      localStorage.setItem('atelier_has_seen_onboarding', 'true');
+    } catch (_) {}
+    setIsVaultLockedState(false);
+    hydrateWorkspaceFromStorage();
+  }, [closeAllModals, resetWorkspaceToSandbox, hydrateWorkspaceFromStorage]);
+
+  const handleSafeOpenVaultSetup = useCallback(() => {
+    if (isGuestSession && hasAccountOrPin) {
+      addToast(
+        'info',
+        '이 브라우저에 보관된 기존 로컬 계정이 있습니다. 시작 화면에서 잠금을 해제해 주세요.',
+        '시작 화면으로 이동'
+      );
+      handleLockSession();
+      return;
+    }
+    setIsVaultSetupModalOpen(true);
+  }, [isGuestSession, hasAccountOrPin, addToast, handleLockSession, setIsVaultSetupModalOpen]);
+
+  const handleChangeFontSet = useCallback((fontSetId: CuratedFontSetId) => {
+    setActiveFontSetId(fontSetId);
+    setExportConfig(prev => ({ ...prev, fontSetId }));
+    applyCuratedTypography(fontSetId);
+    if (!isSandboxMode) {
+      try {
+        localStorage.setItem('atelier_slide_font_set', fontSetId);
+      } catch (_) {}
+    }
+  }, [isSandboxMode]);
+
+  const handleChangeStudioTheme = useCallback((nextThemeId: StudioThemeId) => {
+    setStudioThemeId(nextThemeId);
+    setPreviewStudioThemeId(null);
+    if (!isSandboxMode) {
+      saveStudioTheme(nextThemeId);
+    }
+    const def = applyStudioThemeToRoot(nextThemeId);
+    setCustomAccentColor(null);
+    setExportConfig((prev) => ({
+      ...prev,
+      themeId: def.slideThemeId,
+      customAccentColor: undefined,
+    }));
+    if (!isSandboxMode) {
+      try {
+        localStorage.setItem('atelier_slide_theme_id', def.slideThemeId);
+        localStorage.removeItem('atelier_slide_accent_color');
+      } catch (_) {}
+    }
+    addToast('info', `${def.displayName} 테마가 적용되었습니다.`, '스튜디오 테마');
+  }, [isSandboxMode, addToast]);
+
+  const handleChangeTheme = useCallback((themeId: ThemeId) => {
+    setExportConfig(prev => ({ ...prev, themeId }));
+    const matchedStudio = getStudioThemeFromSlideThemeId(themeId);
+    if (matchedStudio) {
+      setStudioThemeId(matchedStudio);
+      if (!isSandboxMode) {
+        saveStudioTheme(matchedStudio);
+      }
+      applyStudioThemeToRoot(matchedStudio);
+    }
+    if (!isSandboxMode) {
+      try {
+        localStorage.setItem('atelier_slide_theme_id', themeId);
+      } catch (_) {}
+    }
+  }, [isSandboxMode]);
+
+  const handleChangeAccentColor = useCallback((hex: string) => {
+    const nextVal = hex && hex.trim() ? hex.trim() : null;
+    setCustomAccentColor(nextVal);
+    setExportConfig(prev => ({ ...prev, customAccentColor: nextVal || undefined }));
+    try {
+      if (nextVal) {
+        if (!isSandboxMode) {
+          localStorage.setItem('atelier_slide_accent_color', nextVal);
+        }
+        addToast('info', `슬라이드 강조 톤이 '${nextVal}'(으)로 적용되었습니다.`, '컬러 팔레트');
+      } else {
+        if (!isSandboxMode) {
+          localStorage.removeItem('atelier_slide_accent_color');
+        }
+        addToast('info', '테마 고유 기본 악센트 컬러로 복원되었습니다.', '기본 톤 복원');
+      }
+    } catch (_) {}
+  }, [isSandboxMode, addToast]);
+
+  // 12. Keyboard Shortcuts & Wheel Listeners (Streamlined via useSlideHotkeys Hook)
+  useSlideHotkeys({
+    enabled: isAuthenticated,
+    slidesLength: slides.length,
+    isFullscreen,
+    isSidebarOpen,
+    previewContainerRef,
+    changeSlideIdx,
+    togglePlay,
+    toggleFullscreen,
+    toggleEdgeToEdge,
+    handleManualSave,
+    handleLockSession,
+    setIsSidebarOpen,
+    setIsImageGalleryOpen,
+    setShowPrompterModal,
+    setIsExportModalOpen,
+    setIsShortcutsOpen,
+    isFocusReadMode,
+    toggleFocusReadMode
+  });
+
+  // File import
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const textImportRef = useRef<HTMLInputElement>(null);
 
   const handleFileImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -527,98 +822,302 @@ export default function App() {
     event.target.value = '';
   };
 
-  const handleAddSlideAfter = (idx: number = currentSlideIdx) => {
-    const newSlidePattern = `<!-- layout: split -->\n# 새로운 슬라이드\n## 부제목을 입력하세요\n\n- 첫 번째 핵심 전략\n- 두 번째 핵심 전략\n- 세 번째 핵심 전략\n`;
-    const blocks = markdown.split(/(?:\r?\n|^)\\?---(?:\r?\n|$)/).map(b => b.trim());
-    if (idx >= 0 && idx < blocks.length) {
-      blocks.splice(idx + 1, 0, newSlidePattern.trim());
-      setMarkdown(blocks.join('\n\n---\n\n'));
-      changeSlideIdx(idx + 1);
-    } else {
-      setMarkdown(prev => prev.trimEnd() + `\n\n---\n\n` + newSlidePattern.trim());
-      changeSlideIdx(slides.length);
+  const handleDownloadRawMarkdown = useCallback(() => {
+    try {
+      const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', 'retro_presentation.md');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (err) {
+      console.error('Failed to download markdown:', err);
     }
-    addToast('success', '새 슬라이드가 추가되었습니다.', '슬라이드 추가');
-  };
+  }, [markdown]);
 
-  const handleAddSlide = () => {
-    handleAddSlideAfter(slides.length - 1);
-  };
+  const handleOpenCustomThemeModal = useCallback((themeToEdit?: CustomThemeData | null) => {
+    setEditingCustomTheme(themeToEdit || null);
+    setIsCustomThemeModalOpen(true);
+  }, []);
 
-  const handleDuplicateSlide = (idx: number = currentSlideIdx) => {
-    if (!slides[idx]) return;
-    const target = slides[idx];
-    const slideTexts = slides.map(s => s.rawText.trim());
-    slideTexts.splice(idx + 1, 0, target.rawText.trim());
-    setMarkdown(slideTexts.join('\n\n---\n\n'));
-    changeSlideIdx(idx + 1);
-    addToast('success', `슬라이드 #${idx + 1}이(가) 복제되었습니다.`, '복제 완료');
-  };
-
-  const handleDeleteSlide = (idx: number = currentSlideIdx) => {
-    if (slides.length <= 1) {
-      addToast('info', '최소 1개의 슬라이드가 유지되어야 합니다.', '삭제 불가');
+  const handleSaveCustomTheme = useCallback((
+    data: { 
+      name: string; 
+      bgHex: string; 
+      cardHex: string; 
+      textHex: string; 
+      accentHex: string;
+      recommendedFontSetId?: CuratedFontSetId;
+    }, 
+    existingId?: string,
+    applyFontSet?: boolean
+  ) => {
+    if (isSandboxMode) {
+      const guestTheme: CustomThemeData = {
+        id: existingId || `guest-theme-${Date.now()}`,
+        name: data.name,
+        bgHex: data.bgHex,
+        cardHex: data.cardHex,
+        textHex: data.textHex,
+        accentHex: data.accentHex,
+        recommendedFontSetId: data.recommendedFontSetId,
+        createdAt: Date.now(),
+      };
+      setCustomThemes((prev) => {
+        const exists = prev.some((t) => t.id === guestTheme.id);
+        return exists ? prev.map((t) => (t.id === guestTheme.id ? guestTheme : t)) : [guestTheme, ...prev];
+      });
+      handleChangeTheme(guestTheme.id as ThemeId);
+      if (applyFontSet && data.recommendedFontSetId) {
+        handleChangeFontSet(data.recommendedFontSetId);
+      }
+      addToast('info', `'${guestTheme.name}' 테마가 게스트 체험 세션에 임시 적용되었습니다.`, '임시 테마 적용');
       return;
     }
-    const updated = slides.filter((_, i) => i !== idx);
-    setMarkdown(updated.map(s => s.rawText.trim()).join('\n\n---\n\n'));
-    if (currentSlideIdx >= updated.length) {
-      changeSlideIdx(updated.length - 1);
-    } else if (currentSlideIdx === idx && idx > 0) {
-      changeSlideIdx(idx - 1);
+
+    const saved = saveCustomTheme(data, existingId);
+    const updated = loadCustomThemes();
+    setCustomThemes(updated);
+    handleChangeTheme(saved.id as ThemeId);
+    if (applyFontSet && data.recommendedFontSetId) {
+      handleChangeFontSet(data.recommendedFontSetId);
+      const fontInfo = CURATED_FONT_SETS[data.recommendedFontSetId];
+      addToast('success', `'${saved.name}' 테마와 어울리는 '${fontInfo?.shortName || data.recommendedFontSetId}' 서체가 함께 적용되었습니다.`, '테마 & 서체 동시 적용');
+    } else {
+      addToast('success', `'${saved.name}' 커스텀 테마가 저장되고 적용되었습니다.`, '테마 저장');
     }
-    addToast('info', '슬라이드가 삭제되었습니다.', '삭제 완료');
-  };
+  }, [isSandboxMode, handleChangeTheme, handleChangeFontSet, addToast]);
 
-  const handleMoveSlideUp = (idx: number = currentSlideIdx) => {
-    if (idx <= 0) return;
-    moveSlide(idx, idx - 1);
-    addToast('info', '슬라이드가 위로 이동했습니다.', '순서 변경');
-  };
+  const handleDeleteCustomTheme = useCallback((id: string) => {
+    if (isSandboxMode) {
+      setCustomThemes((prev) => prev.filter((t) => t.id !== id));
+      if (exportConfig.themeId === id) {
+        handleChangeTheme('sejong-editorial');
+      }
+      addToast('info', '임시 커스텀 테마가 삭제되었습니다.', '테마 삭제');
+      return;
+    }
+    deleteCustomTheme(id);
+    const updated = loadCustomThemes();
+    setCustomThemes(updated);
+    if (exportConfig.themeId === id) {
+      handleChangeTheme('sejong-editorial');
+    }
+    addToast('info', '커스텀 테마가 삭제되었습니다.', '테마 삭제');
+  }, [isSandboxMode, exportConfig.themeId, handleChangeTheme, addToast]);
 
-  const handleMoveSlideDown = (idx: number = currentSlideIdx) => {
-    if (idx >= slides.length - 1) return;
-    moveSlide(idx, idx + 1);
-    addToast('info', '슬라이드가 아래로 이동했습니다.', '순서 변경');
-  };
+  // 13. Standalone HTML & PDF compilation (supports live hover preview when switching global 5-theme)
+  const previewSlideThemeId = previewStudioThemeId
+    ? STUDIO_THEMES[previewStudioThemeId]?.slideThemeId
+    : undefined;
+  const activeCanvasThemeId = previewSlideThemeId || exportConfig.themeId;
+  const baseTheme = allThemes[activeCanvasThemeId] || SLIDE_THEMES['studio-bw'];
+  const currentTheme = useMemo(() => {
+    return !previewStudioThemeId && customAccentColor
+      ? createThemeWithCustomAccent(baseTheme, customAccentColor)
+      : baseTheme;
+  }, [baseTheme, customAccentColor, previewStudioThemeId]);
 
-  const currentTheme = SLIDE_THEMES[exportConfig.themeId] || SLIDE_THEMES['sacred-ivory'];
-  const activeSlide = slides[currentSlideIdx];
+  useEffect(() => {
+    applyStudioThemeToRoot(effectiveStudioThemeId);
+  }, [effectiveStudioThemeId]);
 
-  // Standalone HTML compilation
-  const generatedHtml = generateSingleHtmlCode(slides, exportConfig, docTitle || "Editorial Slide Deck");
+  const handleChangeSecurityConfig = useCallback((next: MissionSecurityConfig) => {
+    setSecurityConfig(next);
+    if (!isSandboxMode) {
+      saveMissionSecurityConfig(next);
+    }
+  }, [isSandboxMode]);
 
-  const handleCopyCode = async () => {
+  const securityScanResult = useMemo(
+    () => scanSecurityMatches(slides, docTitle, securityConfig),
+    [slides, docTitle, securityConfig]
+  );
+
+  const handleToggleSecurityEnabled = useCallback(() => {
+    setSecurityConfig((prev) => {
+      const nextEnabled = !prev.enabled;
+      const next = { ...prev, enabled: nextEnabled };
+      if (!isSandboxMode) {
+        saveMissionSecurityConfig(next);
+      }
+      addToast(
+        nextEnabled ? 'success' : 'info',
+        nextEnabled
+          ? `선교 보안 마스킹이 켜졌습니다. (${securityScanResult.totalMatches}곳 보호 적용)`
+          : '선교 보안 마스킹이 해제되었습니다. 원본 원고 그대로 표시됩니다.',
+        nextEnabled ? '선교 보안 ON' : '선교 보안 OFF'
+      );
+      return next;
+    });
+  }, [isSandboxMode, addToast, securityScanResult.totalMatches]);
+
+  const displaySlides = useMemo(
+    () => applyMissionSecurityToSlides(slides, securityConfig),
+    [slides, securityConfig]
+  );
+
+  const displayDocTitle = useMemo(
+    () => applyMissionSecurityToText(docTitle, securityConfig),
+    [docTitle, securityConfig]
+  );
+
+  const displayMasterConfig = useMemo(
+    () => applyMissionSecurityToMasterConfig(exportConfig.masterConfig, securityConfig),
+    [exportConfig.masterConfig, securityConfig]
+  );
+
+  const displayExportConfig = useMemo(
+    () => ({
+      ...exportConfig,
+      masterConfig: displayMasterConfig,
+      preventSearchIndexing: securityConfig.enabled && securityConfig.preventSearchIndexing,
+    }),
+    [exportConfig, displayMasterConfig, securityConfig.enabled, securityConfig.preventSearchIndexing]
+  );
+
+  const handleScrubEmbeddedExif = useCallback(async (): Promise<number> => {
+    const { updatedMarkdown, scrubbedCount } = await scrubEmbeddedImagesExifInMarkdown(markdown);
+    if (scrubbedCount > 0) {
+      setMarkdown(updatedMarkdown);
+      addToast(
+        'success',
+        `삽입된 이미지 ${scrubbedCount}장의 EXIF 위치·기기 메타데이터가 제거되었습니다.`,
+        'EXIF 보안 세정 완료'
+      );
+    } else {
+      addToast('info', '모든 삽입 이미지가 이미 안전한 상태입니다.', 'EXIF 점검 완료');
+    }
+    return scrubbedCount;
+  }, [markdown, setMarkdown, addToast]);
+
+  const activeAccentHex = customAccentColor || currentTheme.previewColors?.accent || '#B81D24';
+  const activeSlide = displaySlides[currentSlideIdx];
+  const activeSlideSortState =
+    tableSortState && tableSortState.slideIdx === currentSlideIdx
+      ? { colIdx: tableSortState.colIdx, direction: tableSortState.direction }
+      : null;
+  const generatedHtml = useMemo(
+    () =>
+      generateSingleHtmlCode(
+        displaySlides,
+        displayExportConfig,
+        displayDocTitle || "Report M Presentation",
+        activeFontSetId,
+        baseTheme
+      ),
+    [displaySlides, displayExportConfig, displayDocTitle, activeFontSetId, baseTheme]
+  );
+
+  // Mission Security Phase 3: Zero-Knowledge Export Passcode Encryption (memory-only state declared above)
+  const [encryptedHtml, setEncryptedHtml] = useState<string>('');
+  const [isEncryptingHtml, setIsEncryptingHtml] = useState<boolean>(false);
+
+  useEffect(() => {
+    const cleanPass = exportPasscodeConfig.passcode.trim();
+    if (!exportPasscodeConfig.enabled || cleanPass.length < 4) {
+      setEncryptedHtml('');
+      setIsEncryptingHtml(false);
+      return;
+    }
+
+    let cancelled = false;
+    setIsEncryptingHtml(true);
+
+    const timer = window.setTimeout(async () => {
+      try {
+        const cipherHtml = await encryptHtmlForPasscode(generatedHtml, cleanPass, {
+          hint: exportPasscodeConfig.hint,
+        });
+        if (!cancelled) {
+          setEncryptedHtml(cipherHtml);
+          setIsEncryptingHtml(false);
+        }
+      } catch (err) {
+        console.error('Export encryption error:', err);
+        if (!cancelled) {
+          setEncryptedHtml('');
+          setIsEncryptingHtml(false);
+        }
+      }
+    }, 90);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [exportPasscodeConfig.enabled, exportPasscodeConfig.passcode, exportPasscodeConfig.hint, generatedHtml]);
+
+  const isPasscodeEncryptionActive =
+    exportPasscodeConfig.enabled && exportPasscodeConfig.passcode.trim().length >= 4;
+  const effectiveExportHtml =
+    isPasscodeEncryptionActive && encryptedHtml ? encryptedHtml : generatedHtml;
+
+  const handleCopyCode = useCallback(async () => {
+    if (exportPasscodeConfig.enabled && (!isPasscodeEncryptionActive || isEncryptingHtml || !encryptedHtml)) {
+      addToast('error', '열람 비밀번호(4자 이상) 암호화가 완료된 뒤 복사할 수 있습니다.');
+      return;
+    }
     try {
-      await navigator.clipboard.writeText(generatedHtml);
+      await navigator.clipboard.writeText(effectiveExportHtml);
       setCopied(true);
-      addToast('success', '단일 배포용 HTML 코드가 클립보드에 복사되었습니다.', '코드 복사');
+      addToast(
+        'success',
+        isPasscodeEncryptionActive
+          ? 'AES-256-GCM 암호화가 적용된 HTML 코드가 복사되었습니다.'
+          : '단일 배포용 HTML 코드가 클립보드에 복사되었습니다.',
+        '코드 복사'
+      );
       setTimeout(() => setCopied(false), 2400);
     } catch (_) {
       addToast('error', '클립보드 복사 중 오류가 발생했습니다.');
     }
-  };
+  }, [effectiveExportHtml, exportPasscodeConfig.enabled, isPasscodeEncryptionActive, isEncryptingHtml, encryptedHtml, addToast]);
 
-  const handleDownloadFile = () => {
+  const handleDownloadFile = useCallback(() => {
+    if (exportPasscodeConfig.enabled && (!isPasscodeEncryptionActive || isEncryptingHtml || !encryptedHtml)) {
+      addToast('error', '열람 비밀번호(4자 이상) 암호화가 완료된 뒤 다운로드할 수 있습니다.');
+      return;
+    }
     try {
-      const blob = new Blob([generatedHtml], { type: 'text/html;charset=utf-8' });
+      const blob = new Blob([effectiveExportHtml], { type: 'text/html;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
+      const downloadFilename =
+        securityConfig.enabled || isPasscodeEncryptionActive
+          ? `${generateNeutralSlug(displayDocTitle)}.html`
+          : 'index.html';
       link.href = url;
-      link.download = 'index.html';
+      link.download = downloadFilename;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      addToast('success', 'index.html 다운로드가 시작되었습니다.', '배포 파일 생성');
+      addToast(
+        'success',
+        isPasscodeEncryptionActive
+          ? `${downloadFilename} (AES-256-GCM 암호화 적용) 다운로드가 시작되었습니다.`
+          : `${downloadFilename} 다운로드가 시작되었습니다.`,
+        '배포 파일 생성'
+      );
     } catch (_) {
       addToast('error', '다운로드 생성 중 오류가 발생했습니다.');
     }
-  };
+  }, [
+    effectiveExportHtml,
+    exportPasscodeConfig.enabled,
+    isPasscodeEncryptionActive,
+    isEncryptingHtml,
+    encryptedHtml,
+    securityConfig.enabled,
+    displayDocTitle,
+    addToast,
+  ]);
 
-  // High-resolution PDF export
-  const handleExportToPdf = async () => {
-    if (slides.length === 0) return;
+  const handleExportToPdf = useCallback(async () => {
+    if (displaySlides.length === 0) return;
     try {
       setIsExportingPdf(true);
       setPdfProgress('PDF 엔진 로딩 중...');
@@ -634,8 +1133,8 @@ export default function App() {
         format: [297, 167.06]
       });
 
-      for (let i = 0; i < slides.length; i++) {
-        setPdfProgress(`슬라이드 캡처 렌더링 중... (${i + 1}/${slides.length})`);
+      for (let i = 0; i < displaySlides.length; i++) {
+        setPdfProgress(`슬라이드 캡처 렌더링 중... (${i + 1}/${displaySlides.length})`);
         const slideEl = document.getElementById(`pdf-slide-page-${i}`);
         if (!slideEl) continue;
 
@@ -650,7 +1149,7 @@ export default function App() {
       }
 
       setPdfProgress('PDF 파일 패키징 중...');
-      const cleanTitle = (slides[0]?.title || 'Editorial_Slide_Deck').replace(/[\s\/:*?"<>|]/g, '_');
+      const cleanTitle = (displaySlides[0]?.title || 'Report_M_Presentation').replace(/[\s\/:*?"<>|]/g, '_');
       pdf.save(`${cleanTitle}.pdf`);
 
       setPdfProgress('✨ PDF 문서 저장이 완료되었습니다!');
@@ -664,9 +1163,8 @@ export default function App() {
       setPdfProgress('');
       addToast('error', 'PDF 추출 중 오류가 발생했습니다.');
     }
-  };
+  }, [displaySlides, addToast]);
 
-  // Native Vector Print (0s lossless PDF)
   const handlePrintVectorPdf = useCallback(() => {
     window.print();
   }, []);
@@ -678,420 +1176,690 @@ export default function App() {
 
   return (
     <>
-      <div className="app-workspace-layout flex flex-col h-screen w-full bg-[#0c0d0f] text-[#f3efe6] overflow-hidden font-sans">
-        
-        {/* Hidden File Input */}
-        <input
-          type="file"
-          ref={fileInputRef}
-          onChange={handleFileImport}
-          accept=".md,.txt,.markdown"
-          className="hidden"
-        />
-
-        {/* 1. Main Header */}
-        <Header
-          slidesCount={slides.length}
-          currentSlideIdx={currentSlideIdx}
-          setCurrentSlideIdx={changeSlideIdx}
-          onNewProject={handleNewProject}
-          onResetMarkdown={(val) => {
-            setMarkdown(val);
-            changeSlideIdx(0);
-            handleUpdateDocTitle('에디토리얼 슬라이드');
-            addToast('success', '에디토리얼 예제 대본으로 복원되었습니다.');
-          }}
-          docTitle={docTitle}
-          setDocTitle={handleUpdateDocTitle}
-          saveStatus={saveStatus}
-          isSidebarOpen={isSidebarOpen}
-          onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
-          onAddSlide={handleAddSlide}
-          onOpenFileImport={() => fileInputRef.current?.click()}
-          onDownloadMarkdown={handleDownloadRawMarkdown}
-          onExportPdf={handleExportToPdf}
-          onPrintVectorPdf={handlePrintVectorPdf}
-          isPlaying={isPlaying}
-          onTogglePlay={() => setIsPlaying(prev => !prev)}
-          onToggleFullscreen={toggleFullscreen}
-          onOpenExporter={() => setIsExportModalOpen(true)}
-          onOpenPrompter={() => setShowPrompterModal(true)}
-          onManualSave={handleManualSave}
-          onOpenShortcuts={() => setIsShortcutsOpen(true)}
-        />
-
-      {/* 2. Workspace: Left Sidebar + Center Stage */}
-      <main className="flex flex-1 overflow-hidden relative bg-[#0c0d0f] select-none">
-        
-        {/* Left Sidebar with Smooth CSS Width Transition (Zen Canvas Mode) */}
-        <aside className={`h-full shrink-0 border-r border-neutral-800 bg-[#121316] z-20 flex flex-col overflow-hidden transition-all duration-300 ease-in-out ${
-          isSidebarOpen ? 'w-80 md:w-[350px] lg:w-[380px] opacity-100' : 'w-0 border-r-0 opacity-0 pointer-events-none'
-        }`}>
-          <div className="w-80 md:w-[350px] lg:w-[380px] h-full flex flex-col overflow-hidden shrink-0">
-            <LeftSidebar
-              activeTab={activeTab}
-              setActiveTab={setActiveTab}
-              markdown={markdown}
-              setMarkdown={setMarkdown}
-              slides={slides}
-              currentSlideIdx={currentSlideIdx}
-              setCurrentSlideIdx={changeSlideIdx}
-              handleAddSlide={handleAddSlide}
-              onAddSlideAfter={handleAddSlideAfter}
-              onDuplicateSlide={handleDuplicateSlide}
-              onDeleteSlide={handleDeleteSlide}
-              onMoveSlideUp={handleMoveSlideUp}
-              onMoveSlideDown={handleMoveSlideDown}
-              saveStatus={saveStatus}
-              textImportRef={textImportRef}
-              handleTextImport={handleFileImport}
-              moveSlide={moveSlide}
-              draggedIdx={draggedIdx}
-              dragOverIdx={dragOverIdx}
-              handleDragStart={handleDragStart}
-              handleDragOver={handleDragOver}
-              handleDragEnd={handleDragEnd}
-              handleDrop={handleDrop}
-              setShowHtmlPreview={setShowHtmlPreview}
-              handleExportToPdf={handleExportToPdf}
-              isExportingPdf={isExportingPdf}
-              pdfProgress={pdfProgress}
-              handleCopyCode={handleCopyCode}
-              copied={copied}
-              handleDownloadFile={handleDownloadFile}
-              onApplyLayoutToCurrent={handleApplyLayoutToCurrent}
-              currentThemeId={exportConfig.themeId}
-              onChangeTheme={handleChangeTheme}
-              onToggleSidebar={() => setIsSidebarOpen(false)}
+      <div
+        data-studio-theme={effectiveStudioThemeId}
+        data-studio-tone={effectiveStudioThemeDef.tone}
+        style={{
+          ['--studio-sidebar-lg-w' as any]:
+            sidebarCustomWidth !== null
+              ? `clamp(384px, ${sidebarCustomWidth}px, min(640px, 48vw))`
+              : 'clamp(428px, calc(428px * max(1, var(--ui-font-scale, 1) * 0.92)), 538px)'
+        }}
+        className="app-workspace-layout flex flex-col h-screen w-full bg-[var(--studio-bg)] text-[var(--studio-ink)] overflow-hidden font-sans transition-colors duration-200"
+      >
+        {!isAuthenticated ? (
+          <>
+            <WelcomeOnboardingModal
+              isOpen={true}
+              mode="gate"
+              requestedTab={gateRequestedTab}
+              onRequestedTabHandled={() => setGateRequestedTab(null)}
+              onClose={() => {}}
+              onOpenVaultSetup={() => setGateRequestedTab('create')}
+              onOpenLegalNotice={handleOpenLegalNotice}
+              onAccountConfigured={handlePinConfigured}
+              onLoginExistingAccount={handleUnlockVault}
+              onEnterGuest={handleEnterGuest}
+              onToast={addToast}
+              studioThemeId={studioThemeId}
+              onChangeStudioTheme={handleChangeStudioTheme}
+              localAccount={localAccountState}
+              isPinSet={isPinSetState}
+              uiFontScale={uiFontScale}
+              onChangeUiFontScale={handleChangeUiFontScale}
             />
-          </div>
-        </aside>
 
-        {/* Subtle Boundary Toggle Trigger (Zen Focus Mode) */}
-        {!isFullscreen && (
-          <button
-            onClick={() => setIsSidebarOpen(prev => !prev)}
-            className={`absolute top-1/2 -translate-y-1/2 z-30 w-4.5 h-14 bg-[#141519]/95 hover:bg-[#1f2027] border border-l-0 border-neutral-800/80 text-stone-400 hover:text-[#c8a97e] flex items-center justify-center rounded-r-lg transition-all duration-300 shadow-xl cursor-pointer group backdrop-blur-md ${
-              isSidebarOpen ? 'left-80 md:left-[350px] lg:left-[380px]' : 'left-0'
-            }`}
-            title={isSidebarOpen ? "사이드바 접기 (Ctrl+\\ / Cmd+\\)" : "사이드바 열기 (Ctrl+\\ / Cmd+\\)"}
-            aria-label="사이드바 토글"
-          >
-            {isSidebarOpen ? (
-              <ChevronLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-            ) : (
-              <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-            )}
-          </button>
-        )}
-
-        {/* Center / Right Slide Stage (Zen Presentation Canvas) */}
-        <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden relative bg-[#0a0b0d]">
-
-          {/* 16:9 Presentation Stage */}
-          <div 
-            ref={previewContainerRef}
-            className={`flex-1 flex items-center justify-center relative select-none overflow-hidden ${
-              isFullscreen ? 'bg-black p-0' : 'bg-[#0a0b0d] p-4 sm:p-6 lg:p-8'
-            }`} 
-            id="slide-stage-preview"
-            onMouseMove={handleStageMouseMove}
-          >
-            {/* Fullscreen Interactive HUD */}
-            {isFullscreen && (
-              <div 
-                className={`absolute bottom-8 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 pointer-events-auto ${
-                  showFullscreenHud ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'
-                }`}
-              >
-                <div className="flex items-center gap-3 px-5 py-2.5 bg-[#141519]/95 backdrop-blur-md border border-white/[0.1] rounded-xl shadow-2xl text-white font-mono">
-                  <div className="flex items-center gap-2 pr-3 border-r border-white/10 text-xs font-medium">
-                    <span className="text-[#c8a97e]">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
-                    <span className="text-white/40">/</span>
-                    <span>{String(slides.length).padStart(2, '0')}</span>
-                    <span className="text-white/20">|</span>
-                    <span className="text-stone-300 text-[11px] flex items-center gap-1">
-                      <Clock className="w-3 h-3 text-[#c8a97e]" />
-                      {formatTimer(timerSeconds)}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      onClick={() => {
-                        changeSlideIdx(prev => Math.max(0, prev - 1));
-                      }}
-                      disabled={currentSlideIdx === 0}
-                      className="w-8 h-8 rounded bg-white/10 hover:bg-white/20 disabled:opacity-30 flex items-center justify-center cursor-pointer"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-
-                    <button
-                      onClick={() => setIsPlaying(prev => !prev)}
-                      className={`flex items-center gap-1.5 px-3 h-8 rounded text-xs font-medium cursor-pointer ${
-                        isPlaying ? 'bg-rose-600/90' : 'bg-stone-200 text-stone-950 font-semibold'
-                      }`}
-                    >
-                      {isPlaying ? <Square className="w-3 h-3 fill-white" /> : <Play className="w-3 h-3 fill-current" />}
-                      <span>{isPlaying ? '정지' : '재생'}</span>
-                    </button>
-
-                    <button
-                      onClick={() => {
-                        changeSlideIdx(prev => Math.min(slides.length - 1, prev + 1));
-                      }}
-                      disabled={currentSlideIdx === slides.length - 1}
-                      className="w-8 h-8 rounded bg-white/10 hover:bg-white/20 disabled:opacity-30 flex items-center justify-center cursor-pointer"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  <div className="pl-3 border-l border-white/10">
-                    <button
-                      onClick={toggleFullscreen}
-                      className="flex items-center gap-1.5 px-3 h-8 rounded bg-white/10 hover:bg-white/20 text-xs font-medium text-stone-200 cursor-pointer"
-                    >
-                      <Minimize2 className="w-3.5 h-3.5" />
-                      <span>복귀</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Slide Viewport: Proportional 16:9 Floating Canvas */}
-            {activeSlide ? (
-              <div 
-                className="absolute aspect-[16/9] shadow-[0_40px_100px_-20px_rgba(0,0,0,0.85),0_20px_50px_-15px_rgba(0,0,0,0.7)] rounded-xl pointer-events-auto select-text overflow-hidden ring-1 ring-white/[0.08] border border-stone-800/40 bg-[#0c0d0f]"
-                style={{
-                  width: '1920px',
-                  height: '1080px',
-                  transform: `translate(-50%, -50%) scale(${scaleFactor})`,
-                  left: '50%',
-                  top: '50%',
-                  transformOrigin: 'center center'
-                }}
-              >
-                {/* 각 슬라이드 우측 상단 럭셔리 퀵 액션 컨트롤러 (슬라이드 전체보기 상태일 때는 숨김) */}
-                {!isFullscreen && (
-                  <div className="absolute top-[20px] right-[28px] z-40 pointer-events-auto">
-                    <SlideActionControls
-                      size="canvas"
-                      onAdd={(e) => {
-                        e.stopPropagation();
-                        handleAddSlideAfter(currentSlideIdx);
-                      }}
-                      onDuplicate={(e) => {
-                        e.stopPropagation();
-                        handleDuplicateSlide(currentSlideIdx);
-                      }}
-                      onMoveUp={(e) => {
-                        e.stopPropagation();
-                        handleMoveSlideUp(currentSlideIdx);
-                      }}
-                      onMoveDown={(e) => {
-                        e.stopPropagation();
-                        handleMoveSlideDown(currentSlideIdx);
-                      }}
-                      onDelete={(e) => {
-                        e.stopPropagation();
-                        handleDeleteSlide(currentSlideIdx);
-                      }}
-                      canMoveUp={currentSlideIdx > 0}
-                      canMoveDown={currentSlideIdx < slides.length - 1}
-                      canDelete={slides.length > 1}
-                    />
-                  </div>
-                )}
-
-                {exportConfig.transition === 'none' ? (
-                  <div key={currentSlideIdx} className="absolute inset-0 duration-0">
-                    <SlideRenderer 
-                      slide={activeSlide} 
-                      currentTheme={currentTheme}
-                    />
-
-                    {/* Master Footer */}
-                    <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-between text-[14px] opacity-35 tracking-[0.25em] font-mono pointer-events-none select-none uppercase">
-                      <span>SLIDE STUDIO · ATELIER</span>
-                      <span>{String(currentSlideIdx + 1).padStart(2, '0')} — {String(slides.length).padStart(2, '0')}</span>
-                    </div>
-                  </div>
-                ) : (
-                  <AnimatePresence mode="wait" custom={slideDirection}>
-                    <motion.div
-                      key={currentSlideIdx}
-                      custom={slideDirection}
-                      initial={
-                        exportConfig.transition === 'slide'
-                          ? { opacity: 0, x: slideDirection > 0 ? 80 : -80 }
-                          : { opacity: 0, x: 0 }
-                      }
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={
-                        exportConfig.transition === 'slide'
-                          ? { opacity: 0, x: slideDirection > 0 ? -80 : 80 }
-                          : { opacity: 0, x: 0 }
-                      }
-                      transition={{
-                        duration: 0.22,
-                        ease: exportConfig.transition === 'slide' ? [0.16, 1, 0.3, 1] : "easeInOut"
-                      }}
-                      className="absolute inset-0"
-                    >
-                      <SlideRenderer 
-                        slide={activeSlide} 
-                        currentTheme={currentTheme}
-                      />
-
-                      {/* Master Footer */}
-                      <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-between text-[14px] opacity-35 tracking-[0.25em] font-mono pointer-events-none select-none uppercase">
-                        <span>SLIDE STUDIO · ATELIER</span>
-                        <span>{String(currentSlideIdx + 1).padStart(2, '0')} — {String(slides.length).padStart(2, '0')}</span>
-                      </div>
-                    </motion.div>
-                  </AnimatePresence>
-                )}
-              </div>
-            ) : (
-              <div className="text-center text-stone-500 text-sm font-sans">
-                [슬라이드가 없습니다. 새 슬라이드를 추가해 주세요.]
-              </div>
-            )}
-
-          </div>
-
-          {/* Progress bar */}
-          <div className="w-full h-0.5 bg-white/[0.04] relative overflow-hidden shrink-0">
-            <div 
-              className="h-full bg-[#c8a97e] transition-all duration-200 ease-out"
-              style={{ width: `${slides.length > 0 ? ((currentSlideIdx + 1) / slides.length) * 100 : 0}%` }}
-            />
-          </div>
-
-          {/* Persistent Bottom Control Dock & Expandable Drawer */}
-          {!isFullscreen && (
-            <BottomDock
-              currentThemeId={exportConfig.themeId}
-              onChangeTheme={handleChangeTheme}
-              activeSlide={activeSlide}
-              onApplyLayoutToCurrent={handleApplyLayoutToCurrent}
-              onInsertIcon={handleInsertIconToCurrentSlide}
-              currentSlideIdx={currentSlideIdx}
-              slidesCount={slides.length}
-              onPrevSlide={() => changeSlideIdx(prev => Math.max(0, prev - 1))}
-              onNextSlide={() => changeSlideIdx(prev => Math.min(slides.length - 1, prev + 1))}
-              timerSeconds={timerSeconds}
-              isTimerRunning={isTimerRunning}
-              onToggleTimer={() => setIsTimerRunning(prev => !prev)}
-              onResetTimer={handleResetTimer}
-              formatTimer={formatTimer}
-              transitionEffect={(exportConfig.transition === 'slide' || exportConfig.transition === 'fade') ? exportConfig.transition : 'none'}
-              onChangeTransitionEffect={(effect) => {
-                setExportConfig(prev => ({ ...prev, transition: effect }));
-                const label = effect === 'fade' ? '페이드' : effect === 'slide' ? '슬라이드' : '없음';
-                addToast('success', `전환 애니메이션이 '${label}'(으)로 설정되었습니다.`, '전환 효과');
+            <LegalNoticeModal
+              isOpen={isLegalModalOpen}
+              initialTab={legalInitialTab}
+              onClose={() => setIsLegalModalOpen(false)}
+              localAccount={localAccountState}
+              isPinSet={isPinSetState}
+              isUnlocked={false}
+              onOpenLocalAccount={() => {
+                setIsLegalModalOpen(false);
+                setGateRequestedTab('create');
               }}
-              saveStatus={saveStatus}
-              onOpenShortcuts={() => setIsShortcutsOpen(true)}
-              isPlaying={isPlaying}
-              onTogglePlay={() => setIsPlaying(prev => !prev)}
-              onOpenExporter={() => setIsExportModalOpen(true)}
-              onToggleFullscreen={toggleFullscreen}
             />
+
+            <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+          </>
+        ) : (
+          <>
+            {/* Hidden File Input */}
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleFileImport}
+              accept=".md,.txt,.markdown"
+              className="hidden"
+            />
+
+            {/* 1. Main Header (hidden in Focus Mode for complete canvas immersion) */}
+            {!isFocusReadMode && (
+              <Header
+                activeSlide={activeSlide}
+                onApplyLayout={handleApplyLayoutToCurrent}
+                slidesCount={slides.length}
+                currentSlideIdx={currentSlideIdx}
+                setCurrentSlideIdx={changeSlideIdx}
+                onNewProject={handleNewProject}
+                onResetMarkdown={handleResetTemplate}
+                docTitle={docTitle}
+                setDocTitle={handleUpdateDocTitle}
+                saveStatus={saveStatus}
+                isSidebarOpen={isSidebarOpen}
+                onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
+                onAddSlide={handleAddSlide}
+                onOpenFileImport={() => fileInputRef.current?.click()}
+                onDownloadMarkdown={handleDownloadRawMarkdown}
+                onExportPdf={handleExportToPdf}
+                onPrintVectorPdf={handlePrintVectorPdf}
+                isPlaying={isPlaying}
+                onTogglePlay={togglePlay}
+                onToggleFullscreen={toggleFullscreen}
+                onOpenExporter={() => setIsExportModalOpen(true)}
+                onOpenPrompter={() => setShowPrompterModal(true)}
+                onManualSave={handleManualSave}
+                onOpenShortcuts={() => setIsShortcutsOpen(true)}
+                isEdgeToEdge={isEdgeToEdge}
+                onToggleEdgeToEdge={toggleEdgeToEdge}
+                onOpenLegalNotice={() => handleOpenLegalNotice('privacy')}
+                onOpenVaultSetup={handleSafeOpenVaultSetup}
+                onOpenOnboarding={() => setIsOnboardingOpen(true)}
+                onLockSession={handleLockSession}
+                isPinSet={isGuestSession ? false : isPinSetState}
+                localAccount={isGuestSession ? null : localAccountState}
+                isGuestSession={isGuestSession}
+                canCreateAccountInGuest={!hasAccountOrPin}
+                onOpenImageGallery={() => setIsImageGalleryOpen(true)}
+                isFocusReadMode={isFocusReadMode}
+                onToggleFocusReadMode={toggleFocusReadMode}
+                isDimmed={isEditingText}
+                sidebarMode={sidebarMode}
+                onSelectSidebarMode={handleSelectSidebarMode}
+                onOpenMissionSecurity={() => setIsMissionSecurityOpen(true)}
+                isMissionSecurityEnabled={securityConfig.enabled}
+                studioThemeId={studioThemeId}
+                onChangeStudioTheme={handleChangeStudioTheme}
+                onPreviewStudioTheme={setPreviewStudioThemeId}
+                uiFontScale={uiFontScale}
+                onChangeUiFontScale={handleChangeUiFontScale}
+              />
+            )}
+
+            {/* 2. Workspace: Left Sidebar + Center Stage */}
+            <main className="flex flex-1 overflow-hidden relative bg-[var(--studio-bg)] select-none">
+          
+          {/* Left Sidebar with Crisp 1px Hairline Separation & Min Width (>=384px) */}
+          <aside className={`relative h-full shrink-0 bg-[var(--studio-surface)] z-20 flex flex-col overflow-hidden ${
+            isResizingSidebar ? '' : 'transition-all duration-300 ease-in-out'
+          } ${
+            (isSidebarOpen && !isFocusReadMode)
+              ? 'w-[min(86vw,384px)] md:w-[384px] lg:w-[var(--studio-sidebar-lg-w)] opacity-100'
+              : 'w-0 opacity-0 pointer-events-none'
+          }`}>
+            <div className="w-[min(86vw,384px)] md:w-[384px] lg:w-[var(--studio-sidebar-lg-w)] h-full flex flex-col overflow-hidden shrink-0">
+              <LeftSidebar
+                markdown={markdown}
+                setMarkdown={setMarkdown}
+                slides={slides}
+                currentSlideIdx={currentSlideIdx}
+                setCurrentSlideIdx={changeSlideIdx}
+                currentThemeId={exportConfig.themeId}
+                viewMode={sidebarMode}
+                onChangeViewMode={setSidebarMode}
+                onAddSlide={() => handleAddSlide()}
+                onDuplicateSlide={(idx) => handleDuplicateSlide(idx)}
+                onDeleteSlide={(idx) => handleDeleteSlide(idx)}
+                onEditingFocusChange={setIsEditingText}
+              />
+            </div>
+
+            {/* Interactive Sidebar Width Drag Handle (Desktop) */}
+            {isSidebarOpen && !isFocusReadMode && !isFullscreen && (
+              <div
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="사이드바 폭 조절"
+                onMouseDown={handleStartSidebarResize}
+                onDoubleClick={handleResetSidebarWidth}
+                title="드래그하여 패널 폭 조절 (최소 384px ~ 최대 640px · 더블클릭 시 기본 폭 복원)"
+                className={`hidden lg:block absolute top-0 right-0 bottom-0 w-1.5 z-20 cursor-col-resize transition-colors ${
+                  isResizingSidebar
+                    ? 'bg-[var(--studio-accent)]/60'
+                    : 'hover:bg-[var(--studio-accent)]/35'
+                }`}
+              />
+            )}
+          </aside>
+
+          {/* Legible Editorial Boundary Toggle Trigger */}
+          {!isFullscreen && !isFocusReadMode && (
+            <button
+              type="button"
+              onClick={() => setIsSidebarOpen(prev => !prev)}
+              className={`absolute top-1/2 -translate-y-1/2 z-30 w-5 h-14 bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] border border-l-0 border-[var(--studio-border-strong)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] flex items-center justify-center rounded-r-[2px] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--studio-accent)] cursor-pointer group ${
+                isResizingSidebar ? '' : 'transition-all duration-200'
+              } ${
+                isSidebarOpen ? 'left-[min(86vw,384px)] md:left-[384px] lg:left-[var(--studio-sidebar-lg-w)]' : 'left-0'
+              }`}
+              title={isSidebarOpen ? "사이드바 접기 (Ctrl+\\ / Cmd+\\)" : "사이드바 열기 (Ctrl+\\ / Cmd+\\)"}
+              aria-label="사이드바 토글"
+            >
+              {isSidebarOpen ? (
+                <ChevronLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" strokeWidth={1.7} />
+              ) : (
+                <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" strokeWidth={1.7} />
+              )}
+            </button>
           )}
 
-        </div>
+          {/* Center / Right Editorial Slide Stage */}
+          <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden relative bg-[var(--studio-bg)]">
 
-      </main>
+            {/* Exhibition Folio Context Strip (Unobstructed Stage Metadata & Controls) */}
+            {!isFullscreen && !isFocusReadMode && (
+              <div className="min-h-11 py-1.5 px-4 sm:px-6 bg-[var(--studio-surface)] border-b border-[var(--studio-border)] flex items-center justify-between gap-4 shrink-0 text-[14px] select-none">
+                <div className="flex items-center gap-2.5 min-w-0 text-[var(--studio-ink-secondary)]">
+                  <span className="font-mono tabular-nums text-[var(--studio-ink)] font-semibold shrink-0">
+                    {String(currentSlideIdx + 1).padStart(2, '0')}
+                    <span className="text-[var(--studio-ink-muted)] font-medium mx-1">/</span>
+                    <span className="text-[var(--studio-ink-muted)] font-medium">{String(slides.length).padStart(2, '0')}</span>
+                  </span>
+                  <span className="text-[var(--studio-ink-muted)]" aria-hidden="true">·</span>
+                  <span className="truncate font-semibold text-[var(--studio-ink)]">
+                    {activeSlide?.title?.trim() || '제목 없는 장면'}
+                  </span>
+                </div>
+              </div>
+            )}
 
-      {/* Standalone Live Simulator Modal */}
-      <AnimatePresence>
-        {showHtmlPreview && (
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 md:p-8"
-          >
-            <motion.div 
-              initial={{ scale: 0.96, y: 12, opacity: 0 }}
-              animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 0.96, y: 12, opacity: 0 }}
-              className="w-full max-w-5xl bg-[#141519] rounded-xl border border-white/[0.1] shadow-2xl flex flex-col overflow-hidden max-h-[92vh] font-sans"
+            {/* 16:9 Presentation Stage */}
+            <div 
+              ref={previewContainerRef}
+              className={`group/stage flex-1 flex items-center justify-center relative select-none overflow-hidden ${
+                isFullscreen
+                  ? 'fixed inset-0 z-50 bg-[#050506] p-0 m-0 w-screen h-screen'
+                  : isFocusReadMode
+                  ? 'bg-[var(--studio-bg)] p-8 sm:p-12 lg:p-16'
+                  : 'bg-[var(--studio-bg)] p-4 sm:p-6 lg:p-8'
+              }`}
+              style={{
+                backgroundImage: isFullscreen ? undefined : 'var(--studio-stage-vignette)'
+              }}
+              id="slide-stage-preview"
+              onMouseMove={handleStageMouseMove}
             >
-              {/* Simulator Header */}
-              <div className="flex items-center justify-between px-5 py-3.5 bg-[#18191e] border-b border-white/[0.08] shrink-0">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded bg-white/[0.06] border border-white/[0.08] flex items-center justify-center">
-                    <Eye className="w-3.5 h-3.5 text-[#c8a97e]" />
-                  </div>
-                  <div>
-                    <h2 className="text-xs font-semibold text-white flex items-center gap-2">
-                      <span>단일 HTML 실시간 시뮬레이터</span>
-                      <span className="text-[10px] text-stone-400 font-mono tracking-widest uppercase">
-                        · STANDALONE
-                      </span>
-                    </h2>
-                    <p className="text-[10px] text-stone-400 mt-0.5">외부 서버 없이 브라우저 단독으로 구동되는 독립형 배포 빌드입니다.</p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => {
-                      try {
-                        const blob = new Blob([generatedHtml], { type: 'text/html;charset=utf-8' });
-                        const url = URL.createObjectURL(blob);
-                        window.open(url, '_blank');
-                      } catch (_) {}
-                    }}
-                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] text-stone-200 hover:text-white text-xs font-medium transition-all cursor-pointer"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5 text-[#c8a97e]" />
-                    <span>새 탭에서 열기</span>
-                  </button>
-
-                  <button 
-                    onClick={() => setShowHtmlPreview(false)}
-                    className="p-1.5 rounded-md bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] text-stone-400 hover:text-white transition-all cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Iframe Sandbox */}
-              <div className="flex-1 min-h-[340px] bg-[#0c0d0f] flex items-center justify-center p-4 overflow-auto">
-                <div className="w-full max-w-[960px] aspect-video rounded-lg overflow-hidden shadow-[0_25px_60px_-15px_rgba(0,0,0,0.8)] border border-white/[0.08] bg-black">
-                  <iframe 
-                    srcDoc={generatedHtml} 
-                    className="w-full h-full border-0 select-none" 
-                    sandbox="allow-scripts allow-same-origin"
-                    title="Live Presentation Simulator"
-                  />
-                </div>
-              </div>
-
-              {/* Simulator Footer */}
-              <div className="px-5 py-2.5 bg-[#18191e] border-t border-white/[0.08] flex items-center justify-between text-[11px] text-stone-400 shrink-0 font-mono">
-                <span>파일 크기: <strong className="text-[#c8a97e] font-semibold">{(new Blob([generatedHtml]).size / 1024).toFixed(1)} KB</strong></span>
+              {/* Focus Mode Subtle Top-Right Exit Affordance */}
+              {isFocusReadMode && !isFullscreen && (
                 <button
-                  onClick={handleDownloadFile}
-                  className="px-3.5 py-1.5 rounded-md bg-[#c8a97e] hover:bg-[#d4b992] text-[#0e0f12] font-semibold text-xs tracking-wide shadow-[0_2px_12px_rgba(200,169,126,0.22)] transition-all cursor-pointer font-sans"
+                  type="button"
+                  onClick={toggleFocusReadMode}
+                  className="absolute top-5 right-6 z-40 px-3.5 py-2 rounded-[2px] bg-[var(--studio-surface)] border border-[var(--studio-border-strong)] text-[13px] font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:border-[var(--studio-accent)] flex items-center gap-1.5 opacity-0 group-hover/stage:opacity-100 focus-visible:opacity-100 transition-all duration-200 cursor-pointer shadow-[0_8px_24px_rgba(0,0,0,0.18)]"
+                  title="집중 모드 종료 (ESC 또는 R)"
                 >
-                  지금 다운로드
+                  <Minimize2 className="w-3.5 h-3.5 text-[var(--studio-accent)]" strokeWidth={1.7} />
+                  <span>집중 모드 종료</span>
+                  <span className="font-mono text-[13px] font-medium text-[var(--studio-ink-muted)] ml-0.5">ESC</span>
                 </button>
-              </div>
-            </motion.div>
-          </motion.div>
+              )}
+
+              {/* Fullscreen Interactive HUD (Sejong Editorial Projection Console) */}
+              {isFullscreen && (
+                <div 
+                  className={`absolute bottom-8 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 pointer-events-auto ${
+                    showFullscreenHud ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'
+                  }`}
+                >
+                  <div className="flex items-center gap-4 px-5 py-2.5 bg-[#0e0e10]/95 border border-white/20 rounded-[2px] shadow-[0_14px_36px_rgba(0,0,0,0.65)] text-[#F5F2EC] font-sans">
+                    <div className="flex items-center gap-2.5 pr-3 border-r border-white/20 text-[13px] font-mono tabular-nums tracking-wider text-[#D6D1C7]">
+                      <span className="text-[#FFFFFF] font-semibold">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
+                      <span>/</span>
+                      <span>{String(slides.length).padStart(2, '0')}</span>
+                      <span className="mx-0.5">·</span>
+                      <span className="text-[13px] font-medium flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-[#e25b60]" strokeWidth={1.6} />
+                        {formatTimer(timerSeconds)}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => changeSlideIdx(prev => Math.max(0, prev - 1))}
+                        disabled={currentSlideIdx === 0}
+                        className="w-9 h-9 rounded-[2px] border border-white/15 bg-white/[0.06] hover:bg-white/[0.14] disabled:opacity-35 flex items-center justify-center cursor-pointer transition-colors"
+                        title="이전 슬라이드 (←)"
+                        aria-label="이전 슬라이드"
+                      >
+                        <ChevronLeft className="w-4 h-4" strokeWidth={1.6} />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={togglePlay}
+                        className={`flex items-center gap-1.5 px-3.5 h-9 rounded-[2px] border text-[13px] font-medium cursor-pointer transition-colors ${
+                          isPlaying
+                            ? 'bg-[#b81d24] text-white border-[#b81d24] hover:opacity-90'
+                            : 'bg-white/[0.08] hover:bg-white/[0.16] text-[#FFFFFF] border-white/20'
+                        }`}
+                      >
+                        {isPlaying ? <Square className="w-3.5 h-3.5" strokeWidth={1.6} /> : <Play className="w-3.5 h-3.5" strokeWidth={1.6} />}
+                        <span>{isPlaying ? '정지' : '재생'}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => changeSlideIdx(prev => Math.min(slides.length - 1, prev + 1))}
+                        disabled={currentSlideIdx === slides.length - 1}
+                        className="w-9 h-9 rounded-[2px] border border-white/15 bg-white/[0.06] hover:bg-white/[0.14] disabled:opacity-35 flex items-center justify-center cursor-pointer transition-colors"
+                        title="다음 슬라이드 (→)"
+                        aria-label="다음 슬라이드"
+                      >
+                        <ChevronRight className="w-4 h-4" strokeWidth={1.6} />
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 pl-3 border-l border-white/20">
+                      <button
+                        type="button"
+                        onClick={toggleEdgeToEdge}
+                        className={`flex items-center gap-1.5 px-3 h-9 rounded-[2px] border text-[13px] font-medium cursor-pointer transition-colors ${
+                          isEdgeToEdge
+                            ? 'bg-white/[0.16] text-[#FFFFFF] border-[#e25b60]/80'
+                            : 'bg-white/[0.06] hover:bg-white/[0.14] text-[#DFDBD2] hover:text-[#FFFFFF] border-white/15'
+                        }`}
+                        title={isEdgeToEdge ? "현재: 엣지 투 엣지 영사판 모드 (T)" : "현재: 포스터 프레임 모드 (T)"}
+                      >
+                        <Scan className="w-3.5 h-3.5" strokeWidth={1.6} />
+                        <span>{isEdgeToEdge ? '엣지 투 엣지' : '포스터 프레임'}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={toggleFullscreen}
+                        className="flex items-center gap-1.5 px-3 h-9 rounded-[2px] border border-white/15 bg-white/[0.06] hover:bg-white/[0.14] text-[13px] font-medium text-[#DFDBD2] hover:text-[#FFFFFF] cursor-pointer transition-colors"
+                      >
+                        <Minimize2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+                        <span>복귀</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Slide Viewport: Dynamic 16:9 Editorial Poster Canvas */}
+              {activeSlide ? (
+                <div 
+                  id="slide-presentation-canvas"
+                  className={`relative flex items-center justify-center pointer-events-auto select-text overflow-hidden transition-[border-radius,box-shadow] duration-200 ${
+                    isFullscreen
+                      ? (isEdgeToEdge 
+                          ? 'rounded-none shadow-none' 
+                          : 'rounded-[2px] ring-1 ring-white/15')
+                      : 'rounded-[2px] ring-1 ring-[var(--studio-border)]'
+                  } ${currentTheme.bg} ${currentTheme.text}`}
+                  style={{
+                    width: isFullscreen 
+                      ? 'min(100vw, calc(100vh * (16 / 9)))' 
+                      : `${1920 * scaleFactor}px`,
+                    height: isFullscreen 
+                      ? 'min(100vh, calc(100vw * (9 / 16)))' 
+                      : `${1080 * scaleFactor}px`,
+                    maxWidth: 'none',
+                    maxHeight: 'none',
+                    boxShadow: isFullscreen && isEdgeToEdge ? 'none' : 'var(--studio-canvas-shadow)',
+                    fontFamily: 'var(--slide-font-family)',
+                    ['--accent-color' as any]: activeAccentHex,
+                    ['--accent-bg' as any]: hexToRgba(activeAccentHex, 0.12),
+                    ['--accent-border' as any]: hexToRgba(activeAccentHex, 0.24),
+                  }}
+                >
+                  {/* 1920x1080 Design Canvas scaled seamlessly into the 16:9 plate */}
+                  <div
+                    style={{
+                      width: '1920px',
+                      height: '1080px',
+                      transform: `scale(${scaleFactor})`,
+                      transformOrigin: 'center center',
+                      position: 'absolute',
+                      top: '50%',
+                      left: '50%',
+                      marginLeft: '-960px',
+                      marginTop: '-540px',
+                    }}
+                  >
+                    {exportConfig.transition === 'none' ? (
+                      <div key={currentSlideIdx} className="absolute inset-0 duration-0">
+                        <SlideRenderer 
+                          slide={activeSlide} 
+                          currentTheme={currentTheme}
+                          slideIndex={currentSlideIdx}
+                          totalSlides={displaySlides.length}
+                          allSlides={displaySlides}
+                          masterConfig={displayMasterConfig}
+                          onNavigateToSlide={changeSlideIdx}
+                          transitionType="none"
+                          transitionDuration={transitionDuration}
+                          fontSetId={activeFontSetId}
+                          editable={!isFullscreen && !isPlaying && !securityConfig.enabled}
+                          onInlineEdit={handleInlineEditSlideText}
+                        />
+                        {(isFullscreen || isFocusReadMode) && !exportConfig.masterConfig?.enabled && (
+                          <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-end text-[14px] opacity-40 tracking-[0.22em] font-mono tabular-nums pointer-events-none select-none">
+                            <span>{String(currentSlideIdx + 1).padStart(2, '0')} — {String(slides.length).padStart(2, '0')}</span>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <AnimatePresence mode="wait" custom={slideDirection}>
+                        <motion.div
+                          key={currentSlideIdx}
+                          custom={slideDirection}
+                          initial={
+                            exportConfig.transition === 'slide'
+                              ? { opacity: 0, x: slideDirection > 0 ? 90 : -90, y: 0, scale: 1 }
+                              : exportConfig.transition === 'zoom'
+                              ? { opacity: 0, scale: 0.95, x: 0, y: 0 }
+                              : exportConfig.transition === 'rise'
+                              ? { opacity: 0, y: 22, x: 0, scale: 1 }
+                              : exportConfig.transition === 'flip'
+                              ? { opacity: 0, rotateY: slideDirection > 0 ? 32 : -32, scale: 0.95 }
+                              : exportConfig.transition === 'blur'
+                              ? { opacity: 0, filter: 'blur(12px)', scale: 0.98 }
+                              : exportConfig.transition === 'stack'
+                              ? { opacity: 0, y: slideDirection > 0 ? 40 : -40, scale: 0.92 }
+                              : exportConfig.transition === 'fade'
+                              ? { opacity: 0, x: 0, y: 0, scale: 1 }
+                              : { opacity: 1, x: 0, y: 0, scale: 1 }
+                          }
+                          animate={{ opacity: 1, x: 0, y: 0, scale: 1, rotateY: 0, filter: 'blur(0px)' }}
+                          exit={
+                            exportConfig.transition === 'slide'
+                              ? { opacity: 0, x: slideDirection > 0 ? -90 : 90, y: 0, scale: 1 }
+                              : exportConfig.transition === 'zoom'
+                              ? { opacity: 0, scale: 1.04, x: 0, y: 0 }
+                              : exportConfig.transition === 'rise'
+                              ? { opacity: 0, y: -22, x: 0, scale: 1 }
+                              : exportConfig.transition === 'flip'
+                              ? { opacity: 0, rotateY: slideDirection > 0 ? -32 : 32, scale: 0.95 }
+                              : exportConfig.transition === 'blur'
+                              ? { opacity: 0, filter: 'blur(12px)', scale: 1.02 }
+                              : exportConfig.transition === 'stack'
+                              ? { opacity: 0, y: slideDirection > 0 ? -24 : 24, scale: 0.88 }
+                              : exportConfig.transition === 'fade'
+                              ? { opacity: 0, x: 0, y: 0, scale: 1 }
+                              : { opacity: 1, x: 0, y: 0, scale: 1 }
+                          }
+                          transition={{
+                            duration: transitionDuration,
+                            ease: [0.16, 1, 0.3, 1]
+                          }}
+                          style={{
+                            perspective: '1200px',
+                            transformStyle: 'preserve-3d'
+                          }}
+                          className="absolute inset-0"
+                        >
+                          <SlideRenderer 
+                            slide={activeSlide} 
+                            currentTheme={currentTheme}
+                            slideIndex={currentSlideIdx}
+                            totalSlides={displaySlides.length}
+                            allSlides={displaySlides}
+                            masterConfig={displayMasterConfig}
+                            onNavigateToSlide={changeSlideIdx}
+                            transitionType={exportConfig.transition}
+                            transitionDuration={transitionDuration}
+                            fontSetId={activeFontSetId}
+                            editable={!isFullscreen && !isPlaying && !securityConfig.enabled}
+                            onInlineEdit={handleInlineEditSlideText}
+                            tableSortable={isTableSortable || Boolean(activeSlide?.tableSortable)}
+                            tableSortState={activeSlideSortState}
+                            onSortTable={onSortTable}
+                          />
+                          {(isFullscreen || isFocusReadMode) && !exportConfig.masterConfig?.enabled && (
+                            <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-end text-[14px] opacity-40 tracking-[0.22em] font-mono tabular-nums pointer-events-none select-none">
+                              <span>{String(currentSlideIdx + 1).padStart(2, '0')} — {String(slides.length).padStart(2, '0')}</span>
+                            </div>
+                          )}
+                        </motion.div>
+                      </AnimatePresence>
+                    )}
+
+                    {/* Transition Indicator */}
+                    <AnimatePresence>
+                      {showTransitionIndicator && exportConfig.transition !== 'none' && (
+                        <motion.div
+                          key={`trans-indicator-${currentSlideIdx}-${exportConfig.transition}`}
+                          initial={{ opacity: 0, y: 14, scale: 0.95 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: -6, scale: 0.95 }}
+                          transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                          className="absolute bottom-[54px] left-1/2 -translate-x-1/2 z-40 pointer-events-none select-none"
+                        >
+                          <div className="flex items-center gap-3 px-5 py-2 rounded-[2px] bg-[var(--studio-surface)] border border-[var(--studio-border-strong)] shadow-[0_10px_28px_rgba(0,0,0,0.28)] font-mono text-[14px] text-[var(--studio-ink)]">
+                            <TransitionVisualIcon type={exportConfig.transition} className="w-4 h-4 text-[var(--studio-accent)] shrink-0" />
+                            <span className="tracking-[0.2em] uppercase text-[var(--studio-ink)]">{exportConfig.transition}</span>
+                            <span className="text-[var(--studio-ink-muted)]">·</span>
+                            <span className="text-[var(--studio-ink-secondary)] tracking-wider">{transitionDuration.toFixed(2)}s</span>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center text-[var(--studio-ink-muted)] text-[15px] font-medium font-sans">
+                  슬라이드가 없습니다. 새 슬라이드를 추가해 주세요.
+                </div>
+              )}
+
+              {/* Focus Mode Floating Console */}
+              {isFocusReadMode && !isFullscreen && (
+                <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-40 pointer-events-auto flex items-center gap-3 px-4 py-2 rounded-[2px] bg-[var(--studio-surface)] border border-[var(--studio-border-strong)] shadow-[0_10px_28px_rgba(0,0,0,0.22)] text-[14px] text-[var(--studio-ink)]">
+                  <span className="flex items-center gap-1.5 text-[var(--studio-accent)] font-semibold pl-0.5 select-none">
+                    <BookOpen className="w-4 h-4" strokeWidth={1.7} />
+                    <span>집중 모드</span>
+                  </span>
+                  <div className="flex items-center gap-1.5 font-mono tabular-nums text-[13px] px-2 text-[var(--studio-ink-muted)] select-none">
+                    <span className="text-[var(--studio-ink)] font-semibold">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
+                    <span>/</span>
+                    <span>{String(slides.length).padStart(2, '0')}</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => changeSlideIdx(prev => Math.max(0, prev - 1))}
+                      disabled={currentSlideIdx === 0}
+                      className="w-8 h-8 rounded-[2px] hover:bg-[var(--studio-surface-hover)] disabled:opacity-35 flex items-center justify-center transition-colors cursor-pointer"
+                      title="이전 슬라이드 (←)"
+                      aria-label="이전 슬라이드"
+                    >
+                      <ChevronLeft className="w-4 h-4" strokeWidth={1.7} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => changeSlideIdx(prev => Math.min(slides.length - 1, prev + 1))}
+                      disabled={currentSlideIdx === slides.length - 1}
+                      className="w-8 h-8 rounded-[2px] hover:bg-[var(--studio-surface-hover)] disabled:opacity-35 flex items-center justify-center transition-colors cursor-pointer"
+                      title="다음 슬라이드 (→)"
+                      aria-label="다음 슬라이드"
+                    >
+                      <ChevronRight className="w-4 h-4" strokeWidth={1.7} />
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={toggleFocusReadMode}
+                    className="px-3 py-1.5 rounded-[2px] bg-[var(--studio-surface-alt)] hover:bg-[var(--studio-surface-hover)] border border-[var(--studio-border)] text-[13px] font-semibold text-[var(--studio-ink)] transition-colors cursor-pointer"
+                    title="집중 모드 종료 (ESC 또는 R)"
+                  >
+                    종료
+                  </button>
+                </div>
+              )}
+
+            </div>
+
+            {/* Anchored Bottom Control Dock */}
+            {!isFullscreen && !isFocusReadMode && (
+              <BottomDock
+                slides={displaySlides}
+                onSelectSlide={changeSlideIdx}
+                onAddSlide={handleAddSlide}
+                onAddSlideAfter={handleAddSlideAfter}
+                onDuplicateSlide={handleDuplicateSlide}
+                onDeleteSlide={handleDeleteSlide}
+                onMoveSlideUp={handleMoveSlideUp}
+                onMoveSlideDown={handleMoveSlideDown}
+                draggedIdx={draggedIdx}
+                dragOverIdx={dragOverIdx}
+                handleDragStart={handleDragStart}
+                handleDragOver={handleDragOver}
+                handleDragEnd={handleDragEnd}
+                handleDrop={handleDrop}
+                isSlidesDrawerOpen={isSlidesDrawerOpen}
+                onToggleSlidesDrawer={setIsSlidesDrawerOpen}
+                currentFontSetId={activeFontSetId}
+                onChangeFontSet={handleChangeFontSet}
+                studioThemeId={studioThemeId}
+                onChangeStudioTheme={handleChangeStudioTheme}
+                onPreviewStudioTheme={setPreviewStudioThemeId}
+                currentThemeId={activeCanvasThemeId}
+                onChangeTheme={handleChangeTheme}
+                customAccentColor={customAccentColor || undefined}
+                onChangeAccentColor={handleChangeAccentColor}
+                customThemes={customThemes}
+                onOpenCustomThemeModal={handleOpenCustomThemeModal}
+                onDeleteCustomTheme={handleDeleteCustomTheme}
+                activeSlide={activeSlide}
+                onApplyLayoutToCurrent={handleApplyLayoutToCurrent}
+                onAutoOptimizeAll={handleAutoOptimizeAllSlides}
+                onInsertIcon={handleInsertIconToCurrentSlide}
+                onInsertTable={handleInsertTableToCurrentSlide}
+                onInsertChart={handleInsertChartToCurrentSlide}
+                isTableSortable={isTableSortable}
+                onToggleTableSortable={setIsTableSortable}
+                onSortTable={onSortTable}
+                tableSortState={activeSlideSortState}
+                onInsertImage={handleInsertImageToCurrentSlide}
+                isImageDrawerOpen={isImageGalleryOpen}
+                onToggleImageDrawer={setIsImageGalleryOpen}
+                currentSlideIdx={currentSlideIdx}
+                slidesCount={slides.length}
+                onPrevSlide={() => changeSlideIdx(prev => Math.max(0, prev - 1))}
+                onNextSlide={() => changeSlideIdx(prev => Math.min(slides.length - 1, prev + 1))}
+                timerSeconds={timerSeconds}
+                isTimerRunning={isTimerRunning}
+                onToggleTimer={toggleTimer}
+                onResetTimer={resetTimer}
+                formatTimer={formatTimer}
+                transitionEffect={exportConfig.transition}
+                onChangeTransitionEffect={(effect) => {
+                  setExportConfig(prev => ({ ...prev, transition: effect }));
+                }}
+                transitionDuration={transitionDuration}
+                onChangeTransitionDuration={handleChangeTransitionDuration}
+                saveStatus={saveStatus}
+                onOpenShortcuts={() => setIsShortcutsOpen(true)}
+                uiFontScale={uiFontScale}
+                onChangeUiFontScale={handleChangeUiFontScale}
+                isDimmed={isEditingText}
+                isGuestSession={isGuestSession}
+              />
+            )}
+
+          </div>
+
+        </main>
+
+        {/* Modal Hub - cleanly encapsulates all modal dialogues */}
+        <ModalHub
+          showHtmlPreview={showHtmlPreview}
+          onCloseHtmlPreview={() => setShowHtmlPreview(false)}
+          generatedHtml={effectiveExportHtml}
+          onDownloadHtmlFile={handleDownloadFile}
+          showPrompterModal={showPrompterModal}
+          onClosePrompter={() => setShowPrompterModal(false)}
+          slides={displaySlides}
+          currentSlideIdx={currentSlideIdx}
+          onSelectSlide={changeSlideIdx}
+          markdown={markdown}
+          onUpdateMarkdown={setMarkdown}
+          timerSeconds={timerSeconds}
+          isTimerRunning={isTimerRunning}
+          onToggleTimer={toggleTimer}
+          onResetTimer={resetTimer}
+          formatTimer={formatTimer}
+          isExportModalOpen={isExportModalOpen}
+          onCloseExportModal={() => setIsExportModalOpen(false)}
+          onCopyHtml={handleCopyCode}
+          isCopiedHtml={copied}
+          onOpenSimulator={() => setShowHtmlPreview(true)}
+          onExportPdf={handleExportToPdf}
+          isExportingPdf={isExportingPdf}
+          pdfProgress={pdfProgress}
+          onPrintVectorPdf={handlePrintVectorPdf}
+          onDownloadMarkdown={handleDownloadRawMarkdown}
+          docTitle={displayDocTitle}
+          isMissionSecurityOpen={isMissionSecurityOpen}
+          onCloseMissionSecurity={() => setIsMissionSecurityOpen(false)}
+          securityConfig={securityConfig}
+          onChangeSecurityConfig={handleChangeSecurityConfig}
+          securityScanResult={securityScanResult}
+          onToggleSecurityEnabled={handleToggleSecurityEnabled}
+          onOpenMissionSecurity={() => setIsMissionSecurityOpen(true)}
+          onScrubEmbeddedExif={handleScrubEmbeddedExif}
+          exportPasscodeConfig={exportPasscodeConfig}
+          onChangeExportPasscodeConfig={setExportPasscodeConfig}
+          isEncryptingHtml={isEncryptingHtml}
+          isShortcutsOpen={isShortcutsOpen}
+          onCloseShortcuts={() => setIsShortcutsOpen(false)}
+          isLegalModalOpen={isLegalModalOpen}
+          legalInitialTab={legalInitialTab}
+          onCloseLegalModal={() => setIsLegalModalOpen(false)}
+          isVaultSetupModalOpen={isVaultSetupModalOpen && !(isGuestSession && hasAccountOrPin)}
+          onCloseVaultSetup={() => setIsVaultSetupModalOpen(false)}
+          onPinConfigured={handlePinConfigured}
+          onSessionLocked={handleLockSession}
+          onToast={addToast}
+              isOnboardingOpen={isOnboardingOpen}
+              onCloseOnboarding={() => setIsOnboardingOpen(false)}
+              onOpenVaultSetup={handleSafeOpenVaultSetup}
+              onOpenLegalNotice={handleOpenLegalNotice}
+              localAccount={isGuestSession ? null : localAccountState}
+              isPinSet={isGuestSession ? false : isPinSetState}
+              isGuestSession={isGuestSession}
+              studioThemeId={studioThemeId}
+              onChangeStudioTheme={handleChangeStudioTheme}
+              uiFontScale={uiFontScale}
+              onChangeUiFontScale={handleChangeUiFontScale}
+              toasts={toasts}
+              onDismissToast={dismissToast}
+            />
+
+            {/* Custom Theme Creation & Edit Modal */}
+            <CustomThemeModal
+              isOpen={isCustomThemeModalOpen}
+              onClose={() => {
+                setIsCustomThemeModalOpen(false);
+                setEditingCustomTheme(null);
+              }}
+              onSaveTheme={handleSaveCustomTheme}
+              onDeleteTheme={handleDeleteCustomTheme}
+              editingTheme={editingCustomTheme}
+              currentFontSetId={activeFontSetId}
+              onChangeFontSet={handleChangeFontSet}
+            />
+          </>
         )}
-      </AnimatePresence>
+
+      </div>
 
       {/* PDF Offscreen Render Canvas */}
-      {isExportingPdf && (
+      {isAuthenticated && isExportingPdf && (
         <div 
           id="pdf-offscreen-stage" 
           style={{
@@ -1102,10 +1870,13 @@ export default function App() {
             height: '1080px',
             overflow: 'hidden',
             zIndex: -99999,
-            pointerEvents: 'none'
+            pointerEvents: 'none',
+            ['--accent-color' as any]: activeAccentHex,
+            ['--accent-bg' as any]: hexToRgba(activeAccentHex, 0.12),
+            ['--accent-border' as any]: hexToRgba(activeAccentHex, 0.32),
           }}
         >
-          {slides.map((slide, sIdx) => (
+          {displaySlides.map((slide, sIdx) => (
             <div 
               key={sIdx}
               id={`pdf-slide-page-${sIdx}`}
@@ -1118,63 +1889,44 @@ export default function App() {
                 overflow: 'hidden'
               }}
             >
-              <SlideRenderer slide={slide} currentTheme={currentTheme} />
+              <SlideRenderer 
+                slide={slide} 
+                currentTheme={currentTheme} 
+                slideIndex={sIdx}
+                totalSlides={displaySlides.length}
+                masterConfig={displayMasterConfig}
+                fontSetId={activeFontSetId}
+              />
             </div>
           ))}
         </div>
       )}
 
-      {/* Presenter Prompter Modal */}
-      <PresenterPrompterModal
-        isOpen={showPrompterModal}
-        onClose={() => setShowPrompterModal(false)}
-        slides={slides}
-        currentSlideIdx={currentSlideIdx}
-        onSelectSlide={changeSlideIdx}
-        markdown={markdown}
-        onUpdateMarkdown={setMarkdown}
-        timerSeconds={timerSeconds}
-        isTimerRunning={isTimerRunning}
-        onToggleTimer={() => setIsTimerRunning(prev => !prev)}
-        onResetTimer={handleResetTimer}
-        formatTimer={formatTimer}
-      />
-
-      {/* Unified Export & Share Modal */}
-      <ExportModal
-        isOpen={isExportModalOpen}
-        onClose={() => setIsExportModalOpen(false)}
-        onDownloadHtml={handleDownloadFile}
-        onCopyHtml={handleCopyCode}
-        isCopiedHtml={copied}
-        onOpenSimulator={() => setShowHtmlPreview(true)}
-        onExportPdf={handleExportToPdf}
-        isExportingPdf={isExportingPdf}
-        pdfProgress={pdfProgress}
-        onPrintVectorPdf={handlePrintVectorPdf}
-        onDownloadMarkdown={handleDownloadRawMarkdown}
-        htmlSizeKb={new Blob([generatedHtml]).size / 1024}
-      />
-
-      {/* Keyboard Shortcuts Cheatsheet Modal */}
-      <ShortcutsModal
-        isOpen={isShortcutsOpen}
-        onClose={() => setIsShortcutsOpen(false)}
-      />
-
-      {/* Toast Notification Container */}
-      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
-
-      </div>
-
       {/* Vector Print Deck (Active only during native browser print via CSS @media print) */}
-      <div className="vector-print-stage hidden" aria-hidden="true">
-        {slides.map((slide, sIdx) => (
-          <div key={sIdx} className="vector-print-slide">
-            <SlideRenderer slide={slide} currentTheme={currentTheme} />
-          </div>
-        ))}
-      </div>
+      {isAuthenticated && (
+        <div 
+          className="vector-print-stage hidden" 
+          aria-hidden="true"
+          style={{
+            ['--accent-color' as any]: activeAccentHex,
+            ['--accent-bg' as any]: hexToRgba(activeAccentHex, 0.12),
+            ['--accent-border' as any]: hexToRgba(activeAccentHex, 0.32),
+          }}
+        >
+          {displaySlides.map((slide, sIdx) => (
+            <div key={sIdx} className="vector-print-slide">
+              <SlideRenderer 
+                slide={slide} 
+                currentTheme={currentTheme} 
+                slideIndex={sIdx}
+                totalSlides={displaySlides.length}
+                masterConfig={displayMasterConfig}
+                fontSetId={activeFontSetId}
+              />
+            </div>
+          ))}
+        </div>
+      )}
     </>
   );
 }

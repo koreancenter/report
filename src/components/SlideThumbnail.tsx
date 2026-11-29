@@ -2,24 +2,27 @@ import React, { useRef, useState, useEffect } from 'react';
 import { SlideData, ThemeId } from '../types';
 import { SLIDE_THEMES } from '../exporter';
 import { SlideRenderer } from './SlideRenderer';
+import { getThemeById } from '../utils/customThemes';
 
 interface SlideThumbnailProps {
   slide: SlideData;
   themeId?: ThemeId;
   className?: string;
   isActive?: boolean;
+  fontSetId?: string;
 }
 
 // 1920x1080 슬라이드를 작은 썸네일 박스 안에 완벽한 16:9 비율로 스케일링하여 렌더링
 export const SlideThumbnail: React.FC<SlideThumbnailProps> = React.memo(({
   slide,
-  themeId = 'deep-mission',
+  themeId = 'sejong-editorial',
   className = '',
-  isActive = false
+  isActive = false,
+  fontSetId
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState<number>(0.15);
-  const currentTheme = SLIDE_THEMES[themeId] || SLIDE_THEMES['deep-mission'];
+  const currentTheme = getThemeById(themeId);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -55,10 +58,10 @@ export const SlideThumbnail: React.FC<SlideThumbnailProps> = React.memo(({
   return (
     <div
       ref={containerRef}
-      className={`relative w-full aspect-video rounded-md overflow-hidden bg-[#0c0d0f] select-none pointer-events-none ${
+      className={`relative w-full aspect-video rounded-[2px] overflow-hidden ${currentTheme.bg} select-none pointer-events-none transition-all ${
         isActive 
-          ? 'border-2 border-[#c8a97e] shadow-lg ring-1 ring-[#c8a97e]/30' 
-          : 'border border-white/[0.08] shadow-xs'
+          ? 'shadow-[0_6px_18px_rgba(0,0,0,0.35)] opacity-100' 
+          : 'opacity-90'
       } ${className}`}
     >
       <div
@@ -69,13 +72,8 @@ export const SlideThumbnail: React.FC<SlideThumbnailProps> = React.memo(({
           height: '1080px',
         }}
       >
-        <SlideRenderer slide={slide} currentTheme={currentTheme} />
+        <SlideRenderer slide={slide} currentTheme={currentTheme} fontSetId={fontSetId} />
       </div>
-
-      {/* 미묘한 선택 하이라이트 글래스 오버레이 */}
-      {isActive && (
-        <div className="absolute inset-0 border border-[#c8a97e]/40 rounded-md pointer-events-none bg-[#c8a97e]/5" />
-      )}
     </div>
   );
 });

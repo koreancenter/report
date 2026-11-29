@@ -1,9 +1,154 @@
 import { SlideData, ThemeId, SlideTheme, ExporterConfig } from './types';
-import { getSlideCategory } from './utils/slideUtils';
-import { replaceIconTokensWithSvg, getSlideIconSvgString } from './utils/slideIcons';
+import { getSlideCategory, parseDiagramEntries } from './utils/slideUtils';
+import { replaceIconTokensWithSvg, getSlideIconSvgString, convertExplicitLineBreaksToHtml } from './utils/slideIcons';
+import { formatMasterPageNumber, getMasterFontFamilyCss } from './utils/masterUtils';
+import { getCuratedFontSet } from './utils/typography';
+
+const formatHtmlText = (raw: string): string =>
+  convertExplicitLineBreaksToHtml(replaceIconTokensWithSvg(raw));
 
 // 럭셔리 미니멀리즘 테마 정의 맵
 export const SLIDE_THEMES: Record<ThemeId, SlideTheme> = {
+  'studio-bw': {
+    id: 'studio-bw',
+    name: 'Black & White (모노크롬 에디션)',
+    bg: 'bg-[#FFFFFF]',
+    text: 'text-[#0A0A0A]',
+    accent: 'text-[#0A0A0A]',
+    muted: 'text-[#666666]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#F3F3F3]',
+    accentBg: 'bg-[#0A0A0A]/6',
+    accentBorder: 'border-[#0A0A0A]/18',
+    categoryBadge: 'BLACK & WHITE',
+    previewColors: {
+      bg: '#FFFFFF',
+      card: '#F3F3F3',
+      text: '#0A0A0A',
+      accent: '#0A0A0A'
+    }
+  },
+  'studio-spring': {
+    id: 'studio-spring',
+    name: 'Spring (봄 · 알라바스터 포레스트)',
+    bg: 'bg-[#FFFEFA]',
+    text: 'text-[#17241C]',
+    accent: 'text-[#B2404F]',
+    muted: 'text-[#627266]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#EDE9DE]',
+    accentBg: 'bg-[#B2404F]/10',
+    accentBorder: 'border-[#B2404F]/22',
+    categoryBadge: 'SPRING',
+    previewColors: {
+      bg: '#FFFEFA',
+      card: '#EDE9DE',
+      text: '#17241C',
+      accent: '#B2404F'
+    }
+  },
+  'studio-summer': {
+    id: 'studio-summer',
+    name: 'Summer (여름 · 라임스톤 코발트)',
+    bg: 'bg-[#FFFFFF]',
+    text: 'text-[#0E1B2A]',
+    accent: 'text-[#14599D]',
+    muted: 'text-[#5A6B7D]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#E8EEF4]',
+    accentBg: 'bg-[#14599D]/10',
+    accentBorder: 'border-[#14599D]/22',
+    categoryBadge: 'SUMMER',
+    previewColors: {
+      bg: '#FFFFFF',
+      card: '#E8EEF4',
+      text: '#0E1B2A',
+      accent: '#14599D'
+    }
+  },
+  'studio-autumn': {
+    id: 'studio-autumn',
+    name: 'Autumn (가을 · 한지 테라코타)',
+    bg: 'bg-[#FBF8F3]',
+    text: 'text-[#221914]',
+    accent: 'text-[#9A3B1E]',
+    muted: 'text-[#6E5C52]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#EAE0D3]',
+    accentBg: 'bg-[#9A3B1E]/10',
+    accentBorder: 'border-[#9A3B1E]/24',
+    categoryBadge: 'AUTUMN',
+    previewColors: {
+      bg: '#FBF8F3',
+      card: '#EAE0D3',
+      text: '#221914',
+      accent: '#9A3B1E'
+    }
+  },
+  'studio-winter': {
+    id: 'studio-winter',
+    name: 'Winter (겨울 · 프로스트 피오르드)',
+    bg: 'bg-[#FAFBFD]',
+    text: 'text-[#111C28]',
+    accent: 'text-[#1D5D8E]',
+    muted: 'text-[#5D7085]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#E3E9F0]',
+    accentBg: 'bg-[#1D5D8E]/10',
+    accentBorder: 'border-[#1D5D8E]/22',
+    categoryBadge: 'WINTER',
+    previewColors: {
+      bg: '#FAFBFD',
+      card: '#E3E9F0',
+      text: '#111C28',
+      accent: '#1D5D8E'
+    }
+  },
+  'sejong-editorial': {
+    id: 'sejong-editorial',
+    name: '세종 에디토리얼 화이트 (Sejong Editorial)',
+    bg: 'bg-[#FFFFFF]',
+    text: 'text-[#111111]',
+    accent: 'text-[#B81D24]',
+    muted: 'text-[#666662]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#F5F4EF]',
+    accentBg: 'bg-[#B81D24]/10',
+    accentBorder: 'border-[#B81D24]/25',
+    categoryBadge: 'EDITORIAL',
+    previewColors: {
+      bg: '#FFFFFF',
+      card: '#F5F4EF',
+      text: '#111111',
+      accent: '#B81D24'
+    }
+  },
+  'sumi-azure': {
+    id: 'sumi-azure',
+    name: '수미 블랙 & 럭셔리 블루 (Sumi Azure)',
+    bg: 'bg-[#08090C]',
+    text: 'text-[#F1F5F9]',
+    accent: 'text-[#8EC5FC]',
+    muted: 'text-[#8A99AD]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#10141D]',
+    accentBg: 'bg-[#8EC5FC]/12',
+    accentBorder: 'border-[#8EC5FC]/30',
+    categoryBadge: 'SUMI AZURE',
+    previewColors: {
+      bg: '#08090C',
+      card: '#10141D',
+      text: '#F1F5F9',
+      accent: '#8EC5FC'
+    }
+  },
   'sacred-ivory': {
     id: 'sacred-ivory',
     name: '아틀리에 아이보리 (Sacred Ivory)',
@@ -11,26 +156,218 @@ export const SLIDE_THEMES: Record<ThemeId, SlideTheme> = {
     text: 'text-[#2a2723]',
     accent: 'text-[#b45309]',
     muted: 'text-[#78716c]',
-    fontFamily: '"Plus Jakarta Sans", serif',
-    fontClass: 'font-serif',
+    fontFamily: '',
+    fontClass: '',
     cardBg: 'bg-[#ffffff]',
     accentBg: 'bg-[#b45309]/10',
     accentBorder: 'border-[#b45309]/30',
-    categoryBadge: 'EDITORIAL'
+    categoryBadge: 'EDITORIAL',
+    previewColors: {
+      bg: '#FAF7F0',
+      card: '#FFFFFF',
+      text: '#2A2723',
+      accent: '#B45309'
+    }
   },
-  'deep-mission': {
-    id: 'deep-mission',
-    name: '아카이브 버건디 (Deep Mission)',
-    bg: 'bg-[#1b0d14]',
-    text: 'text-[#F4EFEB]',
-    accent: 'text-[#D4AF37]',
-    muted: 'text-[#a2959d]',
-    fontFamily: '"Playfair Display", Georgia, serif',
-    fontClass: 'font-serif',
-    cardBg: 'bg-[#28151f]',
-    accentBg: 'bg-[#D4AF37]/10',
-    accentBorder: 'border-[#D4AF37]/50',
-    categoryBadge: 'CURATED'
+  'dawn-indigo': {
+    id: 'dawn-indigo',
+    name: '새벽 인디고 (Dawn Indigo)',
+    bg: 'bg-[#0f172a]',
+    text: 'text-[#f8fafc]',
+    accent: 'text-[#38bdf8]',
+    muted: 'text-[#94a3b8]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#1e293b]',
+    accentBg: 'bg-[#38bdf8]/15',
+    accentBorder: 'border-[#38bdf8]/40',
+    categoryBadge: 'DAWN',
+    previewColors: {
+      bg: '#0F172A',
+      card: '#1E293B',
+      text: '#F8FAFC',
+      accent: '#38BDF8'
+    }
+  },
+  'calm-monochrome': {
+    id: 'calm-monochrome',
+    name: '세종 모노크롬 (Sejong Monochrome)',
+    bg: 'bg-[#0C0C0E]',
+    text: 'text-[#F2EFE9]',
+    accent: 'text-[#DFD6C7]',
+    muted: 'text-[#9E9A92]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#151518]',
+    accentBg: 'bg-[#F2EFE9]/8',
+    accentBorder: 'border-transparent',
+    categoryBadge: 'MONOCHROME',
+    previewColors: {
+      bg: '#0C0C0E',
+      card: '#151518',
+      text: '#F2EFE9',
+      accent: '#DFD6C7'
+    }
+  },
+  'modern-contemporary': {
+    id: 'modern-contemporary',
+    name: '모던 컨템포러리 (Modern Contemporary)',
+    bg: 'bg-[#fafaf9]',
+    text: 'text-[#1c1917]',
+    accent: 'text-[#0284c7]',
+    muted: 'text-[#78716c]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#ffffff]',
+    accentBg: 'bg-[#0284c7]/10',
+    accentBorder: 'border-[#0284c7]/30',
+    categoryBadge: 'CONTEMPORARY',
+    previewColors: {
+      bg: '#FAFAF9',
+      card: '#FFFFFF',
+      text: '#1C1917',
+      accent: '#0284C7'
+    }
+  },
+  'sacred-burgundy': {
+    id: 'sacred-burgundy',
+    name: '성스러운 버건디 (Sacred Burgundy)',
+    bg: 'bg-[#2d0b17]',
+    text: 'text-[#fef2f2]',
+    accent: 'text-[#fbbf24]',
+    muted: 'text-[#fca5a5]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#401221]',
+    accentBg: 'bg-[#fbbf24]/15',
+    accentBorder: 'border-[#fbbf24]/40',
+    categoryBadge: 'SACRED',
+    previewColors: {
+      bg: '#2D0B17',
+      card: '#401221',
+      text: '#FEF2F2',
+      accent: '#FBBF24'
+    }
+  },
+  'forest-sage': {
+    id: 'forest-sage',
+    name: '포레스트 세이지 (Forest Sage)',
+    bg: 'bg-[#0d1a14]',
+    text: 'text-[#f0fdf4]',
+    accent: 'text-[#34d399]',
+    muted: 'text-[#86efac]/70',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#15271f]',
+    accentBg: 'bg-[#34d399]/15',
+    accentBorder: 'border-[#34d399]/40',
+    categoryBadge: 'BOTANICAL',
+    previewColors: {
+      bg: '#0D1A14',
+      card: '#15271F',
+      text: '#F0FDF4',
+      accent: '#34D399'
+    }
+  },
+  'warm-terracotta': {
+    id: 'warm-terracotta',
+    name: '웜 테라코타 (Warm Terracotta)',
+    bg: 'bg-[#fbf6f0]',
+    text: 'text-[#2b1f1a]',
+    accent: 'text-[#c2410c]',
+    muted: 'text-[#8c6d62]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#ffffff]',
+    accentBg: 'bg-[#c2410c]/10',
+    accentBorder: 'border-[#c2410c]/30',
+    categoryBadge: 'EARTHEN',
+    previewColors: {
+      bg: '#FBF6F0',
+      card: '#FFFFFF',
+      text: '#2B1F1A',
+      accent: '#C2410C'
+    }
+  },
+  'midnight-sapphire': {
+    id: 'midnight-sapphire',
+    name: '미드나잇 사파이어 (Midnight Sapphire)',
+    bg: 'bg-[#070e24]',
+    text: 'text-[#f1f5f9]',
+    accent: 'text-[#60a5fa]',
+    muted: 'text-[#94a3b8]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#101b42]',
+    accentBg: 'bg-[#60a5fa]/15',
+    accentBorder: 'border-[#60a5fa]/40',
+    categoryBadge: 'SAPPHIRE',
+    previewColors: {
+      bg: '#070E24',
+      card: '#101B42',
+      text: '#F1F5F9',
+      accent: '#60A5FA'
+    }
+  },
+  'desert-sand': {
+    id: 'desert-sand',
+    name: '데저트 샌드 (Desert Sand)',
+    bg: 'bg-[#f5efe6]',
+    text: 'text-[#2e261f]',
+    accent: 'text-[#a16207]',
+    muted: 'text-[#7d6f61]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#ede3d3]',
+    accentBg: 'bg-[#a16207]/15',
+    accentBorder: 'border-[#a16207]/35',
+    categoryBadge: 'DESERT',
+    previewColors: {
+      bg: '#F5EFE6',
+      card: '#EDE3D3',
+      text: '#2E261F',
+      accent: '#A16207'
+    }
+  },
+  'espresso-bronze': {
+    id: 'espresso-bronze',
+    name: '에스프레소 브론즈 (Espresso Bronze)',
+    bg: 'bg-[#14100e]',
+    text: 'text-[#f7f2ee]',
+    accent: 'text-[#f59e0b]',
+    muted: 'text-[#a89c94]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#251d1a]',
+    accentBg: 'bg-[#f59e0b]/15',
+    accentBorder: 'border-[#f59e0b]/40',
+    categoryBadge: 'BRONZE',
+    previewColors: {
+      bg: '#14100E',
+      card: '#251D1A',
+      text: '#F7F2EE',
+      accent: '#F59E0B'
+    }
+  },
+  'nordic-frost': {
+    id: 'nordic-frost',
+    name: '노르딕 프로스트 (Nordic Frost)',
+    bg: 'bg-[#f8fafc]',
+    text: 'text-[#0f172a]',
+    accent: 'text-[#0284c7]',
+    muted: 'text-[#64748b]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#ffffff]',
+    accentBg: 'bg-[#0284c7]/10',
+    accentBorder: 'border-[#0284c7]/30',
+    categoryBadge: 'NORDIC',
+    previewColors: {
+      bg: '#F8FAFC',
+      card: '#FFFFFF',
+      text: '#0F172A',
+      accent: '#0284C7'
+    }
   },
   'dark-obsidian': {
     id: 'dark-obsidian',
@@ -39,12 +376,18 @@ export const SLIDE_THEMES: Record<ThemeId, SlideTheme> = {
     text: 'text-[#f8fafc]',
     accent: 'text-[#f5c75d]',
     muted: 'text-[#64748b]',
-    fontFamily: '"Plus Jakarta Sans", sans-serif',
-    fontClass: 'font-sans',
+    fontFamily: '',
+    fontClass: '',
     cardBg: 'bg-[#14181f]',
     accentBg: 'bg-[#f5c75d]/15',
     accentBorder: 'border-[#f5c75d]/40',
-    categoryBadge: 'MINIMAL'
+    categoryBadge: 'MINIMAL',
+    previewColors: {
+      bg: '#090B0D',
+      card: '#14181F',
+      text: '#F8FAFC',
+      accent: '#F5C75D'
+    }
   },
   'swiss-light': {
     id: 'swiss-light',
@@ -53,12 +396,18 @@ export const SLIDE_THEMES: Record<ThemeId, SlideTheme> = {
     text: 'text-[#111111]',
     accent: 'text-[#e11d48]',
     muted: 'text-[#666666]',
-    fontFamily: '"Plus Jakarta Sans", sans-serif',
-    fontClass: 'font-sans',
+    fontFamily: '',
+    fontClass: '',
     cardBg: 'bg-[#f4f4f5]',
     accentBg: 'bg-[#e11d48]/10',
     accentBorder: 'border-[#e11d48]/40',
-    categoryBadge: 'PRECISION'
+    categoryBadge: 'PRECISION',
+    previewColors: {
+      bg: '#FFFFFF',
+      card: '#F4F4F5',
+      text: '#111111',
+      accent: '#E11D48'
+    }
   },
   'modern-business': {
     id: 'modern-business',
@@ -67,12 +416,18 @@ export const SLIDE_THEMES: Record<ThemeId, SlideTheme> = {
     text: 'text-[#111827]',
     accent: 'text-[#1e3a8a]',
     muted: 'text-[#64748b]',
-    fontFamily: '"Plus Jakarta Sans", sans-serif',
-    fontClass: 'font-sans',
+    fontFamily: '',
+    fontClass: '',
     cardBg: 'bg-[#f8fafc]',
     accentBg: 'bg-[#dbeafe]/50',
     accentBorder: 'border-[#bfdbfe]',
-    categoryBadge: 'ENTERPRISE'
+    categoryBadge: 'ENTERPRISE',
+    previewColors: {
+      bg: '#FFFFFF',
+      card: '#F8FAFC',
+      text: '#111827',
+      accent: '#1E3A8A'
+    }
   },
   'cosmic-slate': {
     id: 'cosmic-slate',
@@ -81,12 +436,38 @@ export const SLIDE_THEMES: Record<ThemeId, SlideTheme> = {
     text: 'text-[#f1f5f9]',
     accent: 'text-[#38bdf8]',
     muted: 'text-[#707e94]',
-    fontFamily: '"Plus Jakarta Sans", sans-serif',
-    fontClass: 'font-sans',
+    fontFamily: '',
+    fontClass: '',
     cardBg: 'bg-[#202730]',
     accentBg: 'bg-[#38bdf8]/15',
     accentBorder: 'border-[#38bdf8]/50',
-    categoryBadge: 'COSMIC'
+    categoryBadge: 'COSMIC',
+    previewColors: {
+      bg: '#15191E',
+      card: '#202730',
+      text: '#F1F5F9',
+      accent: '#38BDF8'
+    }
+  },
+  'deep-mission': {
+    id: 'deep-mission',
+    name: '아카이브 버건디 (Deep Mission)',
+    bg: 'bg-[#1b0d14]',
+    text: 'text-[#F4EFEB]',
+    accent: 'text-[#D4AF37]',
+    muted: 'text-[#a2959d]',
+    fontFamily: '',
+    fontClass: '',
+    cardBg: 'bg-[#28151f]',
+    accentBg: 'bg-[#D4AF37]/10',
+    accentBorder: 'border-[#D4AF37]/50',
+    categoryBadge: 'CURATED',
+    previewColors: {
+      bg: '#1B0D14',
+      card: '#28151F',
+      text: '#F4EFEB',
+      accent: '#D4AF37'
+    }
   }
 };
 
@@ -99,97 +480,322 @@ export { getSlideCategory } from './utils/slideUtils';
 export function generateSingleHtmlCode(
   slides: SlideData[],
   config: ExporterConfig,
-  customTitle: string = "16:9 프레젠테이션"
+  customTitle: string = "16:9 프레젠테이션",
+  fontSetId?: string,
+  themeOverride?: SlideTheme
 ): string {
-  const currentTheme = SLIDE_THEMES[config.themeId] || SLIDE_THEMES['sacred-ivory'];
+  const currentTheme = themeOverride || SLIDE_THEMES[config.themeId] || SLIDE_THEMES['sejong-editorial'];
+  const activeFontId = fontSetId || config.fontSetId;
+  const activeFontSet = activeFontId ? getCuratedFontSet(activeFontId) : null;
   const slideStyles = getEmbeddedStyles();
   const slidesHtml = slides.map((slide, idx) => {
     const isActive = idx === 0 ? 'active' : '';
     let layoutClass = 'layout-text';
     let contentHtml = '';
 
-    const title = replaceIconTokensWithSvg(slide.title);
-    const subtitle = slide.subtitle ? replaceIconTokensWithSvg(slide.subtitle) : '';
-    const content = slide.content.map(c => replaceIconTokensWithSvg(c));
-    const items = slide.items.map(it => replaceIconTokensWithSvg(it));
+    const title = formatHtmlText(slide.title);
+    const subtitle = slide.subtitle ? formatHtmlText(slide.subtitle) : '';
+    const content = slide.content.map(c => formatHtmlText(c));
+    const items = slide.items.map(it => formatHtmlText(it));
 
     const badgeText = getSlideCategory(slide);
     const hasBadge = badgeText && badgeText !== '없음' && badgeText !== 'none';
     const hasIcon = Boolean(slide.icon);
-    const iconSvg = hasIcon ? getSlideIconSvgString(slide.icon!, { size: 30, strokeWidth: 1.8 }) : '';
-    const iconBadgeHtml = hasIcon ? `<div class="hero-icon-badge" style="display: inline-flex; align-items: center; justify-content: center; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.06); color: var(--accent-color, #fbbf24); margin-bottom: 20px;">${iconSvg}</div>` : '';
+    const iconSvg = hasIcon ? getSlideIconSvgString(slide.icon!, { size: 28, strokeWidth: 1.6 }) : '';
+    const iconBadgeHtml = hasIcon ? `<div class="hero-icon-badge" style="display: inline-flex; align-items: center; justify-content: center; color: var(--accent-color, #B81D24); margin-bottom: 16px;">${iconSvg}</div>` : '';
     const badgeHtml = hasBadge ? `<div class="bible-badge">${badgeText}</div>` : '';
-    const headerBadgesHtml = (hasIcon || hasBadge) ? `<div class="slide-header-badges" style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px;">${iconBadgeHtml}${badgeHtml}</div>` : '';
-    
-    // 프리셋 클래스 제거
-    const fontClass = ''; /* font가 제거됨 */
+    const headerBadgesHtml = (hasIcon || hasBadge) ? `<div class="slide-header-badges" style="display: flex; align-items: center; gap: 14px; margin-bottom: 24px;">${iconBadgeHtml}${badgeHtml}</div>` : '';
 
-    // 슬라이드별 타입에 따른 커스텀 바닐라-HTML 조립
-    if (slide.type === 'cover') {
-      layoutClass = `layout-cover`.trim();
-      const coverIconSvg = hasIcon ? getSlideIconSvgString(slide.icon!, { size: 44, strokeWidth: 1.8 }) : '';
-      const coverIconBadge = hasIcon ? `<div class="hero-icon-badge cover-icon" style="display: inline-flex; align-items: center; justify-content: center; padding: 12px 16px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: var(--accent-color, #fbbf24); margin-bottom: 24px;">${coverIconSvg}</div>` : '';
-      contentHtml = `
-        <div class="cover-container">
-          ${coverIconBadge}
-          ${badgeHtml}
-          ${!hasBadge && !hasIcon ? `<div class="church-accent-line"></div>` : ''}
-          <h1 class="cover-title">${title}</h1>
-          ${subtitle ? `<h2 class="cover-subtitle">${subtitle}</h2>` : ''}
-          <div class="cover-footer">Presentation System</div>
+    const renderHtmlTable = (table?: SlideData['table'], compact: boolean = false): string => {
+      if (!table || table.headers.length === 0) return '';
+      const isDense = compact || table.headers.length >= 5 || table.rows.length >= 6;
+      const pad = isDense ? '12px 16px' : '16px 20px';
+      const headSize = isDense ? '16px' : '18px';
+      const cellSize = isDense ? '19px' : '22px';
+      return `
+        <div class="editorial-table-wrap" style="width: 100%; overflow-x: auto; margin: 12px 0;">
+          <table class="editorial-table" style="width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums;">
+            <thead>
+              <tr style="border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);">
+                ${table.headers.map((h, hIdx) => `<th style="padding: ${pad}; ${hIdx === 0 ? 'padding-left: 0;' : ''} ${hIdx === table.headers.length - 1 ? 'padding-right: 0;' : ''} font-size: ${headSize}; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.8; color: var(--accent-color, currentColor); white-space: nowrap;">${formatHtmlText(h)}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody>
+              ${table.rows.map(row => `
+                <tr style="border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);">
+                  ${row.map((cell, cIdx) => `<td style="padding: ${pad}; ${cIdx === 0 ? 'padding-left: 0; font-weight: 500; opacity: 0.95;' : 'opacity: 0.84;'} ${cIdx === row.length - 1 ? 'padding-right: 0;' : ''} font-size: ${cellSize}; line-height: 1.6; font-variant-numeric: tabular-nums;">${formatHtmlText(cell)}</td>`).join('')}
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
         </div>
       `;
-    } else if (slide.type === 'stats') {
-      layoutClass = `layout-stats`.trim();
-      let statsItemsHtml = '';
-      
-      const combinedItems = [...items, ...content];
-      // 0.17% 나 1위, 2위 처럼 강조할 수치와 내용을 수려한 대형 카드 열로 전환
-      if (combinedItems.length > 0) {
-        statsItemsHtml = `<div class="stats-grid">`;
-        combinedItems.forEach(item => {
-          // 대괄호 수치 패턴 매칭 (예: [7,400개 종족] 미전도 종족 복음화율)
-          const bracketMatch = item.match(/^\[(.*?)\]\s*(.*)/);
-          if (bracketMatch) {
-            const num = bracketMatch[1].trim();
-            const text = bracketMatch[2].trim().replace(/^[:\-\s]+/, '');
-            statsItemsHtml += `
-              <div class="stat-card">
-                <div class="stat-number">${num}</div>
-                <div class="stat-label">${text}</div>
-              </div>
-            `;
-            return;
-          }
+    };
 
-          // 숫자와 설명을 파싱하여 크게 분할
-          const numMatch = item.match(/(\d+(?:\.\d+)?%|\b\d+\s*(?:위|개국|명|배))/);
-          if (numMatch) {
-            const num = numMatch[1];
-            const text = item.replace(num, '').trim().replace(/^[:\-\s]+/, '');
-            statsItemsHtml += `
-              <div class="stat-card">
-                <div class="stat-number">${num}</div>
-                <div class="stat-label">${text}</div>
+    // 슬라이드별 타입에 따른 커스텀 바닐라-HTML 조립
+    if (slide.type === 'process') {
+      layoutClass = `layout-process`.trim();
+      const steps = parseDiagramEntries(slide.items, slide.content, 5);
+      const extraNotes = slide.items.length > 0
+        ? content.filter(c => !c.match(/^!\[(.*?)\]\s*\((.*?)\)$/) && !c.startsWith('<!--'))
+        : [];
+      const stepsHtml = steps.length === 0
+        ? `<div style="border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); padding: 48px 0; text-align: center; opacity: 0.6; font-size: 20px;">목록 항목(- 단계명 : 설명)을 입력하면 단계별 흐름이 표시됩니다.</div>`
+        : `<div style="width: 100%; display: flex; align-items: stretch; gap: 12px;">
+            ${steps.map((step, sIdx) => `
+              <div style="flex: 1; min-width: 0; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); padding-top: 24px; display: flex; flex-direction: column; justify-content: flex-start;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
+                  <span style="font-family: monospace; font-size: 13px; letter-spacing: 0.2em; font-weight: 600; color: var(--accent-color, currentColor); opacity: 0.85;">STEP ${String(sIdx + 1).padStart(2, '0')}</span>
+                  <span style="width: 6px; height: 6px; border-radius: 9999px; background: var(--accent-color, currentColor); opacity: 0.75;"></span>
+                </div>
+                <h3 style="font-size: ${steps.length >= 5 ? '23px' : '26px'}; font-weight: 600; line-height: 1.32; letter-spacing: -0.015em; margin-bottom: 12px;">${formatHtmlText(step.label)}</h3>
+                ${step.body ? `<p style="font-size: ${steps.length >= 5 ? '17px' : '19px'}; opacity: 0.8; line-height: 1.74;">${formatHtmlText(step.body)}</p>` : ''}
               </div>
-            `;
-          } else {
-            statsItemsHtml += `
-              <div class="stat-card plain">
-                <div class="stat-label-full">${item}</div>
-              </div>
-            `;
-          }
-        });
-        statsItemsHtml += `</div>`;
-      }
+              ${sIdx < steps.length - 1 ? `
+                <div style="flex-shrink: 0; display: flex; align-items: flex-start; padding: 22px 4px 0; opacity: 0.45; color: var(--accent-color, currentColor);">
+                  <svg width="24" height="16" viewBox="0 0 24 16" fill="none"><path d="M2 8h18m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+              ` : ''}
+            `).join('')}
+          </div>`;
 
       contentHtml = `
-        <div class="stats-container">
-          ${headerBadgesHtml}
-          <h2 class="section-title">${title}</h2>
-          ${subtitle ? `<p class="section-subtitle">${subtitle}</p>` : ''}
-          ${statsItemsHtml}
+        <div class="process-container" style="width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between; text-align: left;">
+          <div>
+            ${headerBadgesHtml}
+            <h2 class="section-title" style="font-size: 56px; line-height: 1.18; margin-bottom: 12px;">${title}</h2>
+            ${subtitle ? `<p class="section-subtitle" style="font-size: 24px; opacity: 0.68; margin-bottom: 0; line-height: 1.72;">${subtitle}</p>` : ''}
+          </div>
+          <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 16px 0;">
+            ${stepsHtml}
+            ${renderHtmlTable(slide.table, true)}
+          </div>
+          ${extraNotes.length > 0 ? `<div style="padding-top: 18px; border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); opacity: 0.68; font-size: 18px; display: flex; flex-wrap: wrap; gap: 12px 32px;">${extraNotes.map(n => `<span>${n}</span>`).join('')}</div>` : ''}
+        </div>
+      `;
+    } else if (slide.type === 'timeline') {
+      layoutClass = `layout-timeline`.trim();
+      const entries = parseDiagramEntries(slide.items, slide.content);
+      const isHorizontal = entries.length > 0 && entries.length <= 4;
+      const timelineBodyHtml = entries.length === 0
+        ? `<div style="border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); padding: 48px 0; text-align: center; opacity: 0.6; font-size: 20px;">- 2024 : 발리 센터 개소 형식으로 항목을 입력하면 타임라인이 생성됩니다.</div>`
+        : isHorizontal
+        ? `<div style="width: 100%; position: relative; padding-top: 8px;">
+            <div style="position: absolute; left: 0; right: 0; top: 50px; height: 1px; background: color-mix(in srgb, currentColor 20%, transparent);"></div>
+            <div style="display: grid; grid-template-columns: repeat(${entries.length}, minmax(0, 1fr)); gap: 40px;">
+              ${entries.map((entry, eIdx) => {
+                const period = entry.body ? formatHtmlText(entry.label) : String(eIdx + 1).padStart(2, '0');
+                const detail = entry.body ? formatHtmlText(entry.body) : formatHtmlText(entry.label);
+                return `
+                  <div style="min-width: 0; display: flex; flex-direction: column;">
+                    <div style="height: 36px; display: flex; align-items: flex-end; padding-bottom: 8px;">
+                      <span style="font-family: monospace; font-size: 16px; font-weight: 600; letter-spacing: 0.06em; color: var(--accent-color, currentColor); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${period}</span>
+                    </div>
+                    <div style="position: relative; z-index: 2; height: 14px; display: flex; align-items: center; margin-bottom: 20px;">
+                      <span style="width: 12px; height: 12px; border-radius: 9999px; background: var(--accent-color, currentColor); display: inline-block;"></span>
+                    </div>
+                    <div style="width: 1px; height: 20px; background: color-mix(in srgb, currentColor 18%, transparent); margin-bottom: 16px;"></div>
+                    <div style="font-size: 21px; line-height: 1.72; opacity: 0.88;">${detail}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>`
+        : `<div style="width: 100%; max-width: 1024px; position: relative; padding-left: 36px; border-left: 1px solid color-mix(in srgb, currentColor 20%, transparent); display: flex; flex-direction: column; gap: 24px;">
+            ${entries.slice(0, 7).map((entry, eIdx) => {
+              const period = entry.body ? formatHtmlText(entry.label) : String(eIdx + 1).padStart(2, '0');
+              const detail = entry.body ? formatHtmlText(entry.body) : formatHtmlText(entry.label);
+              return `
+                <div style="position: relative; display: grid; grid-template-columns: 3fr 9fr; gap: 32px; align-items: baseline;">
+                  <span style="position: absolute; left: -41.5px; top: 9px; width: 10px; height: 10px; border-radius: 9999px; background: var(--accent-color, currentColor);"></span>
+                  <div style="font-family: monospace; font-size: 17px; font-weight: 600; letter-spacing: 0.05em; color: var(--accent-color, currentColor);">${period}</div>
+                  <div style="font-size: 21px; line-height: 1.68; opacity: 0.88;">${detail}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>`;
+
+      contentHtml = `
+        <div class="timeline-container" style="width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between; text-align: left;">
+          <div>
+            ${headerBadgesHtml}
+            <h2 class="section-title" style="font-size: 56px; line-height: 1.18; margin-bottom: 12px;">${title}</h2>
+            ${subtitle ? `<p class="section-subtitle" style="font-size: 24px; opacity: 0.68; margin-bottom: 0; line-height: 1.72;">${subtitle}</p>` : ''}
+          </div>
+          <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 16px 0;">
+            ${timelineBodyHtml}
+            ${renderHtmlTable(slide.table, true)}
+          </div>
+        </div>
+      `;
+    } else if (slide.type === 'matrix') {
+      layoutClass = `layout-matrix`.trim();
+      const quadrants = parseDiagramEntries(slide.items, slide.content, 4);
+      const cellsHtml = [0, 1, 2, 3].map((qIdx) => {
+        const q = quadrants[qIdx];
+        const hairlineStyle =
+          qIdx === 0
+            ? 'border-right: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); padding: 0 48px 32px 0;'
+            : qIdx === 1
+            ? 'border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); padding: 0 0 32px 48px;'
+            : qIdx === 2
+            ? 'border-right: 1px solid color-mix(in srgb, currentColor 15%, transparent); padding: 32px 48px 0 0;'
+            : 'padding: 32px 0 0 48px;';
+        return `
+          <div style="display: flex; flex-direction: column; justify-content: flex-start; min-width: 0; ${hairlineStyle}">
+            <div style="font-family: monospace; font-size: 12px; letter-spacing: 0.22em; color: var(--accent-color, currentColor); opacity: 0.7; margin-bottom: 12px;">${String(qIdx + 1).padStart(2, '0')} · QUADRANT</div>
+            ${q
+              ? `<h3 style="font-size: 28px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.3; margin-bottom: 12px;">${formatHtmlText(q.label)}</h3>
+                 ${q.body ? `<p style="font-size: 20px; opacity: 0.8; line-height: 1.74;">${formatHtmlText(q.body)}</p>` : ''}`
+              : `<span style="opacity: 0.25; font-size: 20px;">—</span>`}
+          </div>
+        `;
+      }).join('');
+
+      contentHtml = `
+        <div class="matrix-container" style="width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between; text-align: left;">
+          <div style="margin-bottom: 16px;">
+            ${headerBadgesHtml}
+            <h2 class="section-title" style="font-size: 54px; line-height: 1.18; margin-bottom: 8px;">${title}</h2>
+            ${subtitle ? `<p class="section-subtitle" style="font-size: 24px; opacity: 0.68; margin-bottom: 0; line-height: 1.7;">${subtitle}</p>` : ''}
+          </div>
+          <div style="flex: 1; width: 100%; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; padding-top: 8px;">
+            ${cellsHtml}
+          </div>
+        </div>
+      `;
+    } else if (slide.type === 'cover') {
+      layoutClass = `layout-cover`.trim();
+      const coverIconSvg = hasIcon ? getSlideIconSvgString(slide.icon!, { size: 36, strokeWidth: 1.4 }) : '';
+      const coverIconBadge = hasIcon ? `<div class="hero-icon-badge cover-icon" style="display: inline-flex; align-items: center; justify-content: center; color: var(--accent-color, #DFD6C7); margin-bottom: 24px;">${coverIconSvg}</div>` : '';
+      const coverImages = slide.images || [];
+      const nonImgCoverContent = content.filter(p => !p.match(/^!\[(.*?)\]\s*\((.*?)\)$/));
+      const coverBodyHtml = nonImgCoverContent.map(c => {
+        if (c.startsWith('### ')) {
+          return `<h3 style="font-size: 24px; font-weight: 600; color: var(--accent-color, #DFD6C7); margin: 16px 0 8px;">${c.replace(/^###\s+/, '')}</h3>`;
+        }
+        return `<p style="font-size: 21px; line-height: 1.78; opacity: 0.82; margin-bottom: 10px;">${c}</p>`;
+      }).join('');
+
+      if (coverImages.length > 0) {
+        const rightCoverMediaHtml = coverImages.length === 1
+          ? `<figure style="width: 100%; max-height: 580px;"><div style="width: 100%; height: 540px; border-radius: 2px; overflow: hidden;"><img src="${coverImages[0].url}" alt="${coverImages[0].alt || 'Cover visual'}" style="width: 100%; height: 100%; object-fit: cover;" /></div>${coverImages[0].alt ? `<figcaption style="margin-top: 12px; font-size: 13px; opacity: 0.6; text-align: center;">${coverImages[0].alt}</figcaption>` : ''}</figure>`
+          : coverImages.length === 2
+          ? `<div style="display: flex; flex-direction: column; gap: 20px;">${coverImages.map(img => `<figure><div style="width: 100%; height: 270px; border-radius: 2px; overflow: hidden;"><img src="${img.url}" alt="${img.alt || 'Cover visual'}" style="width: 100%; height: 100%; object-fit: cover;" /></div>${img.alt ? `<figcaption style="margin-top: 8px; font-size: 12px; opacity: 0.6; text-align: center;">${img.alt}</figcaption>` : ''}</figure>`).join('')}</div>`
+          : `<div style="display: flex; flex-direction: column; gap: 16px;">
+              <figure><div style="width: 100%; height: 320px; border-radius: 2px; overflow: hidden;"><img src="${coverImages[0].url}" alt="${coverImages[0].alt || 'Cover visual'}" style="width: 100%; height: 100%; object-fit: cover;" /></div>${coverImages[0].alt ? `<figcaption style="margin-top: 8px; font-size: 12px; opacity: 0.6; text-align: center;">${coverImages[0].alt}</figcaption>` : ''}</figure>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                ${coverImages.slice(1, 3).map(img => `<figure><div style="width: 100%; height: 200px; border-radius: 2px; overflow: hidden;"><img src="${img.url}" alt="${img.alt || 'Cover visual'}" style="width: 100%; height: 100%; object-fit: cover;" /></div>${img.alt ? `<figcaption style="margin-top: 6px; font-size: 11px; opacity: 0.6; text-align: center;">${img.alt}</figcaption>` : ''}</figure>`).join('')}
+              </div>
+            </div>`;
+
+        contentHtml = `
+          <div class="cover-container" style="display: grid; grid-template-columns: 7fr 5fr; gap: 56px; align-items: center; text-align: left; width: 100%; height: 100%;">
+            <div style="min-width: 0;">
+              ${coverIconBadge}
+              ${badgeHtml}
+              ${!hasBadge && !hasIcon ? `<div class="church-accent-line"></div>` : ''}
+              <h1 class="cover-title" style="font-size: 68px; margin-bottom: 22px;">${title}</h1>
+              ${subtitle ? `<h2 class="cover-subtitle" style="font-size: 26px; margin-bottom: 26px;">${subtitle}</h2>` : ''}
+              ${coverBodyHtml}
+              ${items.length > 0 ? `
+                <div style="margin-top: 22px; padding-top: 20px; border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); display: flex; flex-direction: column; gap: 10px; opacity: 0.8; font-size: 19px;">
+                  ${items.map((it, iIdx) => `<div style="display: flex; align-items: baseline; gap: 14px;"><span style="font-family: monospace; font-size: 12px; opacity: 0.5;">0${iIdx + 1}</span><span>${it}</span></div>`).join('')}
+                </div>
+              ` : ''}
+            </div>
+            <div style="min-width: 0;">${rightCoverMediaHtml}</div>
+          </div>
+        `;
+      } else {
+        contentHtml = `
+          <div class="cover-container">
+            ${coverIconBadge}
+            ${badgeHtml}
+            ${!hasBadge && !hasIcon ? `<div class="church-accent-line"></div>` : ''}
+            <h1 class="cover-title">${title}</h1>
+            ${subtitle ? `<h2 class="cover-subtitle">${subtitle}</h2>` : ''}
+            ${coverBodyHtml}
+            ${items.length > 0 ? `
+              <div style="margin-top: 56px; padding-top: 28px; border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); display: flex; flex-wrap: wrap; gap: 16px 48px; justify-content: center; opacity: 0.78; font-size: 18px;">
+                ${items.map((it, iIdx) => `<div style="display: flex; align-items: baseline; gap: 10px;"><span style="font-family: monospace; font-size: 12px; opacity: 0.5;">0${iIdx + 1}</span><span>${it}</span></div>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+    } else if (slide.type === 'stats') {
+      layoutClass = `layout-stats`.trim();
+      const combinedItems = [...items, ...content.filter(p => !p.match(/^!\[(.*?)\]\((.*?)\)$/))];
+      const displayItems = combinedItems.length > 0 ? combinedItems : (subtitle ? [subtitle] : ['100%: 완료']);
+      const parsedStats = displayItems.map((item, sIdx) => {
+        const colonIdx = item.indexOf(':');
+        if (colonIdx !== -1) {
+          return {
+            num: item.slice(0, colonIdx).trim().replace(/^[-*]\s*/, ''),
+            label: item.slice(colonIdx + 1).trim()
+          };
+        }
+        const bracketMatch = item.match(/^\[(.*?)\]\s*(.*)/);
+        if (bracketMatch) {
+          return {
+            num: bracketMatch[1].trim(),
+            label: bracketMatch[2].trim().replace(/^[:\-\s]+/, '')
+          };
+        }
+        const numMatch = item.match(/(\d+(?:\.\d+)?%|\b\d+\s*(?:위|개국|명|개처|개교|가정|배|ms|fps|KB|MB)\b)/i);
+        if (numMatch) {
+          const num = numMatch[1];
+          return {
+            num,
+            label: item.replace(num, '').trim().replace(/^[:\-\s]+/, '')
+          };
+        }
+        return {
+          num: String(sIdx + 1).padStart(2, '0'),
+          label: item.replace(/^[-*]\s*/, '')
+        };
+      });
+
+      const heroStat = parsedStats[0];
+      const restStats = parsedStats.slice(1);
+      const ledgerHtml = restStats.length <= 3
+        ? `<div style="display: flex; flex-direction: column;">
+            ${restStats.map((st, rIdx) => `
+              <div style="display: grid; grid-template-columns: 5fr 7fr; gap: 32px; align-items: baseline; padding: 28px 0; ${rIdx === 0 ? 'padding-top: 0;' : 'border-top: 1px solid rgba(255,255,255,0.12);'}">
+                <div class="stat-number" style="font-size: 52px; margin-bottom: 0;">${st.num}</div>
+                <div class="stat-label" style="font-size: 22px; opacity: 0.85;">${st.label}</div>
+              </div>
+            `).join('')}
+          </div>`
+        : `<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 36px 48px;">
+            ${restStats.map(st => `
+              <div style="border-top: 1px solid rgba(255,255,255,0.12); padding-top: 22px;">
+                <div class="stat-number" style="font-size: 46px; margin-bottom: 12px;">${st.num}</div>
+                <div class="stat-label" style="font-size: 19px; opacity: 0.82;">${st.label}</div>
+              </div>
+            `).join('')}
+          </div>`;
+
+      contentHtml = `
+        <div class="stats-container" style="display: grid; grid-template-columns: 5fr 7fr; gap: 64px; height: 100%; align-items: stretch; text-align: left;">
+          <div style="display: flex; flex-direction: column; justify-content: space-between; padding-right: 16px;">
+            <div>
+              ${headerBadgesHtml}
+              <h2 class="section-title" style="font-size: 56px; line-height: 1.16; margin-bottom: 14px;">${title}</h2>
+              ${subtitle ? `<p class="section-subtitle" style="font-size: 24px; margin-bottom: 0;">${subtitle}</p>` : ''}
+            </div>
+            ${heroStat ? `
+              <div style="border-top: 1px solid rgba(255,255,255,0.18); padding-top: 30px; margin-top: 24px;">
+                <div style="font-family: monospace; font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase; opacity: 0.45; margin-bottom: 14px;">Primary Figure · 01</div>
+                <div class="stat-number" style="font-size: 98px; line-height: 0.95; letter-spacing: -0.03em; margin-bottom: 16px;">${heroStat.num}</div>
+                <div class="stat-label" style="font-size: 23px; opacity: 0.85; line-height: 1.6;">${heroStat.label}</div>
+              </div>
+            ` : ''}
+          </div>
+          <div style="display: flex; flex-direction: column; justify-content: center;">
+            ${restStats.length > 0 ? ledgerHtml : ''}
+          </div>
         </div>
       `;
     } else if (slide.type === 'chart') {
@@ -202,9 +808,9 @@ export function generateSingleHtmlCode(
           const pct = Math.min(100, Math.max(8, (p.value / maxVal) * 100));
           return `
             <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 320px; gap: 8px;">
-              <div style="font-weight: bold; font-size: 16px; color: #f59e0b;">${p.formattedValue || p.value}</div>
-              <div style="width: 60%; height: ${pct}%; background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%); border-radius: 8px 8px 0 0; box-shadow: 0 4px 12px rgba(2,132,199,0.3);"></div>
-              <div style="font-size: 14px; opacity: 0.85; margin-top: 8px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;">${replaceIconTokensWithSvg(p.label)}</div>
+              <div style="font-weight: bold; font-size: 16px; color: #8EC5FC;">${p.formattedValue || p.value}</div>
+              <div style="width: 60%; height: ${pct}%; background: linear-gradient(180deg, #8EC5FC 0%, #3B82F6 100%); border-radius: 8px 8px 0 0; box-shadow: 0 4px 12px rgba(142,197,252,0.25);"></div>
+              <div style="font-size: 14px; opacity: 0.85; margin-top: 8px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;">${formatHtmlText(p.label)}</div>
             </div>
           `;
         }).join('');
@@ -226,43 +832,33 @@ export function generateSingleHtmlCode(
       `;
     } else if (slide.type === 'list') {
       layoutClass = `layout-list`.trim();
-      const itemsHtml = items.map((item, i) => `
-        <div class="list-item-row" style="animation-delay: ${i * 0.1}s">
-          <div class="list-bullet">●</div>
-          <div class="list-text">${item}</div>
+      const listEntries = items.length > 0 ? items : content;
+      const footerLines = items.length > 0 ? content : [];
+      const itemsHtml = listEntries.map((item, i) => `
+        <div class="list-item-row" style="animation-delay: ${i * 0.08}s; display: flex; align-items: baseline; gap: 28px; padding: 22px 0; ${i === 0 ? 'padding-top: 0;' : 'border-top: 1px solid rgba(255,255,255,0.12);'}">
+          <div class="list-bullet" style="font-family: monospace; font-size: 14px; letter-spacing: 0.18em; opacity: 0.55; padding-top: 0; flex-shrink: 0;">${String(i + 1).padStart(2, '0')}</div>
+          <div class="list-text" style="font-size: 26px; line-height: 1.72;">${item}</div>
         </div>
       `).join('');
 
       contentHtml = `
-        <div class="list-container">
-          ${headerBadgesHtml}
-          <h2 class="section-title">${title}</h2>
-          ${subtitle ? `<p class="section-subtitle">${subtitle}</p>` : ''}
-          <div class="list-box">
-            ${itemsHtml}
-          </div>
-          ${content.length > 0 ? `
-            <div class="list-footer-desc">
-              ${content.map(c => `<p>${c}</p>`).join('')}
+        <div class="list-container" style="display: grid; grid-template-columns: 4fr 8fr; gap: 64px; height: 100%; align-items: stretch; text-align: left;">
+          <div style="display: flex; flex-direction: column; justify-content: space-between; padding-right: 16px;">
+            <div>
+              ${headerBadgesHtml}
+              <h2 class="section-title" style="font-size: 56px; line-height: 1.16; margin-bottom: 20px;">${title}</h2>
+              <div style="width: 48px; height: 1px; background: currentColor; opacity: 0.2; margin: 24px 0;"></div>
+              ${subtitle ? `<p class="section-subtitle" style="font-size: 24px; margin-bottom: 0; opacity: 0.68;">${subtitle}</p>` : ''}
             </div>
-          ` : ''}
-        </div>
-      `;
-    } else if (slide.type === 'toc') {
-      layoutClass = `layout-toc`.trim();
-      const itemsHtml = items.map((t, i) => `
-        <div class="toc-item-row" style="animation-delay: ${i * 0.1}s">
-          <div class="toc-num">${i + 1}</div>
-          <div class="toc-title">${t}</div>
-        </div>
-      `).join('');
-
-      contentHtml = `
-        <div class="toc-container">
-          ${headerBadgesHtml}
-          <h2 class="section-title">목차</h2>
-          <div class="toc-list">
+            ${footerLines.length > 0 ? `
+              <div class="list-footer-desc" style="margin-top: 24px; border-top: 1px solid rgba(255,255,255,0.12); padding-top: 20px; font-size: 18px; opacity: 0.68;">
+                ${footerLines.map(c => c.startsWith('### ') ? `<h3 style="font-size: 20px; font-weight: 600; color: var(--accent-color, #DFD6C7); margin-bottom: 6px;">${c.replace(/^###\s+/, '')}</h3>` : `<p>${c}</p>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+          <div class="list-box" style="display: flex; flex-direction: column; justify-content: center; margin: 0; gap: 0;">
             ${itemsHtml}
+            ${renderHtmlTable(slide.table, true)}
           </div>
         </div>
       `;
@@ -289,24 +885,25 @@ export function generateSingleHtmlCode(
       if (!author && items.length > 0) author = items[0];
 
       contentHtml = `
-        <div class="quote-container" style="width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; max-width: 900px; margin: 0 auto; text-align: left;">
-          <div style="font-size: 14px; letter-spacing: 0.3em; text-transform: uppercase; opacity: 0.5; margin-bottom: 24px; font-family: monospace;">
-            ${slide.category || 'MANIFESTO & STATEMENT'}
+        <div class="quote-container" style="width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; max-width: 1024px; margin: 0 auto; text-align: left;">
+          <div style="font-size: 14px; letter-spacing: 0.26em; text-transform: uppercase; opacity: 0.5; margin-bottom: 36px;">
+            ${slide.category || 'EDITORIAL STATEMENT'}
           </div>
-          <div style="border-left: 3px solid var(--accent-color, #fbbf24); padding-left: 36px;">
-            <p style="font-size: 42px; font-style: italic; line-height: 1.35; font-family: 'Playfair Display', Georgia, serif;">
-              “${quoteText || title}”
+          <div>
+            <div style="width: 56px; height: 1px; background: currentColor; opacity: 0.2; margin-bottom: 40px;"></div>
+            <p style="font-size: 48px; font-style: italic; line-height: 1.42; font-family: ui-serif, Georgia, 'AppleMyungjo', 'Batang', 'Playfair Display', serif;">
+              “${(quoteText || title).trim().replace(/^["'“”‘’]+|["'“”‘’]+$/g, '').trim()}”
             </p>
             ${author ? `
-              <div style="margin-top: 24px; display: flex; align-items: center; gap: 12px;">
-                <span style="font-size: 22px; font-weight: 600; color: var(--accent-color, #fbbf24);">${author}</span>
-                ${subtitle ? `<span style="font-size: 18px; opacity: 0.6;">• ${subtitle}</span>` : ''}
+              <div style="margin-top: 40px; display: flex; align-items: baseline; gap: 14px;">
+                <span style="font-size: 24px; font-weight: 500; color: var(--accent-color, #DFD6C7);">${author}</span>
+                ${subtitle ? `<span style="font-size: 18px; opacity: 0.52;">— ${subtitle}</span>` : ''}
               </div>
             ` : ''}
           </div>
           ${normalLines.length > 0 ? `
-            <div style="margin-top: 28px; padding-left: 36px; opacity: 0.75; font-size: 20px;">
-              ${normalLines.map(l => `<p style="margin-bottom: 8px;">${l}</p>`).join('')}
+            <div style="margin-top: 40px; padding-top: 28px; border-top: 1px solid rgba(255,255,255,0.12); opacity: 0.72; font-size: 21px; line-height: 1.8;">
+              ${normalLines.map(l => l.startsWith('### ') ? `<h3 style="font-size: 24px; font-weight: 600; color: var(--accent-color, #DFD6C7); margin-bottom: 8px;">${l.replace(/^###\s+/, '')}</h3>` : `<p style="margin-bottom: 8px;">${l}</p>`).join('')}
             </div>
           ` : ''}
         </div>
@@ -314,195 +911,240 @@ export function generateSingleHtmlCode(
     } else if (slide.type === 'lookbook') {
       layoutClass = `layout-lookbook`.trim();
       const cards: { title: string; desc: string; indexStr: string }[] = [];
-      let cardIdx = 1;
+      let currentCard: { title: string; desc: string; indexStr: string } | null = null;
+      let h3CardIdx = 1;
 
-      items.forEach((it, i) => {
-        const colonIdx = it.indexOf(':');
-        if (colonIdx !== -1) {
-          cards.push({
-            title: it.slice(0, colonIdx).trim(),
-            desc: it.slice(colonIdx + 1).trim(),
-            indexStr: String(i + 1).padStart(2, '0')
-          });
-        } else {
-          cards.push({
-            title: it,
-            desc: '',
-            indexStr: String(i + 1).padStart(2, '0')
-          });
+      content.forEach(line => {
+        if (line.startsWith('### ')) {
+          if (currentCard) cards.push(currentCard);
+          currentCard = { title: line.replace(/^###\s+/, ''), desc: '', indexStr: String(h3CardIdx++).padStart(2, '0') };
+        } else if (currentCard) {
+          currentCard.desc = (currentCard.desc ? currentCard.desc + ' ' : '') + line;
         }
       });
+      if (currentCard) cards.push(currentCard);
 
-      contentHtml = `
-        <div class="lookbook-container" style="width: 100%; height: 100%; display: flex; flex-direction: column; text-align: left;">
-          ${headerBadgesHtml}
-          <h2 class="section-title" style="font-size: 54px; margin-bottom: 8px;">${title}</h2>
-          ${subtitle ? `<p class="section-subtitle" style="font-size: 24px; opacity: 0.6; margin-bottom: 24px;">${subtitle}</p>` : ''}
-          <div style="display: grid; grid-template-columns: repeat(${cards.length <= 2 ? 2 : cards.length === 3 ? 3 : 4}, 1fr); gap: 24px; flex: 1; align-items: stretch; margin-top: 16px;">
-            ${cards.map(c => `
-              <div style="border: 1px solid rgba(255,255,255,0.15); border-radius: 16px; padding: 28px; display: flex; flex-direction: column; justify-content: space-between; background: rgba(255,255,255,0.03);">
-                <div>
-                  <div style="font-size: 13px; font-family: monospace; letter-spacing: 0.2em; color: var(--accent-color, #fbbf24); margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px;">
-                    COLLECTION // ${c.indexStr}
-                  </div>
-                  <h3 style="font-size: 26px; font-weight: 700; margin-bottom: 12px;">${c.title}</h3>
-                  <p style="font-size: 18px; opacity: 0.8; line-height: 1.5;">${c.desc}</p>
+      if (cards.length === 0) {
+        items.forEach((it, i) => {
+          const colonIdx = it.indexOf(':');
+          if (colonIdx !== -1) {
+            cards.push({
+              title: it.slice(0, colonIdx).trim(),
+              desc: it.slice(colonIdx + 1).trim(),
+              indexStr: String(i + 1).padStart(2, '0')
+            });
+          } else {
+            cards.push({
+              title: it,
+              desc: '',
+              indexStr: String(i + 1).padStart(2, '0')
+            });
+          }
+        });
+      }
+
+      const leadCard = cards[0];
+      const restCards = cards.slice(1);
+      const rightSpreadHtml = cards.length === 3 && leadCard
+        ? `<div style="display: flex; flex-direction: column; gap: 36px; justify-content: center;">
+            <div style="border-top: 1px solid rgba(255,255,255,0.18); padding-top: 28px; display: grid; grid-template-columns: 2fr 10fr; gap: 24px; align-items: start;">
+              <div style="font-family: monospace; font-size: 40px; line-height: 1; opacity: 0.7; color: var(--accent-color, #DFD6C7);">${leadCard.indexStr}</div>
+              <div>
+                <h3 style="font-size: 32px; font-weight: 600; margin-bottom: 12px; line-height: 1.28;">${leadCard.title}</h3>
+                <p style="font-size: 21px; opacity: 0.8; line-height: 1.8;">${leadCard.desc}</p>
+              </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 48px;">
+              ${restCards.map((c, rIdx) => `
+                <div style="border-top: 1px solid rgba(255,255,255,0.12); padding-top: 26px; ${rIdx === 1 ? 'margin-top: 28px;' : ''}">
+                  <div style="font-family: monospace; font-size: 13px; letter-spacing: 0.2em; color: var(--accent-color, #DFD6C7); opacity: 0.6; margin-bottom: 14px;">${c.indexStr}</div>
+                  <h3 style="font-size: 26px; font-weight: 600; margin-bottom: 12px; line-height: 1.32;">${c.title}</h3>
+                  <p style="font-size: 19px; opacity: 0.78; line-height: 1.8;">${c.desc}</p>
                 </div>
-                <div style="margin-top: 20px; font-size: 12px; font-family: monospace; opacity: 0.4; letter-spacing: 0.2em; text-transform: uppercase;">
-                  SPEC // 0${c.indexStr}
-                </div>
+              `).join('')}
+            </div>
+          </div>`
+        : `<div style="display: grid; grid-template-columns: ${cards.length === 1 ? '1fr' : '1fr 1fr'}; gap: 36px 48px; align-content: center;">
+            ${cards.map((c, cIdx) => `
+              <div style="border-top: 1px solid rgba(255,255,255,0.12); padding-top: 24px; ${cIdx % 2 === 1 ? 'margin-top: 18px;' : ''}">
+                <div style="font-family: monospace; font-size: 13px; letter-spacing: 0.2em; color: var(--accent-color, #DFD6C7); opacity: 0.6; margin-bottom: 12px;">${c.indexStr}</div>
+                <h3 style="font-size: 26px; font-weight: 600; margin-bottom: 10px; line-height: 1.32;">${c.title}</h3>
+                <p style="font-size: 19px; opacity: 0.78; line-height: 1.8;">${c.desc}</p>
               </div>
             `).join('')}
+          </div>`;
+
+      contentHtml = `
+        <div class="lookbook-container" style="width: 100%; height: 100%; display: grid; grid-template-columns: 4fr 8fr; gap: 64px; text-align: left; align-items: stretch;">
+          <div style="display: flex; flex-direction: column; justify-content: space-between; padding-right: 16px;">
+            <div>
+              ${headerBadgesHtml}
+              <h2 class="section-title" style="font-size: 56px; line-height: 1.16; margin-bottom: 18px;">${title}</h2>
+              ${subtitle ? `<p class="section-subtitle" style="font-size: 24px; opacity: 0.65; margin-bottom: 0; line-height: 1.75;">${subtitle}</p>` : ''}
+            </div>
+            <div style="padding-top: 24px; border-top: 1px solid rgba(255,255,255,0.12); display: flex; justify-content: space-between; font-family: monospace; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.45;">
+              <span>Editorial Index</span>
+              <span>${String(cards.length).padStart(2, '0')} Entries</span>
+            </div>
           </div>
+          ${rightSpreadHtml}
         </div>
       `;
     } else if (slide.type === 'split') {
       layoutClass = `layout-split`.trim();
       contentHtml = `
-        <div class="split-container" style="width: 100%; height: 100%; display: flex; gap: 48px; text-align: left; align-items: stretch;">
-          <div style="width: 42%; display: flex; flex-direction: column; justify-content: space-between; border-right: 1px solid rgba(255,255,255,0.15); padding-right: 32px;">
+        <div class="split-container" style="width: 100%; height: 100%; display: flex; gap: 72px; text-align: left; align-items: stretch;">
+          <div style="width: 40%; display: flex; flex-direction: column; justify-content: center; padding-right: 16px;">
             <div>
               ${headerBadgesHtml}
-              <h2 style="font-size: 60px; font-weight: 800; line-height: 1.1; margin-bottom: 20px; letter-spacing: -0.02em;">${title}</h2>
-              ${subtitle ? `<p style="font-size: 24px; opacity: 0.7; line-height: 1.4;">${subtitle}</p>` : ''}
-            </div>
-            <div style="font-size: 12px; font-family: monospace; letter-spacing: 0.25em; opacity: 0.4; text-transform: uppercase;">
-              ATELIER ARCHITECTURE
+              <h2 style="font-size: 62px; font-weight: 700; line-height: 1.15; margin-bottom: 24px; letter-spacing: -0.02em;">${title}</h2>
+              <div style="width: 48px; height: 1px; background: currentColor; opacity: 0.2; margin-bottom: 24px;"></div>
+              ${subtitle ? `<p style="font-size: 24px; opacity: 0.7; line-height: 1.75;">${subtitle}</p>` : ''}
             </div>
           </div>
-          <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 20px;">
-            ${content.map(p => `<p style="font-size: 24px; line-height: 1.6; opacity: 0.9;">${p}</p>`).join('')}
+          <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 26px;">
+            ${content.map(p => p.startsWith('### ') ? `<h3 style="font-size: 29px; font-weight: 600; color: var(--accent-color, #DFD6C7);">${p.replace(/^###\s+/, '')}</h3>` : `<p style="font-size: 24px; line-height: 1.84; opacity: 0.9;">${p}</p>`).join('')}
             ${items.map((it, i) => `
-              <div style="display: flex; gap: 14px; font-size: 22px; opacity: 0.85; align-items: flex-start;">
-                <span style="font-family: monospace; font-size: 14px; opacity: 0.5; color: var(--accent-color, #fbbf24); margin-top: 4px;">0${i + 1}</span>
+              <div style="display: flex; gap: 20px; font-size: 23px; opacity: 0.88; align-items: baseline; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 18px;">
+                <span style="font-family: monospace; font-size: 13px; opacity: 0.55; color: var(--accent-color, #DFD6C7);">0${i + 1}</span>
                 <span>${it}</span>
               </div>
             `).join('')}
-          </div>
-        </div>
-      `;
-    } else if (slide.type === 'agenda') {
-      layoutClass = `layout-agenda`.trim();
-      const agendaItems = items.length > 0 ? items : content;
-      contentHtml = `
-        <div class="agenda-container" style="width: 100%; height: 100%; display: flex; flex-direction: column; text-align: left;">
-          ${headerBadgesHtml}
-          <div style="border-bottom: 1px solid rgba(255,255,255,0.15); padding-bottom: 16px; margin-bottom: 32px; display: flex; justify-content: space-between; align-items: flex-end;">
-            <div>
-              <div style="font-size: 12px; font-family: monospace; letter-spacing: 0.3em; opacity: 0.4; text-transform: uppercase;">INDEX & CATALOGUE</div>
-              <h2 style="font-size: 54px; font-weight: 800;">${title || 'AGENDA'}</h2>
-            </div>
-            ${subtitle ? `<div style="font-size: 20px; opacity: 0.6;">${subtitle}</div>` : ''}
-          </div>
-          <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 20px;">
-            ${agendaItems.map((it, i) => {
-              const colonIdx = it.indexOf(':');
-              const mainText = colonIdx !== -1 ? it.slice(0, colonIdx).trim() : it;
-              const subNote = colonIdx !== -1 ? it.slice(colonIdx + 1).trim() : `SECTION // 0${i + 1}`;
-              return `
-                <div style="display: flex; align-items: center; gap: 24px; font-size: 28px;">
-                  <span style="font-family: monospace; font-size: 22px; font-weight: bold; color: var(--accent-color, #fbbf24); opacity: 0.7;">0${i + 1}</span>
-                  <span style="font-weight: 500;">${mainText}</span>
-                  <div style="flex: 1; border-bottom: 1px dotted rgba(255,255,255,0.2); margin: 0 12px;"></div>
-                  <span style="font-size: 16px; font-family: monospace; opacity: 0.5;">${subNote}</span>
-                </div>
-              `;
-            }).join('')}
+            ${renderHtmlTable(slide.table, true)}
           </div>
         </div>
       `;
     } else if (slide.type === 'terminal') {
       layoutClass = `layout-terminal`.trim();
-      const terminalLinesHtml = [...content, ...items].map(line => `
-        <div class="terminal-line" style="display: flex; gap: 12px; margin-bottom: 10px; font-family: monospace; font-size: 22px;">
-          <span style="color: var(--accent-color, #fbbf24); opacity: 0.7;">—</span>
+      const allTermLines = [...content, ...items];
+      const terminalLinesHtml = allTermLines.map((line, lIdx) => `
+        <div class="terminal-line" style="display: flex; align-items: baseline; gap: 20px; margin-bottom: 14px; font-family: monospace; font-size: 22px; line-height: 1.75;">
+          <span style="color: var(--accent-color, #DFD6C7); opacity: 0.45; font-size: 13px;">${String(lIdx + 1).padStart(2, '0')}</span>
           <span>${line}</span>
         </div>
       `).join('');
 
       contentHtml = `
-        <div class="terminal-container" style="width: 100%; height: 100%; display: flex; flex-direction: column; font-family: monospace; text-align: left;">
-          <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.15); padding-bottom: 12px; margin-bottom: 24px;">
-            <div style="font-size: 24px; font-weight: bold;">${title}</div>
-            <div style="font-size: 14px; opacity: 0.5; letter-spacing: 0.1em;">SPECIFICATION // ARCHITECTURE</div>
+        <div class="terminal-container" style="width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; max-width: 1120px; text-align: left;">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid rgba(255,255,255,0.15); padding-bottom: 18px; margin-bottom: 28px;">
+            <div style="font-size: 40px; font-weight: 600; letter-spacing: -0.015em;">${title}</div>
+            <div style="font-size: 12px; font-family: monospace; opacity: 0.45; letter-spacing: 0.2em; text-transform: uppercase;">Architecture Spec</div>
           </div>
-          ${subtitle ? `<div style="font-size: 20px; opacity: 0.8; margin-bottom: 20px; color: var(--accent-color, #fbbf24);">${subtitle}</div>` : ''}
-          <div class="terminal-box" style="flex: 1; padding: 28px; border: 1px solid rgba(255,255,255,0.15); border-radius: 14px; background: rgba(255,255,255,0.02); overflow: hidden;">
+          ${subtitle ? `<div style="font-size: 22px; opacity: 0.78; margin-bottom: 28px; color: var(--accent-color, #DFD6C7);">${subtitle}</div>` : ''}
+          <div class="terminal-box" style="padding: 32px 0; border-top: 1px solid rgba(255,255,255,0.12); border-bottom: 1px solid rgba(255,255,255,0.12); overflow: hidden;">
             ${terminalLinesHtml}
           </div>
         </div>
       `;
     } else if (slide.type === 'two-column') {
       layoutClass = `layout-two-column`.trim();
-      const half = Math.ceil(items.length / 2) || 1;
-      const col1 = items.slice(0, half);
-      const col2 = items.slice(half);
+      const h3Idx: number[] = [];
+      content.forEach((line, idx) => {
+        if (line.startsWith('### ')) h3Idx.push(idx);
+      });
+      let col1Title = 'OVERVIEW';
+      let col2Title = 'DETAILS';
+      let col1Entries: string[] = [];
+      let col2Entries: string[] = [];
+
+      if (h3Idx.length >= 2) {
+        col1Title = content[h3Idx[0]].replace(/^###\s+/, '');
+        col2Title = content[h3Idx[1]].replace(/^###\s+/, '');
+        col1Entries = content.slice(h3Idx[0] + 1, h3Idx[1]).map(l => l.replace(/^[-*]\s*/, ''));
+        col2Entries = content.slice(h3Idx[1] + 1).map(l => l.replace(/^[-*]\s*/, ''));
+      } else {
+        const combined = [...items, ...content.map(l => l.replace(/^[-*]\s*/, ''))];
+        const half = Math.ceil(combined.length / 2) || 1;
+        col1Entries = combined.slice(0, half);
+        col2Entries = combined.slice(half);
+      }
 
       contentHtml = `
-        <div class="two-column-container" style="width: 100%; height: 100%; display: flex; flex-direction: column;">
-          ${headerBadgesHtml}
-          <h2 class="section-title">${title}</h2>
-          ${subtitle ? `<p class="section-subtitle">${subtitle}</p>` : ''}
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 30px; flex: 1;">
-            <div style="padding: 24px; border: 1px solid rgba(255,255,255,0.15); border-radius: 16px; background: rgba(255,255,255,0.03);">
-              <h3 style="font-size: 26px; font-weight: bold; color: var(--accent-color, #fbbf24); margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px;">OVERVIEW</h3>
-              ${col1.map(it => `<div style="font-size: 22px; margin-bottom: 12px;">■ ${it}</div>`).join('')}
-              ${content.slice(0, 2).map(c => `<div style="font-size: 20px; opacity: 0.85; margin-bottom: 8px;">${c}</div>`).join('')}
+        <div class="two-column-container" style="width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between; text-align: left;">
+          <div>
+            ${headerBadgesHtml}
+            <h2 class="section-title" style="font-size: 58px; line-height: 1.18;">${title}</h2>
+            ${subtitle ? `<p class="section-subtitle" style="font-size: 25px; margin-bottom: 36px;">${subtitle}</p>` : ''}
+          </div>
+          <div style="display: grid; grid-template-columns: 5fr 7fr; gap: 64px; margin: auto 0; align-items: start;">
+            <div style="border-top: 1px solid rgba(255,255,255,0.15); padding-top: 26px;">
+              <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 22px;">
+                <h3 style="font-size: 27px; font-weight: 600; color: var(--accent-color, #DFD6C7);">${col1Title}</h3>
+                <span style="font-family: monospace; font-size: 12px; opacity: 0.4;">01</span>
+              </div>
+              ${col1Entries.map(it => `<div style="font-size: 22px; line-height: 1.8; opacity: 0.85; margin-bottom: 16px; display: flex; gap: 14px;"><span style="opacity: 0.45;">—</span><span>${it}</span></div>`).join('')}
             </div>
-            <div style="padding: 24px; border: 1px solid rgba(255,255,255,0.15); border-radius: 16px; background: rgba(255,255,255,0.03);">
-              <h3 style="font-size: 26px; font-weight: bold; color: var(--accent-color, #fbbf24); margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px;">DETAILS</h3>
-              ${col2.map(it => `<div style="font-size: 22px; margin-bottom: 12px;">■ ${it}</div>`).join('')}
-              ${content.slice(2).map(c => `<div style="font-size: 20px; opacity: 0.85; margin-bottom: 8px;">${c}</div>`).join('')}
+            <div style="border-top: 1px solid rgba(255,255,255,0.24); padding-top: 26px; margin-top: 24px;">
+              <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 22px;">
+                <h3 style="font-size: 29px; font-weight: 600; color: var(--accent-color, #DFD6C7);">${col2Title}</h3>
+                <span style="font-family: monospace; font-size: 12px; opacity: 0.4;">02</span>
+              </div>
+              ${col2Entries.map(it => `<div style="font-size: 23px; line-height: 1.82; opacity: 0.92; margin-bottom: 16px; display: flex; gap: 14px;"><span style="opacity: 0.55;">—</span><span>${it}</span></div>`).join('')}
             </div>
           </div>
+          ${renderHtmlTable(slide.table, true)}
         </div>
       `;
     } else if (slide.images && slide.images.length >= 2) {
       layoutClass = `layout-gallery`.trim();
-      const gridCols = slide.images.length === 2 ? 2 : slide.images.length === 3 ? 3 : 4;
+      const galleryHtml = slide.images.length === 2
+        ? `<div style="display: grid; grid-template-columns: 7fr 5fr; gap: 44px; flex: 1; align-items: center; margin-top: 16px;">
+            ${slide.images.map((img, i) => `
+              <figure style="${i === 1 ? 'padding-top: 36px;' : ''}">
+                <div style="border-radius: 2px; overflow: hidden; height: ${i === 0 ? '480px' : '400px'};">
+                  <img src="${img.url}" alt="${img.alt || 'Slide image'}" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy" />
+                </div>
+                ${img.alt ? `<figcaption style="margin-top: 12px; font-size: 13px; letter-spacing: 0.06em; opacity: 0.55; text-align: center;">${img.alt}</figcaption>` : ''}
+              </figure>
+            `).join('')}
+          </div>`
+        : `<div style="display: grid; grid-template-columns: repeat(${slide.images.length === 3 ? 3 : 4}, 1fr); gap: 28px; flex: 1; align-items: stretch; margin-top: 16px;">
+            ${slide.images.map((img, i) => `
+              <figure style="display: flex; flex-direction: column; ${i % 2 === 1 ? 'padding-top: 24px;' : ''}">
+                <div style="flex: 1; border-radius: 2px; overflow: hidden;">
+                  <img src="${img.url}" alt="${img.alt || 'Slide image'}" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy" />
+                </div>
+                ${img.alt ? `<figcaption style="margin-top: 10px; font-size: 13px; letter-spacing: 0.06em; opacity: 0.55; text-align: center;">${img.alt}</figcaption>` : ''}
+              </figure>
+            `).join('')}
+          </div>`;
+
       contentHtml = `
         <div class="gallery-container" style="width: 100%; height: 100%; display: flex; flex-direction: column; text-align: left;">
           ${headerBadgesHtml}
           <h2 class="section-title" style="font-size: 54px; margin-bottom: 8px;">${title}</h2>
-          ${subtitle ? `<p class="section-subtitle" style="font-size: 24px; opacity: 0.6; margin-bottom: 24px;">${subtitle}</p>` : ''}
-          <div style="display: grid; grid-template-columns: repeat(${gridCols}, 1fr); gap: 24px; flex: 1; align-items: stretch; margin-top: 16px;">
-            ${slide.images.map(img => `
-              <div style="border: 1px solid rgba(255,255,255,0.15); border-radius: 16px; overflow: hidden; background: rgba(255,255,255,0.03); display: flex; flex-direction: column;">
-                <div style="flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center;">
-                  <img src="${img.url}" alt="${img.alt || 'Slide image'}" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy" />
-                </div>
-                ${img.alt ? `<div style="padding: 10px 14px; font-size: 13px; font-family: monospace; opacity: 0.6; text-transform: uppercase; border-top: 1px solid rgba(255,255,255,0.08);">${img.alt}</div>` : ''}
-              </div>
-            `).join('')}
-          </div>
+          ${subtitle ? `<p class="section-subtitle" style="font-size: 24px; opacity: 0.65; margin-bottom: 24px;">${subtitle}</p>` : ''}
+          ${galleryHtml}
         </div>
       `;
-    } else if (slide.images && slide.images.length === 1 && (items.length > 0 || content.filter(p => !p.match(/^!\[(.*?)\]\((.*?)\)$/)).length > 0)) {
+    } else if (slide.images && slide.images.length === 1 && (items.length > 0 || content.filter(p => !p.match(/^!\[(.*?)\]\((.*?)\)$/)).length > 0 || Boolean(slide.table))) {
       layoutClass = `layout-split-image`.trim();
       const singleImg = slide.images[0];
       const nonImgContent = content.filter(p => !p.match(/^!\[(.*?)\]\((.*?)\)$/));
       contentHtml = `
-        <div class="split-image-container" style="width: 100%; height: 100%; display: flex; gap: 48px; text-align: left; align-items: center;">
-          <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 20px;">
+        <div class="split-image-container" style="width: 100%; height: 100%; display: flex; gap: 68px; text-align: left; align-items: center;">
+          <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 22px;">
             ${headerBadgesHtml}
-            <h2 style="font-size: 54px; font-weight: 800; line-height: 1.15; margin-bottom: 12px;">${title}</h2>
-            ${subtitle ? `<p style="font-size: 24px; opacity: 0.7; margin-bottom: 16px;">${subtitle}</p>` : ''}
-            ${nonImgContent.map(p => `<p style="font-size: 22px; line-height: 1.6; opacity: 0.9;">${p}</p>`).join('')}
-            ${items.map(it => `<div style="font-size: 22px; opacity: 0.85;">— ${it}</div>`).join('')}
+            <h2 style="font-size: 56px; font-weight: 700; line-height: 1.15; margin-bottom: 8px; letter-spacing: -0.02em;">${title}</h2>
+            ${subtitle ? `<p style="font-size: 24px; opacity: 0.68; margin-bottom: 8px; line-height: 1.72;">${subtitle}</p>` : ''}
+            <div style="width: 48px; height: 1px; background: currentColor; opacity: 0.2; margin: 4px 0 8px;"></div>
+            ${nonImgContent.map(p => `<p style="font-size: 23px; line-height: 1.84; opacity: 0.9;">${p}</p>`).join('')}
+            ${items.map(it => `<div style="font-size: 22px; line-height: 1.8; opacity: 0.86; display: flex; gap: 14px;"><span style="opacity: 0.5;">—</span><span>${it}</span></div>`).join('')}
+            ${renderHtmlTable(slide.table, true)}
           </div>
-          <div style="width: 48%; height: 100%; max-height: 540px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.15); overflow: hidden; background: rgba(255,255,255,0.03); display: flex; flex-direction: column;">
-            <div style="flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center;">
+          <figure style="width: 46%; display: flex; flex-direction: column; align-items: center;">
+            <div style="width: 100%; max-height: 560px; border-radius: 2px; overflow: hidden; box-shadow: 0 22px 54px rgba(0,0,0,0.4);">
               <img src="${singleImg.url}" alt="${singleImg.alt || 'Slide visual'}" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy" />
             </div>
-            ${singleImg.alt ? `<div style="padding: 10px 14px; font-size: 13px; font-family: monospace; opacity: 0.6; text-transform: uppercase; border-top: 1px solid rgba(255,255,255,0.08);">${singleImg.alt}</div>` : ''}
-          </div>
+            ${singleImg.alt ? `<figcaption style="margin-top: 14px; font-size: 13px; letter-spacing: 0.06em; opacity: 0.55; text-align: center;">${singleImg.alt}</figcaption>` : ''}
+          </figure>
         </div>
       `;
     } else { // general text slide
       layoutClass = `layout-text`.trim();
       const paragraphsHtml = content.map(p => {
         if (p.startsWith('### ')) {
-          return `<h3 class="text-h3" style="font-size: 32px; font-weight: 700; margin-top: 16px; margin-bottom: 8px; color: var(--accent-color, #fbbf24);">${p.replace(/^###\s+/, '')}</h3>`;
+          return `<h3 class="text-h3" style="font-size: 32px; font-weight: 700; margin-top: 16px; margin-bottom: 8px; color: var(--accent-color, #8EC5FC);">${p.replace(/^###\s+/, '')}</h3>`;
         }
         const imgMatch = p.match(/^!\[(.*?)\]\((.*?)\)$/);
         if (imgMatch) {
@@ -518,43 +1160,130 @@ export function generateSingleHtmlCode(
           ${subtitle ? `<p class="section-subtitle">${subtitle}</p>` : ''}
           <div class="text-paragraphs">
             ${paragraphsHtml}
+            ${renderHtmlTable(slide.table)}
             ${items.map(p => `<p class="text-p-bullet">• ${p}</p>`).join('')}
           </div>
         </div>
       `;
     }
 
+    // 슬라이드 마스터 레이아웃 요소 생성 (로고, 페이지 번호, 머리글/바닥글)
+    const master = config.masterConfig;
+    let masterOverlayHtml = '';
+    if (master && master.enabled) {
+      const isCover = slide.type === 'cover';
+      const canShowLogo = (!isCover || master.showLogoOnCover) && master.logoType !== 'none';
+      const canShowPageNumber = (!isCover || master.showPageNumberOnCover) && master.pageNumberPosition !== 'none';
+      const canShowHeader = (!isCover || master.showHeaderOnCover) && (Boolean(master.headerText) || master.showHeaderLine);
+      const canShowFooter = (!isCover || master.showFooterOnCover) && (Boolean(master.footerText) || master.showFooterLine);
+
+      let logoPositionStyle = 'bottom: 30px; left: 80px;';
+      if (master.logoPosition === 'top-left') logoPositionStyle = 'top: 36px; left: 80px;';
+      else if (master.logoPosition === 'top-right') logoPositionStyle = 'top: 36px; right: 80px;';
+      else if (master.logoPosition === 'bottom-right') logoPositionStyle = 'bottom: 30px; right: 80px;';
+
+      let logoContent = '';
+      if (canShowLogo) {
+        if (master.logoType === 'image' && master.logoUrl) {
+          logoContent = `<div class="master-logo-el" style="position: absolute; ${logoPositionStyle} opacity: ${master.logoOpacity}; z-index: 25; pointer-events: none;"><img src="${master.logoUrl}" alt="Logo" style="height: ${master.logoHeight}px; max-height: 80px; width: auto; object-fit: contain;" /></div>`;
+        } else if (master.logoType === 'text' && master.logoText) {
+          const fontSize = Math.max(12, Math.round(master.logoHeight * 0.65));
+          logoContent = `<div class="master-logo-el" style="position: absolute; ${logoPositionStyle} opacity: ${master.logoOpacity}; z-index: 25; pointer-events: none; font-family: monospace; font-weight: bold; letter-spacing: 0.25em; text-transform: uppercase; font-size: ${fontSize}px;">${master.logoText}</div>`;
+        }
+      }
+
+      let pageNumberStyle = 'bottom: 30px; right: 80px; text-align: right;';
+      if (master.pageNumberPosition === 'top-left') pageNumberStyle = 'top: 36px; left: 80px; text-align: left;';
+      else if (master.pageNumberPosition === 'top-right') pageNumberStyle = 'top: 36px; right: 80px; text-align: right;';
+      else if (master.pageNumberPosition === 'bottom-left') pageNumberStyle = 'bottom: 30px; left: 80px; text-align: left;';
+      else if (master.pageNumberPosition === 'bottom-center') pageNumberStyle = 'bottom: 30px; left: 50%; transform: translateX(-50%); text-align: center;';
+
+      let pageNumberContent = '';
+      if (canShowPageNumber) {
+        const pageText = formatMasterPageNumber(idx + 1, slides.length, master.pageNumberFormat);
+        pageNumberContent = `<div class="master-pagenum-el" style="position: absolute; ${pageNumberStyle} font-family: monospace; font-size: 15px; letter-spacing: 0.15em; opacity: 0.45; z-index: 25; pointer-events: none;">${pageText}</div>`;
+      }
+
+      let headerContent = '';
+      if (canShowHeader) {
+        headerContent = `
+          <div class="master-header-el" style="position: absolute; top: 36px; left: 80px; right: 80px; display: flex; justify-content: space-between; align-items: center; z-index: 25; pointer-events: none;">
+            <div style="font-size: 13px; font-family: monospace; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.4; max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${master.headerText || ''}</div>
+            ${master.showHeaderLine ? '<div style="position: absolute; bottom: 0; left: 0; right: 0; height: 1px; background: currentColor; opacity: 0.15;"></div>' : ''}
+          </div>
+        `;
+      }
+
+      let footerContent = '';
+      if (canShowFooter) {
+        footerContent = `
+          <div class="master-footer-el" style="position: absolute; bottom: 28px; left: 80px; right: 80px; z-index: 25; pointer-events: none;">
+            ${master.showFooterLine ? '<div style="width: 100%; height: 1px; background: currentColor; opacity: 0.15; margin-bottom: 8px;"></div>' : ''}
+            ${master.footerText ? `<div style="font-size: 12px; font-family: monospace; letter-spacing: 0.1em; opacity: 0.35; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${master.footerText}</div>` : ''}
+          </div>
+        `;
+      }
+
+      masterOverlayHtml = `${headerContent}${logoContent}${pageNumberContent}${footerContent}`;
+    }
+
     return `
       <!-- Slide ${idx + 1} -->
       <div class="slide ${isActive} ${layoutClass} align-${slide.align || 'left'} size-${slide.fontSize || 'normal'}" data-slide-index="${idx}">
+        ${masterOverlayHtml}
         <div class="slide-interior">
           ${contentHtml}
         </div>
         <!-- 숨겨진 메모 홀더 및 다음페이지 스펙 -->
         <div class="raw-next-title" style="display: none;">
-          ${slides[idx + 1] ? `${idx + 2}페이지: ${slides[idx + 1].title}${slides[idx + 1].subtitle ? ` (${slides[idx + 1].subtitle})` : ''}` : "마지막 슬라이드입니다."}
+          ${slides[idx + 1] ? `${idx + 2}페이지: ${slides[idx + 1].title.replace(/[ \t]*(?:<br\s*\/?>|\\\\|\\n|\r?\n)[ \t]*/gi, ' ')}${slides[idx + 1].subtitle ? ` (${slides[idx + 1].subtitle.replace(/[ \t]*(?:<br\s*\/?>|\\\\|\\n|\r?\n)[ \t]*/gi, ' ')})` : ''}` : "마지막 슬라이드입니다."}
         </div>
       </div>
     `;
   }).join('\n');
 
-  // 단축키 매뉴얼 등 포함
+  // 큐레이션 서체 및 마스터 폰트 오버라이드
+  const typographyOverride = activeFontSet
+    ? `
+    :root {
+      --slide-font-family: ${activeFontSet.fontFamily};
+      --slide-heading-font: ${activeFontSet.headingFont};
+      --slide-body-font: ${activeFontSet.bodyFont};
+    }
+    .slide, .slide-interior {
+      font-family: ${activeFontSet.fontFamily} !important;
+    }
+    .cover-title, .section-title, .slide h1, .slide h2, .slide h3 {
+      font-family: ${activeFontSet.headingFont} !important;
+    }
+    .slide p, .slide li, .text-p-bullet {
+      font-family: ${activeFontSet.bodyFont} !important;
+    }
+    `
+    : '';
+
+  const masterFontOverride = config.masterConfig?.globalFontFamily && config.masterConfig.globalFontFamily !== 'default'
+    ? `.slide, .slide-interior, .slide h1, .slide h2, .slide h3, .slide p, .slide div { font-family: ${getMasterFontFamilyCss(config.masterConfig.globalFontFamily)} !important; }`
+    : typographyOverride;
+
+  const safeHtmlTitle = (customTitle || 'Presentation').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const robotsMetaTag = config.preventSearchIndexing
+    ? `\n  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">\n  <meta name="googlebot" content="noindex, nofollow">`
+    : '';
+
   return `<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${customTitle}</title>
-  <!-- 우아한 웹폰트 탑재 -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">${robotsMetaTag}
+  <title>${safeHtmlTitle}</title>
+  <!-- 오프라인 제로 지연 시스템 우선 타이포그래피 -->
   <style>
     ${slideStyles}
+    ${masterFontOverride}
   </style>
 </head>
-<body class="theme-${config.themeId} transition-${config.transition || 'none'}">
+<body class="theme-${config.themeId}">
 
   <!-- 마스터 스테이지 (16:9 비율 고정 가상 뷰포트) -->
   <div class="presentation-stage" id="presentation-stage">
@@ -577,6 +1306,14 @@ export function generateSingleHtmlCode(
     </div>
     <div class="control-right">
       <select class="theme-select" id="theme-select-box">
+        <option value="studio-bw" ${config.themeId === 'studio-bw' ? 'selected' : ''}>Black & White</option>
+        <option value="studio-spring" ${config.themeId === 'studio-spring' ? 'selected' : ''}>Spring (봄)</option>
+        <option value="studio-summer" ${config.themeId === 'studio-summer' ? 'selected' : ''}>Summer (여름)</option>
+        <option value="studio-autumn" ${config.themeId === 'studio-autumn' ? 'selected' : ''}>Autumn (가을)</option>
+        <option value="studio-winter" ${config.themeId === 'studio-winter' ? 'selected' : ''}>Winter (겨울)</option>
+        <option value="sejong-editorial" ${config.themeId === 'sejong-editorial' ? 'selected' : ''}>세종 에디토리얼 화이트</option>
+        <option value="calm-monochrome" ${config.themeId === 'calm-monochrome' ? 'selected' : ''}>세종 모노크롬 다크</option>
+        <option value="sumi-azure" ${config.themeId === 'sumi-azure' ? 'selected' : ''}>수미 블랙 & 럭셔리 블루</option>
         <option value="deep-mission" ${config.themeId === 'deep-mission' ? 'selected' : ''}>경건한 사역 테마</option>
         <option value="sacred-ivory" ${config.themeId === 'sacred-ivory' ? 'selected' : ''}>클래식 크림 테마</option>
         <option value="cosmic-slate" ${config.themeId === 'cosmic-slate' ? 'selected' : ''}>우주적 슬레이트</option>
@@ -584,7 +1321,7 @@ export function generateSingleHtmlCode(
         <option value="dark-obsidian" ${config.themeId === 'dark-obsidian' ? 'selected' : ''}>다크 옵시디언 테마</option>
         <option value="modern-business" ${config.themeId === 'modern-business' ? 'selected' : ''}>모던 비즈니스</option>
       </select>
-      <button class="nav-btn" id="notes-btn" title="발표자 메모 토글 (N)" style="border-color: rgba(251,191,36,0.35); color: #fbbf24;">N 발표자 메모</button>
+      <button class="nav-btn" id="notes-btn" title="발표자 메모 토글 (N)" style="border-color: rgba(142,197,252,0.35); color: #8EC5FC;">N 발표자 메모</button>
       <button class="nav-btn" id="fullscreen-btn" title="전체화면 (F)">F 전체화면</button>
     </div>
   </div>
@@ -834,6 +1571,22 @@ export function generateSingleHtmlCode(
       }
     });
 
+    // 내부 슬라이드 하이퍼링크 (#slide-N) 자동 인터셉트 및 점프
+    document.addEventListener('click', function(e) {
+      const link = e.target.closest('a[href^="#slide-"], a[href^="#"]');
+      if (link) {
+        const href = link.getAttribute('href');
+        const numMatch = href.match(/^#(?:slide-)?(\d+)$/i);
+        if (numMatch) {
+          e.preventDefault();
+          const target = parseInt(numMatch[1], 10) - 1;
+          if (target >= 0 && target < totalSlides) {
+            goToSlide(target);
+          }
+        }
+      }
+    });
+
     // 시작 시 최적화 로드
     resizeSlides();
     goToSlide(0);
@@ -864,10 +1617,195 @@ function getEmbeddedStyles(): string {
     }
 
     /* 테마별 색상셋 설정 */
+    /* Studio 5-Theme Editorial Editions */
+    body.theme-studio-bw {
+      background-color: #F4F4F4;
+      font-family: "Pretendard", "Plus Jakarta Sans", "Noto Sans KR", ui-sans-serif, system-ui, sans-serif;
+      color: #0A0A0A;
+    }
+    body.theme-studio-bw .presentation-stage { background: #F4F4F4; }
+    body.theme-studio-bw .slide-interior {
+      background-color: #FFFFFF;
+      border-radius: 2px;
+      border: 1px solid rgba(10, 10, 10, 0.1);
+      box-shadow: 0 22px 48px rgba(10, 10, 10, 0.1);
+    }
+    body.theme-studio-bw .church-accent-line { background: #0A0A0A; }
+    body.theme-studio-bw .cover-title { color: #0A0A0A; }
+    body.theme-studio-bw .verse-num,
+    body.theme-studio-bw .bible-badge,
+    body.theme-studio-bw .stat-number,
+    body.theme-studio-bw .list-bullet { color: #0A0A0A; }
+
+    body.theme-studio-spring {
+      background-color: #F6F4EE;
+      font-family: "Pretendard", "Plus Jakarta Sans", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", ui-sans-serif, system-ui, sans-serif;
+      color: #17241C;
+    }
+    body.theme-studio-spring .presentation-stage { background: #F6F4EE; }
+    body.theme-studio-spring .slide-interior {
+      background-color: #FFFEFA;
+      border-radius: 2px;
+      border: 1px solid rgba(23, 36, 28, 0.1);
+      box-shadow: 0 22px 48px rgba(23, 36, 28, 0.1);
+    }
+    body.theme-studio-spring .church-accent-line { background: #B2404F; }
+    body.theme-studio-spring .cover-title { color: #17241C; }
+    body.theme-studio-spring .verse-num,
+    body.theme-studio-spring .bible-badge,
+    body.theme-studio-spring .stat-number,
+    body.theme-studio-spring .list-bullet { color: #B2404F; }
+
+    body.theme-studio-summer {
+      background-color: #F2F5F8;
+      font-family: "Pretendard", "Plus Jakarta Sans", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", ui-sans-serif, system-ui, sans-serif;
+      color: #0E1B2A;
+    }
+    body.theme-studio-summer .presentation-stage { background: #F2F5F8; }
+    body.theme-studio-summer .slide-interior {
+      background-color: #FFFFFF;
+      border-radius: 2px;
+      border: 1px solid rgba(14, 27, 42, 0.1);
+      box-shadow: 0 22px 48px rgba(14, 27, 42, 0.1);
+    }
+    body.theme-studio-summer .church-accent-line { background: #14599D; }
+    body.theme-studio-summer .cover-title { color: #0E1B2A; }
+    body.theme-studio-summer .verse-num,
+    body.theme-studio-summer .bible-badge,
+    body.theme-studio-summer .stat-number,
+    body.theme-studio-summer .list-bullet { color: #14599D; }
+
+    body.theme-studio-autumn {
+      background-color: #F3ECE4;
+      font-family: "Pretendard", "Plus Jakarta Sans", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", ui-sans-serif, system-ui, sans-serif;
+      color: #221914;
+    }
+    body.theme-studio-autumn .presentation-stage { background: #F3ECE4; }
+    body.theme-studio-autumn .slide-interior {
+      background-color: #FBF8F3;
+      border-radius: 2px;
+      border: 1px solid rgba(34, 25, 20, 0.11);
+      box-shadow: 0 22px 48px rgba(34, 25, 20, 0.12);
+    }
+    body.theme-studio-autumn .church-accent-line { background: #9A3B1E; }
+    body.theme-studio-autumn .cover-title { color: #221914; }
+    body.theme-studio-autumn .verse-num,
+    body.theme-studio-autumn .bible-badge,
+    body.theme-studio-autumn .stat-number,
+    body.theme-studio-autumn .list-bullet { color: #9A3B1E; }
+
+    body.theme-studio-winter {
+      background-color: #EEF2F6;
+      font-family: "Pretendard", "Plus Jakarta Sans", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", ui-sans-serif, system-ui, sans-serif;
+      color: #111C28;
+    }
+    body.theme-studio-winter .presentation-stage { background: #EEF2F6; }
+    body.theme-studio-winter .slide-interior {
+      background-color: #FAFBFD;
+      border-radius: 2px;
+      border: 1px solid rgba(17, 28, 40, 0.1);
+      box-shadow: 0 22px 48px rgba(17, 28, 40, 0.1);
+    }
+    body.theme-studio-winter .church-accent-line { background: #1D5D8E; }
+    body.theme-studio-winter .cover-title { color: #111C28; }
+    body.theme-studio-winter .verse-num,
+    body.theme-studio-winter .bible-badge,
+    body.theme-studio-winter .stat-number,
+    body.theme-studio-winter .list-bullet { color: #1D5D8E; }
+
+    /* 0-A. 세종 에디토리얼 화이트 (Sejong Flagship) */
+    body.theme-sejong-editorial {
+      background-color: #F4F3EE;
+      font-family: "Pretendard", "Cormorant Garamond", "Noto Serif KR", ui-sans-serif, system-ui, sans-serif;
+      color: #111111;
+    }
+    body.theme-sejong-editorial .presentation-stage {
+      background: #F4F3EE;
+    }
+    body.theme-sejong-editorial .slide-interior {
+      background-color: #FFFFFF;
+      border-radius: 2px;
+      border: 1px solid rgba(17, 17, 17, 0.14);
+      box-shadow: 0 24px 60px rgba(17, 17, 17, 0.1);
+    }
+    body.theme-sejong-editorial .church-accent-line {
+      background: #B81D24;
+    }
+    body.theme-sejong-editorial .cover-title {
+      color: #111111;
+    }
+    body.theme-sejong-editorial .verse-num,
+    body.theme-sejong-editorial .bible-badge,
+    body.theme-sejong-editorial .stat-number,
+    body.theme-sejong-editorial .list-bullet {
+      color: #B81D24;
+    }
+
+    /* 0-B. 세종 모노크롬 다크 */
+    body.theme-calm-monochrome {
+      background-color: #0A0A0B;
+      font-family: "Pretendard", "Cormorant Garamond", "Noto Serif KR", ui-sans-serif, system-ui, sans-serif;
+      color: #F2EFE9;
+    }
+    body.theme-calm-monochrome .presentation-stage {
+      background: #0A0A0B;
+    }
+    body.theme-calm-monochrome .slide-interior {
+      background-color: #0C0C0E;
+      border-radius: 2px;
+      border: 1px solid rgba(242, 239, 233, 0.14);
+      box-shadow: 0 40px 100px rgba(0, 0, 0, 0.72);
+    }
+    body.theme-calm-monochrome .church-accent-line {
+      background: #DFD6C7;
+    }
+    body.theme-calm-monochrome .cover-title {
+      color: #F2EFE9;
+    }
+    body.theme-calm-monochrome .verse-num,
+    body.theme-calm-monochrome .bible-badge,
+    body.theme-calm-monochrome .stat-number,
+    body.theme-calm-monochrome .list-bullet {
+      color: #DFD6C7;
+    }
+
+    /* 0. 수미 블랙 & 럭셔리 블루 (Dark Tech) */
+    body.theme-sumi-azure {
+      background-color: #08090C;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", Roboto, 'Pretendard', 'Plus Jakarta Sans', sans-serif;
+      color: #F1F5F9;
+    }
+    body.theme-sumi-azure .presentation-stage {
+      background: #08090C;
+    }
+    body.theme-sumi-azure .slide-interior {
+      background-color: #10141D;
+      border: 1px solid rgba(142, 197, 252, 0.22);
+      box-shadow: 0 40px 100px rgba(0, 0, 0, 0.75);
+    }
+    body.theme-sumi-azure .church-accent-line {
+      background: linear-gradient(90deg, transparent, #8EC5FC, transparent);
+    }
+    body.theme-sumi-azure .cover-title {
+      color: #F1F5F9;
+    }
+    body.theme-sumi-azure .verse-num {
+      color: #8EC5FC;
+    }
+    body.theme-sumi-azure .bible-badge {
+      color: #8EC5FC;
+    }
+    body.theme-sumi-azure .stat-number {
+      color: #8EC5FC;
+    }
+    body.theme-sumi-azure .list-bullet {
+      color: #8EC5FC;
+    }
+
     /* 1. 경건한 사역 테마 */
     body.theme-deep-mission {
       background-color: #170911;
-      font-family: 'Nanum Myeongjo', Georgia, serif;
+      font-family: ui-serif, Georgia, "AppleMyungjo", "Batang", 'Nanum Myeongjo', serif;
       color: #F4EFEB;
     }
     body.theme-deep-mission .presentation-stage {
@@ -888,13 +1826,7 @@ function getEmbeddedStyles(): string {
       color: #D4AF37;
     }
     body.theme-deep-mission .bible-badge {
-      background-color: rgba(212, 175, 55, 0.15);
-      border: 1px solid #D4AF37;
       color: #D4AF37;
-    }
-    body.theme-deep-mission .stat-card {
-      background-color: #2b1421;
-      border-left: 5px solid #D4AF37;
     }
     body.theme-deep-mission .stat-number {
       color: #D4AF37;
@@ -906,7 +1838,7 @@ function getEmbeddedStyles(): string {
     /* 2. 클래식 아이보리 테마 */
     body.theme-sacred-ivory {
       background-color: #ece7db;
-      font-family: 'Nanum Myeongjo', Georgia, serif;
+      font-family: ui-serif, Georgia, "AppleMyungjo", "Batang", 'Nanum Myeongjo', serif;
       color: #2e3532;
     }
     body.theme-sacred-ivory .presentation-stage {
@@ -927,14 +1859,7 @@ function getEmbeddedStyles(): string {
       color: #0e5c32;
     }
     body.theme-sacred-ivory .bible-badge {
-      background-color: rgba(14, 92, 50, 0.1);
-      border: 1px solid #0e5c32;
       color: #0e5c32;
-    }
-    body.theme-sacred-ivory .stat-card {
-      background-color: #ffffff;
-      border-left: 5px solid #0e5c32;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.03);
     }
     body.theme-sacred-ivory .stat-number {
       color: #0e5c32;
@@ -946,7 +1871,7 @@ function getEmbeddedStyles(): string {
     /* 3. 우주적 슬레이트 */
     body.theme-cosmic-slate {
       background-color: #090c0f;
-      font-family: 'Nanum Gothic', sans-serif;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", 'Nanum Gothic', sans-serif;
       color: #f1f5f9;
     }
     body.theme-cosmic-slate .presentation-stage {
@@ -968,13 +1893,7 @@ function getEmbeddedStyles(): string {
       color: #38bdf8;
     }
     body.theme-cosmic-slate .bible-badge {
-      background-color: rgba(56, 189, 248, 0.15);
-      border: 1px solid #38bdf8;
       color: #38bdf8;
-    }
-    body.theme-cosmic-slate .stat-card {
-      background-color: #1b2028;
-      border-left: 5px solid #38bdf8;
     }
     body.theme-cosmic-slate .stat-number {
       color: #38bdf8;
@@ -986,7 +1905,7 @@ function getEmbeddedStyles(): string {
     /* 4. 스위스 미니멀 */
     body.theme-swiss-light {
       background-color: #f4f4f5;
-      font-family: 'Nanum Gothic', sans-serif;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", 'Nanum Gothic', sans-serif;
       color: #111111;
     }
     body.theme-swiss-light .presentation-stage {
@@ -1008,16 +1927,10 @@ function getEmbeddedStyles(): string {
       color: #e11d48;
     }
     body.theme-swiss-light .bible-badge {
-      background-color: #e11d48;
-      color: #ffffff;
-    }
-    body.theme-swiss-light .stat-card {
-      background-color: #f4f4f5;
-      border-left: 5px solid #111111;
+      color: #e11d48;
     }
     body.theme-swiss-light .stat-number {
       color: #e11d48;
-      font-weight: 800;
     }
     body.theme-swiss-light .list-bullet {
       color: #e11d48;
@@ -1026,7 +1939,7 @@ function getEmbeddedStyles(): string {
     /* 5. 다크 옵시디언 */
     body.theme-dark-obsidian {
       background-color: #07090c;
-      font-family: 'Nanum Gothic', sans-serif;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", 'Nanum Gothic', sans-serif;
       color: #f8fafc;
     }
     body.theme-dark-obsidian .presentation-stage {
@@ -1048,17 +1961,10 @@ function getEmbeddedStyles(): string {
       color: #f5c75d;
     }
     body.theme-dark-obsidian .bible-badge {
-      background-color: rgba(245, 199, 93, 0.15);
-      border: 1px solid #f5c75d;
       color: #f5c75d;
-    }
-    body.theme-dark-obsidian .stat-card {
-      background-color: #0b0d10;
-      border-left: 5px solid #f5c75d;
     }
     body.theme-dark-obsidian .stat-number {
       color: #f5c75d;
-      font-weight: 800;
     }
     body.theme-dark-obsidian .list-bullet {
       color: #f5c75d;
@@ -1067,7 +1973,7 @@ function getEmbeddedStyles(): string {
     /* 6. 모던 비즈니스 */
     body.theme-modern-business {
       background-color: #ffffff;
-      font-family: 'Nanum Gothic', sans-serif;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", 'Nanum Gothic', sans-serif;
       color: #111827;
     }
     body.theme-modern-business .presentation-stage {
@@ -1089,18 +1995,10 @@ function getEmbeddedStyles(): string {
       color: #1e3a8a;
     }
     body.theme-modern-business .bible-badge {
-      background-color: rgba(219, 234, 254, 0.5);
-      border: 1px solid #1e3a8a;
       color: #1e3a8a;
-    }
-    body.theme-modern-business .stat-card {
-      background-color: #ffffff;
-      border-left: 5px solid #1e3a8a;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.05);
     }
     body.theme-modern-business .stat-number {
       color: #1e3a8a;
-      font-weight: 800;
     }
     body.theme-modern-business .list-bullet {
       color: #1e3a8a;
@@ -1138,6 +2036,7 @@ function getEmbeddedStyles(): string {
       height: 100%;
       opacity: 0;
       pointer-events: none;
+      transition: opacity 0.4s cubic-bezier(0.25, 1, 0.5, 1);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1148,23 +2047,7 @@ function getEmbeddedStyles(): string {
       pointer-events: auto;
     }
 
-    /* 슬라이드 전환 효과 모드 (Fade, Slide, None) */
-    body.transition-none .slide {
-      transition: none !important;
-    }
-    body.transition-fade .slide {
-      transition: opacity 0.3s cubic-bezier(0.25, 1, 0.5, 1);
-    }
-    body.transition-slide .slide {
-      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
-      transform: translateX(45px);
-    }
-    body.transition-slide .slide.active {
-      transform: translateX(0);
-      opacity: 1;
-    }
-
-    /* 슬라이드 카드 마운팅 */
+    /* 슬라이드 화려한 카드 마운팅 */
     .slide-interior {
       position: relative;
       width: 92%;
@@ -1175,6 +2058,31 @@ function getEmbeddedStyles(): string {
       flex-direction: column;
       justify-content: center;
       overflow: hidden;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      transition: background-color 0.4s, border-color 0.4s, box-shadow 0.4s;
+    }
+
+    .slide,
+    .slide h1, .slide h2, .slide h3, .slide h4,
+    .slide p, .slide li, .slide blockquote, .slide td, .slide th,
+    .cover-title, .cover-subtitle,
+    .section-title, .section-subtitle,
+    .bible-title, .bible-subtitle,
+    .verse-text, .bible-paragraph,
+    .stat-label, .stat-label-full,
+    .list-text, .list-footer-desc,
+    .text-p, .text-p-bullet {
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    .slide h1, .slide h2, .slide h3,
+    .cover-title, .cover-subtitle,
+    .section-title, .section-subtitle,
+    .bible-title, .bible-subtitle,
+    .slide blockquote {
+      white-space: pre-line;
     }
 
     /* 1. 커버(표지) 레이아웃 스타일 */
@@ -1223,12 +2131,15 @@ function getEmbeddedStyles(): string {
     }
     .bible-badge {
       align-self: flex-start;
-      padding: 6px 18px;
-      border-radius: 9999px;
-      font-size: 1.2rem;
-      font-weight: 700;
-      margin-bottom: 30px;
-      letter-spacing: 0.1em;
+      padding: 0;
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 24px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      opacity: 0.7;
+      border: none !important;
+      background: transparent !important;
     }
     .bible-title {
       font-size: 3.5rem;
@@ -1275,18 +2186,16 @@ function getEmbeddedStyles(): string {
     /* 3. 통계(수치) 레이아웃 스타일 */
     .layout-stats .stats-container {
       width: 100%;
-      display: flex;
-      flex-direction: column;
     }
     .section-title {
       font-size: 4rem;
-      font-weight: 700;
+      font-weight: 600;
       margin-bottom: 10px;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.02em;
     }
     .section-subtitle {
       font-size: 2rem;
-      opacity: 0.6;
+      opacity: 0.62;
       margin-bottom: 50px;
     }
     .stats-grid {
@@ -1296,36 +2205,36 @@ function getEmbeddedStyles(): string {
       margin-top: 20px;
     }
     .stat-card {
-      padding: 40px;
-      border-radius: 12px;
+      padding: 28px 0 0;
+      border: none !important;
+      border-top: 1px solid rgba(255,255,255,0.12) !important;
+      background: transparent !important;
+      box-shadow: none !important;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      transition: transform 0.3s;
-    }
-    .stat-card:hover {
-      transform: translateY(-4px);
     }
     .stat-number {
       font-size: 4.5rem;
-      font-weight: 800;
+      font-weight: 600;
       margin-bottom: 12px;
       line-height: 1;
+      font-variant-numeric: tabular-nums;
     }
     .stat-label {
-      font-size: 1.8rem;
-      font-weight: 500;
-      line-height: 1.45;
-      opacity: 0.9;
+      font-size: 1.6rem;
+      font-weight: 400;
+      line-height: 1.6;
+      opacity: 0.85;
     }
     .stat-card.plain {
-      background-color: rgba(255, 255, 255, 0.02);
-      border-left: 5px solid rgba(255, 255, 255, 0.15);
+      border-top: 1px solid rgba(255,255,255,0.12) !important;
+      background: transparent !important;
     }
     .stat-label-full {
-      font-size: 2.1rem;
-      line-height: 1.5;
-      opacity: 0.95;
+      font-size: 2rem;
+      line-height: 1.6;
+      opacity: 0.9;
     }
 
     /* 4. 불릿 리스트 레이아웃 스타일 */
@@ -1395,8 +2304,8 @@ function getEmbeddedStyles(): string {
       left: 0;
       width: 100%;
       height: 64px;
-      background-color: #12141a;
-      border-top: 1px solid rgba(255,255,255,0.08);
+      background-color: #0A0C10;
+      border-top: 1px solid rgba(142,197,252,0.12);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -1611,12 +2520,12 @@ function getEmbeddedStyles(): string {
     .sidebar-title {
       font-size: 0.95rem;
       font-weight: 700;
-      color: #fbbf24;
+      color: #8EC5FC;
       letter-spacing: -0.01em;
     }
     
     .lecture-timer {
-      font-family: 'Courier New', Courier, monospace;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Courier New', monospace;
       font-size: 1.05rem;
       font-weight: bold;
       background-color: rgba(5,150,105,0.15);
@@ -1677,11 +2586,12 @@ function getEmbeddedStyles(): string {
     
     .presenter-note-item {
       margin-bottom: 14px;
-      word-break: break-all;
+      word-break: keep-all;
+      overflow-wrap: break-word;
       background-color: rgba(255,255,255,0.01);
       padding: 8px 12px;
       border-radius: 8px;
-      border-left: 3px solid #fbbf24;
+      border-left: 3px solid #8EC5FC;
     }
     
     .presenter-note-item.empty {
@@ -1808,14 +2718,6 @@ function getEmbeddedStyles(): string {
     .slide.size-xxl .text-p-bullet { font-size: 3.3rem !important; }
     .slide.size-xxl .stat-number { font-size: 6.7rem !important; }
     .slide.size-xxl .stat-label { font-size: 2.5rem !important; }
-
-    /* TOC 스타일 */
-    .layout-toc { display: flex; flex-direction: column; justify-content: center; }
-    .toc-container { padding: 4rem; width: 100%; }
-    .toc-list { display: flex; flex-direction: column; gap: 1.5rem; margin-top: 2rem; }
-    .toc-item-row { display: flex; align-items: center; gap: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 1rem; }
-    .toc-num { font-size: 2rem; font-weight: normal; color: var(--accent-color); }
-    .toc-title { font-size: 1.5rem; color: #fff; }
 
     /* H1, H2를 제외한 텍스트 볼드체 제거 */
     strong:not(h1 *):not(h2 *),
