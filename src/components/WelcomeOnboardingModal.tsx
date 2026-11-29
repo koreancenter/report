@@ -12,19 +12,20 @@ import {
   Delete,
   LogIn,
   Compass,
+  Copy,
+  Building2,
+  Sparkles,
+  FileText,
 } from 'lucide-react';
-import {
-  StudioThemeId,
-  STUDIO_THEMES,
-  STUDIO_THEME_ORDER,
-} from '../utils/studioTheme';
+import { StudioThemeId, isLightHex } from '../utils/studioTheme';
+import { ThemeId, SlideTheme } from '../types';
+import { SLIDE_THEMES } from '../exporter';
 import {
   LocalAccountProfile,
   saveLocalAccountProfile,
   setupVaultPin,
   verifyVaultPin,
 } from '../utils/vaultCrypto';
-import { EditorialFooter } from './EditorialFooter';
 import { LegalTabKey } from './LegalNoticeModal';
 
 export interface WelcomeOnboardingModalProps {
@@ -48,8 +49,78 @@ export interface WelcomeOnboardingModalProps {
 }
 
 type PrefacePanelTab = 'login' | 'create';
+type FooterModalKind = 'features' | 'org' | null;
 
-const EDITORIAL_SPREAD_ITEMS = [
+const CURATED_PREVIEW_THEME_IDS: ThemeId[] = [
+  'sacred-ivory',
+  'sumi-azure',
+  'sejong-editorial',
+  'sacred-burgundy',
+  'forest-sage',
+];
+
+function extractTailwindColorValue(token?: string): string | null {
+  if (!token) return null;
+  const match = token.match(/\[(#?[0-9A-Fa-f]{3,8})\](?:\/(\d{1,3}))?/);
+  if (!match) return null;
+  const hex = match[1];
+  const opacityStr = match[2];
+  if (!opacityStr) return hex;
+  const clean = hex.replace('#', '');
+  const full =
+    clean.length === 3
+      ? clean
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : clean;
+  if (full.length !== 6) return hex;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  const alpha = Math.max(0, Math.min(1, parseInt(opacityStr, 10) / 100));
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+interface ResolvedSlidePreviewTheme {
+  id: ThemeId;
+  name: string;
+  bg: string;
+  text: string;
+  muted: string;
+  accent: string;
+  isDark: boolean;
+}
+
+function resolveSlidePreviewTheme(themeId: ThemeId): ResolvedSlidePreviewTheme {
+  const fallbackTheme: SlideTheme =
+    SLIDE_THEMES['sejong-editorial'] || Object.values(SLIDE_THEMES)[0];
+  const theme: SlideTheme = SLIDE_THEMES[themeId] || fallbackTheme;
+
+  const bg = theme.previewColors?.bg || extractTailwindColorValue(theme.bg) || '#FAF7F0';
+  const text = theme.previewColors?.text || extractTailwindColorValue(theme.text) || '#2A2723';
+  const accent =
+    theme.previewColors?.accent ||
+    theme.accentHex ||
+    extractTailwindColorValue(theme.accent) ||
+    '#B45309';
+  const isDark = !isLightHex(bg);
+  const muted =
+    extractTailwindColorValue(theme.muted) ||
+    (isDark ? 'rgba(255, 255, 255, 0.65)' : 'rgba(28, 25, 23, 0.62)');
+
+  return {
+    id: theme.id,
+    name: theme.name,
+    bg,
+    text,
+    muted,
+    accent,
+    isDark,
+  };
+}
+
+const FEATURE_SUMMARY_ITEMS = [
   {
     index: '01',
     title: '로컬 우선 저장 · 완전 오프라인',
@@ -62,10 +133,50 @@ const EDITORIAL_SPREAD_ITEMS = [
   },
   {
     index: '03',
-    title: '웹 링크 공유 · 암호화 단일 HTML',
-    body: '복잡한 가입 절차 없이 kwavemission.org 고유 링크로 바로 공유하거나, AES-256-GCM 비밀번호 잠금이 적용된 단일 HTML 및 인쇄용 PDF로 즉각 내보낼 수 있습니다.',
+    title: '웹 링크 공유 · 비밀번호 보호 HTML',
+    body: '복잡한 가입 절차 없이 kwavemission.org 고유 링크로 바로 공유하거나, 열람 비밀번호 잠금이 적용된 단일 HTML 및 인쇄용 PDF로 즉각 내보낼 수 있습니다.',
   },
 ];
+
+const LEGAL_MENU_ITEMS: { tab: LegalTabKey; label: string }[] = [
+  { tab: 'privacy', label: '개인정보처리방침' },
+  { tab: 'terms', label: '이용약관' },
+  { tab: 'licenses', label: '오픈소스 라이선스' },
+  { tab: 'community', label: '커뮤니티 이용 규약' },
+  { tab: 'cookies', label: '쿠키 정책' },
+];
+
+const RELATED_SITES: { name: string; href: string }[] = [
+  { name: '비전트립 플랫폼', href: 'https://visiontrip.kwavemission.org' },
+  { name: '디지털 명함', href: 'https://eerum.goguma.app' },
+  { name: 'AI Podium', href: 'https://aipodium.net' },
+  { name: 'AI 앱 기획', href: 'https://goguma.app' },
+  { name: 'AI 슬라이드', href: 'https://vibeslide.goguma.app' },
+  { name: 'AI 자산관리', href: 'https://vibevault.goguma.app' },
+  { name: 'AI 일정관리', href: 'https://vibecalendar.goguma.app' },
+];
+
+/**
+ * Calm, fixed editorial ivory/paper palette so the Welcome Shell
+ * never shifts with workspace themes or clashes with the 16:9 slide preview.
+ */
+const WELCOME_IVORY_SHELL_VARS = {
+  '--studio-bg': '#FBF9F5',
+  '--studio-surface': '#F4EFE6',
+  '--studio-surface-elevated': '#FFFFFF',
+  '--studio-surface-alt': '#ECE5D8',
+  '--studio-surface-hover': '#E5DDD0',
+  '--studio-ink': '#1C1917',
+  '--studio-ink-secondary': '#443D37',
+  '--studio-ink-muted': '#6B6258',
+  '--studio-border': 'rgba(28, 25, 23, 0.12)',
+  '--studio-border-strong': 'rgba(28, 25, 23, 0.25)',
+  '--studio-accent': '#1C1917',
+  '--studio-accent-ink': '#FBF9F5',
+  '--studio-accent-soft': 'rgba(28, 25, 23, 0.06)',
+  '--studio-backdrop': 'rgba(28, 25, 23, 0.42)',
+  '--studio-canvas-shadow': '0 22px 48px -18px rgba(28, 25, 23, 0.14)',
+} as React.CSSProperties;
 
 export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
   isOpen,
@@ -79,12 +190,8 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
   onLoginExistingAccount,
   onEnterGuest,
   onToast,
-  studioThemeId = 'bw',
-  onChangeStudioTheme,
   localAccount = null,
   isPinSet = false,
-  uiFontScale = 1,
-  onChangeUiFontScale,
 }) => {
   const hasAccountOrPin = Boolean(localAccount) || isPinSet;
   const isGateMode = mode === 'gate';
@@ -95,6 +202,13 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
   }, [hasAccountOrPin]);
 
   const [rightTab, setRightTab] = useState<PrefacePanelTab>(getDefaultTab);
+  const [activeFooterModal, setActiveFooterModal] = useState<FooterModalKind>(null);
+  const [copiedKakao, setCopiedKakao] = useState(false);
+  const [previewThemeId, setPreviewThemeId] = useState<ThemeId>('sacred-ivory');
+
+  const previewThemes = CURATED_PREVIEW_THEME_IDS.map((id) => resolveSlidePreviewTheme(id));
+  const activePreviewTheme =
+    previewThemes.find((t) => t.id === previewThemeId) || previewThemes[0];
 
   // Create Local Account form state
   const [accountName, setAccountName] = useState<string>('');
@@ -110,6 +224,8 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
   const [loginError, setLoginError] = useState<string>('');
   const [shakePin, setShakePin] = useState<boolean>(false);
   const [isVerifyingPin, setIsVerifyingPin] = useState<boolean>(false);
+  const [showKeypad, setShowKeypad] = useState<boolean>(false);
+  const [isPinInputFocused, setIsPinInputFocused] = useState<boolean>(false);
 
   const accountNameInputRef = useRef<HTMLInputElement>(null);
   const loginPinInputRef = useRef<HTMLInputElement>(null);
@@ -126,13 +242,24 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
     setLoginPin('');
     setLoginError('');
     setShakePin(false);
+    setShowKeypad(false);
+    setActiveFooterModal(null);
   }, [isOpen, isGateMode, hasAccountOrPin, localAccount, getDefaultTab]);
+
+  useEffect(() => {
+    if (!isOpen || !isGateMode || !hasAccountOrPin || !isPinSet || rightTab !== 'login') return;
+    if (activeFooterModal !== null) return;
+    const timer = window.setTimeout(() => {
+      loginPinInputRef.current?.focus();
+    }, 50);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, isGateMode, hasAccountOrPin, isPinSet, rightTab, activeFooterModal]);
 
   useEffect(() => {
     if (!isOpen || !requestedTab) return;
     if (requestedTab === 'create' && isPinSet && isGateMode) {
       setRightTab('login');
-      setLoginError('보안을 위해 먼저 4자리 PIN으로 로그인한 뒤 계정을 변경해 주세요.');
+      setLoginError('보안을 위해 먼저 4자리 비밀번호로 잠금을 해제한 뒤 계정을 변경해 주세요.');
     } else {
       setRightTab(requestedTab);
       if (requestedTab === 'create') {
@@ -187,7 +314,7 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
           }
         } else {
           setShakePin(true);
-          setLoginError('PIN 번호가 일치하지 않습니다. 다시 확인해 주세요.');
+          setLoginError('비밀번호가 일치하지 않습니다. 다시 확인해 주세요.');
           setTimeout(() => {
             setShakePin(false);
             setLoginPin('');
@@ -236,17 +363,17 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
 
     const trimmedName = accountName.trim();
     if (!trimmedName) {
-      setFormError('로컬 계정 이름 또는 사역자 별칭을 입력해 주세요.');
+      setFormError('작성자 또는 계정 이름을 입력해 주세요.');
       return;
     }
 
     if (enablePin) {
       if (pin.length !== 4 || !/^\d{4}$/.test(pin)) {
-        setFormError('잠금 PIN은 4자리 숫자여야 합니다.');
+        setFormError('잠금 비밀번호는 4자리 숫자여야 합니다.');
         return;
       }
       if (pin !== confirmPin) {
-        setFormError('확인용 PIN 번호가 일치하지 않습니다.');
+        setFormError('확인용 비밀번호가 일치하지 않습니다.');
         return;
       }
     }
@@ -268,9 +395,9 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
       onToast?.(
         'success',
         enablePin
-          ? `'${trimmedName}' 로컬 계정과 4자리 잠금 PIN이 생성되었습니다.`
-          : `'${trimmedName}' 로컬 계정이 이 브라우저에 생성되었습니다.`,
-        '로컬 계정 생성'
+          ? `'${trimmedName}' 계정과 4자리 잠금 비밀번호가 이 브라우저에 저장되었습니다.`
+          : `'${trimmedName}' 계정이 이 브라우저에 저장되었습니다.`,
+        '계정 생성 완료'
       );
 
       if (!isGateMode) {
@@ -283,16 +410,54 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
     }
   };
 
+  const handleCopyKakao = async () => {
+    try {
+      await navigator.clipboard.writeText('kwavemission');
+      setCopiedKakao(true);
+      onToast?.('success', '카카오톡 ID (kwavemission)가 클립보드에 복사되었습니다.', '복사 완료');
+      setTimeout(() => setCopiedKakao(false), 2000);
+    } catch (_) {}
+  };
+
+  const handleOpenLegalFromFooter = (tab: LegalTabKey) => {
+    setActiveFooterModal(null);
+    if (!isGateMode) {
+      handleCloseModalOnly();
+    }
+    onOpenLegalNotice?.(tab);
+  };
+
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!isGateMode && e.key === 'Escape') {
-        e.preventDefault();
-        handleCloseModalOnly();
-        return;
+      if (e.key === 'Escape') {
+        if (activeFooterModal !== null) {
+          e.preventDefault();
+          e.stopPropagation();
+          setActiveFooterModal(null);
+          return;
+        }
+        if (isGateMode && isPinSet && rightTab === 'login') {
+          if (loginPin.length > 0 || loginError) {
+            e.preventDefault();
+            setLoginPin('');
+            setLoginError('');
+            loginPinInputRef.current?.focus();
+          } else if (showKeypad) {
+            e.preventDefault();
+            setShowKeypad(false);
+            loginPinInputRef.current?.focus();
+          }
+          return;
+        }
+        if (!isGateMode) {
+          e.preventDefault();
+          handleCloseModalOnly();
+          return;
+        }
       }
 
-      if (isGateMode && rightTab === 'login' && isPinSet) {
+      if (activeFooterModal === null && isGateMode && rightTab === 'login' && isPinSet) {
         const target = e.target as HTMLElement | null;
         const isOtherInput =
           target &&
@@ -320,6 +485,9 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
     rightTab,
     isPinSet,
     loginPin,
+    loginError,
+    showKeypad,
+    activeFooterModal,
     handleCloseModalOnly,
     handleLoginDigit,
     handleLoginBackspace,
@@ -333,736 +501,867 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+          style={WELCOME_IVORY_SHELL_VARS}
           className={`fixed inset-0 ${
             isGateMode ? 'z-30' : 'z-50'
-          } bg-[var(--studio-bg)] text-[var(--studio-ink)] font-[family-name:var(--font-editorial-sans)] overflow-y-auto select-none`}
+          } bg-[#FBF9F5] text-[#1C1917] font-[family-name:var(--font-editorial-sans)] overflow-y-auto lg:h-screen lg:overflow-hidden select-none`}
           role={isGateMode ? 'region' : 'dialog'}
           aria-modal={isGateMode ? undefined : true}
           aria-labelledby="welcome-masthead-title"
         >
           <motion.div
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 8 }}
-            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className="min-h-screen w-full max-w-6xl mx-auto px-6 sm:px-10 lg:px-14 flex flex-col justify-between"
+            exit={{ opacity: 0, y: 6 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="min-h-screen lg:h-screen w-full max-w-[1400px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-14 flex flex-col justify-between"
           >
-            {/* 1. Editorial Cover Masthead with Text Scale Toggle & 5 Top-Right Theme Icons Only */}
-            <header className="flex items-center justify-between gap-4 sm:gap-6 py-5 border-b border-[var(--studio-border)]">
-              <div className="flex items-center gap-3 text-[13px] font-medium text-[var(--studio-ink-muted)] min-w-0">
-                <span className="text-[17px] font-bold tracking-[-0.025em] text-[var(--studio-ink)] whitespace-nowrap shrink-0">
-                  Report M
-                </span>
-                <span aria-hidden="true" className="hidden sm:inline">·</span>
-                <span className="hidden sm:inline truncate">
-                  Editorial Cover &amp; Preface · report.kwavemission.org
-                </span>
-              </div>
+            {/* 1. Minimal Single-Row Header */}
+            <header className="h-14 lg:h-16 flex items-center justify-between gap-4 border-b border-[rgba(28,25,23,0.12)] shrink-0">
+              <span className="text-[18px] font-bold tracking-[-0.03em] text-[#1C1917] whitespace-nowrap shrink-0">
+                Report M
+              </span>
 
-              <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-                {onChangeUiFontScale && (
-                  <>
-                    <div
-                      role="group"
-                      aria-label="글자 크기 선택"
-                      className="flex items-center gap-2 shrink-0"
-                    >
-                      <span className="hidden md:inline text-[13px] font-medium text-[var(--studio-ink-muted)] whitespace-nowrap">
-                        글자 크기
-                      </span>
-                      <div className="inline-flex items-center rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] p-0.5">
-                        <button
-                          type="button"
-                          onClick={() => onChangeUiFontScale(1)}
-                          aria-pressed={uiFontScale < 1.1}
-                          className={`px-2.5 py-1 rounded-[1px] text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
-                            uiFontScale < 1.1
-                              ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] font-semibold'
-                              : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] font-medium'
-                          }`}
-                        >
-                          보통
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onChangeUiFontScale(1.12)}
-                          aria-pressed={uiFontScale >= 1.1}
-                          className={`px-2.5 py-1 rounded-[1px] text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
-                            uiFontScale >= 1.1
-                              ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] font-semibold'
-                              : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] font-medium'
-                          }`}
-                        >
-                          크게
-                        </button>
-                      </div>
-                    </div>
-                    <span className="h-4 w-px bg-[var(--studio-border)] shrink-0" aria-hidden="true" />
-                  </>
-                )}
-
-                {onChangeStudioTheme && (
-                  <div
-                    role="group"
-                    aria-label="스튜디오 테마 선택"
-                    className="flex items-center gap-1.5 shrink-0"
-                  >
-                    {STUDIO_THEME_ORDER.map((id) => {
-                      const t = STUDIO_THEMES[id];
-                      const isSelected = studioThemeId === id;
-                      return (
-                        <button
-                          key={id}
-                          type="button"
-                          onClick={() => onChangeStudioTheme(id)}
-                          title={`${t.displayName} — ${t.subtitle}`}
-                          aria-label={`${t.displayName} 테마`}
-                          aria-pressed={isSelected}
-                          className={`w-8 h-8 rounded-[2px] flex items-center justify-center transition-all cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
-                            isSelected
-                              ? 'border border-[var(--studio-accent)] bg-[var(--studio-surface-hover)] ring-1 ring-[var(--studio-accent)]'
-                              : 'border border-[var(--studio-border)] hover:border-[var(--studio-border-strong)] bg-transparent hover:bg-[var(--studio-surface-hover)]'
-                          }`}
-                        >
-                          <span
-                            className="w-4 h-4 rounded-[1px] border border-black/20 flex items-center justify-center overflow-hidden"
-                            style={{ backgroundColor: t.swatches.bg }}
-                            aria-hidden="true"
-                          >
-                            <span
-                              className="w-2 h-2 rounded-[1px]"
-                              style={{ backgroundColor: t.swatches.accent }}
-                            />
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {!isGateMode && (
-                  <>
-                    <span className="h-4 w-px bg-[var(--studio-border)] shrink-0" aria-hidden="true" />
-                    <button
-                      type="button"
-                      onClick={handleCloseModalOnly}
-                      className="min-h-[38px] px-3 py-1.5 -mr-1.5 rounded-[2px] inline-flex items-center gap-1.5 text-[14px] font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                      title="스튜디오로 돌아가기 (ESC)"
-                      aria-label="스튜디오로 돌아가기"
-                    >
-                      <span className="hidden sm:inline">스튜디오로 돌아가기</span>
-                      <X className="w-4 h-4" strokeWidth={1.8} />
-                    </button>
-                  </>
-                )}
-              </div>
+              {!isGateMode && (
+                <button
+                  type="button"
+                  onClick={handleCloseModalOnly}
+                  className="min-h-[36px] px-3 py-1.5 -mr-2 rounded-[2px] inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[#443D37] hover:text-[#1C1917] hover:bg-[#ECE5D8]/70 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  title="스튜디오로 돌아가기 (ESC)"
+                  aria-label="스튜디오로 돌아가기"
+                >
+                  <span className="hidden sm:inline">스튜디오로 돌아가기</span>
+                  <X className="w-4 h-4" strokeWidth={1.8} />
+                </button>
+              )}
             </header>
 
-            {/* 2. Main Editorial Cover / Preface Spread */}
-            <main className="py-10 sm:py-14 lg:py-16 space-y-14 lg:space-y-20">
-              <section className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
-                {/* Left Column (7 cols): Cover Lead & Primary Entry Actions */}
-                <div className="lg:col-span-7">
+            {/* 2. Main Desktop Split Body (lg:grid-cols-12, vertically centered) */}
+            <main className="flex-1 min-h-0 py-8 lg:py-4 flex items-center">
+              <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 xl:gap-14 items-center">
+                {/* Left Column (lg:col-span-5): Headline, 2-line Description, Account/PIN Entry */}
+                <section className="lg:col-span-5 flex flex-col justify-center min-w-0">
                   <div
-                    className="h-[2px] w-12 bg-[var(--studio-accent)] mb-7"
+                    className="h-[2px] w-10 bg-[#1C1917] mb-4 lg:mb-5"
                     aria-hidden="true"
                   />
 
-                  <p className="text-[13px] font-semibold tracking-[0.04em] text-[var(--studio-accent)] mb-4">
-                    PREFACE · 선교 사역 보고 · 설교 프레젠테이션 스튜디오
-                  </p>
-
                   <h1
                     id="welcome-masthead-title"
-                    className="text-4xl sm:text-5xl lg:text-[54px] font-bold tracking-[-0.03em] leading-[1.15] text-[var(--studio-ink)] text-balance"
+                    className="text-3xl sm:text-4xl lg:text-[36px] xl:text-[42px] font-bold tracking-[-0.03em] leading-[1.18] text-[#1C1917] text-balance"
                   >
                     말씀과 사역의 기록을
                     <br />
                     가장 고요한 지면으로.
                   </h1>
 
-                  <p className="mt-6 text-[16px] sm:text-[17px] leading-[1.75] text-[var(--studio-ink-secondary)] max-w-xl font-normal">
-                    외부 AI나 네트워크 연결에 의존하지 않고 브라우저만으로 즉시 작동하는 100% 오프라인 에디토리얼 스튜디오입니다. 복잡한 편집 도구를 덜어내고, 16:9 지면의 여백과 명료한 활자만으로 사역의 본질을 전하세요.
+                  <p className="mt-3 text-[14.5px] xl:text-[15px] leading-[1.6] text-[#443D37] max-w-md font-normal line-clamp-2">
+                    외부 AI나 서버 연결 없이 브라우저에서 즉시 작동하는 오프라인 스튜디오. 16:9 여백과 명료한 활자만으로 사역의 본질을 전하세요.
                   </p>
 
-                  {/* State-Driven Entry Actions */}
-                  {isGateMode ? (
-                    hasAccountOrPin ? (
-                      <div className="mt-10 space-y-4">
-                        <div className="flex flex-wrap items-center gap-3.5">
-                          {isPinSet ? (
+                  {/* Account / PIN Entry Area */}
+                  <div className="mt-5 lg:mt-6 pt-5 border-t border-[rgba(28,25,23,0.12)]">
+                    {/* Case 1: Gate Mode with PIN Lock Active (Keyboard-First) */}
+                    {isGateMode && hasAccountOrPin && isPinSet && (
+                      <div className="space-y-3.5">
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between gap-2 text-[12px] font-medium text-[#6B6258]">
+                            <span className="inline-flex items-center gap-1.5">
+                              <Lock className="w-3.5 h-3.5 text-[#1C1917] shrink-0" />
+                              <span>이 브라우저에 안전하게 보관됨</span>
+                            </span>
+                          </div>
+                          <p className="text-[17px] font-bold tracking-[-0.02em] text-[#1C1917] truncate">
+                            {localAccount?.accountName || '내 작업 공간'}
+                            {localAccount?.missionLabel && (
+                              <span className="ml-2 text-[13.5px] font-medium text-[#6B6258]">
+                                · {localAccount.missionLabel}
+                              </span>
+                            )}
+                          </p>
+                        </div>
+
+                        {/* Hidden keyboard input + 4 minimal digit boxes */}
+                        <div
+                          onClick={() => loginPinInputRef.current?.focus()}
+                          className="cursor-text space-y-2"
+                        >
+                          <div className="flex items-center justify-between text-[13px]">
+                            <label
+                              htmlFor="welcome-pin-input"
+                              className="font-medium text-[#443D37] cursor-pointer"
+                            >
+                              4자리 비밀번호로 잠금 해제
+                            </label>
+                            <span className="text-[12px] text-[#6B6258]">
+                              {isVerifyingPin ? '확인 중…' : '키보드 숫자 바로 입력'}
+                            </span>
+                          </div>
+
+                          <input
+                            id="welcome-pin-input"
+                            ref={loginPinInputRef}
+                            type="password"
+                            inputMode="numeric"
+                            autoComplete="one-time-code"
+                            autoFocus={isOpen && hasAccountOrPin && isPinSet}
+                            maxLength={4}
+                            value={loginPin}
+                            onFocus={() => setIsPinInputFocused(true)}
+                            onBlur={() => setIsPinInputFocused(false)}
+                            onChange={(e) => {
+                              const cleaned = e.target.value.replace(/\D/g, '').slice(0, 4);
+                              setLoginPin(cleaned);
+                              setLoginError('');
+                              if (cleaned.length === 4) {
+                                void handleVerifyLoginPin(cleaned);
+                              }
+                            }}
+                            aria-label="4자리 비밀번호 입력"
+                            className="sr-only"
+                          />
+
+                          <motion.div
+                            animate={shakePin ? { x: [-8, 8, -6, 6, 0] } : {}}
+                            transition={{ duration: 0.3 }}
+                            className="grid grid-cols-4 gap-2.5 max-w-[280px]"
+                          >
+                            {[0, 1, 2, 3].map((idx) => {
+                              const filled = idx < loginPin.length;
+                              const isCurrent = idx === loginPin.length;
+                              return (
+                                <div
+                                  key={idx}
+                                  className={`h-12 rounded-[2px] border flex items-center justify-center transition-colors ${
+                                    loginError
+                                      ? 'border-[#9A3412] bg-[#9A3412]/5'
+                                      : filled
+                                      ? 'border-[#1C1917] bg-[#ECE5D8]'
+                                      : isCurrent && isPinInputFocused
+                                      ? 'border-[#1C1917] ring-1 ring-[#1C1917]/20 bg-[#FFFFFF]'
+                                      : isCurrent
+                                      ? 'border-[rgba(28,25,23,0.35)] bg-[#FFFFFF]'
+                                      : 'border-[rgba(28,25,23,0.15)] bg-[#FFFFFF]'
+                                  }`}
+                                >
+                                  {filled ? (
+                                    <div className="w-2.5 h-2.5 rounded-full bg-[#1C1917] transition-transform duration-150 scale-100" />
+                                  ) : isCurrent && isPinInputFocused ? (
+                                    <div className="w-px h-5 bg-[#1C1917]/70" />
+                                  ) : (
+                                    <div className="w-1.5 h-1.5 rounded-full bg-[rgba(28,25,23,0.18)]" />
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </motion.div>
+                        </div>
+
+                        {loginError && (
+                          <div className="py-2 px-3 border border-[#9A3412]/30 bg-[#9A3412]/5 rounded-[2px] flex items-center gap-2 text-[13px] text-[#9A3412] font-medium max-w-sm">
+                            <ShieldAlert className="w-4 h-4 shrink-0" />
+                            <span>{loginError}</span>
+                          </div>
+                        )}
+
+                        {/* Subtle Keypad Toggle */}
+                        <div className="flex items-center gap-4 pt-0.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowKeypad((prev) => !prev);
+                              loginPinInputRef.current?.focus();
+                            }}
+                            aria-expanded={showKeypad}
+                            className="text-[12.5px] font-medium text-[#6B6258] hover:text-[#1C1917] underline underline-offset-4 decoration-[rgba(28,25,23,0.25)] hover:decoration-[#1C1917] transition-colors cursor-pointer"
+                          >
+                            {showKeypad ? '키패드 닫기' : '키패드로 입력'}
+                          </button>
+                          {loginPin.length > 0 && (
                             <button
                               type="button"
                               onClick={() => {
-                                setRightTab('login');
-                                if (loginPin.length === 4) {
-                                  void handleVerifyLoginPin(loginPin);
-                                } else {
-                                  loginPinInputRef.current?.focus();
-                                }
+                                setLoginPin('');
+                                setLoginError('');
+                                loginPinInputRef.current?.focus();
                               }}
-                              className="min-h-[48px] px-7 py-3.5 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-[15px] font-semibold tracking-[-0.01em] transition-opacity inline-flex items-center justify-center gap-2.5 cursor-pointer whitespace-nowrap shrink-0"
+                              className="text-[12.5px] font-medium text-[#6B6258] hover:text-[#1C1917] transition-colors cursor-pointer"
                             >
-                              <Lock className="w-4 h-4" strokeWidth={1.8} />
-                              <span>
-                                {localAccount?.accountName
-                                  ? `${localAccount.accountName} · PIN 로그인`
-                                  : 'PIN 입력 후 로그인'}
-                              </span>
-                              <ArrowRight className="w-4 h-4" strokeWidth={1.8} />
+                              모두 지우기
                             </button>
-                          ) : (
+                          )}
+                        </div>
+
+                        {/* Optional On-Demand Numeric Keypad */}
+                        <AnimatePresence initial={false}>
+                          {showKeypad && (
+                            <motion.div
+                              initial={{ opacity: 0, y: -4 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: -4 }}
+                              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                              className="grid grid-cols-3 gap-1.5 max-w-[280px] pt-1"
+                            >
+                              {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => (
+                                <button
+                                  key={digit}
+                                  type="button"
+                                  disabled={isVerifyingPin}
+                                  onClick={() => handleLoginDigit(digit)}
+                                  className="h-9 rounded-[2px] border border-[rgba(28,25,23,0.14)] bg-[#FFFFFF] hover:bg-[#F4EFE6] hover:border-[rgba(28,25,23,0.3)] active:bg-[#ECE5D8] text-[15px] font-mono tabular-nums font-semibold text-[#1C1917] transition-colors cursor-pointer"
+                                >
+                                  {digit}
+                                </button>
+                              ))}
+                              <button
+                                type="button"
+                                disabled={isVerifyingPin}
+                                onClick={() => {
+                                  setLoginPin('');
+                                  setLoginError('');
+                                  loginPinInputRef.current?.focus();
+                                }}
+                                className="h-9 rounded-[2px] border border-[rgba(28,25,23,0.12)] bg-transparent hover:bg-[#F4EFE6] text-[12.5px] font-medium text-[#6B6258] hover:text-[#1C1917] transition-colors cursor-pointer whitespace-nowrap"
+                              >
+                                지우기
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isVerifyingPin}
+                                onClick={() => handleLoginDigit('0')}
+                                className="h-9 rounded-[2px] border border-[rgba(28,25,23,0.14)] bg-[#FFFFFF] hover:bg-[#F4EFE6] hover:border-[rgba(28,25,23,0.3)] active:bg-[#ECE5D8] text-[15px] font-mono tabular-nums font-semibold text-[#1C1917] transition-colors cursor-pointer"
+                              >
+                                0
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isVerifyingPin}
+                                onClick={handleLoginBackspace}
+                                className="h-9 rounded-[2px] border border-[rgba(28,25,23,0.12)] bg-transparent hover:bg-[#F4EFE6] flex items-center justify-center text-[#6B6258] hover:text-[#1C1917] transition-colors cursor-pointer"
+                                aria-label="한 글자 지우기"
+                              >
+                                <Delete className="w-4 h-4" />
+                              </button>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    )}
+
+                    {/* Case 2: Gate Mode without PIN (Existing No-PIN Account OR First-Time Setup) */}
+                    {isGateMode && !isPinSet && (
+                      <div className="space-y-4">
+                        {rightTab === 'login' && hasAccountOrPin ? (
+                          <div className="space-y-4">
+                            <div className="p-3.5 rounded-[2px] border border-[rgba(28,25,23,0.12)] bg-[#F4EFE6]/70 space-y-1">
+                              <div className="flex items-center justify-between gap-2 text-[12px] font-medium text-[#6B6258]">
+                                <span className="inline-flex items-center gap-1.5">
+                                  <HardDrive className="w-3.5 h-3.5 text-[#1C1917]" />
+                                  <span>이 브라우저에 안전하게 보관됨</span>
+                                </span>
+                                <span>잠금 없이 바로 열기</span>
+                              </div>
+                              <p className="text-[17px] font-bold tracking-[-0.02em] text-[#1C1917]">
+                                {localAccount?.accountName || '내 작업 공간'}
+                              </p>
+                              {localAccount?.missionLabel && (
+                                <p className="text-[13.5px] text-[#443D37]">
+                                  {localAccount.missionLabel}
+                                </p>
+                              )}
+                            </div>
+
                             <button
                               type="button"
                               onClick={handleLoginNoPin}
-                              className="min-h-[48px] px-7 py-3.5 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-[15px] font-semibold tracking-[-0.01em] transition-opacity inline-flex items-center justify-center gap-2.5 cursor-pointer whitespace-nowrap shrink-0"
+                              className="w-full min-h-[44px] px-5 py-2.5 rounded-[2px] bg-[#1C1917] hover:bg-[#2F2A26] text-[#FBF9F5] text-[14.5px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
                             >
-                              <LogIn className="w-4 h-4" strokeWidth={1.8} />
-                              <span>
+                              <LogIn className="w-4 h-4 shrink-0" />
+                              <span className="truncate">
                                 {localAccount?.accountName
-                                  ? `${localAccount.accountName}(으)로 로그인`
-                                  : '로컬 계정으로 로그인'}
+                                  ? `${localAccount.accountName}(으)로 시작하기`
+                                  : '스튜디오로 들어가기'}
                               </span>
-                              <ArrowRight className="w-4 h-4" strokeWidth={1.8} />
+                              <ArrowRight className="w-4 h-4 shrink-0" />
                             </button>
-                          )}
 
-                          {!isPinSet && (
-                            <button
-                              type="button"
-                              onClick={handleFocusCreateAccount}
-                              className={`min-h-[48px] px-6 py-3.5 rounded-[2px] border text-[15px] font-semibold tracking-[-0.01em] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0 ${
-                                rightTab === 'create'
-                                  ? 'border-[var(--studio-accent)] bg-[var(--studio-surface-hover)] text-[var(--studio-ink)]'
-                                  : 'border-[var(--studio-border-strong)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink)]'
-                              }`}
-                            >
-                              <UserPlus className="w-4 h-4 text-[var(--studio-accent)]" strokeWidth={1.8} />
-                              <span>새 로컬 계정 만들기</span>
-                            </button>
-                          )}
-                        </div>
-
-                        {!isPinSet && onEnterGuest && (
-                          <div>
-                            <button
-                              type="button"
-                              onClick={handleEnterGuestMode}
-                              className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:underline underline-offset-4 transition-colors cursor-pointer"
-                            >
-                              <Compass className="w-4 h-4" strokeWidth={1.7} />
-                              <span>게스트로 둘러보기</span>
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="mt-10 flex flex-wrap items-center gap-3.5">
-                        <button
-                          type="button"
-                          onClick={handleFocusCreateAccount}
-                          className="min-h-[48px] px-7 py-3.5 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-[15px] font-semibold tracking-[-0.01em] transition-opacity inline-flex items-center justify-center gap-2.5 cursor-pointer whitespace-nowrap shrink-0"
-                        >
-                          <UserPlus className="w-4 h-4" strokeWidth={1.8} />
-                          <span>로컬 계정 만들기</span>
-                          <ArrowRight className="w-4 h-4" strokeWidth={1.8} />
-                        </button>
-
-                        {onEnterGuest && (
-                          <button
-                            type="button"
-                            onClick={handleEnterGuestMode}
-                            className="min-h-[48px] px-6 py-3.5 rounded-[2px] border border-[var(--studio-border-strong)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] text-[15px] font-semibold tracking-[-0.01em] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
-                          >
-                            <Compass className="w-4 h-4 text-[var(--studio-ink-secondary)]" strokeWidth={1.8} />
-                            <span>게스트로 둘러보기</span>
-                          </button>
-                        )}
-                      </div>
-                    )
-                  ) : (
-                    <div className="mt-10 flex flex-wrap items-center gap-3.5">
-                      <button
-                        type="button"
-                        onClick={handleCloseModalOnly}
-                        className="min-h-[48px] px-7 py-3.5 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-[15px] font-semibold tracking-[-0.01em] transition-opacity inline-flex items-center justify-center gap-2.5 cursor-pointer whitespace-nowrap shrink-0"
-                      >
-                        <span>스튜디오로 돌아가기</span>
-                        <ArrowRight className="w-4 h-4" strokeWidth={1.8} />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          handleCloseModalOnly();
-                          onOpenVaultSetup();
-                        }}
-                        className="min-h-[48px] px-6 py-3.5 rounded-[2px] border border-[var(--studio-border-strong)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] text-[15px] font-semibold tracking-[-0.01em] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
-                      >
-                        <UserCheck className="w-4 h-4 text-[var(--studio-accent)]" strokeWidth={1.8} />
-                        <span>내 계정 관리</span>
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Quiet Browser-Only Assurance Line */}
-                  <p className="mt-6 text-[14px] font-medium text-[var(--studio-ink-muted)] leading-[1.7] max-w-xl">
-                    {hasAccountOrPin
-                      ? `이 브라우저에 '${localAccount?.accountName || '로컬 스튜디오'}' 로컬 계정이 보관되어 있습니다.${
-                          isPinSet
-                            ? ' (4자리 SHA-256 PIN 잠금 활성 · 로그인 후 편집을 이어갈 수 있습니다)'
-                            : ' (클릭 한 번으로 바로 로그인하거나 새 로컬 계정을 만들 수 있습니다)'
-                        }`
-                      : '로컬 계정은 서버 가입 없이 현재 브라우저에만 저장되는 개인 사역 프로필입니다. 계정을 만들거나 게스트 미리보기로 바로 시작할 수 있습니다.'}
-                  </p>
-                </div>
-
-                {/* Right Column (5 cols): Local Account / Login Panel Only */}
-                <aside className="lg:col-span-5 border-t border-[var(--studio-border)] lg:border-t-0">
-                  <div className="pt-8 lg:pt-0 lg:border-t lg:border-[var(--studio-border)]">
-                    {/* Hairline Panel Header / Tab Bar */}
-                    {hasAccountOrPin && !isPinSet && isGateMode ? (
-                      <div
-                        role="tablist"
-                        aria-label="로컬 계정 로그인 및 생성"
-                        className="flex items-center justify-between gap-4 lg:pt-4 border-b border-[var(--studio-border)]"
-                      >
-                        <div className="flex items-center gap-6">
-                          <button
-                            type="button"
-                            role="tab"
-                            aria-selected={rightTab === 'login'}
-                            onClick={() => {
-                              setLoginError('');
-                              setRightTab('login');
-                            }}
-                            className={`pb-3.5 text-[15px] font-semibold tracking-[-0.01em] border-b-2 -mb-px transition-colors cursor-pointer whitespace-nowrap ${
-                              rightTab === 'login'
-                                ? 'border-[var(--studio-accent)] text-[var(--studio-ink)]'
-                                : 'border-transparent text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
-                            }`}
-                          >
-                            로그인
-                          </button>
-                          <button
-                            type="button"
-                            role="tab"
-                            aria-selected={rightTab === 'create'}
-                            onClick={handleFocusCreateAccount}
-                            className={`pb-3.5 text-[15px] font-semibold tracking-[-0.01em] border-b-2 -mb-px transition-colors cursor-pointer whitespace-nowrap ${
-                              rightTab === 'create'
-                                ? 'border-[var(--studio-accent)] text-[var(--studio-ink)]'
-                                : 'border-transparent text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
-                            }`}
-                          >
-                            새 계정
-                          </button>
-                        </div>
-
-                        <span className="hidden sm:inline pb-3.5 text-[13px] font-medium text-[var(--studio-ink-muted)] truncate shrink-0">
-                          {rightTab === 'login' ? 'Local Session' : 'Browser Local'}
-                        </span>
-                      </div>
-                    ) : (
-                      <div className="flex items-center justify-between gap-4 lg:pt-4 pb-3.5 border-b border-[var(--studio-border)]">
-                        <span className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--studio-ink)]">
-                          {hasAccountOrPin
-                            ? isPinSet && isGateMode
-                              ? '로그인 (PIN)'
-                              : '로컬 계정 정보'
-                            : '로컬 계정 만들기'}
-                        </span>
-                        <span className="text-[13px] font-medium text-[var(--studio-ink-muted)] truncate shrink-0">
-                          {hasAccountOrPin ? 'Local Session' : 'Browser Local'}
-                        </span>
-                      </div>
-                    )}
-
-                    {/* Panel 1: Existing Local Account Login / PIN Verification */}
-                    {rightTab === 'login' && hasAccountOrPin && (
-                      <div className="pt-5 space-y-5">
-                        <div className="pb-4 border-b border-[var(--studio-border)] space-y-2">
-                          <div className="flex items-center justify-between gap-2 text-[13px] font-semibold text-[var(--studio-accent)]">
-                            <span className="inline-flex items-center gap-1.5">
-                              {isPinSet ? (
-                                <Lock className="w-4 h-4 shrink-0" />
-                              ) : (
-                                <HardDrive className="w-4 h-4 shrink-0" />
-                              )}
-                              <span>
-                                {isPinSet
-                                  ? 'LOCAL SESSION · PIN 보호 활성'
-                                  : 'BROWSER LOCAL ACCOUNT'}
-                              </span>
-                            </span>
-                            <span className="text-[var(--studio-ink-muted)] font-medium">
-                              브라우저 전용
-                            </span>
-                          </div>
-
-                          <h3 className="text-[20px] font-bold tracking-[-0.02em] text-[var(--studio-ink)]">
-                            {localAccount?.accountName || '로컬 스튜디오 계정'}
-                          </h3>
-                          {localAccount?.missionLabel && (
-                            <p className="text-[15px] font-medium text-[var(--studio-ink-secondary)]">
-                              {localAccount.missionLabel}
-                            </p>
-                          )}
-                        </div>
-
-                        {isGateMode ? (
-                          isPinSet ? (
-                            <div className="space-y-4">
-                              {/* Accessible hidden numeric input + 4 clean hairline digit boxes */}
-                              <div
-                                onClick={() => loginPinInputRef.current?.focus()}
-                                className="cursor-text space-y-2.5"
-                              >
-                                <div className="flex items-center justify-between text-[13px] font-medium text-[var(--studio-ink-secondary)]">
-                                  <span>4자리 잠금 PIN 입력</span>
-                                  <span className="text-[var(--studio-ink-muted)] font-mono font-medium">
-                                    SHA-256
-                                  </span>
-                                </div>
-
-                                <input
-                                  ref={loginPinInputRef}
-                                  type="password"
-                                  inputMode="numeric"
-                                  maxLength={4}
-                                  value={loginPin}
-                                  onChange={(e) => {
-                                    const cleaned = e.target.value.replace(/\D/g, '').slice(0, 4);
-                                    setLoginPin(cleaned);
-                                    setLoginError('');
-                                    if (cleaned.length === 4) {
-                                      void handleVerifyLoginPin(cleaned);
-                                    }
-                                  }}
-                                  aria-label="4자리 잠금 PIN 입력"
-                                  className="sr-only"
-                                />
-
-                                <motion.div
-                                  animate={shakePin ? { x: [-8, 8, -6, 6, 0] } : {}}
-                                  transition={{ duration: 0.3 }}
-                                  className="grid grid-cols-4 gap-2.5"
-                                >
-                                  {[0, 1, 2, 3].map((idx) => {
-                                    const filled = idx < loginPin.length;
-                                    const isCurrent = idx === loginPin.length;
-                                    return (
-                                      <div
-                                        key={idx}
-                                        className={`h-12 rounded-[2px] border flex items-center justify-center transition-colors ${
-                                          loginError
-                                            ? 'border-[var(--studio-accent)] bg-[var(--studio-accent-soft)]'
-                                            : filled
-                                            ? 'border-[var(--studio-accent)] bg-[var(--studio-surface-alt)]'
-                                            : isCurrent
-                                            ? 'border-[var(--studio-border-strong)] bg-[var(--studio-surface)]'
-                                            : 'border-[var(--studio-border)] bg-[var(--studio-surface)]'
-                                        }`}
-                                      >
-                                        <div
-                                          className={`w-2.5 h-2.5 rounded-full transition-transform duration-150 ${
-                                            filled
-                                              ? 'bg-[var(--studio-ink)] scale-100'
-                                              : 'bg-[var(--studio-border-strong)] scale-75'
-                                          }`}
-                                        />
-                                      </div>
-                                    );
-                                  })}
-                                </motion.div>
-                              </div>
-
-                              {loginError && (
-                                <div className="py-2.5 px-3 border-t border-b border-[var(--studio-accent)]/40 bg-[var(--studio-accent-soft)] flex items-center gap-2 text-[14px] text-[var(--studio-accent)] font-medium">
-                                  <ShieldAlert className="w-4 h-4 shrink-0" />
-                                  <span>{loginError}</span>
-                                </div>
-                              )}
-
-                              {/* Clean Editorial 3x4 Keypad */}
-                              <div className="grid grid-cols-3 gap-2">
-                                {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => (
-                                  <button
-                                    key={digit}
-                                    type="button"
-                                    disabled={isVerifyingPin}
-                                    onClick={() => handleLoginDigit(digit)}
-                                    className="h-11 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] hover:border-[var(--studio-border-strong)] active:bg-[var(--studio-surface-alt)] text-[16px] font-mono font-semibold text-[var(--studio-ink)] transition-colors cursor-pointer"
-                                  >
-                                    {digit}
-                                  </button>
-                                ))}
-                                <button
-                                  type="button"
-                                  disabled={isVerifyingPin}
-                                  onClick={() => {
-                                    setLoginPin('');
-                                    setLoginError('');
-                                    loginPinInputRef.current?.focus();
-                                  }}
-                                  className="h-11 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[13px] font-medium text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
-                                >
-                                  지우기
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={isVerifyingPin}
-                                  onClick={() => handleLoginDigit('0')}
-                                  className="h-11 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] hover:border-[var(--studio-border-strong)] active:bg-[var(--studio-surface-alt)] text-[16px] font-mono font-semibold text-[var(--studio-ink)] transition-colors cursor-pointer"
-                                >
-                                  0
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={isVerifyingPin}
-                                  onClick={handleLoginBackspace}
-                                  className="h-11 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] flex items-center justify-center text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
-                                  aria-label="한 글자 지우기"
-                                >
-                                  <Delete className="w-4 h-4" />
-                                </button>
-                              </div>
-
-                              <p className="text-[13px] font-medium leading-[1.6] text-[var(--studio-ink-muted)]">
-                                PIN으로 로그인한 뒤 상단 ‘내 계정’에서 계정 정보 수정, PIN 변경 및 해제를 진행할 수 있습니다.
-                              </p>
-                            </div>
-                          ) : (
-                            <div className="space-y-4">
-                              <p className="text-[15px] leading-[1.65] text-[var(--studio-ink-secondary)]">
-                                현재 로컬 계정은 PIN 잠금 없이 바로 로그인할 수 있습니다. 로그인 후 필요하면 ‘내 계정’에서 4자리 PIN 잠금을 추가할 수 있습니다.
-                              </p>
-
-                              <div className="flex flex-col gap-2.5">
-                                <button
-                                  type="button"
-                                  onClick={handleLoginNoPin}
-                                  className="w-full min-h-[46px] px-4 py-3 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-[15px] font-semibold inline-flex items-center justify-center gap-2 transition-opacity cursor-pointer whitespace-nowrap"
-                                >
-                                  <LogIn className="w-4 h-4" />
-                                  <span>
-                                    {localAccount?.accountName
-                                      ? `'${localAccount.accountName}'으로 로그인`
-                                      : '로컬 계정으로 로그인'}
-                                  </span>
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={handleFocusCreateAccount}
-                                  className="w-full min-h-[44px] px-4 py-2.5 rounded-[2px] border border-[var(--studio-border-strong)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] text-[15px] font-medium transition-colors cursor-pointer whitespace-nowrap"
-                                >
-                                  다른 로컬 계정으로 새로 만들기
-                                </button>
-                              </div>
-                            </div>
-                          )
-                        ) : (
-                          <div className="flex flex-wrap items-center gap-2.5">
-                            <button
-                              type="button"
-                              onClick={handleCloseModalOnly}
-                              className="flex-1 min-h-[44px] px-4 py-2.5 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-[15px] font-semibold transition-opacity cursor-pointer whitespace-nowrap"
-                            >
-                              스튜디오로 돌아가기
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                handleCloseModalOnly();
-                                onOpenVaultSetup();
-                              }}
-                              className="min-h-[44px] px-4 py-2.5 rounded-[2px] border border-[var(--studio-border-strong)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] text-[15px] font-medium transition-colors cursor-pointer whitespace-nowrap"
-                            >
-                              프로필 · PIN 관리
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Panel 2: Create Local Account Form */}
-                    {rightTab === 'create' && (
-                      <div className="pt-5">
-                        <form onSubmit={handleCreateInlineAccount} className="space-y-4">
-                          {hasAccountOrPin && !isPinSet && (
-                            <p className="text-[14px] leading-[1.6] text-[var(--studio-ink-secondary)] pb-3 border-b border-[var(--studio-border)]">
-                              새 로컬 프로필을 생성하면 기존 로컬 계정 이름({localAccount?.accountName})이 새 정보로 전환됩니다.
-                            </p>
-                          )}
-
-                          {formError && (
-                            <div className="py-2.5 px-3 border-t border-b border-[var(--studio-accent)]/40 bg-[var(--studio-accent-soft)] flex items-center gap-2 text-[14px] text-[var(--studio-accent)] font-medium">
-                              <ShieldAlert className="w-4 h-4 shrink-0" />
-                              <span>{formError}</span>
-                            </div>
-                          )}
-
-                          <div>
-                            <label
-                              htmlFor="welcome-account-name-input"
-                              className="block text-[14px] font-semibold text-[var(--studio-ink-secondary)] mb-1.5"
-                            >
-                              계정 · 작성자 이름 <span className="text-[var(--studio-accent)]">*</span>
-                            </label>
-                            <input
-                              id="welcome-account-name-input"
-                              ref={accountNameInputRef}
-                              type="text"
-                              value={accountName}
-                              onChange={(e) => setAccountName(e.target.value)}
-                              placeholder="예: 김은혜 선교사 · 새벽빛 교회"
-                              maxLength={48}
-                              className="w-full px-3.5 py-2.5 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[15px] text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)] transition-colors"
-                            />
-                          </div>
-
-                          <div>
-                            <label
-                              htmlFor="welcome-mission-label-input"
-                              className="block text-[14px] font-semibold text-[var(--studio-ink-secondary)] mb-1.5"
-                            >
-                              사역 · 프로젝트 라벨{' '}
-                              <span className="text-[var(--studio-ink-muted)] font-medium">(선택)</span>
-                            </label>
-                            <input
-                              id="welcome-mission-label-input"
-                              type="text"
-                              value={missionLabel}
-                              onChange={(e) => setMissionLabel(e.target.value)}
-                              placeholder="예: 2026 동남아시아 사역 보고 / 주일 설교"
-                              maxLength={64}
-                              className="w-full px-3.5 py-2.5 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[15px] text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)] transition-colors"
-                            />
-                          </div>
-
-                          <div className="pt-3 border-t border-[var(--studio-border)] space-y-3">
-                            <div className="flex items-center justify-between gap-3">
-                              <div className="flex items-center gap-2 text-[15px] font-medium text-[var(--studio-ink)]">
-                                <Lock className="w-4 h-4 text-[var(--studio-accent)] shrink-0" />
-                                <span>4자리 잠금 PIN 함께 설정 (선택)</span>
-                              </div>
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-[#6B6258]">
                               <button
                                 type="button"
-                                onClick={() => {
-                                  setEnablePin((prev) => !prev);
-                                  setPin('');
-                                  setConfirmPin('');
-                                  setFormError('');
-                                }}
-                                className={`px-3 py-1.5 rounded-[2px] border text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                                  enablePin
-                                    ? 'bg-[var(--studio-accent)] border-[var(--studio-accent)] text-[var(--studio-accent-ink)]'
-                                    : 'bg-transparent border-[var(--studio-border)] text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)]'
-                                }`}
+                                onClick={handleFocusCreateAccount}
+                                className="hover:text-[#1C1917] underline underline-offset-4 decoration-[rgba(28,25,23,0.25)] hover:decoration-[#1C1917] transition-colors cursor-pointer whitespace-nowrap"
                               >
-                                {enablePin ? 'PIN 사용' : '나중에'}
+                                새 계정 만들기
                               </button>
+                              {onEnterGuest && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <button
+                                    type="button"
+                                    onClick={handleEnterGuestMode}
+                                    className="inline-flex items-center gap-1 hover:text-[#1C1917] underline underline-offset-4 decoration-[rgba(28,25,23,0.25)] hover:decoration-[#1C1917] transition-colors cursor-pointer whitespace-nowrap"
+                                  >
+                                    <Compass className="w-3.5 h-3.5" />
+                                    <span>게스트로 둘러보기</span>
+                                  </button>
+                                </>
+                              )}
                             </div>
+                          </div>
+                        ) : (
+                          <form onSubmit={handleCreateInlineAccount} className="space-y-3">
+                            {hasAccountOrPin && (
+                              <p className="text-[12.5px] text-[#6B6258]">
+                                새 계정을 만들면 기존 이름({localAccount?.accountName})이 새 정보로 바뀝니다.
+                              </p>
+                            )}
 
-                            {enablePin && (
-                              <div className="grid grid-cols-2 gap-2.5">
-                                <input
-                                  type="password"
-                                  inputMode="numeric"
-                                  maxLength={4}
-                                  value={pin}
-                                  onChange={(e) =>
-                                    setPin(e.target.value.replace(/\D/g, '').slice(0, 4))
-                                  }
-                                  placeholder="4자리 PIN"
-                                  aria-label="4자리 PIN 번호"
-                                  className="w-full text-center tracking-[0.35em] text-[16px] font-mono py-2.5 px-3 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)] transition-colors"
-                                />
-                                <input
-                                  type="password"
-                                  inputMode="numeric"
-                                  maxLength={4}
-                                  value={confirmPin}
-                                  onChange={(e) =>
-                                    setConfirmPin(e.target.value.replace(/\D/g, '').slice(0, 4))
-                                  }
-                                  placeholder="PIN 확인"
-                                  aria-label="PIN 번호 확인"
-                                  className="w-full text-center tracking-[0.35em] text-[16px] font-mono py-2.5 px-3 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-ink)] placeholder-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)] transition-colors"
-                                />
+                            {formError && (
+                              <div className="py-2 px-3 border border-[#9A3412]/30 bg-[#9A3412]/5 rounded-[2px] flex items-center gap-2 text-[13px] text-[#9A3412] font-medium">
+                                <ShieldAlert className="w-4 h-4 shrink-0" />
+                                <span>{formError}</span>
                               </div>
                             )}
 
-                            <p className="text-[13px] font-medium leading-[1.6] text-[var(--studio-ink-muted)]">
-                              모든 정보는 외부 서버 전송 없이 이 기기의 브라우저에만 저장됩니다.
-                            </p>
-                          </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2.5">
+                              <div>
+                                <label
+                                  htmlFor="welcome-account-name-input"
+                                  className="block text-[12.5px] font-semibold text-[#443D37] mb-1"
+                                >
+                                  작성자 · 계정 이름 <span className="text-[#9A3412]">*</span>
+                                </label>
+                                <input
+                                  id="welcome-account-name-input"
+                                  ref={accountNameInputRef}
+                                  type="text"
+                                  value={accountName}
+                                  onChange={(e) => setAccountName(e.target.value)}
+                                  placeholder="예: 김은혜 선교사"
+                                  maxLength={48}
+                                  className="w-full px-3 py-2 rounded-[2px] border border-[rgba(28,25,23,0.18)] bg-[#FFFFFF] text-[14px] text-[#1C1917] placeholder-[#8A8075] focus:outline-none focus:border-[#1C1917] transition-colors"
+                                />
+                              </div>
 
-                          <div className="pt-1">
-                            <button
-                              type="submit"
-                              disabled={
-                                !accountName.trim() ||
-                                (enablePin && (pin.length !== 4 || confirmPin.length !== 4)) ||
-                                isSubmitting
-                              }
-                              className="w-full min-h-[46px] px-4 py-3 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed text-[var(--studio-accent-ink)] text-[15px] font-semibold inline-flex items-center justify-center gap-2 transition-opacity cursor-pointer whitespace-nowrap"
-                            >
-                              <Check className="w-4 h-4" />
-                              <span>로컬 계정 만들고 시작</span>
-                            </button>
+                              <div>
+                                <label
+                                  htmlFor="welcome-mission-label-input"
+                                  className="block text-[12.5px] font-semibold text-[#443D37] mb-1"
+                                >
+                                  사역 · 보고서 라벨{' '}
+                                  <span className="text-[#6B6258] font-normal">(선택)</span>
+                                </label>
+                                <input
+                                  id="welcome-mission-label-input"
+                                  type="text"
+                                  value={missionLabel}
+                                  onChange={(e) => setMissionLabel(e.target.value)}
+                                  placeholder="예: 2026 사역 보고"
+                                  maxLength={64}
+                                  className="w-full px-3 py-2 rounded-[2px] border border-[rgba(28,25,23,0.18)] bg-[#FFFFFF] text-[14px] text-[#1C1917] placeholder-[#8A8075] focus:outline-none focus:border-[#1C1917] transition-colors"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="pt-2 border-t border-[rgba(28,25,23,0.1)] space-y-2.5">
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[#1C1917]">
+                                  <Lock className="w-3.5 h-3.5 text-[#443D37] shrink-0" />
+                                  <span>4자리 잠금 비밀번호 설정 (선택)</span>
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEnablePin((prev) => !prev);
+                                    setPin('');
+                                    setConfirmPin('');
+                                    setFormError('');
+                                  }}
+                                  className={`px-2.5 py-1 rounded-[2px] border text-[12px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                                    enablePin
+                                      ? 'bg-[#1C1917] border-[#1C1917] text-[#FBF9F5]'
+                                      : 'bg-transparent border-[rgba(28,25,23,0.2)] text-[#443D37] hover:bg-[#F4EFE6]'
+                                  }`}
+                                >
+                                  {enablePin ? '잠금 사용' : '나중에'}
+                                </button>
+                              </div>
+
+                              {enablePin && (
+                                <div className="grid grid-cols-2 gap-2">
+                                  <input
+                                    type="password"
+                                    inputMode="numeric"
+                                    maxLength={4}
+                                    value={pin}
+                                    onChange={(e) =>
+                                      setPin(e.target.value.replace(/\D/g, '').slice(0, 4))
+                                    }
+                                    placeholder="4자리 숫자"
+                                    aria-label="4자리 잠금 비밀번호"
+                                    className="w-full text-center tracking-[0.3em] text-[14px] font-mono py-2 px-3 rounded-[2px] border border-[rgba(28,25,23,0.18)] bg-[#FFFFFF] text-[#1C1917] placeholder-[#8A8075] focus:outline-none focus:border-[#1C1917] transition-colors"
+                                  />
+                                  <input
+                                    type="password"
+                                    inputMode="numeric"
+                                    maxLength={4}
+                                    value={confirmPin}
+                                    onChange={(e) =>
+                                      setConfirmPin(e.target.value.replace(/\D/g, '').slice(0, 4))
+                                    }
+                                    placeholder="비밀번호 확인"
+                                    aria-label="잠금 비밀번호 확인"
+                                    className="w-full text-center tracking-[0.3em] text-[14px] font-mono py-2 px-3 rounded-[2px] border border-[rgba(28,25,23,0.18)] bg-[#FFFFFF] text-[#1C1917] placeholder-[#8A8075] focus:outline-none focus:border-[#1C1917] transition-colors"
+                                  />
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="pt-1 space-y-2.5">
+                              <button
+                                type="submit"
+                                disabled={
+                                  !accountName.trim() ||
+                                  (enablePin && (pin.length !== 4 || confirmPin.length !== 4)) ||
+                                  isSubmitting
+                                }
+                                className="w-full min-h-[44px] px-5 py-2.5 rounded-[2px] bg-[#1C1917] hover:bg-[#2F2A26] disabled:opacity-40 disabled:cursor-not-allowed text-[#FBF9F5] text-[14.5px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                              >
+                                <Check className="w-4 h-4 shrink-0" />
+                                <span>계정 만들고 시작하기</span>
+                              </button>
+
+                              {(hasAccountOrPin || onEnterGuest) && (
+                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-[#6B6258]">
+                                  {hasAccountOrPin && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setFormError('');
+                                        setRightTab('login');
+                                      }}
+                                      className="hover:text-[#1C1917] underline underline-offset-4 decoration-[rgba(28,25,23,0.25)] hover:decoration-[#1C1917] transition-colors cursor-pointer whitespace-nowrap"
+                                    >
+                                      기존 계정으로 로그인
+                                    </button>
+                                  )}
+                                  {hasAccountOrPin && onEnterGuest && (
+                                    <span aria-hidden="true">·</span>
+                                  )}
+                                  {onEnterGuest && (
+                                    <button
+                                      type="button"
+                                      onClick={handleEnterGuestMode}
+                                      className="inline-flex items-center gap-1 hover:text-[#1C1917] underline underline-offset-4 decoration-[rgba(28,25,23,0.25)] hover:decoration-[#1C1917] transition-colors cursor-pointer whitespace-nowrap"
+                                    >
+                                      <Compass className="w-3.5 h-3.5" />
+                                      <span>게스트로 둘러보기</span>
+                                    </button>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          </form>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Case 3: Modal Mode (Opened from Workspace) */}
+                    {!isGateMode && (
+                      <div className="space-y-4">
+                        {hasAccountOrPin ? (
+                          <div className="p-3.5 rounded-[2px] border border-[rgba(28,25,23,0.12)] bg-[#F4EFE6]/70 space-y-1">
+                            <div className="flex items-center justify-between gap-2 text-[12px] font-medium text-[#6B6258]">
+                              <span className="inline-flex items-center gap-1.5">
+                                {isPinSet ? (
+                                  <Lock className="w-3.5 h-3.5 text-[#1C1917]" />
+                                ) : (
+                                  <HardDrive className="w-3.5 h-3.5 text-[#1C1917]" />
+                                )}
+                                <span>이 브라우저에 안전하게 보관됨</span>
+                              </span>
+                              <span>{isPinSet ? '비밀번호 잠금 중' : '잠금 없음'}</span>
+                            </div>
+                            <p className="text-[17px] font-bold tracking-[-0.02em] text-[#1C1917]">
+                              {localAccount?.accountName || '내 작업 공간'}
+                            </p>
+                            {localAccount?.missionLabel && (
+                              <p className="text-[13.5px] text-[#443D37]">
+                                {localAccount.missionLabel}
+                              </p>
+                            )}
                           </div>
-                        </form>
+                        ) : (
+                          <p className="text-[14px] leading-[1.6] text-[#443D37]">
+                            현재 게스트 상태로 열려 있습니다. 원할 때 계정을 만들어 사역 프로필과 4자리 잠금 비밀번호를 설정할 수 있습니다.
+                          </p>
+                        )}
+
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <button
+                            type="button"
+                            onClick={handleCloseModalOnly}
+                            className="flex-1 min-h-[44px] px-5 py-2.5 rounded-[2px] bg-[#1C1917] hover:bg-[#2F2A26] text-[#FBF9F5] text-[14.5px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                          >
+                            <span>스튜디오로 돌아가기</span>
+                            <ArrowRight className="w-4 h-4" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              handleCloseModalOnly();
+                              onOpenVaultSetup();
+                            }}
+                            className="min-h-[44px] px-4 py-2.5 rounded-[2px] border border-[rgba(28,25,23,0.24)] bg-transparent hover:bg-[#F4EFE6] text-[#1C1917] text-[14px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                          >
+                            {hasAccountOrPin ? (
+                              <UserCheck className="w-4 h-4 text-[#443D37]" />
+                            ) : (
+                              <UserPlus className="w-4 h-4 text-[#443D37]" />
+                            )}
+                            <span>{hasAccountOrPin ? '내 계정 관리' : '계정 만들기'}</span>
+                          </button>
+                        </div>
                       </div>
                     )}
                   </div>
-                </aside>
-              </section>
+                </section>
 
-              {/* 3. Calm 3-Column Magazine Feature Spread */}
-              <section
-                aria-label="핵심 가치 안내"
-                className="border-t border-[var(--studio-border)] pt-10 sm:pt-12"
-              >
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-10 lg:gap-14">
-                  {EDITORIAL_SPREAD_ITEMS.map((item) => (
-                    <article key={item.index} className="space-y-3">
-                      <div className="flex items-center gap-3 text-[14px]">
-                        <span className="font-mono font-semibold tabular-nums text-[var(--studio-accent)]">
-                          {item.index}
+                {/* Right Column (lg:col-span-7): 16:9 Live Interactive Slide Preview */}
+                <section
+                  aria-label="16:9 라이브 슬라이드 미리보기"
+                  className="lg:col-span-7 flex flex-col justify-center min-w-0"
+                >
+                  <div className="w-full max-w-[calc((100vh-230px)*16/9)] mx-auto">
+                    {/* 16:9 Live Slide Canvas */}
+                    <article
+                      style={{
+                        backgroundColor: activePreviewTheme.bg,
+                        color: activePreviewTheme.text,
+                        borderColor: activePreviewTheme.isDark
+                          ? 'rgba(255, 255, 255, 0.14)'
+                          : 'rgba(28, 25, 23, 0.16)',
+                      }}
+                      className="w-full aspect-video rounded-[2px] border p-6 sm:p-8 lg:p-9 xl:p-11 flex flex-col justify-between relative overflow-hidden transition-[background-color,color,border-color] duration-200 ease-out"
+                    >
+                      {/* Slide Top Header Bar */}
+                      <div className="flex items-center justify-between gap-4">
+                        <span
+                          style={{ color: activePreviewTheme.accent }}
+                          className="font-mono text-[10.5px] sm:text-[11.5px] font-semibold tracking-[0.14em] uppercase transition-colors duration-200 whitespace-nowrap truncate"
+                        >
+                          2 TIMOTHY 4:2 · SERMON EDITORIAL
                         </span>
                         <span
-                          className="h-px flex-1 bg-[var(--studio-border)]"
-                          aria-hidden="true"
-                        />
+                          style={{ color: activePreviewTheme.muted }}
+                          className="font-mono text-[11px] tabular-nums tracking-[0.06em] transition-colors duration-200 whitespace-nowrap shrink-0"
+                        >
+                          01 / 08
+                        </span>
                       </div>
 
-                      <h2 className="text-[19px] font-bold tracking-[-0.02em] leading-[1.4] text-[var(--studio-ink)]">
-                        {item.title}
-                      </h2>
+                      {/* Slide Center Editorial Quote Typography */}
+                      <div className="my-auto py-3 sm:py-4">
+                        <div
+                          style={{ backgroundColor: activePreviewTheme.accent }}
+                          className="w-8 sm:w-10 h-[2px] mb-4 sm:mb-5 transition-colors duration-200"
+                          aria-hidden="true"
+                        />
 
-                      <p className="text-[15px] leading-[1.7] text-[var(--studio-ink-secondary)] font-normal">
-                        {item.body}
-                      </p>
+                        <blockquote className="m-0">
+                          <p
+                            style={{ color: activePreviewTheme.text }}
+                            className="font-[family-name:var(--font-serif)] text-[22px] sm:text-[27px] lg:text-[26px] xl:text-[33px] font-semibold tracking-[-0.025em] leading-[1.42] text-balance transition-colors duration-200"
+                          >
+                            너는 말씀을 전파하라
+                            <br />
+                            때를 얻든지 못 얻든지{' '}
+                            <span
+                              style={{ color: activePreviewTheme.accent }}
+                              className="transition-colors duration-200"
+                            >
+                              항상 힘쓰라
+                            </span>
+                          </p>
+                        </blockquote>
+
+                        <p
+                          style={{ color: activePreviewTheme.muted }}
+                          className="mt-3 sm:mt-4 text-[12.5px] sm:text-[13.5px] font-medium tracking-[-0.01em] transition-colors duration-200"
+                        >
+                          디모데후서 4장 2절 · 사역과 강단을 위한 에디토리얼 인용 지면
+                        </p>
+                      </div>
+
+                      {/* Slide Bottom Framing Caption */}
+                      <div
+                        style={{
+                          borderColor: activePreviewTheme.isDark
+                            ? 'rgba(255, 255, 255, 0.12)'
+                            : 'rgba(28, 25, 23, 0.12)',
+                          color: activePreviewTheme.muted,
+                        }}
+                        className="pt-3 sm:pt-3.5 border-t flex items-center justify-between gap-4 text-[11px] sm:text-[12px] font-medium tracking-[0.02em] transition-colors duration-200"
+                      >
+                        <span className="truncate">Report M · 16:9 Editorial Framing</span>
+                        <span className="font-mono text-[10.5px] sm:text-[11px] opacity-80 whitespace-nowrap shrink-0">
+                          16 : 9
+                        </span>
+                      </div>
                     </article>
-                  ))}
-                </div>
-              </section>
+
+                    {/* Interactive Real Slide Theme Switcher */}
+                    <div className="mt-3.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          role="radiogroup"
+                          aria-label="슬라이드 테마 미리보기 선택"
+                          className="flex items-center gap-2 shrink-0"
+                        >
+                          {previewThemes.map((themeItem) => {
+                            const isSelected = activePreviewTheme.id === themeItem.id;
+                            return (
+                              <button
+                                key={themeItem.id}
+                                type="button"
+                                role="radio"
+                                aria-checked={isSelected}
+                                aria-label={themeItem.name}
+                                title={themeItem.name}
+                                onClick={() => setPreviewThemeId(themeItem.id)}
+                                style={{ backgroundColor: themeItem.bg }}
+                                className={`w-7 h-7 rounded-[2px] border relative overflow-hidden transition-all duration-150 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C1917] ${
+                                  isSelected
+                                    ? 'border-[#1C1917] ring-1 ring-[#1C1917] ring-offset-2 ring-offset-[#FBF9F5]'
+                                    : 'border-[rgba(28,25,23,0.22)] hover:border-[#1C1917]/60 hover:scale-105'
+                                }`}
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  style={{ backgroundColor: themeItem.accent }}
+                                  className="absolute bottom-1 right-1 w-2.5 h-2.5 rounded-[1px]"
+                                />
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <span
+                          className="h-3.5 w-px bg-[rgba(28,25,23,0.16)] shrink-0"
+                          aria-hidden="true"
+                        />
+
+                        <span className="text-[13px] font-semibold tracking-[-0.01em] text-[#1C1917] truncate">
+                          {activePreviewTheme.name}
+                        </span>
+                      </div>
+
+                      <span className="text-[12px] font-medium text-[#6B6258] whitespace-nowrap">
+                        클릭하여 실제 슬라이드 테마를 미리 체험해 보세요
+                      </span>
+                    </div>
+                  </div>
+                </section>
+              </div>
             </main>
 
-            {/* 4. Minimalist Editorial Magazine Colophon Footer */}
-            <EditorialFooter
-              onOpenLegalTab={(tab) => {
-                if (!isGateMode) {
-                  handleCloseModalOnly();
-                }
-                onOpenLegalNotice?.(tab);
-              }}
-              onToast={onToast}
-            />
+            {/* 3. Slim Single-Line Bottom Bar */}
+            <footer
+              aria-label="Report M 하단 안내"
+              className="py-3 lg:h-12 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-6 gap-y-2 border-t border-[rgba(28,25,23,0.12)] shrink-0 text-[13px] font-medium text-[#6B6258]"
+            >
+              <span className="whitespace-nowrap">
+                Report M · 100% 오프라인 로컬 저장
+              </span>
+
+              <div className="flex items-center gap-5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setActiveFooterModal((prev) => (prev === 'features' ? null : 'features'))
+                  }
+                  aria-expanded={activeFooterModal === 'features'}
+                  className="hover:text-[#1C1917] hover:underline underline-offset-4 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  기능 안내
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setActiveFooterModal((prev) => (prev === 'org' ? null : 'org'))
+                  }
+                  aria-expanded={activeFooterModal === 'org'}
+                  className="hover:text-[#1C1917] hover:underline underline-offset-4 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  단체정보 및 약관
+                </button>
+              </div>
+            </footer>
           </motion.div>
+
+          {/* Lightweight Modal / Popover for 기능 안내 & 단체정보 및 약관 */}
+          <AnimatePresence>
+            {activeFooterModal !== null && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+                className="fixed inset-0 z-50 bg-[rgba(28,25,23,0.42)] flex items-end sm:items-center justify-center p-4 sm:p-6"
+                onClick={() => setActiveFooterModal(null)}
+              >
+                <motion.div
+                  initial={{ opacity: 0, y: 10, scale: 0.99 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 8, scale: 0.99 }}
+                  transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label={activeFooterModal === 'features' ? '기능 안내' : '단체정보 및 약관'}
+                  className="w-full max-w-xl bg-[#FBF9F5] border border-[rgba(28,25,23,0.18)] rounded-[2px] shadow-[0_24px_56px_-18px_rgba(28,25,23,0.22)] text-[#1C1917] overflow-hidden"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {/* Popover Header */}
+                  <div className="px-6 py-4 border-b border-[rgba(28,25,23,0.12)] flex items-center justify-between gap-4 bg-[#F4EFE6]/60">
+                    <div className="flex items-center gap-2">
+                      {activeFooterModal === 'features' ? (
+                        <Sparkles className="w-4 h-4 text-[#1C1917]" strokeWidth={1.8} />
+                      ) : (
+                        <Building2 className="w-4 h-4 text-[#1C1917]" strokeWidth={1.8} />
+                      )}
+                      <h3 className="text-[16px] font-bold tracking-[-0.015em] text-[#1C1917]">
+                        {activeFooterModal === 'features' ? '기능 안내' : '단체정보 및 약관'}
+                      </h3>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveFooterModal(null)}
+                      className="w-8 h-8 rounded-[2px] inline-flex items-center justify-center text-[#6B6258] hover:text-[#1C1917] hover:bg-[#ECE5D8] transition-colors cursor-pointer"
+                      aria-label="닫기"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  {/* Popover Content */}
+                  {activeFooterModal === 'features' ? (
+                    <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
+                      {FEATURE_SUMMARY_ITEMS.map((item) => (
+                        <article
+                          key={item.index}
+                          className="pb-4 last:pb-0 border-b last:border-b-0 border-[rgba(28,25,23,0.1)] space-y-1.5"
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <span className="font-mono text-[13px] font-semibold tabular-nums text-[#6B6258]">
+                              {item.index}
+                            </span>
+                            <h4 className="text-[15.5px] font-bold tracking-[-0.015em] text-[#1C1917]">
+                              {item.title}
+                            </h4>
+                          </div>
+                          <p className="text-[14px] leading-[1.65] text-[#443D37]">
+                            {item.body}
+                          </p>
+                        </article>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
+                      {/* Organization Info */}
+                      <div className="space-y-2.5 pb-5 border-b border-[rgba(28,25,23,0.12)]">
+                        <p className="text-[12.5px] font-semibold text-[#6B6258]">
+                          단체정보
+                        </p>
+                        <p className="text-[16px] font-bold tracking-[-0.015em] text-[#1C1917]">
+                          케이웨이브 미션 선교지원실
+                        </p>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13.5px] text-[#443D37]">
+                          <span className="font-mono tabular-nums text-[#6B6258]">
+                            고유번호: 106-82-76139
+                          </span>
+                          <a
+                            href="mailto:admin@kwavemission.org"
+                            className="font-mono hover:text-[#1C1917] hover:underline underline-offset-4 transition-colors"
+                          >
+                            admin@kwavemission.org
+                          </a>
+                          <button
+                            type="button"
+                            onClick={handleCopyKakao}
+                            className="inline-flex items-center gap-1.5 hover:text-[#1C1917] transition-colors cursor-pointer"
+                            title="클릭하여 카카오톡 ID 복사"
+                          >
+                            <span>
+                              카카오톡:{' '}
+                              <span className="font-mono font-semibold text-[#1C1917]">
+                                kwavemission
+                              </span>
+                            </span>
+                            {copiedKakao ? (
+                              <Check className="w-3.5 h-3.5 text-[#1C1917]" strokeWidth={2} />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5 text-[#6B6258]" strokeWidth={1.7} />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Legal Notice Triggers (Reusing onOpenLegalNotice) */}
+                      <div className="space-y-2.5 pb-5 border-b border-[rgba(28,25,23,0.12)]">
+                        <p className="text-[12.5px] font-semibold text-[#6B6258]">
+                          약관 및 정책 문서
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {LEGAL_MENU_ITEMS.map((item) => (
+                            <button
+                              key={item.tab}
+                              type="button"
+                              onClick={() => handleOpenLegalFromFooter(item.tab)}
+                              className="px-3 py-1.5 rounded-[2px] border border-[rgba(28,25,23,0.16)] bg-[#FFFFFF] hover:bg-[#F4EFE6] hover:border-[rgba(28,25,23,0.32)] text-[13px] font-medium text-[#1C1917] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                            >
+                              <FileText className="w-3.5 h-3.5 text-[#6B6258]" strokeWidth={1.7} />
+                              <span>{item.label}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Related Sites & Movement Link */}
+                      <div className="space-y-2.5">
+                        <p className="text-[12.5px] font-semibold text-[#6B6258]">
+                          관련 사이트
+                        </p>
+                        <div className="flex flex-wrap gap-x-4 gap-y-2 text-[13.5px]">
+                          {RELATED_SITES.map((site) => (
+                            <a
+                              key={site.href}
+                              href={site.href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-[#443D37] hover:text-[#1C1917] hover:underline underline-offset-4 transition-colors whitespace-nowrap"
+                            >
+                              {site.name} ↗
+                            </a>
+                          ))}
+                          <a
+                            href="https://nettodot.org"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-semibold text-[#1C1917] hover:underline underline-offset-4 transition-colors whitespace-nowrap"
+                          >
+                            Net-to-Dot Movement Member ↗
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </motion.div>
       )}
     </AnimatePresence>
