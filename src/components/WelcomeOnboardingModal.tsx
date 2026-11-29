@@ -240,6 +240,8 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
 
   const accountNameInputRef = useRef<HTMLInputElement>(null);
   const loginPinInputRef = useRef<HTMLInputElement>(null);
+  const keypadPopoverRef = useRef<HTMLDivElement>(null);
+  const keypadToggleRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -328,6 +330,7 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
         const isValid = await verifyVaultPin(entered);
         if (isValid) {
           markOnboardingSeen();
+          setShowKeypad(false);
           setLoginPin('');
           if (onLoginExistingAccount) {
             onLoginExistingAccount();
@@ -461,14 +464,15 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
           return;
         }
         if (isGateMode && isPinSet && rightTab === 'login') {
-          if (loginPin.length > 0 || loginError) {
+          if (showKeypad) {
+            e.preventDefault();
+            e.stopPropagation();
+            setShowKeypad(false);
+            loginPinInputRef.current?.focus();
+          } else if (loginPin.length > 0 || loginError) {
             e.preventDefault();
             setLoginPin('');
             setLoginError('');
-            loginPinInputRef.current?.focus();
-          } else if (showKeypad) {
-            e.preventDefault();
-            setShowKeypad(false);
             loginPinInputRef.current?.focus();
           }
           return;
@@ -516,6 +520,23 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
     handleLoginBackspace,
     handleVerifyLoginPin,
   ]);
+
+  useEffect(() => {
+    if (!showKeypad) return;
+    const handleOutsidePointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (!target) return;
+      if (
+        keypadPopoverRef.current?.contains(target) ||
+        keypadToggleRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setShowKeypad(false);
+    };
+    document.addEventListener('pointerdown', handleOutsidePointerDown);
+    return () => document.removeEventListener('pointerdown', handleOutsidePointerDown);
+  }, [showKeypad]);
 
   return (
     <AnimatePresence>
@@ -605,80 +626,164 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                           </p>
                         </div>
 
-                        {/* Hidden keyboard input + 4 minimal digit boxes */}
-                        <div
-                          onClick={() => loginPinInputRef.current?.focus()}
-                          className="cursor-text space-y-2"
-                        >
-                          <div className="flex items-center justify-between text-[13px]">
-                            <label
-                              htmlFor="welcome-pin-input"
-                              className="font-medium text-[#443D37] cursor-pointer"
-                            >
-                              4자리 비밀번호로 잠금 해제
-                            </label>
-                            <span className="text-[12px] text-[#6B6258]">
-                              {isVerifyingPin ? '확인 중…' : '키보드 숫자 바로 입력'}
-                            </span>
-                          </div>
-
-                          <input
-                            id="welcome-pin-input"
-                            ref={loginPinInputRef}
-                            type="password"
-                            inputMode="numeric"
-                            autoComplete="one-time-code"
-                            autoFocus={isOpen && hasAccountOrPin && isPinSet}
-                            maxLength={4}
-                            value={loginPin}
-                            onFocus={() => setIsPinInputFocused(true)}
-                            onBlur={() => setIsPinInputFocused(false)}
-                            onChange={(e) => {
-                              const cleaned = e.target.value.replace(/\D/g, '').slice(0, 4);
-                              setLoginPin(cleaned);
-                              setLoginError('');
-                              if (cleaned.length === 4) {
-                                void handleVerifyLoginPin(cleaned);
-                              }
-                            }}
-                            aria-label="4자리 비밀번호 입력"
-                            className="sr-only"
-                          />
-
-                          <motion.div
-                            animate={shakePin ? { x: [-8, 8, -6, 6, 0] } : {}}
-                            transition={{ duration: 0.3 }}
-                            className="grid grid-cols-4 gap-2.5 max-w-[280px]"
-                          >
-                            {[0, 1, 2, 3].map((idx) => {
-                              const filled = idx < loginPin.length;
-                              const isCurrent = idx === loginPin.length;
-                              return (
-                                <div
-                                  key={idx}
-                                  className={`h-12 rounded-[2px] border flex items-center justify-center transition-colors ${
-                                    loginError
-                                      ? 'border-[#9A3412] bg-[#9A3412]/5'
-                                      : filled
-                                      ? 'border-[#1C1917] bg-[#ECE5D8]'
-                                      : isCurrent && isPinInputFocused
-                                      ? 'border-[#1C1917] ring-1 ring-[#1C1917]/20 bg-[#FFFFFF]'
-                                      : isCurrent
-                                      ? 'border-[rgba(28,25,23,0.35)] bg-[#FFFFFF]'
-                                      : 'border-[rgba(28,25,23,0.15)] bg-[#FFFFFF]'
-                                  }`}
-                                >
-                                  {filled ? (
-                                    <div className="w-2.5 h-2.5 rounded-full bg-[#1C1917] transition-transform duration-150 scale-100" />
-                                  ) : isCurrent && isPinInputFocused ? (
-                                    <div className="w-px h-5 bg-[#1C1917]/70" />
-                                  ) : (
-                                    <div className="w-1.5 h-1.5 rounded-full bg-[rgba(28,25,23,0.18)]" />
-                                  )}
+                        {/* Hidden keyboard input + 4 minimal digit boxes + Floating Popover Keypad */}
+                        <div className="relative max-w-[280px]">
+                          <AnimatePresence>
+                            {showKeypad && (
+                              <motion.div
+                                ref={keypadPopoverRef}
+                                initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                                transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                                role="dialog"
+                                aria-label="4자리 비밀번호 숫자 키패드"
+                                className="absolute bottom-full left-0 mb-2.5 z-30 w-[236px] rounded-[2px] border border-[rgba(28,25,23,0.22)] bg-[#FBF9F5] p-3 shadow-[0_16px_36px_-12px_rgba(28,25,23,0.22)]"
+                              >
+                                <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-[rgba(28,25,23,0.1)]">
+                                  <span className="text-[12px] font-semibold tracking-[-0.01em] text-[#443D37]">
+                                    숫자 키패드
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onMouseDown={(e) => e.preventDefault()}
+                                    onClick={() => {
+                                      setShowKeypad(false);
+                                      loginPinInputRef.current?.focus();
+                                    }}
+                                    aria-label="키패드 닫기"
+                                    title="닫기 (ESC)"
+                                    className="w-6 h-6 -mr-1 rounded-[2px] inline-flex items-center justify-center text-[#6B6258] hover:text-[#1C1917] hover:bg-[#ECE5D8] transition-colors cursor-pointer"
+                                  >
+                                    <X className="w-3.5 h-3.5" />
+                                  </button>
                                 </div>
-                              );
-                            })}
-                          </motion.div>
+
+                                <div className="grid grid-cols-3 gap-1.5">
+                                  {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => (
+                                    <button
+                                      key={digit}
+                                      type="button"
+                                      disabled={isVerifyingPin}
+                                      onMouseDown={(e) => e.preventDefault()}
+                                      onClick={() => handleLoginDigit(digit)}
+                                      className="h-9 rounded-[2px] border border-[rgba(28,25,23,0.14)] bg-[#FFFFFF] hover:bg-[#F4EFE6] hover:border-[rgba(28,25,23,0.3)] active:bg-[#ECE5D8] text-[15px] font-mono tabular-nums font-semibold text-[#1C1917] transition-colors cursor-pointer disabled:opacity-40"
+                                    >
+                                      {digit}
+                                    </button>
+                                  ))}
+                                  <button
+                                    type="button"
+                                    disabled={isVerifyingPin}
+                                    onMouseDown={(e) => e.preventDefault()}
+                                    onClick={() => {
+                                      setLoginPin('');
+                                      setLoginError('');
+                                      loginPinInputRef.current?.focus();
+                                    }}
+                                    className="h-9 rounded-[2px] border border-[rgba(28,25,23,0.12)] bg-transparent hover:bg-[#F4EFE6] text-[12.5px] font-medium text-[#6B6258] hover:text-[#1C1917] transition-colors cursor-pointer whitespace-nowrap disabled:opacity-40"
+                                  >
+                                    지우기
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isVerifyingPin}
+                                    onMouseDown={(e) => e.preventDefault()}
+                                    onClick={() => handleLoginDigit('0')}
+                                    className="h-9 rounded-[2px] border border-[rgba(28,25,23,0.14)] bg-[#FFFFFF] hover:bg-[#F4EFE6] hover:border-[rgba(28,25,23,0.3)] active:bg-[#ECE5D8] text-[15px] font-mono tabular-nums font-semibold text-[#1C1917] transition-colors cursor-pointer disabled:opacity-40"
+                                  >
+                                    0
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isVerifyingPin}
+                                    onMouseDown={(e) => e.preventDefault()}
+                                    onClick={handleLoginBackspace}
+                                    aria-label="Backspace"
+                                    title="Backspace"
+                                    className="h-9 rounded-[2px] border border-[rgba(28,25,23,0.12)] bg-transparent hover:bg-[#F4EFE6] flex items-center justify-center text-[#6B6258] hover:text-[#1C1917] transition-colors cursor-pointer disabled:opacity-40"
+                                  >
+                                    <Delete className="w-4 h-4" />
+                                  </button>
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+
+                          <div
+                            onClick={() => loginPinInputRef.current?.focus()}
+                            className="cursor-text space-y-2"
+                          >
+                            <div className="flex items-center justify-between text-[13px]">
+                              <label
+                                htmlFor="welcome-pin-input"
+                                className="font-medium text-[#443D37] cursor-pointer"
+                              >
+                                4자리 비밀번호로 잠금 해제
+                              </label>
+                              <span className="text-[12px] text-[#6B6258]">
+                                {isVerifyingPin ? '확인 중…' : '키보드 숫자 바로 입력'}
+                              </span>
+                            </div>
+
+                            <input
+                              id="welcome-pin-input"
+                              ref={loginPinInputRef}
+                              type="password"
+                              inputMode="numeric"
+                              autoComplete="one-time-code"
+                              autoFocus={isOpen && hasAccountOrPin && isPinSet}
+                              maxLength={4}
+                              value={loginPin}
+                              onFocus={() => setIsPinInputFocused(true)}
+                              onBlur={() => setIsPinInputFocused(false)}
+                              onChange={(e) => {
+                                const cleaned = e.target.value.replace(/\D/g, '').slice(0, 4);
+                                setLoginPin(cleaned);
+                                setLoginError('');
+                                if (cleaned.length === 4) {
+                                  void handleVerifyLoginPin(cleaned);
+                                }
+                              }}
+                              aria-label="4자리 비밀번호 입력"
+                              className="sr-only"
+                            />
+
+                            <motion.div
+                              animate={shakePin ? { x: [-8, 8, -6, 6, 0] } : {}}
+                              transition={{ duration: 0.3 }}
+                              className="grid grid-cols-4 gap-2.5"
+                            >
+                              {[0, 1, 2, 3].map((idx) => {
+                                const filled = idx < loginPin.length;
+                                const isCurrent = idx === loginPin.length;
+                                return (
+                                  <div
+                                    key={idx}
+                                    className={`h-12 rounded-[2px] border flex items-center justify-center transition-colors ${
+                                      loginError
+                                        ? 'border-[#9A3412] bg-[#9A3412]/5'
+                                        : filled
+                                        ? 'border-[#1C1917] bg-[#ECE5D8]'
+                                        : isCurrent && isPinInputFocused
+                                        ? 'border-[#1C1917] ring-1 ring-[#1C1917]/20 bg-[#FFFFFF]'
+                                        : isCurrent
+                                        ? 'border-[rgba(28,25,23,0.35)] bg-[#FFFFFF]'
+                                        : 'border-[rgba(28,25,23,0.15)] bg-[#FFFFFF]'
+                                    }`}
+                                  >
+                                    {filled ? (
+                                      <div className="w-2.5 h-2.5 rounded-full bg-[#1C1917] transition-transform duration-150 scale-100" />
+                                    ) : isCurrent && isPinInputFocused ? (
+                                      <div className="w-px h-5 bg-[#1C1917]/70" />
+                                    ) : (
+                                      <div className="w-1.5 h-1.5 rounded-full bg-[rgba(28,25,23,0.18)]" />
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </motion.div>
+                          </div>
                         </div>
 
                         {loginError && (
@@ -691,12 +796,14 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                         {/* Subtle Keypad Toggle */}
                         <div className="flex items-center gap-4 pt-0.5">
                           <button
+                            ref={keypadToggleRef}
                             type="button"
                             onClick={() => {
                               setShowKeypad((prev) => !prev);
                               loginPinInputRef.current?.focus();
                             }}
                             aria-expanded={showKeypad}
+                            aria-haspopup="dialog"
                             className="text-[12.5px] font-medium text-[#6B6258] hover:text-[#1C1917] underline underline-offset-4 decoration-[rgba(28,25,23,0.25)] hover:decoration-[#1C1917] transition-colors cursor-pointer"
                           >
                             {showKeypad ? '키패드 닫기' : '키패드로 입력'}
@@ -715,60 +822,6 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                             </button>
                           )}
                         </div>
-
-                        {/* Optional On-Demand Numeric Keypad */}
-                        <AnimatePresence initial={false}>
-                          {showKeypad && (
-                            <motion.div
-                              initial={{ opacity: 0, y: -4 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              exit={{ opacity: 0, y: -4 }}
-                              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                              className="grid grid-cols-3 gap-1.5 max-w-[280px] pt-1"
-                            >
-                              {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => (
-                                <button
-                                  key={digit}
-                                  type="button"
-                                  disabled={isVerifyingPin}
-                                  onClick={() => handleLoginDigit(digit)}
-                                  className="h-9 rounded-[2px] border border-[rgba(28,25,23,0.14)] bg-[#FFFFFF] hover:bg-[#F4EFE6] hover:border-[rgba(28,25,23,0.3)] active:bg-[#ECE5D8] text-[15px] font-mono tabular-nums font-semibold text-[#1C1917] transition-colors cursor-pointer"
-                                >
-                                  {digit}
-                                </button>
-                              ))}
-                              <button
-                                type="button"
-                                disabled={isVerifyingPin}
-                                onClick={() => {
-                                  setLoginPin('');
-                                  setLoginError('');
-                                  loginPinInputRef.current?.focus();
-                                }}
-                                className="h-9 rounded-[2px] border border-[rgba(28,25,23,0.12)] bg-transparent hover:bg-[#F4EFE6] text-[12.5px] font-medium text-[#6B6258] hover:text-[#1C1917] transition-colors cursor-pointer whitespace-nowrap"
-                              >
-                                지우기
-                              </button>
-                              <button
-                                type="button"
-                                disabled={isVerifyingPin}
-                                onClick={() => handleLoginDigit('0')}
-                                className="h-9 rounded-[2px] border border-[rgba(28,25,23,0.14)] bg-[#FFFFFF] hover:bg-[#F4EFE6] hover:border-[rgba(28,25,23,0.3)] active:bg-[#ECE5D8] text-[15px] font-mono tabular-nums font-semibold text-[#1C1917] transition-colors cursor-pointer"
-                              >
-                                0
-                              </button>
-                              <button
-                                type="button"
-                                disabled={isVerifyingPin}
-                                onClick={handleLoginBackspace}
-                                className="h-9 rounded-[2px] border border-[rgba(28,25,23,0.12)] bg-transparent hover:bg-[#F4EFE6] flex items-center justify-center text-[#6B6258] hover:text-[#1C1917] transition-colors cursor-pointer"
-                                aria-label="한 글자 지우기"
-                              >
-                                <Delete className="w-4 h-4" />
-                              </button>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
                       </div>
                     )}
 

@@ -228,25 +228,25 @@ export const Header = React.memo(function Header({
             onClick={onOpenVaultSetup}
             className="hidden lg:inline-flex items-center gap-1.5 h-9 px-2.5 rounded-[2px] text-[14px] font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer whitespace-nowrap max-w-[180px]"
             title={
-              localAccount || isPinSet
-                ? `내 계정 (${localAccount?.accountName || 'PIN 활성'})`
-                : isGuestSession
+              isGuestSession
                 ? '게스트 모드 이용 중 · 클릭하여 로컬 계정 만들기'
+                : localAccount || isPinSet
+                ? `내 계정 (${localAccount?.accountName || 'PIN 활성'})`
                 : '로컬 계정 만들기 · 로그인'
             }
           >
-            {localAccount || isPinSet ? (
+            {!isGuestSession && (localAccount || isPinSet) ? (
               <UserCheck className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.7} />
             ) : (
               <UserPlus className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.7} />
             )}
             <span className="truncate">
-              {localAccount
+              {isGuestSession
+                ? '게스트 모드'
+                : localAccount
                 ? localAccount.accountName
                 : isPinSet
                 ? '내 계정'
-                : isGuestSession
-                ? '게스트 모드'
                 : '로그인'}
             </span>
           </button>
@@ -574,13 +574,15 @@ export const Header = React.memo(function Header({
                     className="w-full text-left px-3 py-2.5 rounded-[2px] text-[15px] font-medium text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] flex items-center justify-between gap-3 cursor-pointer transition-colors"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      {localAccount || isPinSet ? (
+                      {!isGuestSession && (localAccount || isPinSet) ? (
                         <UserCheck className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.7} />
                       ) : (
                         <UserPlus className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.7} />
                       )}
                       <span className="truncate">
-                        {localAccount
+                        {isGuestSession
+                          ? '게스트 모드 · 계정 만들기'
+                          : localAccount
                           ? `내 계정 · ${localAccount.accountName}`
                           : isPinSet
                           ? '내 계정 · PIN 보안 관리'
