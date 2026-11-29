@@ -1,8 +1,9 @@
-import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { SlideData, SlideTheme, SlideImage, SlideMasterConfig, SlideTableData } from '../types';
 import { getSlideCategory, SlideTextFieldHint, parseDiagramEntries } from '../utils/slideUtils';
 import { SlideChart } from './SlideChart';
-import { Image as ImageIcon } from 'lucide-react';
+import { Image as ImageIcon, Bold, Italic, Strikethrough, CornerDownLeft, Check, X } from 'lucide-react';
 import { getFontFamilyValue } from '../utils/fontUtils';
 import { SlideIconSvg, renderTextWithIcons } from '../utils/slideIcons';
 import { getMasterFontFamilyCss } from '../utils/masterUtils';
@@ -180,6 +181,115 @@ function toEditorDraft(raw: string): string {
   return raw.replace(INLINE_BREAK_DECODE_REGEX, '\n');
 }
 
+type InlineWrapMarker = '**' | '*' | '~~';
+
+function isSelectionWrappedWith(
+  value: string,
+  start: number,
+  end: number,
+  marker: InlineWrapMarker
+): 'inside' | 'around' | null {
+  const selected = value.slice(start, end);
+  const before = value.slice(0, start);
+  const after = value.slice(end);
+
+  if (marker === '*') {
+    const selStartsSingle =
+      selected.startsWith('***') || (selected.startsWith('*') && !selected.startsWith('**'));
+    const selEndsSingle =
+      selected.endsWith('***') || (selected.endsWith('*') && !selected.endsWith('**'));
+    if (selected.length >= 2 && selStartsSingle && selEndsSingle) {
+      return 'inside';
+    }
+    const beforeSingle =
+      before.endsWith('***') || (before.endsWith('*') && !before.endsWith('**'));
+    const afterSingle =
+      after.startsWith('***') || (after.startsWith('*') && !after.startsWith('**'));
+    if (beforeSingle && afterSingle) {
+      return 'around';
+    }
+    return null;
+  }
+
+  if (selected.length >= marker.length * 2 && selected.startsWith(marker) && selected.endsWith(marker)) {
+    return 'inside';
+  }
+  if (before.endsWith(marker) && after.startsWith(marker)) {
+    return 'around';
+  }
+  return null;
+}
+
+function toggleMarkdownWrap(
+  value: string,
+  start: number,
+  end: number,
+  marker: InlineWrapMarker
+): { nextValue: string; nextStart: number; nextEnd: number } {
+  const mLen = marker.length;
+  const before = value.slice(0, start);
+  const selected = value.slice(start, end);
+  const after = value.slice(end);
+  const wrapState = isSelectionWrappedWith(value, start, end, marker);
+
+  if (wrapState === 'inside' && selected.length >= mLen * 2) {
+    const unwrapped = selected.slice(mLen, selected.length - mLen);
+    return {
+      nextValue: before + unwrapped + after,
+      nextStart: start,
+      nextEnd: end - mLen * 2,
+    };
+  }
+
+  if (wrapState === 'around') {
+    return {
+      nextValue: before.slice(0, before.length - mLen) + selected + after.slice(mLen),
+      nextStart: start - mLen,
+      nextEnd: end - mLen,
+    };
+  }
+
+  if (start === end) {
+    return {
+      nextValue: before + marker + marker + after,
+      nextStart: start + mLen,
+      nextEnd: start + mLen,
+    };
+  }
+
+  const leadSpace = selected.match(/^[ \t]*/)?.[0] ?? '';
+  const trailSpace = selected.match(/[ \t]*$/)?.[0] ?? '';
+  const core = selected.slice(leadSpace.length, selected.length - trailSpace.length);
+
+  if (!core) {
+    return {
+      nextValue: before + marker + marker + after,
+      nextStart: start + mLen,
+      nextEnd: start + mLen,
+    };
+  }
+
+  const wrapped = `${leadSpace}${marker}${core}${marker}${trailSpace}`;
+  return {
+    nextValue: before + wrapped + after,
+    nextStart: start + leadSpace.length + mLen,
+    nextEnd: start + leadSpace.length + mLen + core.length,
+  };
+}
+
+function insertExplicitBreakToken(
+  value: string,
+  start: number,
+  end: number
+): { nextValue: string; nextStart: number; nextEnd: number } {
+  const rawBefore = value.slice(0, start).replace(/[ \t]+$/, '');
+  const rawAfter = value.slice(end).replace(/^[ \t]+/, '');
+  const token = rawBefore.length > 0 ? ' <br> ' : '<br> ';
+  const nextValue = rawBefore + token + rawAfter;
+  const cursor = rawBefore.length + token.length;
+  return { nextValue, nextStart: cursor, nextEnd: cursor };
+}
+
 function InlineEditableText({
   rawText,
   fieldHint,
@@ -191,8 +301,12 @@ function InlineEditableText({
 }: InlineEditableTextProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(() => toEditorDraft(rawText));
+  const [selectionRange, setSelectionRange] = useState<{ start: number; end: number }>({ start: 0, end: 0 });
+  const [barPos, setBarPos] = useState<{ top: number; left: number; placement: 'top' | 'bottom' } | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const miniBarRef = useRef<HTMLDivElement>(null);
   const skipBlurRef = useRef(false);
+  const pendingSelectionRef = useRef<{ start: number; end: number } | null>(null);
 
   useEffect(() => {
     if (!isEditing) {
@@ -200,28 +314,111 @@ function InlineEditableText({
     }
   }, [rawText, isEditing]);
 
+  const updateMiniBarPosition = useCallback(() => {
+    const ta = textareaRef.current;
+    if (!ta) return;
+    const taRect = ta.getBoundingClientRect();
+    const slideEl = ta.closest('[data-slide-renderer]') as HTMLElement | null;
+    const slideRect = slideEl?.getBoundingClientRect();
+    const barWidth = miniBarRef.current?.offsetWidth || 308;
+    const barHeight = miniBarRef.current?.offsetHeight || 34;
+    const gap = 8;
+
+    const topBoundary = slideRect ? Math.max(slideRect.top, 8) : 8;
+    const roomAbove = taRect.top - topBoundary;
+    const placeBelow = roomAbove < barHeight + gap + 6;
+
+    let top = placeBelow ? taRect.bottom + gap : taRect.top - barHeight - gap;
+    top = Math.max(8, Math.min(top, window.innerHeight - barHeight - 8));
+
+    const computedAlign = window.getComputedStyle(ta).textAlign;
+    let idealLeft = taRect.left;
+    if (computedAlign === 'center') {
+      idealLeft = taRect.left + (taRect.width - barWidth) / 2;
+    } else if (computedAlign === 'right') {
+      idealLeft = taRect.right - barWidth;
+    }
+    const left = Math.max(8, Math.min(idealLeft, window.innerWidth - barWidth - 8));
+
+    setBarPos({ top, left, placement: placeBelow ? 'bottom' : 'top' });
+  }, []);
+
   useLayoutEffect(() => {
     if (!isEditing) return;
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = '0px';
     el.style.height = `${el.scrollHeight}px`;
-  }, [isEditing, draft]);
+
+    const pending = pendingSelectionRef.current;
+    if (pending) {
+      pendingSelectionRef.current = null;
+      el.focus({ preventScroll: true });
+      try {
+        el.setSelectionRange(pending.start, pending.end);
+      } catch (_) {}
+      setSelectionRange(pending);
+    }
+
+    updateMiniBarPosition();
+  }, [isEditing, draft, updateMiniBarPosition]);
 
   useEffect(() => {
-    if (!isEditing) return;
+    if (!isEditing) {
+      setBarPos(null);
+      return;
+    }
     const el = textareaRef.current;
-    if (!el) return;
-    el.focus({ preventScroll: true });
-    const len = el.value.length;
-    try {
-      el.setSelectionRange(len, len);
-    } catch (_) {}
-  }, [isEditing]);
+    if (el) {
+      el.focus({ preventScroll: true });
+      const len = el.value.length;
+      try {
+        el.setSelectionRange(len, len);
+      } catch (_) {}
+      setSelectionRange({ start: len, end: len });
+    }
+
+    const handleReposition = () => updateMiniBarPosition();
+    window.addEventListener('resize', handleReposition);
+    window.addEventListener('scroll', handleReposition, true);
+    return () => {
+      window.removeEventListener('resize', handleReposition);
+      window.removeEventListener('scroll', handleReposition, true);
+    };
+  }, [isEditing, updateMiniBarPosition]);
 
   if (!editable || !onCommit || !rawText.trim()) {
     return <>{children}</>;
   }
+
+  const syncSelectionFromTextarea = () => {
+    const el = textareaRef.current;
+    if (!el) return;
+    setSelectionRange({
+      start: el.selectionStart ?? 0,
+      end: el.selectionEnd ?? 0,
+    });
+  };
+
+  const applyWrapFormat = (marker: InlineWrapMarker) => {
+    const el = textareaRef.current;
+    if (!el) return;
+    const start = el.selectionStart ?? selectionRange.start;
+    const end = el.selectionEnd ?? selectionRange.end;
+    const { nextValue, nextStart, nextEnd } = toggleMarkdownWrap(draft, start, end, marker);
+    pendingSelectionRef.current = { start: nextStart, end: nextEnd };
+    setDraft(nextValue);
+  };
+
+  const applyLineBreakInsert = () => {
+    const el = textareaRef.current;
+    if (!el) return;
+    const start = el.selectionStart ?? selectionRange.start;
+    const end = el.selectionEnd ?? selectionRange.end;
+    const { nextValue, nextStart, nextEnd } = insertExplicitBreakToken(draft, start, end);
+    pendingSelectionRef.current = { start: nextStart, end: nextEnd };
+    setDraft(nextValue);
+  };
 
   const commitEdit = () => {
     const trimmedNext = draft.trim();
@@ -245,59 +442,198 @@ function InlineEditableText({
     setIsEditing(false);
   };
 
+  const isBoldActive = isEditing && isSelectionWrappedWith(draft, selectionRange.start, selectionRange.end, '**') !== null;
+  const isItalicActive = isEditing && isSelectionWrappedWith(draft, selectionRange.start, selectionRange.end, '*') !== null;
+  const isStrikeActive = isEditing && isSelectionWrappedWith(draft, selectionRange.start, selectionRange.end, '~~') !== null;
+
   if (isEditing) {
     return (
-      <textarea
-        ref={textareaRef}
-        data-inline-slide-editor="true"
-        rows={1}
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        onClick={(e) => e.stopPropagation()}
-        onDoubleClick={(e) => e.stopPropagation()}
-        onMouseDown={(e) => e.stopPropagation()}
-        onBlur={() => {
-          if (skipBlurRef.current) {
-            skipBlurRef.current = false;
-            return;
-          }
-          commitEdit();
-        }}
-        onKeyDown={(e) => {
-          e.stopPropagation();
-          if (e.nativeEvent.isComposing) return;
-          if (e.key === 'Escape') {
-            e.preventDefault();
-            cancelEdit();
-            return;
-          }
-          if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-            e.preventDefault();
-            skipBlurRef.current = true;
+      <>
+        <textarea
+          ref={textareaRef}
+          data-inline-slide-editor="true"
+          rows={1}
+          value={draft}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            setSelectionRange({
+              start: e.target.selectionStart ?? 0,
+              end: e.target.selectionEnd ?? 0,
+            });
+          }}
+          onSelect={syncSelectionFromTextarea}
+          onKeyUp={syncSelectionFromTextarea}
+          onMouseUp={syncSelectionFromTextarea}
+          onClick={(e) => {
+            e.stopPropagation();
+            syncSelectionFromTextarea();
+          }}
+          onDoubleClick={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+          onBlur={() => {
+            if (skipBlurRef.current) {
+              skipBlurRef.current = false;
+              return;
+            }
             commitEdit();
-            return;
-          }
-          if (singleLine && e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault();
-            skipBlurRef.current = true;
-            commitEdit();
-          }
-        }}
-        style={{
-          font: 'inherit',
-          fontSize: 'inherit',
-          fontFamily: 'inherit',
-          fontWeight: 'inherit',
-          fontStyle: 'inherit',
-          lineHeight: 'inherit',
-          letterSpacing: 'inherit',
-          textAlign: 'inherit',
-          color: 'inherit',
-          overflowWrap: 'break-word',
-        }}
-        className={`w-full block bg-transparent border-0 p-0 m-0 resize-none overflow-hidden focus:outline-none ring-1 ring-current/25 rounded-[2px] break-keep whitespace-pre-wrap ${className}`}
-        aria-label="슬라이드 텍스트 직접 편집"
-      />
+          }}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.nativeEvent.isComposing) return;
+            if ((e.metaKey || e.ctrlKey) && !e.altKey) {
+              const lower = e.key.toLowerCase();
+              if (lower === 'b') {
+                e.preventDefault();
+                applyWrapFormat('**');
+                return;
+              }
+              if (lower === 'i') {
+                e.preventDefault();
+                applyWrapFormat('*');
+                return;
+              }
+            }
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              cancelEdit();
+              return;
+            }
+            if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+              e.preventDefault();
+              skipBlurRef.current = true;
+              commitEdit();
+              return;
+            }
+            if (singleLine && e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              skipBlurRef.current = true;
+              commitEdit();
+            }
+          }}
+          style={{
+            font: 'inherit',
+            fontSize: 'inherit',
+            fontFamily: 'inherit',
+            fontWeight: 'inherit',
+            fontStyle: 'inherit',
+            lineHeight: 'inherit',
+            letterSpacing: 'inherit',
+            textAlign: 'inherit',
+            color: 'inherit',
+            overflowWrap: 'break-word',
+          }}
+          className={`w-full block bg-transparent border-0 p-0 m-0 resize-none overflow-hidden focus:outline-none ring-1 ring-current/25 rounded-[2px] break-keep whitespace-pre-wrap ${className}`}
+          aria-label="슬라이드 텍스트 직접 편집"
+        />
+        {typeof document !== 'undefined' &&
+          createPortal(
+            <div
+              ref={miniBarRef}
+              data-inline-slide-editor="true"
+              role="toolbar"
+              aria-label="슬라이드 텍스트 인라인 서식 도구"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                position: 'fixed',
+                top: barPos ? `${barPos.top}px` : '-9999px',
+                left: barPos ? `${barPos.left}px` : '-9999px',
+                visibility: barPos ? 'visible' : 'hidden',
+                zIndex: 9999,
+              }}
+              className="flex items-center gap-0.5 px-1.5 py-1 rounded-[2px] bg-[var(--studio-surface-elevated)] border border-[var(--studio-border-strong)] text-[var(--studio-ink)] shadow-[0_8px_24px_-6px_rgba(0,0,0,0.22)] select-none whitespace-nowrap"
+            >
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => applyWrapFormat('**')}
+                title="굵게 (**...**, Cmd/Ctrl+B)"
+                aria-label="굵게"
+                aria-pressed={isBoldActive}
+                className={`w-7 h-6 rounded-[2px] flex items-center justify-center transition-colors cursor-pointer ${
+                  isBoldActive
+                    ? 'bg-[var(--studio-accent-soft)] text-[var(--studio-accent)]'
+                    : 'text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)]'
+                }`}
+              >
+                <Bold className="w-3.5 h-3.5" strokeWidth={2.2} />
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => applyWrapFormat('*')}
+                title="기울임 (*...*, Cmd/Ctrl+I)"
+                aria-label="기울임"
+                aria-pressed={isItalicActive}
+                className={`w-7 h-6 rounded-[2px] flex items-center justify-center transition-colors cursor-pointer ${
+                  isItalicActive
+                    ? 'bg-[var(--studio-accent-soft)] text-[var(--studio-accent)]'
+                    : 'text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)]'
+                }`}
+              >
+                <Italic className="w-3.5 h-3.5" strokeWidth={1.9} />
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => applyWrapFormat('~~')}
+                title="취소선 (~~...~~)"
+                aria-label="취소선"
+                aria-pressed={isStrikeActive}
+                className={`w-7 h-6 rounded-[2px] flex items-center justify-center transition-colors cursor-pointer ${
+                  isStrikeActive
+                    ? 'bg-[var(--studio-accent-soft)] text-[var(--studio-accent)]'
+                    : 'text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)]'
+                }`}
+              >
+                <Strikethrough className="w-3.5 h-3.5" strokeWidth={1.8} />
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={applyLineBreakInsert}
+                title="줄바꿈 (<br>, Shift+Enter)"
+                aria-label="줄바꿈 삽입"
+                className="w-7 h-6 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+              >
+                <CornerDownLeft className="w-3.5 h-3.5" strokeWidth={1.8} />
+              </button>
+
+              <span className="w-px h-3.5 bg-[var(--studio-border-strong)] mx-1 shrink-0" aria-hidden="true" />
+
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  skipBlurRef.current = true;
+                  commitEdit();
+                }}
+                title={singleLine ? '완료 (Enter)' : '완료 (Cmd/Ctrl+Enter)'}
+                className="h-6 px-2 rounded-[2px] flex items-center gap-1 text-[11px] font-medium text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer"
+              >
+                <Check className="w-3 h-3 text-[var(--studio-accent)]" strokeWidth={2.2} />
+                <span>완료</span>
+                <span className="text-[10px] font-mono text-[var(--studio-ink-muted)] opacity-75">
+                  {singleLine ? 'Enter' : '⌘↵'}
+                </span>
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={cancelEdit}
+                title="취소 (Esc)"
+                aria-label="편집 취소"
+                className="w-6 h-6 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-muted)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+              >
+                <X className="w-3 h-3" strokeWidth={1.9} />
+              </button>
+            </div>,
+            document.body
+          )}
+      </>
     );
   }
 
