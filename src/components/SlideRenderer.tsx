@@ -174,6 +174,12 @@ interface InlineEditableTextProps {
   children: React.ReactNode;
 }
 
+const INLINE_BREAK_DECODE_REGEX = /[ \t]*(?:<br\s*\/?>|\\\\|\\n)[ \t]*/gi;
+
+function toEditorDraft(raw: string): string {
+  return raw.replace(INLINE_BREAK_DECODE_REGEX, '\n');
+}
+
 function InlineEditableText({
   rawText,
   fieldHint,
@@ -184,13 +190,13 @@ function InlineEditableText({
   children,
 }: InlineEditableTextProps) {
   const [isEditing, setIsEditing] = useState(false);
-  const [draft, setDraft] = useState(rawText);
+  const [draft, setDraft] = useState(() => toEditorDraft(rawText));
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const skipBlurRef = useRef(false);
 
   useEffect(() => {
     if (!isEditing) {
-      setDraft(rawText);
+      setDraft(toEditorDraft(rawText));
     }
   }, [rawText, isEditing]);
 
@@ -219,19 +225,23 @@ function InlineEditableText({
 
   const commitEdit = () => {
     const trimmedNext = draft.trim();
-    const trimmedOld = rawText.trim();
+    const initialDraft = toEditorDraft(rawText).trim();
     setIsEditing(false);
-    if (trimmedNext && trimmedNext !== trimmedOld) {
-      const normalized = singleLine ? trimmedNext.replace(/\r?\n/g, ' ') : trimmedNext;
+    if (trimmedNext && trimmedNext !== initialDraft) {
+      const breakToken = /\\\\/.test(rawText) && !/<br/i.test(rawText) ? ' \\\\ ' : ' <br> ';
+      const shouldConvertNewlines = singleLine || fieldHint !== 'quote';
+      const normalized = shouldConvertNewlines
+        ? trimmedNext.replace(/[ \t]*\r?\n[ \t]*/g, breakToken)
+        : trimmedNext;
       onCommit(rawText, normalized, fieldHint);
     } else {
-      setDraft(rawText);
+      setDraft(toEditorDraft(rawText));
     }
   };
 
   const cancelEdit = () => {
     skipBlurRef.current = true;
-    setDraft(rawText);
+    setDraft(toEditorDraft(rawText));
     setIsEditing(false);
   };
 
@@ -283,8 +293,9 @@ function InlineEditableText({
           letterSpacing: 'inherit',
           textAlign: 'inherit',
           color: 'inherit',
+          overflowWrap: 'break-word',
         }}
-        className={`w-full block bg-transparent border-0 p-0 m-0 resize-none overflow-hidden focus:outline-none ring-1 ring-current/25 rounded-[2px] ${className}`}
+        className={`w-full block bg-transparent border-0 p-0 m-0 resize-none overflow-hidden focus:outline-none ring-1 ring-current/25 rounded-[2px] break-keep whitespace-pre-wrap ${className}`}
         aria-label="슬라이드 텍스트 직접 편집"
       />
     );
@@ -296,11 +307,11 @@ function InlineEditableText({
         if ((e.target as HTMLElement)?.closest('a')) return;
         e.stopPropagation();
         skipBlurRef.current = false;
-        setDraft(rawText);
+        setDraft(toEditorDraft(rawText));
         setIsEditing(true);
       }}
-      title="더블클릭하여 직접 편집"
-      className={`cursor-text rounded-[2px] transition-colors hover:bg-current/[0.04] hover:ring-1 hover:ring-current/20 ${className}`}
+      title="더블클릭하여 직접 편집 (줄바꿈: Shift+Enter)"
+      className={`cursor-text rounded-[2px] transition-colors hover:bg-current/[0.04] hover:ring-1 hover:ring-current/20 break-keep ${className}`}
     >
       {children}
     </span>
@@ -484,7 +495,7 @@ function SlideRendererComponent({
         <div className={`w-full h-full flex flex-col justify-between ${alignClass}`}>
           <div className="w-full">
             {renderBadge()}
-            <h2 className="font-semibold mb-3 tracking-[-0.02em] leading-[1.18] text-balance slide-heading" style={{ fontSize: getFontSize(58), fontFamily: headingFontFamily }}>
+            <h2 className="font-semibold mb-3 tracking-[-0.02em] leading-[1.18] text-balance break-keep whitespace-pre-line slide-heading" style={{ fontSize: getFontSize(58), fontFamily: headingFontFamily }}>
               {wrapEditable(
                 slide.title,
                 renderTextWithIcons(slide.title, 50, `${currentTheme.accent} inline-block mr-2`),
@@ -492,7 +503,7 @@ function SlideRendererComponent({
               )}
             </h2>
             {slide.subtitle && (
-              <p className="opacity-68 font-normal leading-[1.72] tracking-[0.01em] max-w-4xl" style={{ fontSize: getFontSize(25), fontFamily: bodyFontFamily }}>
+              <p className="opacity-68 font-normal leading-[1.72] tracking-[0.01em] max-w-4xl break-keep whitespace-pre-line slide-desc" style={{ fontSize: getFontSize(25), fontFamily: bodyFontFamily }}>
                 {wrapEditable(
                   slide.subtitle,
                   renderTextWithIcons(slide.subtitle, 24, `${currentTheme.accent} inline-block mr-2`),
@@ -584,7 +595,7 @@ function SlideRendererComponent({
         <div className={`w-full h-full flex flex-col justify-between ${alignClass}`}>
           <div className="w-full">
             {renderBadge()}
-            <h2 className="font-semibold mb-3 tracking-[-0.02em] leading-[1.18] text-balance slide-heading" style={{ fontSize: getFontSize(58), fontFamily: headingFontFamily }}>
+            <h2 className="font-semibold mb-3 tracking-[-0.02em] leading-[1.18] text-balance break-keep whitespace-pre-line slide-heading" style={{ fontSize: getFontSize(58), fontFamily: headingFontFamily }}>
               {wrapEditable(
                 slide.title,
                 renderTextWithIcons(slide.title, 50, `${currentTheme.accent} inline-block mr-2`),
@@ -592,7 +603,7 @@ function SlideRendererComponent({
               )}
             </h2>
             {slide.subtitle && (
-              <p className="opacity-68 font-normal leading-[1.72] tracking-[0.01em] max-w-4xl" style={{ fontSize: getFontSize(25), fontFamily: bodyFontFamily }}>
+              <p className="opacity-68 font-normal leading-[1.72] tracking-[0.01em] max-w-4xl break-keep whitespace-pre-line slide-desc" style={{ fontSize: getFontSize(25), fontFamily: bodyFontFamily }}>
                 {wrapEditable(
                   slide.subtitle,
                   renderTextWithIcons(slide.subtitle, 24, `${currentTheme.accent} inline-block mr-2`),
@@ -686,7 +697,7 @@ function SlideRendererComponent({
         <div className={`w-full h-full flex flex-col justify-between ${alignClass}`}>
           <div className="w-full mb-4">
             {renderBadge()}
-            <h2 className="font-semibold mb-2 tracking-[-0.02em] leading-[1.18] text-balance slide-heading" style={{ fontSize: getFontSize(56), fontFamily: headingFontFamily }}>
+            <h2 className="font-semibold mb-2 tracking-[-0.02em] leading-[1.18] text-balance break-keep whitespace-pre-line slide-heading" style={{ fontSize: getFontSize(56), fontFamily: headingFontFamily }}>
               {wrapEditable(
                 slide.title,
                 renderTextWithIcons(slide.title, 48, `${currentTheme.accent} inline-block mr-2`),
@@ -694,7 +705,7 @@ function SlideRendererComponent({
               )}
             </h2>
             {slide.subtitle && (
-              <p className="opacity-68 font-normal leading-[1.7] tracking-[0.01em] max-w-4xl" style={{ fontSize: getFontSize(24), fontFamily: bodyFontFamily }}>
+              <p className="opacity-68 font-normal leading-[1.7] tracking-[0.01em] max-w-4xl break-keep whitespace-pre-line slide-desc" style={{ fontSize: getFontSize(24), fontFamily: bodyFontFamily }}>
                 {wrapEditable(
                   slide.subtitle,
                   renderTextWithIcons(slide.subtitle, 22, `${currentTheme.accent} inline-block mr-2`),
@@ -810,7 +821,7 @@ function SlideRendererComponent({
               style={{ backgroundColor: currentTheme.accentHex || currentTheme.previewColors?.accent || 'currentColor' }}
             />
             <p
-              className={`italic leading-[1.42] tracking-[-0.005em] text-balance slide-heading ${currentTheme.text}`}
+              className={`italic leading-[1.42] tracking-[-0.005em] text-balance break-keep whitespace-pre-line slide-heading ${currentTheme.text}`}
               style={{ fontSize: getFontSize(50), fontFamily: headingFontFamily }}
             >
               “{wrapEditable(
@@ -822,7 +833,7 @@ function SlideRendererComponent({
 
             {author && (
               <div className="mt-12 flex flex-wrap items-baseline gap-4">
-                <span className={`text-[24px] font-sans font-medium tracking-[0.03em] ${currentTheme.accent}`}>
+                <span className={`text-[24px] font-sans font-medium tracking-[0.03em] break-keep ${currentTheme.accent}`}>
                   {wrapEditable(
                     author,
                     renderTextWithIcons(author, 22, `${currentTheme.accent} inline-block mr-2`),
@@ -830,8 +841,12 @@ function SlideRendererComponent({
                   )}
                 </span>
                 {slide.subtitle && (
-                  <span className="text-[18px] opacity-50 font-sans tracking-[0.02em]">
-                    — {wrapEditable(slide.subtitle, slide.subtitle, { fieldHint: 'subtitle', singleLine: true })}
+                  <span className="text-[18px] opacity-50 font-sans tracking-[0.02em] break-keep whitespace-pre-line slide-desc">
+                    — {wrapEditable(
+                      slide.subtitle,
+                      renderTextWithIcons(slide.subtitle, 18, `${currentTheme.accent} inline-block mr-1.5`),
+                      { fieldHint: 'subtitle', singleLine: true }
+                    )}
                   </span>
                 )}
               </div>
@@ -943,7 +958,7 @@ function SlideRendererComponent({
           <div className="col-span-4 flex flex-col justify-between pr-4">
             <div>
               {renderBadge()}
-              <h2 className="font-semibold mb-5 tracking-[-0.02em] leading-[1.16] text-balance slide-heading" style={{ fontSize: getFontSize(58), fontFamily: headingFontFamily }}>
+              <h2 className="font-semibold mb-5 tracking-[-0.02em] leading-[1.16] text-balance break-keep whitespace-pre-line slide-heading" style={{ fontSize: getFontSize(58), fontFamily: headingFontFamily }}>
                 {wrapEditable(
                   slide.title,
                   renderTextWithIcons(slide.title, 48, `${currentTheme.accent} inline-block mr-2`),
@@ -951,7 +966,7 @@ function SlideRendererComponent({
                 )}
               </h2>
               {slide.subtitle && (
-                <p className="opacity-65 font-normal leading-[1.78] tracking-[0.01em] text-[24px]" style={{ fontFamily: bodyFontFamily }}>
+                <p className="opacity-65 font-normal leading-[1.78] tracking-[0.01em] text-[24px] break-keep whitespace-pre-line slide-desc" style={{ fontFamily: bodyFontFamily }}>
                   {wrapEditable(
                     slide.subtitle,
                     renderTextWithIcons(slide.subtitle, 22, `${currentTheme.accent} inline-block mr-2`),
@@ -1116,7 +1131,7 @@ function SlideRendererComponent({
           <div className="w-[40%] flex flex-col justify-center pr-4">
             <div>
               {renderBadge()}
-              <h2 className="font-semibold leading-[1.16] tracking-[-0.02em] mb-7 text-balance slide-heading" style={{ fontSize: getFontSize(66), fontFamily: headingFontFamily }}>
+              <h2 className="font-semibold leading-[1.16] tracking-[-0.02em] mb-7 text-balance break-keep whitespace-pre-line slide-heading" style={{ fontSize: getFontSize(66), fontFamily: headingFontFamily }}>
                 {wrapEditable(
                   slide.title,
                   renderTextWithIcons(slide.title, 58, `${currentTheme.accent} inline-block mr-2`),
@@ -1125,7 +1140,7 @@ function SlideRendererComponent({
               </h2>
               <div className="w-12 h-px bg-current opacity-20 mb-7" />
               {slide.subtitle && (
-                <p className="opacity-70 leading-[1.78] tracking-[0.01em] text-[25px] font-sans" style={{ fontFamily: bodyFontFamily }}>
+                <p className="opacity-70 leading-[1.78] tracking-[0.01em] text-[25px] font-sans break-keep whitespace-pre-line slide-desc" style={{ fontFamily: bodyFontFamily }}>
                   {wrapEditable(
                     slide.subtitle,
                     renderTextWithIcons(slide.subtitle, 24, `${currentTheme.accent} inline-block mr-2`),
@@ -1192,9 +1207,13 @@ function SlideRendererComponent({
           <div className="w-full flex items-baseline justify-between pb-5 mb-8 border-b border-current/15">
             <div className="flex-1 min-w-0 pr-6">
               {renderBadge()}
-              <h2 className="text-[44px] font-semibold tracking-[-0.015em] leading-[1.2] text-balance slide-heading" style={{ fontFamily: headingFontFamily }}>
+              <h2 className="text-[44px] font-semibold tracking-[-0.015em] leading-[1.2] text-balance break-keep whitespace-pre-line slide-heading" style={{ fontFamily: headingFontFamily }}>
                 {slide.title
-                  ? wrapEditable(slide.title, slide.title, { fieldHint: 'title', singleLine: true })
+                  ? wrapEditable(
+                      slide.title,
+                      renderTextWithIcons(slide.title, 36, `${currentTheme.accent} inline-block mr-2`),
+                      { fieldHint: 'title', singleLine: true }
+                    )
                   : '명세 및 기록'}
               </h2>
             </div>
@@ -1202,8 +1221,12 @@ function SlideRendererComponent({
           </div>
 
           {slide.subtitle && (
-            <div className={`text-[22px] opacity-75 mb-8 leading-[1.7] ${currentTheme.accent}`} style={{ fontFamily: bodyFontFamily }}>
-              {wrapEditable(slide.subtitle, slide.subtitle, { fieldHint: 'subtitle', singleLine: true })}
+            <div className={`text-[22px] opacity-75 mb-8 leading-[1.7] break-keep whitespace-pre-line slide-desc ${currentTheme.accent}`} style={{ fontFamily: bodyFontFamily }}>
+              {wrapEditable(
+                slide.subtitle,
+                renderTextWithIcons(slide.subtitle, 20, `${currentTheme.accent} inline-block mr-2`),
+                { fieldHint: 'subtitle', singleLine: true }
+              )}
             </div>
           )}
 
@@ -1280,7 +1303,7 @@ function SlideRendererComponent({
         <div className={`w-full h-full flex flex-col justify-between ${alignClass}`}>
           <div className="w-full">
             {renderBadge()}
-            <h2 className="font-semibold mb-3 tracking-[-0.02em] leading-[1.18] text-balance slide-heading" style={{ fontSize: getFontSize(60), fontFamily: headingFontFamily }}>
+            <h2 className="font-semibold mb-3 tracking-[-0.02em] leading-[1.18] text-balance break-keep whitespace-pre-line slide-heading" style={{ fontSize: getFontSize(60), fontFamily: headingFontFamily }}>
               {wrapEditable(
                 slide.title,
                 renderTextWithIcons(slide.title, 54, `${currentTheme.accent} inline-block mr-2`),
@@ -1288,7 +1311,7 @@ function SlideRendererComponent({
               )}
             </h2>
             {slide.subtitle && (
-              <p className="opacity-65 mb-10 font-normal leading-[1.75] tracking-[0.01em] max-w-4xl" style={{ fontSize: getFontSize(26), fontFamily: bodyFontFamily }}>
+              <p className="opacity-65 mb-10 font-normal leading-[1.75] tracking-[0.01em] max-w-4xl break-keep whitespace-pre-line slide-desc" style={{ fontSize: getFontSize(26), fontFamily: bodyFontFamily }}>
                 {wrapEditable(
                   slide.subtitle,
                   renderTextWithIcons(slide.subtitle, 24, `${currentTheme.accent} inline-block mr-2`),
@@ -1307,9 +1330,13 @@ function SlideRendererComponent({
               <div className="w-full grid grid-cols-12 gap-x-16 items-start">
                 <div className="col-span-5 border-t border-current/15 pt-7 flex flex-col gap-6">
                   <div className="flex items-baseline justify-between gap-4">
-                    <h3 className={`text-[28px] font-semibold tracking-[-0.01em] slide-heading flex-1 min-w-0 ${currentTheme.accent}`} style={{ fontFamily: headingFontFamily }}>
+                    <h3 className={`text-[28px] font-semibold tracking-[-0.01em] break-keep whitespace-pre-line slide-heading flex-1 min-w-0 ${currentTheme.accent}`} style={{ fontFamily: headingFontFamily }}>
                       {h3Indices.length >= 2
-                        ? wrapEditable(col1Title, col1Title, { fieldHint: 'heading', singleLine: true })
+                        ? wrapEditable(
+                            col1Title,
+                            renderTextWithIcons(col1Title, 24, `${currentTheme.accent} inline-block mr-1.5`),
+                            { fieldHint: 'heading', singleLine: true }
+                          )
                         : col1Title}
                     </h3>
                     <span className="font-mono text-[12px] opacity-40 tabular-nums shrink-0">01</span>
@@ -1327,9 +1354,9 @@ function SlideRendererComponent({
                       }
                       const isItem = /^[-*]\s*/.test(c);
                       return (
-                        <div key={cIdx} className="text-[22px] leading-[1.82] tracking-[0.01em] opacity-85 flex items-baseline gap-4" style={{ fontFamily: bodyFontFamily }}>
+                        <div key={cIdx} className="text-[22px] leading-[1.82] tracking-[0.01em] opacity-85 flex items-baseline gap-4 break-keep" style={{ fontFamily: bodyFontFamily }}>
                           <span className={`${currentTheme.accent} opacity-45 shrink-0`}>—</span>
-                          <span className="flex-1 min-w-0">
+                          <span className="flex-1 min-w-0 break-keep">
                             {wrapEditable(
                               cleanText,
                               renderTextWithIcons(cleanText, 22, `${currentTheme.accent} inline-block mr-2`),
@@ -1344,9 +1371,13 @@ function SlideRendererComponent({
 
                 <div className="col-span-7 border-t border-current/25 pt-7 mt-6 flex flex-col gap-6">
                   <div className="flex items-baseline justify-between gap-4">
-                    <h3 className={`text-[30px] font-semibold tracking-[-0.01em] slide-heading flex-1 min-w-0 ${currentTheme.accent}`} style={{ fontFamily: headingFontFamily }}>
+                    <h3 className={`text-[30px] font-semibold tracking-[-0.01em] break-keep whitespace-pre-line slide-heading flex-1 min-w-0 ${currentTheme.accent}`} style={{ fontFamily: headingFontFamily }}>
                       {h3Indices.length >= 2
-                        ? wrapEditable(col2Title, col2Title, { fieldHint: 'heading', singleLine: true })
+                        ? wrapEditable(
+                            col2Title,
+                            renderTextWithIcons(col2Title, 26, `${currentTheme.accent} inline-block mr-1.5`),
+                            { fieldHint: 'heading', singleLine: true }
+                          )
                         : col2Title}
                     </h3>
                     <span className="font-mono text-[12px] opacity-40 tabular-nums shrink-0">02</span>
@@ -1418,7 +1449,7 @@ function SlideRendererComponent({
       return (
         <div className={`w-full h-full flex flex-col justify-start ${alignClass}`}>
           {renderBadge()}
-          <h2 className="font-bold mb-2 tracking-tight text-balance slide-heading w-full" style={{ fontSize: getFontSize(65), fontFamily: headingFontFamily }}>
+          <h2 className="font-bold mb-2 tracking-tight text-balance break-keep whitespace-pre-line slide-heading w-full" style={{ fontSize: getFontSize(65), fontFamily: headingFontFamily }}>
             {wrapEditable(
               slide.title,
               renderTextWithIcons(slide.title, 55, `${currentTheme.accent} inline-block mr-2`),
@@ -1426,7 +1457,7 @@ function SlideRendererComponent({
             )}
           </h2>
           {slide.subtitle && (
-            <p className="opacity-65 mb-6 font-normal text-balance w-full" style={{ fontSize: getFontSize(32), fontFamily: bodyFontFamily }}>
+            <p className="opacity-65 mb-6 font-normal text-balance break-keep whitespace-pre-line slide-desc w-full" style={{ fontSize: getFontSize(32), fontFamily: bodyFontFamily }}>
               {wrapEditable(
                 slide.subtitle,
                 renderTextWithIcons(slide.subtitle, 28, `${currentTheme.accent} inline-block mr-2`),
@@ -1650,7 +1681,7 @@ function SlideRendererComponent({
                 />
               )}
               <h1
-                className="font-semibold leading-[1.12] mb-6 tracking-[-0.025em] text-balance slide-heading"
+                className="font-semibold leading-[1.12] mb-6 tracking-[-0.025em] text-balance break-keep whitespace-pre-line slide-heading"
                 style={{ fontSize: getFontSize(70), fontFamily: headingFontFamily }}
               >
                 {wrapEditable(
@@ -1661,7 +1692,7 @@ function SlideRendererComponent({
               </h1>
               {slide.subtitle && (
                 <h2
-                  className="font-normal opacity-78 leading-[1.68] tracking-[0.01em] max-w-2xl mb-7 slide-desc"
+                  className="font-normal opacity-78 leading-[1.68] tracking-[0.01em] max-w-2xl mb-7 break-keep whitespace-pre-line slide-desc"
                   style={{ fontSize: getFontSize(26), fontFamily: bodyFontFamily }}
                 >
                   {wrapEditable(
@@ -1754,7 +1785,7 @@ function SlideRendererComponent({
               />
             )}
             <h1
-              className="font-semibold leading-[1.12] mb-8 tracking-[-0.025em] text-balance slide-heading"
+              className="font-semibold leading-[1.12] mb-8 tracking-[-0.025em] text-balance break-keep whitespace-pre-line slide-heading"
               style={{ fontSize: getFontSize(92), fontFamily: headingFontFamily }}
             >
               {wrapEditable(
@@ -1765,7 +1796,7 @@ function SlideRendererComponent({
             </h1>
             {slide.subtitle && (
               <h2
-                className={`font-normal opacity-78 leading-[1.72] tracking-[0.01em] max-w-3xl slide-desc ${slideAlign === 'center' ? 'mx-auto' : ''}`}
+                className={`font-normal opacity-78 leading-[1.72] tracking-[0.01em] max-w-3xl break-keep whitespace-pre-line slide-desc ${slideAlign === 'center' ? 'mx-auto' : ''}`}
                 style={{ fontSize: getFontSize(30), fontFamily: bodyFontFamily }}
               >
                 {wrapEditable(
@@ -1865,7 +1896,7 @@ function SlideRendererComponent({
           <div className="col-span-5 flex flex-col justify-between pr-4">
             <div>
               {renderBadge()}
-              <h2 className="font-semibold mb-4 tracking-[-0.02em] leading-[1.16] text-balance slide-heading" style={{ fontSize: getFontSize(58), fontFamily: headingFontFamily }}>
+              <h2 className="font-semibold mb-4 tracking-[-0.02em] leading-[1.16] text-balance break-keep whitespace-pre-line slide-heading" style={{ fontSize: getFontSize(58), fontFamily: headingFontFamily }}>
                 {wrapEditable(
                   slide.title,
                   renderTextWithIcons(slide.title, 48, `${currentTheme.accent} inline-block mr-2`),
@@ -1873,7 +1904,7 @@ function SlideRendererComponent({
                 )}
               </h2>
               {slide.subtitle && (
-                <p className="opacity-65 font-normal leading-[1.75] tracking-[0.01em] text-[24px]" style={{ fontFamily: bodyFontFamily }}>
+                <p className="opacity-65 font-normal leading-[1.75] tracking-[0.01em] text-[24px] break-keep whitespace-pre-line slide-desc" style={{ fontFamily: bodyFontFamily }}>
                   {wrapEditable(
                     slide.subtitle,
                     renderTextWithIcons(slide.subtitle, 22, `${currentTheme.accent} inline-block mr-2`),
@@ -1962,7 +1993,7 @@ function SlideRendererComponent({
           <div className="col-span-4 flex flex-col justify-between pr-4">
             <div>
               {renderBadge()}
-              <h2 className="font-semibold mb-4 tracking-[-0.02em] leading-[1.16] text-balance slide-heading" style={{ fontSize: getFontSize(58), fontFamily: headingFontFamily }}>
+              <h2 className="font-semibold mb-4 tracking-[-0.02em] leading-[1.16] text-balance break-keep whitespace-pre-line slide-heading" style={{ fontSize: getFontSize(58), fontFamily: headingFontFamily }}>
                 {wrapEditable(
                   slide.title,
                   renderTextWithIcons(slide.title, 48, `${currentTheme.accent} inline-block mr-2`),
@@ -1971,7 +2002,7 @@ function SlideRendererComponent({
               </h2>
               <div className="w-12 h-px bg-current opacity-20 my-6" />
               {slide.subtitle && (
-                <p className="opacity-68 font-normal leading-[1.78] tracking-[0.01em] text-[24px]" style={{ fontFamily: bodyFontFamily }}>
+                <p className="opacity-68 font-normal leading-[1.78] tracking-[0.01em] text-[24px] break-keep whitespace-pre-line slide-desc" style={{ fontFamily: bodyFontFamily }}>
                   {wrapEditable(
                     slide.subtitle,
                     renderTextWithIcons(slide.subtitle, 22, `${currentTheme.accent} inline-block mr-2`),
@@ -2050,7 +2081,7 @@ function SlideRendererComponent({
           {/* Header */}
           <div className="mb-10 w-full">
             {renderBadge()}
-            <h2 className="font-semibold mb-4 tracking-[-0.02em] slide-heading leading-[1.18] text-balance" style={{ fontSize: getFontSize(56), fontFamily: headingFontFamily }}>
+            <h2 className="font-semibold mb-4 tracking-[-0.02em] slide-heading leading-[1.18] text-balance break-keep whitespace-pre-line" style={{ fontSize: getFontSize(56), fontFamily: headingFontFamily }}>
               {wrapEditable(
                 slide.title,
                 renderTextWithIcons(slide.title, 48, `${currentTheme.accent} inline-block mr-2`),
@@ -2058,7 +2089,7 @@ function SlideRendererComponent({
               )}
             </h2>
             {slide.subtitle && (
-              <p className="opacity-68 mb-7 font-normal leading-[1.75] tracking-[0.01em] max-w-3xl" style={{ fontSize: getFontSize(25), fontFamily: bodyFontFamily }}>
+              <p className="opacity-68 mb-7 font-normal leading-[1.75] tracking-[0.01em] max-w-3xl break-keep whitespace-pre-line slide-desc" style={{ fontSize: getFontSize(25), fontFamily: bodyFontFamily }}>
                 {wrapEditable(
                   slide.subtitle,
                   renderTextWithIcons(slide.subtitle, 24, `${currentTheme.accent} inline-block mr-2`),
@@ -2182,7 +2213,7 @@ function SlideRendererComponent({
         return (
           <div className={`w-full h-full flex flex-col justify-start ${alignClass}`}>
             {renderBadge()}
-            <h2 className="font-semibold mb-3 tracking-[-0.02em] leading-[1.18] text-balance slide-heading w-full" style={{ fontSize: getFontSize(58), fontFamily: headingFontFamily }}>
+            <h2 className="font-semibold mb-3 tracking-[-0.02em] leading-[1.18] text-balance break-keep whitespace-pre-line slide-heading w-full" style={{ fontSize: getFontSize(58), fontFamily: headingFontFamily }}>
               {wrapEditable(
                 slide.title,
                 renderTextWithIcons(slide.title, 50, `${currentTheme.accent} inline-block mr-2`),
@@ -2190,7 +2221,7 @@ function SlideRendererComponent({
               )}
             </h2>
             {slide.subtitle && (
-              <p className="opacity-65 mb-8 font-normal leading-[1.7] tracking-[0.01em] w-full" style={{ fontSize: getFontSize(26), fontFamily: bodyFontFamily }}>
+              <p className="opacity-65 mb-8 font-normal leading-[1.7] tracking-[0.01em] break-keep whitespace-pre-line slide-desc w-full" style={{ fontSize: getFontSize(26), fontFamily: bodyFontFamily }}>
                 {wrapEditable(
                   slide.subtitle,
                   renderTextWithIcons(slide.subtitle, 24, `${currentTheme.accent} inline-block mr-2`),
@@ -2200,10 +2231,10 @@ function SlideRendererComponent({
             )}
             <div className="flex-1 w-full rounded-[2px] border border-current/12 flex flex-col items-center justify-center p-10 my-auto">
               <ImageIcon className={`w-8 h-8 mb-5 opacity-40 ${currentTheme.accent}`} strokeWidth={1.3} />
-              <h3 className="text-[26px] font-semibold mb-3" style={{ fontFamily: headingFontFamily }}>
+              <h3 className="text-[26px] font-semibold mb-3 break-keep" style={{ fontFamily: headingFontFamily }}>
                 이미지 갤러리 레이아웃
               </h3>
-              <p className="opacity-65 text-[18px] leading-[1.78] max-w-md text-center font-sans" style={{ fontFamily: bodyFontFamily }}>
+              <p className="opacity-65 text-[18px] leading-[1.78] max-w-md text-center font-sans break-keep" style={{ fontFamily: bodyFontFamily }}>
                 이미지를 추가하면 비대칭 에디토리얼 비율로 자동 배치됩니다.
               </p>
             </div>
@@ -2216,7 +2247,7 @@ function SlideRendererComponent({
           <div className="w-full flex items-end justify-between mb-8 gap-12">
             <div className="flex-1 min-w-0">
               {renderBadge()}
-              <h2 className="font-semibold mb-2 tracking-[-0.02em] leading-[1.18] text-balance slide-heading" style={{ fontSize: getFontSize(54), fontFamily: headingFontFamily }}>
+              <h2 className="font-semibold mb-2 tracking-[-0.02em] leading-[1.18] text-balance break-keep whitespace-pre-line slide-heading" style={{ fontSize: getFontSize(54), fontFamily: headingFontFamily }}>
                 {wrapEditable(
                   slide.title,
                   renderTextWithIcons(slide.title, 48, `${currentTheme.accent} inline-block mr-2`),
@@ -2224,7 +2255,7 @@ function SlideRendererComponent({
                 )}
               </h2>
               {slide.subtitle && (
-                <p className="opacity-65 font-normal leading-[1.7] tracking-[0.01em]" style={{ fontSize: getFontSize(25), fontFamily: bodyFontFamily }}>
+                <p className="opacity-65 font-normal leading-[1.7] tracking-[0.01em] break-keep whitespace-pre-line slide-desc" style={{ fontSize: getFontSize(25), fontFamily: bodyFontFamily }}>
                   {wrapEditable(
                     slide.subtitle,
                     renderTextWithIcons(slide.subtitle, 24, `${currentTheme.accent} inline-block mr-2`),
@@ -2324,7 +2355,7 @@ function SlideRendererComponent({
           <div className="flex-1 flex flex-col justify-center space-y-6">
             <div>
               {renderBadge()}
-              <h2 className="font-semibold mb-4 tracking-[-0.02em] leading-[1.16] text-balance slide-heading" style={{ fontSize: getFontSize(58), fontFamily: headingFontFamily }}>
+              <h2 className="font-semibold mb-4 tracking-[-0.02em] leading-[1.16] text-balance break-keep whitespace-pre-line slide-heading" style={{ fontSize: getFontSize(58), fontFamily: headingFontFamily }}>
                 {wrapEditable(
                   slide.title,
                   renderTextWithIcons(slide.title, 50, `${currentTheme.accent} inline-block mr-2`),
@@ -2332,7 +2363,7 @@ function SlideRendererComponent({
                 )}
               </h2>
               {slide.subtitle && (
-                <p className="opacity-68 mb-6 font-normal leading-[1.75] tracking-[0.01em]" style={{ fontSize: getFontSize(26), fontFamily: bodyFontFamily }}>
+                <p className="opacity-68 mb-6 font-normal leading-[1.75] tracking-[0.01em] break-keep whitespace-pre-line slide-desc" style={{ fontSize: getFontSize(26), fontFamily: bodyFontFamily }}>
                   {wrapEditable(
                     slide.subtitle,
                     renderTextWithIcons(slide.subtitle, 24, `${currentTheme.accent} inline-block mr-2`),
@@ -2421,7 +2452,7 @@ function SlideRendererComponent({
       return (
         <div className={`w-full h-full flex flex-col justify-start ${alignClass}`}>
           {renderBadge()}
-          <h2 className="font-semibold mb-3 tracking-[-0.02em] leading-[1.18] text-balance slide-heading w-full" style={{ fontSize: getFontSize(56), fontFamily: headingFontFamily }}>
+          <h2 className="font-semibold mb-3 tracking-[-0.02em] leading-[1.18] text-balance break-keep whitespace-pre-line slide-heading w-full" style={{ fontSize: getFontSize(56), fontFamily: headingFontFamily }}>
             {wrapEditable(
               slide.title,
               renderTextWithIcons(slide.title, 50, `${currentTheme.accent} inline-block mr-2`),
@@ -2429,7 +2460,7 @@ function SlideRendererComponent({
             )}
           </h2>
           {slide.subtitle && (
-            <p className="opacity-65 mb-6 font-normal leading-[1.7] tracking-[0.01em] w-full" style={{ fontSize: getFontSize(26), fontFamily: bodyFontFamily }}>
+            <p className="opacity-65 mb-6 font-normal leading-[1.7] tracking-[0.01em] break-keep whitespace-pre-line slide-desc w-full" style={{ fontSize: getFontSize(26), fontFamily: bodyFontFamily }}>
               {wrapEditable(
                 slide.subtitle,
                 renderTextWithIcons(slide.subtitle, 24, `${currentTheme.accent} inline-block mr-2`),
@@ -2464,7 +2495,7 @@ function SlideRendererComponent({
     return (
       <div className={`w-full h-full flex flex-col justify-start ${alignClass} ${slide.table ? 'max-w-6xl' : 'max-w-5xl'}`}>
         {renderBadge()}
-        <h2 className="font-semibold mb-4 tracking-[-0.02em] leading-[1.18] text-balance slide-heading w-full" style={{ fontSize: getFontSize(62), fontFamily: headingFontFamily }}>
+        <h2 className="font-semibold mb-4 tracking-[-0.02em] leading-[1.18] text-balance break-keep whitespace-pre-line slide-heading w-full" style={{ fontSize: getFontSize(62), fontFamily: headingFontFamily }}>
           {wrapEditable(
             slide.title,
             renderTextWithIcons(slide.title, 54, `${currentTheme.accent} inline-block mr-2`),
@@ -2472,7 +2503,7 @@ function SlideRendererComponent({
           )}
         </h2>
         {slide.subtitle && (
-          <p className="opacity-65 mb-10 font-normal leading-[1.72] tracking-[0.01em] w-full" style={{ fontSize: getFontSize(28), fontFamily: bodyFontFamily }}>
+          <p className="opacity-65 mb-10 font-normal leading-[1.72] tracking-[0.01em] break-keep whitespace-pre-line slide-desc w-full" style={{ fontSize: getFontSize(28), fontFamily: bodyFontFamily }}>
             {wrapEditable(
               slide.subtitle,
               renderTextWithIcons(slide.subtitle, 26, `${currentTheme.accent} inline-block mr-2`),
@@ -2566,9 +2597,10 @@ function SlideRendererComponent({
   return (
     <div
       data-slide-renderer
-      className={`w-full h-full px-[96px] py-[82px] md:px-[124px] md:py-[96px] flex flex-col justify-center relative select-text cursor-default ${currentTheme.bg} ${currentTheme.text} transition-all duration-300 overflow-hidden`}
+      className={`w-full h-full px-[96px] py-[82px] md:px-[124px] md:py-[96px] flex flex-col justify-center relative select-text cursor-default break-keep ${currentTheme.bg} ${currentTheme.text} transition-all duration-300 overflow-hidden`}
       style={{ 
         fontFamily: currentFontFamily,
+        overflowWrap: 'break-word',
         ['--slide-font-family' as any]: currentFontFamily,
         ['--slide-heading-font' as any]: headingFontFamily,
         ['--slide-body-font' as any]: bodyFontFamily,

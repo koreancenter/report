@@ -566,7 +566,15 @@ export function getSlideIconSvgString(
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${icon.viewBox || '0 0 24 24'}" width="${size}" height="${size}" fill="none" stroke="${color}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round"${className} style="vertical-align: middle; display: inline-block;"><path d="${icon.pathD}" />${icon.fillD ? `<path d="${icon.fillD}" fill="${color}" fill-opacity="0.2" />` : ''}</svg>`;
 }
 
-function renderIconTokensOnly(
+const EXPLICIT_LINE_BREAK_REGEX = /[ \t]*(?:<br\s*\/?>|\\\\|\\n|\r?\n)[ \t]*/gi;
+
+export function convertExplicitLineBreaksToHtml(text: string): string {
+  if (!text) return text;
+  if (/^!\[(.*?)\]\s*\((.*?)\)$/.test(text.trim())) return text;
+  return text.replace(EXPLICIT_LINE_BREAK_REGEX, '<br />');
+}
+
+function renderIconTokensInSingleSegment(
   text: string,
   iconSize: number,
   iconClassName: string,
@@ -614,9 +622,42 @@ function renderIconTokensOnly(
   return <>{parts}</>;
 }
 
+function renderIconTokensOnly(
+  text: string,
+  iconSize: number,
+  iconClassName: string,
+  keyPrefix: string
+): React.ReactNode {
+  if (!text) return text;
+
+  EXPLICIT_LINE_BREAK_REGEX.lastIndex = 0;
+  if (!EXPLICIT_LINE_BREAK_REGEX.test(text)) {
+    return renderIconTokensInSingleSegment(text, iconSize, iconClassName, keyPrefix);
+  }
+
+  EXPLICIT_LINE_BREAK_REGEX.lastIndex = 0;
+  const segments = text.split(EXPLICIT_LINE_BREAK_REGEX);
+  const nodes: React.ReactNode[] = [];
+
+  segments.forEach((seg, idx) => {
+    if (idx > 0) {
+      nodes.push(<br key={`${keyPrefix}-br-${idx}`} />);
+    }
+    if (seg) {
+      nodes.push(
+        <React.Fragment key={`${keyPrefix}-seg-${idx}`}>
+          {renderIconTokensInSingleSegment(seg, iconSize, iconClassName, `${keyPrefix}-s${idx}`)}
+        </React.Fragment>
+      );
+    }
+  });
+
+  return <>{nodes}</>;
+}
+
 /**
- * 텍스트 문자열 내의 인라인 마크다운(**굵게**, *기울임*, ~~취소선~~, `코드`) 및
- * 아이콘 숏코드(:icon-cross:, :십자가: 등)를 감지하여 React 요소로 안전하게 분할 렌더링
+ * 텍스트 문자열 내의 인라인 마크다운(**굵게**, *기울임*, ~~취소선~~, `코드`),
+ * 명시적 줄바꿈(<br>, \\, \n), 및 아이콘 숏코드(:icon-cross:, :십자가: 등)를 감지하여 React 요소로 안전하게 분할 렌더링
  */
 export function renderTextWithIcons(
   text: string,

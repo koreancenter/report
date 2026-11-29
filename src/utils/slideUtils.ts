@@ -211,7 +211,7 @@ export function updateSlideTextInMarkdown(
   fieldHint?: SlideTextFieldHint
 ): string {
   const normalizedOld = oldText.trim();
-  const normalizedNew = newText.replace(/\r?\n/g, ' ').trim();
+  const normalizedNew = newText.replace(/[ \t]*\r?\n[ \t]*/g, ' <br> ').trim();
   if (!normalizedOld || !normalizedNew || normalizedOld === newText.trim()) {
     return fullMarkdown;
   }

@@ -1,8 +1,11 @@
 import { SlideData, ThemeId, SlideTheme, ExporterConfig } from './types';
 import { getSlideCategory, parseDiagramEntries } from './utils/slideUtils';
-import { replaceIconTokensWithSvg, getSlideIconSvgString } from './utils/slideIcons';
+import { replaceIconTokensWithSvg, getSlideIconSvgString, convertExplicitLineBreaksToHtml } from './utils/slideIcons';
 import { formatMasterPageNumber, getMasterFontFamilyCss } from './utils/masterUtils';
 import { getCuratedFontSet } from './utils/typography';
+
+const formatHtmlText = (raw: string): string =>
+  convertExplicitLineBreaksToHtml(replaceIconTokensWithSvg(raw));
 
 // 럭셔리 미니멀리즘 테마 정의 맵
 export const SLIDE_THEMES: Record<ThemeId, SlideTheme> = {
@@ -490,10 +493,10 @@ export function generateSingleHtmlCode(
     let layoutClass = 'layout-text';
     let contentHtml = '';
 
-    const title = replaceIconTokensWithSvg(slide.title);
-    const subtitle = slide.subtitle ? replaceIconTokensWithSvg(slide.subtitle) : '';
-    const content = slide.content.map(c => replaceIconTokensWithSvg(c));
-    const items = slide.items.map(it => replaceIconTokensWithSvg(it));
+    const title = formatHtmlText(slide.title);
+    const subtitle = slide.subtitle ? formatHtmlText(slide.subtitle) : '';
+    const content = slide.content.map(c => formatHtmlText(c));
+    const items = slide.items.map(it => formatHtmlText(it));
 
     const badgeText = getSlideCategory(slide);
     const hasBadge = badgeText && badgeText !== '없음' && badgeText !== 'none';
@@ -514,13 +517,13 @@ export function generateSingleHtmlCode(
           <table class="editorial-table" style="width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums;">
             <thead>
               <tr style="border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);">
-                ${table.headers.map((h, hIdx) => `<th style="padding: ${pad}; ${hIdx === 0 ? 'padding-left: 0;' : ''} ${hIdx === table.headers.length - 1 ? 'padding-right: 0;' : ''} font-size: ${headSize}; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.8; color: var(--accent-color, currentColor); white-space: nowrap;">${replaceIconTokensWithSvg(h)}</th>`).join('')}
+                ${table.headers.map((h, hIdx) => `<th style="padding: ${pad}; ${hIdx === 0 ? 'padding-left: 0;' : ''} ${hIdx === table.headers.length - 1 ? 'padding-right: 0;' : ''} font-size: ${headSize}; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.8; color: var(--accent-color, currentColor); white-space: nowrap;">${formatHtmlText(h)}</th>`).join('')}
               </tr>
             </thead>
             <tbody>
               ${table.rows.map(row => `
                 <tr style="border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);">
-                  ${row.map((cell, cIdx) => `<td style="padding: ${pad}; ${cIdx === 0 ? 'padding-left: 0; font-weight: 500; opacity: 0.95;' : 'opacity: 0.84;'} ${cIdx === row.length - 1 ? 'padding-right: 0;' : ''} font-size: ${cellSize}; line-height: 1.6; font-variant-numeric: tabular-nums;">${replaceIconTokensWithSvg(cell)}</td>`).join('')}
+                  ${row.map((cell, cIdx) => `<td style="padding: ${pad}; ${cIdx === 0 ? 'padding-left: 0; font-weight: 500; opacity: 0.95;' : 'opacity: 0.84;'} ${cIdx === row.length - 1 ? 'padding-right: 0;' : ''} font-size: ${cellSize}; line-height: 1.6; font-variant-numeric: tabular-nums;">${formatHtmlText(cell)}</td>`).join('')}
                 </tr>
               `).join('')}
             </tbody>
@@ -545,8 +548,8 @@ export function generateSingleHtmlCode(
                   <span style="font-family: monospace; font-size: 13px; letter-spacing: 0.2em; font-weight: 600; color: var(--accent-color, currentColor); opacity: 0.85;">STEP ${String(sIdx + 1).padStart(2, '0')}</span>
                   <span style="width: 6px; height: 6px; border-radius: 9999px; background: var(--accent-color, currentColor); opacity: 0.75;"></span>
                 </div>
-                <h3 style="font-size: ${steps.length >= 5 ? '23px' : '26px'}; font-weight: 600; line-height: 1.32; letter-spacing: -0.015em; margin-bottom: 12px;">${replaceIconTokensWithSvg(step.label)}</h3>
-                ${step.body ? `<p style="font-size: ${steps.length >= 5 ? '17px' : '19px'}; opacity: 0.8; line-height: 1.74;">${replaceIconTokensWithSvg(step.body)}</p>` : ''}
+                <h3 style="font-size: ${steps.length >= 5 ? '23px' : '26px'}; font-weight: 600; line-height: 1.32; letter-spacing: -0.015em; margin-bottom: 12px;">${formatHtmlText(step.label)}</h3>
+                ${step.body ? `<p style="font-size: ${steps.length >= 5 ? '17px' : '19px'}; opacity: 0.8; line-height: 1.74;">${formatHtmlText(step.body)}</p>` : ''}
               </div>
               ${sIdx < steps.length - 1 ? `
                 <div style="flex-shrink: 0; display: flex; align-items: flex-start; padding: 22px 4px 0; opacity: 0.45; color: var(--accent-color, currentColor);">
@@ -581,8 +584,8 @@ export function generateSingleHtmlCode(
             <div style="position: absolute; left: 0; right: 0; top: 50px; height: 1px; background: color-mix(in srgb, currentColor 20%, transparent);"></div>
             <div style="display: grid; grid-template-columns: repeat(${entries.length}, minmax(0, 1fr)); gap: 40px;">
               ${entries.map((entry, eIdx) => {
-                const period = entry.body ? replaceIconTokensWithSvg(entry.label) : String(eIdx + 1).padStart(2, '0');
-                const detail = entry.body ? replaceIconTokensWithSvg(entry.body) : replaceIconTokensWithSvg(entry.label);
+                const period = entry.body ? formatHtmlText(entry.label) : String(eIdx + 1).padStart(2, '0');
+                const detail = entry.body ? formatHtmlText(entry.body) : formatHtmlText(entry.label);
                 return `
                   <div style="min-width: 0; display: flex; flex-direction: column;">
                     <div style="height: 36px; display: flex; align-items: flex-end; padding-bottom: 8px;">
@@ -600,8 +603,8 @@ export function generateSingleHtmlCode(
           </div>`
         : `<div style="width: 100%; max-width: 1024px; position: relative; padding-left: 36px; border-left: 1px solid color-mix(in srgb, currentColor 20%, transparent); display: flex; flex-direction: column; gap: 24px;">
             ${entries.slice(0, 7).map((entry, eIdx) => {
-              const period = entry.body ? replaceIconTokensWithSvg(entry.label) : String(eIdx + 1).padStart(2, '0');
-              const detail = entry.body ? replaceIconTokensWithSvg(entry.body) : replaceIconTokensWithSvg(entry.label);
+              const period = entry.body ? formatHtmlText(entry.label) : String(eIdx + 1).padStart(2, '0');
+              const detail = entry.body ? formatHtmlText(entry.body) : formatHtmlText(entry.label);
               return `
                 <div style="position: relative; display: grid; grid-template-columns: 3fr 9fr; gap: 32px; align-items: baseline;">
                   <span style="position: absolute; left: -41.5px; top: 9px; width: 10px; height: 10px; border-radius: 9999px; background: var(--accent-color, currentColor);"></span>
@@ -642,8 +645,8 @@ export function generateSingleHtmlCode(
           <div style="display: flex; flex-direction: column; justify-content: flex-start; min-width: 0; ${hairlineStyle}">
             <div style="font-family: monospace; font-size: 12px; letter-spacing: 0.22em; color: var(--accent-color, currentColor); opacity: 0.7; margin-bottom: 12px;">${String(qIdx + 1).padStart(2, '0')} · QUADRANT</div>
             ${q
-              ? `<h3 style="font-size: 28px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.3; margin-bottom: 12px;">${replaceIconTokensWithSvg(q.label)}</h3>
-                 ${q.body ? `<p style="font-size: 20px; opacity: 0.8; line-height: 1.74;">${replaceIconTokensWithSvg(q.body)}</p>` : ''}`
+              ? `<h3 style="font-size: 28px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.3; margin-bottom: 12px;">${formatHtmlText(q.label)}</h3>
+                 ${q.body ? `<p style="font-size: 20px; opacity: 0.8; line-height: 1.74;">${formatHtmlText(q.body)}</p>` : ''}`
               : `<span style="opacity: 0.25; font-size: 20px;">—</span>`}
           </div>
         `;
@@ -807,7 +810,7 @@ export function generateSingleHtmlCode(
             <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 320px; gap: 8px;">
               <div style="font-weight: bold; font-size: 16px; color: #8EC5FC;">${p.formattedValue || p.value}</div>
               <div style="width: 60%; height: ${pct}%; background: linear-gradient(180deg, #8EC5FC 0%, #3B82F6 100%); border-radius: 8px 8px 0 0; box-shadow: 0 4px 12px rgba(142,197,252,0.25);"></div>
-              <div style="font-size: 14px; opacity: 0.85; margin-top: 8px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;">${replaceIconTokensWithSvg(p.label)}</div>
+              <div style="font-size: 14px; opacity: 0.85; margin-top: 8px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;">${formatHtmlText(p.label)}</div>
             </div>
           `;
         }).join('');
@@ -1233,7 +1236,7 @@ export function generateSingleHtmlCode(
         </div>
         <!-- 숨겨진 메모 홀더 및 다음페이지 스펙 -->
         <div class="raw-next-title" style="display: none;">
-          ${slides[idx + 1] ? `${idx + 2}페이지: ${slides[idx + 1].title}${slides[idx + 1].subtitle ? ` (${slides[idx + 1].subtitle})` : ''}` : "마지막 슬라이드입니다."}
+          ${slides[idx + 1] ? `${idx + 2}페이지: ${slides[idx + 1].title.replace(/[ \t]*(?:<br\s*\/?>|\\\\|\\n|\r?\n)[ \t]*/gi, ' ')}${slides[idx + 1].subtitle ? ` (${slides[idx + 1].subtitle.replace(/[ \t]*(?:<br\s*\/?>|\\\\|\\n|\r?\n)[ \t]*/gi, ' ')})` : ''}` : "마지막 슬라이드입니다."}
         </div>
       </div>
     `;
@@ -2055,7 +2058,31 @@ function getEmbeddedStyles(): string {
       flex-direction: column;
       justify-content: center;
       overflow: hidden;
+      word-break: keep-all;
+      overflow-wrap: break-word;
       transition: background-color 0.4s, border-color 0.4s, box-shadow 0.4s;
+    }
+
+    .slide,
+    .slide h1, .slide h2, .slide h3, .slide h4,
+    .slide p, .slide li, .slide blockquote, .slide td, .slide th,
+    .cover-title, .cover-subtitle,
+    .section-title, .section-subtitle,
+    .bible-title, .bible-subtitle,
+    .verse-text, .bible-paragraph,
+    .stat-label, .stat-label-full,
+    .list-text, .list-footer-desc,
+    .text-p, .text-p-bullet {
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    .slide h1, .slide h2, .slide h3,
+    .cover-title, .cover-subtitle,
+    .section-title, .section-subtitle,
+    .bible-title, .bible-subtitle,
+    .slide blockquote {
+      white-space: pre-line;
     }
 
     /* 1. 커버(표지) 레이아웃 스타일 */
@@ -2559,7 +2586,8 @@ function getEmbeddedStyles(): string {
     
     .presenter-note-item {
       margin-bottom: 14px;
-      word-break: break-all;
+      word-break: keep-all;
+      overflow-wrap: break-word;
       background-color: rgba(255,255,255,0.01);
       padding: 8px 12px;
       border-radius: 8px;

@@ -289,20 +289,40 @@ body {
 /* ==========================================================================
    에디토리얼 매거진 산세리프 타이포그래피 위계
    ========================================================================== */
+[data-slide-renderer] {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
 [data-slide-renderer] h1,
 [data-slide-renderer] h2,
+[data-slide-renderer] h3,
+[data-slide-renderer] h4,
 [data-slide-renderer] .slide-title,
 [data-slide-renderer] .slide-heading {
   letter-spacing: -0.025em;
   line-height: 1.22;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  white-space: pre-line;
 }
 
 [data-slide-renderer] p,
 [data-slide-renderer] li,
+[data-slide-renderer] blockquote,
+[data-slide-renderer] td,
+[data-slide-renderer] th,
 [data-slide-renderer] .slide-body,
 [data-slide-renderer] .slide-desc {
   line-height: 1.8;
   letter-spacing: 0.005em;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+[data-slide-renderer] .slide-desc,
+[data-slide-renderer] blockquote {
+  white-space: pre-line;
 }
 
 /* ==========================================================================
