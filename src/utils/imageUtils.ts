@@ -275,3 +275,126 @@ export const reencodeDataUrlWithoutExif = (
     img.src = dataUrl;
   });
 };
+
+export interface CropRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Computes the largest centered 16:9 crop rectangle inside an image of naturalWidth x naturalHeight.
+ */
+export const computeDefault16x9Crop = (naturalWidth: number, naturalHeight: number): CropRect => {
+  const targetRatio = 16 / 9;
+  const imgRatio = naturalWidth / Math.max(1, naturalHeight);
+
+  let width: number;
+  let height: number;
+  if (imgRatio >= targetRatio) {
+    height = naturalHeight;
+    width = height * targetRatio;
+  } else {
+    width = naturalWidth;
+    height = width / targetRatio;
+  }
+
+  return {
+    x: (naturalWidth - width) / 2,
+    y: (naturalHeight - height) / 2,
+    width,
+    height,
+  };
+};
+
+/**
+ * Crops the provided image source using natural pixel CropRect (locked to 16:9),
+ * scales up to 1920x1080, and exports a high-quality WebP + fast gallery thumbnail.
+ */
+export const cropAndOptimizeImageToWebP = (
+  sourceUrl: string,
+  cropRect: CropRect,
+  options: {
+    name?: string;
+    originalName?: string;
+    originalSizeBytes?: number;
+    maxWidth?: number;
+    quality?: number;
+  } = {}
+): Promise<OptimizedImageResult> => {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    if (!sourceUrl.startsWith('data:') && !sourceUrl.startsWith('blob:')) {
+      img.crossOrigin = 'anonymous';
+    }
+
+    img.onload = () => {
+      try {
+        const natW = img.naturalWidth || img.width;
+        const natH = img.naturalHeight || img.height;
+        const sx = Math.max(0, Math.min(natW - 1, cropRect.x));
+        const sy = Math.max(0, Math.min(natH - 1, cropRect.y));
+        const sw = Math.max(1, Math.min(natW - sx, cropRect.width));
+        const sh = Math.max(1, Math.min(natH - sy, cropRect.height));
+
+        const maxW = options.maxWidth ?? 1920;
+        const quality = options.quality ?? 0.85;
+        const outW = Math.min(maxW, Math.max(640, Math.round(sw)));
+        const outH = Math.max(1, Math.round((outW * 9) / 16));
+
+        const format = supportsWebPExport() ? 'image/webp' : 'image/jpeg';
+
+        const fullCanvas = document.createElement('canvas');
+        fullCanvas.width = outW;
+        fullCanvas.height = outH;
+        const fullCtx = fullCanvas.getContext('2d');
+        if (!fullCtx) throw new Error('Failed to get 2D canvas context');
+        fullCtx.imageSmoothingEnabled = true;
+        fullCtx.imageSmoothingQuality = 'high';
+        fullCtx.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
+        const fullDataUrl = fullCanvas.toDataURL(format, quality);
+
+        const thumbW = 360;
+        const thumbH = Math.round((thumbW * 9) / 16);
+        const thumbCanvas = document.createElement('canvas');
+        thumbCanvas.width = thumbW;
+        thumbCanvas.height = thumbH;
+        const thumbCtx = thumbCanvas.getContext('2d');
+        if (!thumbCtx) throw new Error('Failed to get 2D thumbnail canvas context');
+        thumbCtx.imageSmoothingEnabled = true;
+        thumbCtx.imageSmoothingQuality = 'high';
+        thumbCtx.drawImage(img, sx, sy, sw, sh, 0, 0, thumbW, thumbH);
+        const thumbDataUrl = thumbCanvas.toDataURL(format, 0.72);
+
+        const optimizedSizeBytes = estimateDataUrlBytes(fullDataUrl);
+        const originalSizeBytes = options.originalSizeBytes || optimizedSizeBytes;
+        const rawName = (options.name || '스마트 크롭 사진').replace(/\.[^/.]+$/, '').trim() || '스마트 크롭 사진';
+
+        resolve({
+          id: `usr-img-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`,
+          name: rawName,
+          originalName: options.originalName || `${rawName}.webp`,
+          dataUrl: fullDataUrl,
+          thumbUrl: thumbDataUrl,
+          width: outW,
+          height: outH,
+          format,
+          originalSizeBytes,
+          optimizedSizeBytes,
+          compressionRatio:
+            originalSizeBytes > 0
+              ? Math.round((optimizedSizeBytes / originalSizeBytes) * 100) / 100
+              : 1,
+          createdAt: Date.now(),
+        });
+      } catch (err) {
+        reject(err instanceof Error ? err : new Error('이미지 16:9 크롭 처리 중 오류가 발생했습니다.'));
+      }
+    };
+
+    img.onerror = () => reject(new Error('크롭할 이미지를 불러올 수 없습니다.'));
+    img.src = sourceUrl;
+  });
+};
+

@@ -60,7 +60,7 @@ export const SlideImageView = React.memo(function SlideImageView({
             setIsLoading(false);
             setHasError(true);
           }}
-          className={`w-full h-full object-contain md:object-cover transition-transform duration-700 ease-out group-hover:scale-[1.015] ${imageClassName} ${isLoading ? 'opacity-0' : 'opacity-100'}`}
+          className={`w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.015] ${imageClassName} ${isLoading ? 'opacity-0' : 'opacity-100'}`}
         />
       </div>
       {showCaption && image.alt && (
@@ -2846,12 +2846,12 @@ function SlideRendererComponent({
             </p>
           )}
 
-          <div className="flex-1 w-full max-h-[540px] my-auto flex items-center justify-center">
+          <div className="flex-1 w-full max-w-[880px] aspect-video max-h-[520px] my-auto mx-auto flex items-center justify-center">
             <SlideImageView
               image={slideImages[0]}
               currentTheme={currentTheme}
               maxHeight="max-h-[520px]"
-              imageClassName="object-contain"
+              imageClassName="object-cover"
             />
           </div>
 
@@ -2894,8 +2894,8 @@ function SlideRendererComponent({
             const inlineImg = parseMarkdownImageToken(p);
             if (inlineImg) {
               return (
-                <div key={pIdx} className="my-4 max-h-[380px] w-full flex items-center justify-center">
-                  <SlideImageView image={inlineImg} currentTheme={currentTheme} maxHeight="max-h-[360px]" />
+                <div key={pIdx} className="my-4 w-full max-w-[640px] mx-auto aspect-video max-h-[360px] flex items-center justify-center">
+                  <SlideImageView image={inlineImg} currentTheme={currentTheme} maxHeight="max-h-[360px]" imageClassName="object-cover" />
                 </div>
               );
             }
@@ -2946,8 +2946,8 @@ function SlideRendererComponent({
             const inlineItemImg = parseMarkdownImageToken(itm);
             if (inlineItemImg) {
               return (
-                <div key={iIdx} className="my-2 max-h-[260px] w-full">
-                  <SlideImageView image={inlineItemImg} currentTheme={currentTheme} maxHeight="max-h-[240px]" />
+                <div key={iIdx} className="my-2 w-full max-w-[440px] aspect-video max-h-[240px]">
+                  <SlideImageView image={inlineItemImg} currentTheme={currentTheme} maxHeight="max-h-[240px]" imageClassName="object-cover" />
                 </div>
               );
             }

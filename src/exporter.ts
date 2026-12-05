@@ -1148,7 +1148,7 @@ export function generateSingleHtmlCode(
         }
         const imgMatch = p.match(/^!\[(.*?)\]\((.*?)\)$/);
         if (imgMatch) {
-          return `<div class="text-img-box" style="margin: 20px 0; max-height: 400px; border-radius: 16px; overflow: hidden; display: flex; align-items: center; justify-content: center;"><img src="${imgMatch[2]}" alt="${imgMatch[1] || 'Slide Visual'}" style="max-height: 400px; width: auto; object-fit: contain; border-radius: 16px;" /></div>`;
+          return `<div class="text-img-box" style="margin: 20px auto; width: 100%; max-width: 720px; aspect-ratio: 16 / 9; max-height: 400px; border-radius: 4px; overflow: hidden; display: flex; align-items: center; justify-content: center;"><img src="${imgMatch[2]}" alt="${imgMatch[1] || 'Slide Visual'}" style="width: 100%; height: 100%; object-fit: cover;" /></div>`;
         }
         return `<p class="text-p">${p}</p>`;
       }).join('');

@@ -30,9 +30,10 @@ import { EDITORIAL_LAYOUTS } from '../constants/layouts';
 import { SLIDE_ICON_LIST, IconCategory } from '../utils/slideIcons';
 import { BIBLICAL_IMAGES, BIBLICAL_CATEGORIES, BiblicalImageItem } from '../data/biblicalImages';
 import { getAccessibleTextColor, getComplementaryAccentsForTheme } from '../utils/themePalettes';
-import { batchOptimizeImages } from '../utils/imageUtils';
+import { batchOptimizeImages, OptimizedImageResult } from '../utils/imageUtils';
 import {
   getUserGalleryImages,
+  saveUserGalleryImage,
   saveMultipleUserGalleryImages,
   deleteUserGalleryImage,
   UserGalleryImage
@@ -338,6 +339,7 @@ export function BottomDock({
   const [isOptimizingImages, setIsOptimizingImages] = useState(false);
   const [optimizationProgress, setOptimizationProgress] = useState<{ current: number; total: number } | null>(null);
   const [isDraggingOverShelf, setIsDraggingOverShelf] = useState(false);
+  const [isImageCropping, setIsImageCropping] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const userImageInputRef = useRef<HTMLInputElement>(null);
 
@@ -410,6 +412,32 @@ export function BottomDock({
     }
   };
 
+  const handleSaveCroppedImage = async (cropped: OptimizedImageResult): Promise<UserGalleryImage> => {
+    if (isGuestSession) {
+      const guestImg: UserGalleryImage = {
+        id: cropped.id,
+        name: cropped.name,
+        originalName: cropped.originalName,
+        dataUrl: cropped.dataUrl,
+        thumbUrl: cropped.thumbUrl,
+        width: cropped.width,
+        height: cropped.height,
+        format: cropped.format,
+        originalSizeBytes: cropped.originalSizeBytes,
+        optimizedSizeBytes: cropped.optimizedSizeBytes,
+        createdAt: cropped.createdAt
+      };
+      setUserImages((prev) => [guestImg, ...prev]);
+      setSelectedImageCategory('user');
+      return guestImg;
+    }
+
+    const saved = await saveUserGalleryImage(cropped);
+    setUserImages((prev) => [saved, ...prev]);
+    setSelectedImageCategory('user');
+    return saved;
+  };
+
   const handleDeleteUserImage = async (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
     try {
@@ -476,6 +504,7 @@ export function BottomDock({
 
   const handleCloseDrawer = () => {
     setActiveDrawer(null);
+    setIsImageCropping(false);
     if (isImageDrawerOpen) {
       onToggleImageDrawer?.(false);
     }
@@ -515,6 +544,9 @@ export function BottomDock({
   const handleToggleDrawer = (type: NonNullable<DrawerType>) => {
     const next = activeDrawer === type ? null : type;
     setActiveDrawer(next);
+    if (next !== 'image') {
+      setIsImageCropping(false);
+    }
     if (next === 'image') {
       if (!isImageDrawerOpen) onToggleImageDrawer?.(true);
     } else if (isImageDrawerOpen) {
@@ -768,7 +800,7 @@ export function BottomDock({
                     </div>
                   )}
 
-                  {activeDrawer === 'image' && (
+                  {activeDrawer === 'image' && !isImageCropping && (
                     <button
                       type="button"
                       onClick={() => userImageInputRef.current?.click()}
@@ -825,6 +857,8 @@ export function BottomDock({
                 className={`p-3 flex flex-col min-h-0 ${
                   activeDrawer === 'data'
                     ? 'h-[300px] overflow-hidden'
+                    : activeDrawer === 'image' && isImageCropping
+                    ? 'h-[380px] overflow-hidden'
                     : activeDrawer === 'icon' || activeDrawer === 'image'
                     ? 'h-[260px] overflow-hidden'
                     : 'max-h-[260px] overflow-y-auto custom-scrollbar'
@@ -940,6 +974,8 @@ export function BottomDock({
                     onDeleteUserImage={handleDeleteUserImage}
                     onSelectImage={handleSelectImage}
                     onSelectUserImage={handleSelectUserImage}
+                    onSaveCroppedImage={handleSaveCroppedImage}
+                    onCropModeChange={setIsImageCropping}
                   />
                 )}
               </div>
