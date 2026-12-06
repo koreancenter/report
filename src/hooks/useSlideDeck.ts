@@ -4,7 +4,20 @@ import { DEFAULT_MARKDOWN } from '../defaultMarkdown';
 import { parseMarkdownToSlides } from '../parser';
 import { optimizeSlideForMissionImage } from '../utils/missionLayoutOptimizer';
 import { reformatSlideMarkdown, PREDEFINED_SLIDE_LAYOUTS } from '../data/slideLayouts';
-import { sortMarkdownTableInSlide, TableSortDirection } from '../utils/slideUtils';
+import {
+  sortMarkdownTableInSlide,
+  updateMarkdownTableCellInSlide,
+  TableSortDirection,
+  SlideCanvasObjectPayload,
+  SelectedSlideObject,
+  extractMarkdownImageInSlide,
+  removeMarkdownImageInSlide,
+  extractMarkdownTableInSlide,
+  removeMarkdownTableInSlide,
+  extractMarkdownChartInSlide,
+  removeMarkdownChartInSlide,
+  insertMarkdownObjectInSlide,
+} from '../utils/slideUtils';
 
 export interface TableSortState {
   slideIdx: number;
@@ -331,6 +344,15 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
     [slides, currentSlideIdx, tableSortState]
   );
 
+  const onEditTableCell = useCallback(
+    (rowIdx: number, colIdx: number, newValue: string) => {
+      setMarkdown((prev) =>
+        updateMarkdownTableCellInSlide(prev, currentSlideIdx, rowIdx, colIdx, newValue)
+      );
+    },
+    [currentSlideIdx]
+  );
+
   const handleInsertChartToCurrentSlide = useCallback((
     chartType: 'bar' | 'line',
     rows: Array<{ label: string; value: string }>
@@ -535,6 +557,154 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
     }
   }, [markdown, currentSlideIdx, changeSlideIdx, onToast]);
 
+  const [copiedSlideObject, setCopiedSlideObject] = useState<SlideCanvasObjectPayload | null>(null);
+
+  const buildSlideObjectPayload = useCallback(
+    (target: SelectedSlideObject): SlideCanvasObjectPayload | null => {
+      if (target.kind === 'image' && target.image?.url) {
+        const md = extractMarkdownImageInSlide(
+          markdown,
+          currentSlideIdx,
+          target.image.url,
+          target.image.alt
+        );
+        if (!md) return null;
+        return {
+          kind: 'image',
+          label: target.image.alt || target.label || '이미지',
+          markdown: md,
+          image: target.image,
+          sourceSlideIdx: currentSlideIdx,
+        };
+      }
+      if (target.kind === 'table') {
+        const md = extractMarkdownTableInSlide(markdown, currentSlideIdx);
+        if (!md) return null;
+        return {
+          kind: 'table',
+          label: target.label || '데이터 표',
+          markdown: md,
+          sourceSlideIdx: currentSlideIdx,
+        };
+      }
+      if (target.kind === 'chart') {
+        const extracted = extractMarkdownChartInSlide(markdown, currentSlideIdx);
+        if (!extracted) return null;
+        return {
+          kind: 'chart',
+          label: target.label || '차트',
+          markdown: extracted.markdown,
+          chartType: extracted.chartType,
+          sourceSlideIdx: currentSlideIdx,
+        };
+      }
+      return null;
+    },
+    [markdown, currentSlideIdx]
+  );
+
+  const handleCopySlideObject = useCallback(
+    (target: SelectedSlideObject) => {
+      const payload = buildSlideObjectPayload(target);
+      if (!payload) return null;
+      setCopiedSlideObject(payload);
+      try {
+        void navigator.clipboard?.writeText(payload.markdown);
+      } catch (_) {}
+      const kindLabel = payload.kind === 'image' ? '이미지' : payload.kind === 'table' ? '표' : '차트';
+      onToast('success', `${kindLabel} 객체가 복사되었습니다. (Cmd/Ctrl+V로 붙여넣기)`, '객체 복사');
+      return payload;
+    },
+    [buildSlideObjectPayload, onToast]
+  );
+
+  const handleCutSlideObject = useCallback(
+    (target: SelectedSlideObject) => {
+      const payload = buildSlideObjectPayload(target);
+      if (!payload) return false;
+      setCopiedSlideObject(payload);
+      try {
+        void navigator.clipboard?.writeText(payload.markdown);
+      } catch (_) {}
+
+      setMarkdown((prev) => {
+        if (target.kind === 'image' && target.image?.url) {
+          return removeMarkdownImageInSlide(prev, currentSlideIdx, target.image.url, target.image.alt);
+        }
+        if (target.kind === 'table') {
+          return removeMarkdownTableInSlide(prev, currentSlideIdx);
+        }
+        if (target.kind === 'chart') {
+          return removeMarkdownChartInSlide(prev, currentSlideIdx);
+        }
+        return prev;
+      });
+      const kindLabel = payload.kind === 'image' ? '이미지' : payload.kind === 'table' ? '표' : '차트';
+      onToast('info', `${kindLabel} 객체를 잘라내어 클립보드에 저장했습니다.`, '객체 자르기');
+      return true;
+    },
+    [buildSlideObjectPayload, currentSlideIdx, onToast]
+  );
+
+  const handleDeleteSlideObject = useCallback(
+    (target: SelectedSlideObject) => {
+      setMarkdown((prev) => {
+        if (target.kind === 'image' && target.image?.url) {
+          return removeMarkdownImageInSlide(prev, currentSlideIdx, target.image.url, target.image.alt);
+        }
+        if (target.kind === 'table') {
+          return removeMarkdownTableInSlide(prev, currentSlideIdx);
+        }
+        if (target.kind === 'chart') {
+          return removeMarkdownChartInSlide(prev, currentSlideIdx);
+        }
+        return prev;
+      });
+      const kindLabel = target.kind === 'image' ? '이미지' : target.kind === 'table' ? '표' : '차트';
+      onToast('info', `${kindLabel} 객체가 슬라이드에서 삭제되었습니다.`, '객체 삭제');
+    },
+    [currentSlideIdx, onToast]
+  );
+
+  const handlePasteSlideObject = useCallback(
+    (overridePayload?: SlideCanvasObjectPayload) => {
+      const payload = overridePayload ?? copiedSlideObject;
+      if (!payload) return false;
+      const result = insertMarkdownObjectInSlide(markdown, currentSlideIdx, payload);
+      setMarkdown(result.updatedMarkdown);
+      const kindLabel = payload.kind === 'image' ? '이미지' : payload.kind === 'table' ? '표' : '차트';
+      onToast(
+        'success',
+        result.replacedExisting
+          ? `슬라이드의 기존 ${kindLabel}이(가) 붙여넣은 ${kindLabel}(으)로 교체되었습니다.`
+          : `슬라이드에 ${kindLabel} 객체를 붙여넣었습니다.`,
+        '객체 붙여넣기'
+      );
+      return true;
+    },
+    [copiedSlideObject, markdown, currentSlideIdx, onToast]
+  );
+
+  const handleDuplicateSlideObject = useCallback(
+    (target: SelectedSlideObject) => {
+      const payload = buildSlideObjectPayload(target);
+      if (!payload) return;
+      if (payload.kind === 'image') {
+        const result = insertMarkdownObjectInSlide(markdown, currentSlideIdx, payload);
+        setMarkdown(result.updatedMarkdown);
+        onToast('success', '이미지가 현재 슬라이드에 복제되었습니다.', '객체 복제');
+        return;
+      }
+      setCopiedSlideObject(payload);
+      try {
+        void navigator.clipboard?.writeText(payload.markdown);
+      } catch (_) {}
+      const kindLabel = payload.kind === 'table' ? '표' : '차트';
+      onToast('info', `${kindLabel}가 복사되었습니다. 다른 슬라이드에서 Cmd/Ctrl+V로 붙여넣으세요.`, '객체 복사');
+    },
+    [buildSlideObjectPayload, markdown, currentSlideIdx, onToast]
+  );
+
   return {
     markdown,
     setMarkdown,
@@ -567,8 +737,15 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
     handleInsertTableToCurrentSlide,
     handleInsertChartToCurrentSlide,
     onSortTable,
+    onEditTableCell,
     tableSortState,
     handleApplyLayoutToCurrent,
-    handleInsertImageToCurrentSlide
+    handleInsertImageToCurrentSlide,
+    copiedSlideObject,
+    handleCopySlideObject,
+    handleCutSlideObject,
+    handlePasteSlideObject,
+    handleDuplicateSlideObject,
+    handleDeleteSlideObject,
   };
 }

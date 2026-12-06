@@ -1,11 +1,11 @@
 import { SlideData, ThemeId, SlideTheme, ExporterConfig } from './types';
 import { getSlideCategory, parseDiagramEntries } from './utils/slideUtils';
-import { replaceIconTokensWithSvg, getSlideIconSvgString, convertExplicitLineBreaksToHtml } from './utils/slideIcons';
+import { replaceIconTokensWithSvg, getSlideIconSvgString, convertExplicitLineBreaksToHtml, convertInlineMarkdownToHtml } from './utils/slideIcons';
 import { formatMasterPageNumber, getMasterFontFamilyCss } from './utils/masterUtils';
 import { getCuratedFontSet } from './utils/typography';
 
 const formatHtmlText = (raw: string): string =>
-  convertExplicitLineBreaksToHtml(replaceIconTokensWithSvg(raw));
+  convertExplicitLineBreaksToHtml(convertInlineMarkdownToHtml(replaceIconTokensWithSvg(raw)));
 
 // 럭셔리 미니멀리즘 테마 정의 맵
 export const SLIDE_THEMES: Record<ThemeId, SlideTheme> = {
@@ -2719,9 +2719,7 @@ function getEmbeddedStyles(): string {
     .slide.size-xxl .stat-number { font-size: 6.7rem !important; }
     .slide.size-xxl .stat-label { font-size: 2.5rem !important; }
 
-    /* H1, H2를 제외한 텍스트 볼드체 제거 */
-    strong:not(h1 *):not(h2 *),
-    b:not(h1 *):not(h2 *),
+    /* UI 레이블 볼드체 정리 (사용자 지정 strong/b 인라인 강조는 보존) */
     th:not(h1 *):not(h2 *),
     h3, h4, h5, h6,
     .stat-number,
@@ -2732,6 +2730,12 @@ function getEmbeddedStyles(): string {
     }
     h1, h2, h1 *, h2 * {
       font-weight: 700 !important;
+    }
+    strong, b {
+      font-weight: 800 !important;
+    }
+    h1 strong, h2 strong, h1 b, h2 b {
+      font-weight: 900 !important;
     }
 
     /* 네이티브 벡터 PDF 인쇄 최적화 */

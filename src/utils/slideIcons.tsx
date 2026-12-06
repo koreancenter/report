@@ -694,7 +694,7 @@ export function renderTextWithIcons(
       );
     } else if (match[2] !== undefined) {
       nodes.push(
-        <strong key={`bi-${match.index}`} className="font-semibold">
+        <strong key={`bi-${match.index}`} className="font-extrabold">
           <em className="italic">
             {renderIconTokensOnly(match[2], iconSize, iconClassName, `bi${match.index}`)}
           </em>
@@ -702,7 +702,7 @@ export function renderTextWithIcons(
       );
     } else if (match[3] !== undefined) {
       nodes.push(
-        <strong key={`b-${match.index}`} className="font-semibold">
+        <strong key={`b-${match.index}`} className="font-extrabold">
           {renderIconTokensOnly(match[3], iconSize, iconClassName, `b${match.index}`)}
         </strong>
       );
@@ -736,6 +736,36 @@ export function renderTextWithIcons(
 }
 
 /**
+ * HTML 내보내기용: 인라인 마크다운(**굵게**, *기울임*, ~~취소선~~, `코드`)을 HTML 태그로 변환
+ */
+export function convertInlineMarkdownToHtml(text: string): string {
+  if (!text || typeof text !== 'string') return text;
+  if (/^!\[(.*?)\]\s*\((.*?)\)$/.test(text.trim())) return text;
+
+  const inlineMdRegex =
+    /`([^`\n]+)`|\*\*\*((?:(?!\*\*\*)[\s\S])+?)\*\*\*|\*\*((?:(?!\*\*)[\s\S])+?)\*\*|~~((?:(?!~~)[\s\S])+?)~~|\*\*|\*([^*]+?)\*/g;
+
+  return text.replace(inlineMdRegex, (_full, codeText, biText, bText, sText, iText) => {
+    if (codeText !== undefined) {
+      return `<code style="font-family: monospace; font-size: 0.86em; padding: 2px 6px; border-radius: 2px; background: rgba(128,128,128,0.12);">${codeText}</code>`;
+    }
+    if (biText !== undefined) {
+      return `<strong style="font-weight: 800;"><em style="font-style: italic;">${biText}</em></strong>`;
+    }
+    if (bText !== undefined) {
+      return `<strong style="font-weight: 800;">${bText}</strong>`;
+    }
+    if (sText !== undefined) {
+      return `<del style="text-decoration: line-through; opacity: 0.7;">${sText}</del>`;
+    }
+    if (iText !== undefined) {
+      return `<em style="font-style: italic;">${iText}</em>`;
+    }
+    return '';
+  });
+}
+
+/**
  * HTML 내보내기용: 텍스트 내의 아이콘 숏코드(:icon-cross:, :cross: 등)를 인라인 SVG 코드로 일괄 변환
  */
 export function replaceIconTokensWithSvg(
@@ -751,4 +781,117 @@ export function replaceIconTokensWithSvg(
     }
     return match;
   });
+}
+
+/**
+ * 캔버스 DOM 선택 범위(plainStart, plainEnd)를 원본 마크다운 문자열 인덱스(start, end)로 정밀 역매핑합니다.
+ */
+export function mapRenderedRangeToRawRange(
+  rawText: string,
+  plainStart: number,
+  plainEnd: number
+): { start: number; end: number } | null {
+  if (!rawText || plainStart < 0 || plainEnd <= plainStart) return null;
+
+  // 각 렌더된 문자 인덱스 i에 대해 rawText에서의 [startOffset, endOffset]를 기록
+  const charMap: Array<{ start: number; end: number }> = [];
+
+  const pushPlainTextWithBreaksAndIcons = (segment: string, baseOffset: number) => {
+    const breakRegex = /[ \t]*(?:<br\s*\/?>|\\\\|\\n|\r?\n)[ \t]*/gi;
+    let last = 0;
+    let m: RegExpExecArray | null;
+
+    const pushSegmentWithoutBreaks = (sub: string, subOffset: number) => {
+      const iconRegex = /:([a-zA-Z0-9가-힣_-]+):/g;
+      let iLast = 0;
+      let im: RegExpExecArray | null;
+      while ((im = iconRegex.exec(sub)) !== null) {
+        for (let k = iLast; k < im.index; k++) {
+          charMap.push({ start: subOffset + k, end: subOffset + k + 1 });
+        }
+        const resolved = resolveIconId(im[1]);
+        if (!(resolved && SLIDE_ICONS[resolved])) {
+          for (let k = im.index; k < iconRegex.lastIndex; k++) {
+            charMap.push({ start: subOffset + k, end: subOffset + k + 1 });
+          }
+        }
+        iLast = iconRegex.lastIndex;
+      }
+      for (let k = iLast; k < sub.length; k++) {
+        charMap.push({ start: subOffset + k, end: subOffset + k + 1 });
+      }
+    };
+
+    while ((m = breakRegex.exec(segment)) !== null) {
+      if (m.index > last) {
+        pushSegmentWithoutBreaks(segment.slice(last, m.index), baseOffset + last);
+      }
+      last = breakRegex.lastIndex;
+    }
+    if (last < segment.length) {
+      pushSegmentWithoutBreaks(segment.slice(last), baseOffset + last);
+    }
+  };
+
+  const walkInlineMarkdown = (segment: string, baseOffset: number) => {
+    const inlineMdRegex =
+      /`([^`\n]+)`|\*\*\*((?:(?!\*\*\*)[\s\S])+?)\*\*\*|\*\*((?:(?!\*\*)[\s\S])+?)\*\*|~~((?:(?!~~)[\s\S])+?)~~|\*\*|\*([^*]+?)\*/g;
+    let last = 0;
+    let m: RegExpExecArray | null;
+    while ((m = inlineMdRegex.exec(segment)) !== null) {
+      if (m.index > last) {
+        pushPlainTextWithBreaksAndIcons(segment.slice(last, m.index), baseOffset + last);
+      }
+      if (m[1] !== undefined) {
+        // `code` (opening ` is 1 char)
+        const innerOffset = baseOffset + m.index + 1;
+        for (let k = 0; k < m[1].length; k++) {
+          charMap.push({ start: innerOffset + k, end: innerOffset + k + 1 });
+        }
+      } else if (m[2] !== undefined) {
+        // ***bold+italic***
+        pushPlainTextWithBreaksAndIcons(m[2], baseOffset + m.index + 3);
+      } else if (m[3] !== undefined) {
+        // **bold**
+        pushPlainTextWithBreaksAndIcons(m[3], baseOffset + m.index + 2);
+      } else if (m[4] !== undefined) {
+        // ~~strike~~
+        pushPlainTextWithBreaksAndIcons(m[4], baseOffset + m.index + 2);
+      } else if (m[5] !== undefined) {
+        // *italic*
+        pushPlainTextWithBreaksAndIcons(m[5], baseOffset + m.index + 1);
+      }
+      last = inlineMdRegex.lastIndex;
+    }
+    if (last < segment.length) {
+      pushPlainTextWithBreaksAndIcons(segment.slice(last), baseOffset + last);
+    }
+  };
+
+  const linkRegex = /\[([^\]]+)\]\((#[^)]+|https?:\/\/[^\s)]+)\)/g;
+  let lastLink = 0;
+  let lm: RegExpExecArray | null;
+  while ((lm = linkRegex.exec(rawText)) !== null) {
+    if (lm.index > lastLink) {
+      walkInlineMarkdown(rawText.slice(lastLink, lm.index), lastLink);
+    }
+    // [label](url) -> label starts at lm.index + 1
+    walkInlineMarkdown(lm[1], lm.index + 1);
+    lastLink = linkRegex.lastIndex;
+  }
+  if (lastLink < rawText.length) {
+    walkInlineMarkdown(rawText.slice(lastLink), lastLink);
+  }
+
+  if (charMap.length === 0 || plainStart >= charMap.length) {
+    return null;
+  }
+
+  const clampedStart = Math.max(0, Math.min(plainStart, charMap.length - 1));
+  const clampedLast = Math.max(clampedStart, Math.min(plainEnd - 1, charMap.length - 1));
+
+  return {
+    start: charMap[clampedStart].start,
+    end: charMap[clampedLast].end,
+  };
 }

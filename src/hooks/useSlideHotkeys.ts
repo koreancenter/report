@@ -19,6 +19,7 @@ interface UseSlideHotkeysOptions {
   setIsShortcutsOpen: React.Dispatch<React.SetStateAction<boolean>>;
   isFocusReadMode?: boolean;
   toggleFocusReadMode?: () => void;
+  onPasteCopiedObject?: () => boolean;
 }
 
 export function useSlideHotkeys({
@@ -38,7 +39,8 @@ export function useSlideHotkeys({
   setIsExportModalOpen,
   setIsShortcutsOpen,
   isFocusReadMode = false,
-  toggleFocusReadMode
+  toggleFocusReadMode,
+  onPasteCopiedObject,
 }: UseSlideHotkeysOptions) {
   // 1. Keyboard Shortcuts Listener
   useEffect(() => {
@@ -82,6 +84,17 @@ export function useSlideHotkeys({
       }
 
       if ((e.ctrlKey || e.metaKey) && (e.key === '\\' || e.key === 'b' || e.key === 'B')) {
+        const domSel = window.getSelection();
+        const anchorEl = domSel?.anchorNode instanceof Element ? domSel.anchorNode : domSel?.anchorNode?.parentElement;
+        const hasCanvasTextSelection = Boolean(
+          domSel &&
+            !domSel.isCollapsed &&
+            domSel.toString().trim().length > 0 &&
+            anchorEl?.closest('[data-slide-renderer]')
+        );
+        if ((e.key === 'b' || e.key === 'B') && hasCanvasTextSelection) {
+          return;
+        }
         e.preventDefault();
         setIsSidebarOpen(prev => !prev);
         return;
@@ -106,6 +119,18 @@ export function useSlideHotkeys({
       }
 
       if (isInput) return;
+
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'v' || e.key === 'V')) {
+        const domSel = window.getSelection();
+        const hasTextSel = Boolean(domSel && !domSel.isCollapsed && domSel.toString().trim().length > 0);
+        if (!hasTextSel && onPasteCopiedObject) {
+          const pasted = onPasteCopiedObject();
+          if (pasted) {
+            e.preventDefault();
+            return;
+          }
+        }
+      }
 
       if (e.key === 't' || e.key === 'T') {
         e.preventDefault();
@@ -166,7 +191,8 @@ export function useSlideHotkeys({
     setIsExportModalOpen,
     setIsShortcutsOpen,
     isFocusReadMode,
-    toggleFocusReadMode
+    toggleFocusReadMode,
+    onPasteCopiedObject,
   ]);
 
   // 2. Mouse Wheel Navigation

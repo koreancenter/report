@@ -658,6 +658,11 @@ export function BottomDock({
                       · {TRANSITION_LABEL_MAP[transitionEffect] || '효과 없음'}
                     </span>
                   )}
+                  {activeDrawer === 'image' && ministryContext && (
+                    <span className="hidden sm:inline-block text-[11px] font-mono opacity-55 whitespace-nowrap">
+                      · {ministryContext.label}
+                    </span>
+                  )}
                 </div>
 
                 {/* Center: Minimal Inline Category Filter Tabs */}

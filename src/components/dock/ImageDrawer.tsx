@@ -4,6 +4,7 @@ import { BiblicalImageItem } from '../../data/biblicalImages';
 import { OptimizedImageResult, formatBytes } from '../../utils/imageUtils';
 import { UserGalleryImage } from '../../utils/userGalleryStorage';
 import { CropSourceImage, SmartImageCropper } from './SmartImageCropper';
+import { ToolbarIconButton } from './dockUtils';
 
 export interface ImageDrawerProps {
   galleryCategories: { id: string; label: string }[];
@@ -173,14 +174,14 @@ export const ImageDrawer: React.FC<ImageDrawerProps> = ({
         className="hidden"
       />
 
-      <div className="flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-1 overflow-x-auto luxury-stealth-scroll min-w-0">
+      <div className="flex items-center justify-between gap-2 flex-wrap sm:flex-nowrap shrink-0">
+        <div className="flex items-center gap-0.5 flex-wrap sm:flex-nowrap min-w-0">
           {galleryCategories.map((cat) => (
             <button
               key={cat.id}
               type="button"
               onClick={() => onSelectImageCategory(cat.id)}
-              className={`h-7 px-2.5 rounded-[3px] text-[12px] font-medium transition-colors shrink-0 cursor-pointer ${
+              className={`h-8 px-2 rounded-[3px] text-[12px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 selectedImageCategory === cat.id
                   ? 'bg-current/8 text-[var(--studio-ink)] opacity-100'
                   : 'text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6'
@@ -191,35 +192,20 @@ export const ImageDrawer: React.FC<ImageDrawerProps> = ({
           ))}
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          {ministryContext && (
-            <div className="hidden md:flex items-center gap-1.5 text-[11px] font-mono opacity-55 shrink-0 select-none mr-1">
-              <span>{ministryContext.label}</span>
-              <span aria-hidden="true">·</span>
-              <span className="text-[var(--studio-accent)] opacity-100">{ministryContext.badge}</span>
-            </div>
-          )}
-
-          <button
-            type="button"
+        <div className="flex items-center gap-0.5 ml-auto shrink-0">
+          <ToolbarIconButton
+            icon={<Crop className="w-4 h-4" strokeWidth={1.5} />}
+            tooltip="스마트 크롭 (16:9)"
+            ariaLabel="스마트 크롭 (16:9)"
             onClick={() => setCropSource(null)}
-            className="h-7 px-2.5 rounded-[3px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)] text-[var(--studio-ink)] text-[12px] font-medium flex items-center gap-1.5 opacity-85 hover:opacity-100 hover:bg-current/6 transition-colors cursor-pointer shrink-0"
-            title="사진을 불러와 16:9 영역을 직접 지정한 뒤 삽입"
-          >
-            <Crop className="w-3.5 h-3.5 text-[var(--studio-accent)]" strokeWidth={1.5} />
-            <span>스마트 크롭</span>
-          </button>
+          />
 
-          <button
-            type="button"
+          <ToolbarIconButton
+            icon={<Camera className="w-4 h-4" strokeWidth={1.5} />}
+            tooltip="카메라 촬영 후 크롭"
+            ariaLabel="카메라 촬영 후 스마트 크롭"
             onClick={() => cameraInputRef.current?.click()}
-            className="h-7 px-2 rounded-[3px] border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-ink)] text-[12px] font-medium flex items-center gap-1 opacity-70 hover:opacity-100 hover:bg-current/6 transition-colors cursor-pointer shrink-0"
-            title="카메라로 촬영 후 16:9 크롭"
-            aria-label="카메라 촬영 후 스마트 크롭"
-          >
-            <Camera className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span className="hidden sm:inline">카메라</span>
-          </button>
+          />
         </div>
       </div>
 

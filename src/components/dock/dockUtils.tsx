@@ -1,5 +1,127 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { TransitionType } from '../../types';
+
+export interface ToolbarIconButtonProps {
+  icon: React.ReactNode;
+  tooltip: string;
+  ariaLabel: string;
+  isActive?: boolean;
+  isPrimary?: boolean;
+  disabled?: boolean;
+  role?: 'switch' | 'button';
+  ariaChecked?: boolean;
+  onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
+  className?: string;
+  badgeDot?: boolean;
+}
+
+export const ToolbarIconButton: React.FC<ToolbarIconButtonProps> = ({
+  icon,
+  tooltip,
+  ariaLabel,
+  isActive = false,
+  isPrimary = false,
+  disabled = false,
+  role,
+  ariaChecked,
+  onClick,
+  className = '',
+  badgeDot = false,
+}) => {
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const timerRef = useRef<number | null>(null);
+  const [tooltipPos, setTooltipPos] = useState<{ top: number; left: number } | null>(null);
+
+  const clearTimer = useCallback(() => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }, []);
+
+  const hideTooltip = useCallback(() => {
+    clearTimer();
+    setTooltipPos(null);
+  }, [clearTimer]);
+
+  const scheduleTooltip = useCallback(() => {
+    if (disabled) return;
+    clearTimer();
+    timerRef.current = window.setTimeout(() => {
+      const el = btnRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const clampedLeft = Math.max(56, Math.min(rect.left + rect.width / 2, window.innerWidth - 56));
+      setTooltipPos({
+        top: rect.top - 6,
+        left: clampedLeft,
+      });
+    }, 100);
+  }, [clearTimer, disabled]);
+
+  useEffect(() => {
+    return () => clearTimer();
+  }, [clearTimer]);
+
+  return (
+    <>
+      <button
+        ref={btnRef}
+        type="button"
+        role={role}
+        aria-checked={ariaChecked}
+        aria-label={ariaLabel}
+        aria-pressed={role !== 'switch' ? (isActive || undefined) : undefined}
+        disabled={disabled}
+        onClick={(e) => {
+          hideTooltip();
+          onClick?.(e);
+        }}
+        onMouseEnter={scheduleTooltip}
+        onMouseLeave={hideTooltip}
+        onFocus={scheduleTooltip}
+        onBlur={hideTooltip}
+        onPointerDown={hideTooltip}
+        className={`relative w-8 h-8 rounded-[3px] inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 disabled:opacity-30 disabled:pointer-events-none ${
+          isPrimary
+            ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] hover:opacity-90'
+            : isActive
+            ? 'bg-current/8 text-[var(--studio-accent)] opacity-100'
+            : 'text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6'
+        } ${className}`}
+      >
+        {icon}
+        {badgeDot && (
+          <span
+            aria-hidden="true"
+            className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[var(--studio-accent)]"
+          />
+        )}
+      </button>
+
+      {typeof document !== 'undefined' &&
+        tooltipPos &&
+        !disabled &&
+        createPortal(
+          <div
+            role="tooltip"
+            style={{
+              position: 'fixed',
+              top: `${tooltipPos.top}px`,
+              left: `${tooltipPos.left}px`,
+              transform: 'translate(-50%, -100%)',
+              zIndex: 9999,
+            }}
+            className="px-2 py-1 rounded-[3px] bg-[var(--studio-ink)] text-[var(--studio-bg)] text-[11px] font-mono leading-tight tracking-[-0.01em] shadow-[0_6px_16px_-4px_rgba(0,0,0,0.28)] whitespace-nowrap pointer-events-none select-none"
+          >
+            {tooltip}
+          </div>,
+          document.body
+        )}
+    </>
+  );
+};
 
 export type DrawerType =
   | 'slides'

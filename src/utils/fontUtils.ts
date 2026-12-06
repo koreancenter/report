@@ -181,7 +181,11 @@ const loadedFonts = new Set<string>();
 const LOCAL_FONT_LOADERS: Record<string, () => Promise<unknown>> = {
   'noto-sans-kr': () => Promise.all([
     import('@fontsource/noto-sans-kr/400.css'),
+    import('@fontsource/noto-sans-kr/500.css'),
+    import('@fontsource/noto-sans-kr/600.css'),
     import('@fontsource/noto-sans-kr/700.css'),
+    import('@fontsource/noto-sans-kr/800.css'),
+    import('@fontsource/noto-sans-kr/900.css'),
   ]),
   'pretendard': () => import('pretendard/dist/web/static/pretendard-subset.css'),
   'nanum-gothic': () => Promise.all([

@@ -7,7 +7,8 @@ import {
   Minimize2,
   Clock,
   Scan,
-  BookOpen
+  BookOpen,
+  ClipboardPaste
 } from 'lucide-react';
 import { Header } from './components/Header';
 import { LeftSidebar, SidebarViewMode } from './components/LeftSidebar';
@@ -225,9 +226,16 @@ export default function App() {
     handleInsertTableToCurrentSlide,
     handleInsertChartToCurrentSlide,
     onSortTable,
+    onEditTableCell,
     tableSortState,
     handleApplyLayoutToCurrent,
-    handleInsertImageToCurrentSlide
+    handleInsertImageToCurrentSlide,
+    copiedSlideObject,
+    handleCopySlideObject,
+    handleCutSlideObject,
+    handlePasteSlideObject,
+    handleDuplicateSlideObject,
+    handleDeleteSlideObject,
   } = useSlideDeck({ onToast: addToast, isSandbox: isSandboxMode });
 
   const [isTableSortable, setIsTableSortable] = useState<boolean>(false);
@@ -801,7 +809,11 @@ export default function App() {
     setIsExportModalOpen,
     setIsShortcutsOpen,
     isFocusReadMode,
-    toggleFocusReadMode
+    toggleFocusReadMode,
+    onPasteCopiedObject:
+      copiedSlideObject && !isFullscreen && !isPlaying && !securityConfig.enabled
+        ? () => handlePasteSlideObject()
+        : undefined,
   });
 
   // File import
@@ -1545,6 +1557,17 @@ export default function App() {
                           fontSetId={activeFontSetId}
                           editable={!isFullscreen && !isPlaying && !securityConfig.enabled}
                           onInlineEdit={handleInlineEditSlideText}
+                          tableSortable={isTableSortable || Boolean(activeSlide?.tableSortable)}
+                          tableSortState={activeSlideSortState}
+                          onSortTable={onSortTable}
+                          onEditTableCell={onEditTableCell}
+                          copiedObject={copiedSlideObject}
+                          onCopyObject={handleCopySlideObject}
+                          onCutObject={handleCutSlideObject}
+                          onPasteObject={handlePasteSlideObject}
+                          onDuplicateObject={handleDuplicateSlideObject}
+                          onDeleteObject={handleDeleteSlideObject}
+                          onNotify={addToast}
                         />
                         {(isFullscreen || isFocusReadMode) && !exportConfig.masterConfig?.enabled && (
                           <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-end text-[14px] opacity-40 tracking-[0.22em] font-mono tabular-nums pointer-events-none select-none">
@@ -1618,6 +1641,14 @@ export default function App() {
                             tableSortable={isTableSortable || Boolean(activeSlide?.tableSortable)}
                             tableSortState={activeSlideSortState}
                             onSortTable={onSortTable}
+                            onEditTableCell={onEditTableCell}
+                            copiedObject={copiedSlideObject}
+                            onCopyObject={handleCopySlideObject}
+                            onCutObject={handleCutSlideObject}
+                            onPasteObject={handlePasteSlideObject}
+                            onDuplicateObject={handleDuplicateSlideObject}
+                            onDeleteObject={handleDeleteSlideObject}
+                            onNotify={addToast}
                           />
                           {(isFullscreen || isFocusReadMode) && !exportConfig.masterConfig?.enabled && (
                             <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-end text-[14px] opacity-40 tracking-[0.22em] font-mono tabular-nums pointer-events-none select-none">
@@ -1654,6 +1685,27 @@ export default function App() {
                 <div className="text-center text-[var(--studio-ink-muted)] text-[15px] font-medium font-sans">
                   슬라이드가 없습니다. 새 슬라이드를 추가해 주세요.
                 </div>
+              )}
+
+              {/* Subtle Floating Clipboard Paste Button when a Canvas Object is Copied */}
+              {copiedSlideObject && !isFullscreen && !isPlaying && !isFocusReadMode && !securityConfig.enabled && (
+                <button
+                  type="button"
+                  onClick={() => handlePasteSlideObject()}
+                  title={`현재 슬라이드에 ${copiedSlideObject.label} 붙여넣기 (Cmd/Ctrl+V)`}
+                  className="absolute bottom-4 right-5 z-30 pointer-events-auto h-8 px-2.5 rounded-[3px] flex items-center gap-1.5 text-[12px] font-medium bg-[var(--studio-surface-elevated)]/95 backdrop-blur-sm border border-[var(--studio-border-strong)] text-[var(--studio-ink)] shadow-[0_6px_18px_rgba(0,0,0,0.12)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer"
+                >
+                  <ClipboardPaste className="w-3.5 h-3.5 text-[var(--studio-accent)]" strokeWidth={1.5} />
+                  <span>
+                    {copiedSlideObject.kind === 'image'
+                      ? '이미지'
+                      : copiedSlideObject.kind === 'table'
+                      ? '표'
+                      : '차트'}{' '}
+                    붙여넣기
+                  </span>
+                  <span className="text-[11px] font-mono opacity-55">⌘V</span>
+                </button>
               )}
 
               {/* Focus Mode Floating Console */}

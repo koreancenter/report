@@ -536,5 +536,381 @@ export function sortMarkdownTableInSlide(
   return fullMarkdown;
 }
 
+/**
+ * 지정된 슬라이드 블록 내 마크다운 표의 특정 데이터 셀(rowIdx, colIdx) 텍스트를 즉시 업데이트합니다.
+ * 개행 문자는 <br>로, 파이프(|)는 전각 문자(｜)로 안전하게 치환하여 표 구문을 보존합니다.
+ */
+export function updateMarkdownTableCellInSlide(
+  fullMarkdown: string,
+  slideIndex: number,
+  rowIdx: number,
+  colIdx: number,
+  newValue: string
+): string {
+  if (rowIdx < 0 || colIdx < 0) return fullMarkdown;
+
+  const range = findSlideRangeInMarkdown(fullMarkdown, slideIndex);
+  const targetBlock = fullMarkdown.slice(range.start, range.end);
+  if (!targetBlock.trim()) return fullMarkdown;
+
+  const lineEnding = targetBlock.includes('\r\n') ? '\r\n' : '\n';
+  const lines = targetBlock.split(/\r?\n/);
+
+  for (let i = 0; i < lines.length - 1; i++) {
+    const trimmed = lines[i].trim();
+    if (
+      !trimmed ||
+      !trimmed.includes('|') ||
+      /^#{1,4}\s/.test(trimmed) ||
+      trimmed.startsWith('<!--')
+    ) {
+      continue;
+    }
+
+    if (!isMarkdownTableSeparatorLine(lines[i + 1])) {
+      continue;
+    }
+
+    const headerCells = parseMarkdownTableCells(lines[i]);
+    const colCount = headerCells.length;
+    if (colIdx >= colCount) {
+      return fullMarkdown;
+    }
+
+    const rowStart = i + 2;
+    let rowEnd = rowStart;
+    while (rowEnd < lines.length) {
+      const rowTrimmed = lines[rowEnd].trim();
+      if (
+        !rowTrimmed ||
+        rowTrimmed.startsWith('<!--') ||
+        /^#{1,4}\s/.test(rowTrimmed) ||
+        !rowTrimmed.includes('|') ||
+        isMarkdownTableSeparatorLine(rowTrimmed)
+      ) {
+        break;
+      }
+      rowEnd++;
+    }
+
+    const targetLineIdx = rowStart + rowIdx;
+    if (targetLineIdx >= rowEnd) {
+      return fullMarkdown;
+    }
+
+    const existingLine = lines[targetLineIdx];
+    const leadingWs = existingLine.match(/^[ \t]*/)?.[0] || '';
+    const cells = parseMarkdownTableCells(existingLine);
+    while (cells.length < colCount) {
+      cells.push('');
+    }
+
+    const sanitized = newValue
+      .replace(/\|/g, '｜')
+      .replace(/[ \t]*\r?\n[ \t]*/g, ' <br> ')
+      .trim();
+
+    if (cells[colIdx] === sanitized) {
+      return fullMarkdown;
+    }
+
+    cells[colIdx] = sanitized;
+    lines[targetLineIdx] = `${leadingWs}| ${cells.slice(0, colCount).join(' | ')} |`;
+
+    const updatedBlock = lines.join(lineEnding);
+    return fullMarkdown.slice(0, range.start) + updatedBlock + fullMarkdown.slice(range.end);
+  }
+
+  return fullMarkdown;
+}
+
+export type SlideCanvasObjectKind = 'image' | 'table' | 'chart';
+
+export interface SlideCanvasObjectPayload {
+  kind: SlideCanvasObjectKind;
+  label: string;
+  markdown: string;
+  image?: { url: string; alt: string };
+  chartType?: 'bar' | 'line';
+  sourceSlideIdx?: number;
+}
+
+export interface SelectedSlideObject {
+  kind: SlideCanvasObjectKind;
+  label: string;
+  image?: { url: string; alt: string };
+  imageIndex?: number;
+  chartType?: 'bar' | 'line';
+}
+
+function findTableLineRangeInLines(lines: string[]): { startLine: number; endLine: number } | null {
+  for (let i = 0; i < lines.length - 1; i++) {
+    const trimmed = lines[i].trim();
+    if (
+      !trimmed ||
+      !trimmed.includes('|') ||
+      /^#{1,4}\s/.test(trimmed) ||
+      trimmed.startsWith('<!--')
+    ) {
+      continue;
+    }
+    if (!isMarkdownTableSeparatorLine(lines[i + 1])) {
+      continue;
+    }
+    const rowStart = i + 2;
+    let rowEnd = rowStart;
+    while (rowEnd < lines.length) {
+      const rowTrimmed = lines[rowEnd].trim();
+      if (
+        !rowTrimmed ||
+        rowTrimmed.startsWith('<!--') ||
+        /^#{1,4}\s/.test(rowTrimmed) ||
+        !rowTrimmed.includes('|') ||
+        isMarkdownTableSeparatorLine(rowTrimmed)
+      ) {
+        break;
+      }
+      rowEnd++;
+    }
+    return { startLine: i, endLine: rowEnd };
+  }
+  return null;
+}
+
+export function extractMarkdownTableInSlide(fullMarkdown: string, slideIndex: number): string | null {
+  const range = findSlideRangeInMarkdown(fullMarkdown, slideIndex);
+  const targetBlock = fullMarkdown.slice(range.start, range.end);
+  if (!targetBlock.trim()) return null;
+
+  const lines = targetBlock.split(/\r?\n/);
+  const tableRange = findTableLineRangeInLines(lines);
+  if (!tableRange) return null;
+  return lines.slice(tableRange.startLine, tableRange.endLine).join('\n').trim();
+}
+
+export function removeMarkdownTableInSlide(fullMarkdown: string, slideIndex: number): string {
+  const range = findSlideRangeInMarkdown(fullMarkdown, slideIndex);
+  const targetBlock = fullMarkdown.slice(range.start, range.end);
+  if (!targetBlock.trim()) return fullMarkdown;
+
+  const lineEnding = targetBlock.includes('\r\n') ? '\r\n' : '\n';
+  const lines = targetBlock.split(/\r?\n/);
+  const tableRange = findTableLineRangeInLines(lines);
+  if (!tableRange) return fullMarkdown;
+
+  lines.splice(tableRange.startLine, tableRange.endLine - tableRange.startLine);
+  const updatedBlock = lines.join(lineEnding).replace(/(?:\r?\n){3,}/g, `${lineEnding}${lineEnding}`).trim();
+  return fullMarkdown.slice(0, range.start) + updatedBlock + fullMarkdown.slice(range.end);
+}
+
+export function extractMarkdownImageInSlide(
+  fullMarkdown: string,
+  slideIndex: number,
+  imageUrl: string,
+  imageAlt?: string
+): string | null {
+  const range = findSlideRangeInMarkdown(fullMarkdown, slideIndex);
+  const targetBlock = fullMarkdown.slice(range.start, range.end);
+  if (!targetBlock.trim()) return null;
+
+  const imgRegex = /!\[(.*?)\]\s*\((.*?)\)/g;
+  let match: RegExpExecArray | null;
+  while ((match = imgRegex.exec(targetBlock)) !== null) {
+    const url = (match[2] || '').trim();
+    const alt = (match[1] || '').trim();
+    if (url === imageUrl.trim() && (imageAlt === undefined || alt === imageAlt.trim())) {
+      return `![${alt}](${url})`;
+    }
+  }
+  return imageUrl ? `![${imageAlt || '이미지'}](${imageUrl})` : null;
+}
+
+export function removeMarkdownImageInSlide(
+  fullMarkdown: string,
+  slideIndex: number,
+  imageUrl: string,
+  imageAlt?: string
+): string {
+  const range = findSlideRangeInMarkdown(fullMarkdown, slideIndex);
+  const targetBlock = fullMarkdown.slice(range.start, range.end);
+  if (!targetBlock.trim()) return fullMarkdown;
+
+  const lineEnding = targetBlock.includes('\r\n') ? '\r\n' : '\n';
+  let removed = false;
+  const imgRegex = /!\[(.*?)\]\s*\((.*?)\)/g;
+  const updated = targetBlock.replace(imgRegex, (full, alt, url) => {
+    if (removed) return full;
+    const matchesUrl = String(url || '').trim() === imageUrl.trim();
+    const matchesAlt = imageAlt === undefined || String(alt || '').trim() === imageAlt.trim();
+    if (matchesUrl && matchesAlt) {
+      removed = true;
+      return '';
+    }
+    return full;
+  });
+
+  if (!removed) return fullMarkdown;
+  const cleanedBlock = updated
+    .split(/\r?\n/)
+    .filter((line, idx, arr) => !(line.trim() === '' && arr[idx - 1]?.trim() === ''))
+    .join(lineEnding)
+    .trim();
+
+  return fullMarkdown.slice(0, range.start) + cleanedBlock + fullMarkdown.slice(range.end);
+}
+
+const CHART_DATA_LINE_REGEX = /^[-*]?\s*([^:\n]+?)\s*[:—\-]\s*(\d+(?:\.\d+)?)(?:\s*[%a-zA-Z가-힣]*)?$/;
+
+export function extractMarkdownChartInSlide(
+  fullMarkdown: string,
+  slideIndex: number
+): { markdown: string; chartType: 'bar' | 'line' } | null {
+  const range = findSlideRangeInMarkdown(fullMarkdown, slideIndex);
+  const targetBlock = fullMarkdown.slice(range.start, range.end);
+  if (!targetBlock.trim()) return null;
+
+  const isLineChart = /chartType\s*:\s*line|layout\s*:\s*line-chart|type\s*:\s*line-chart/i.test(targetBlock);
+  const chartType: 'bar' | 'line' = isLineChart ? 'line' : 'bar';
+
+  const lines = targetBlock.split(/\r?\n/);
+  const dataLines = lines.filter((line) => {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('<!--') || trimmed.startsWith('![')) {
+      return false;
+    }
+    return CHART_DATA_LINE_REGEX.test(trimmed);
+  });
+
+  if (dataLines.length < 2) return null;
+  return { markdown: dataLines.map((l) => l.trim()).join('\n'), chartType };
+}
+
+export function removeMarkdownChartInSlide(fullMarkdown: string, slideIndex: number): string {
+  const range = findSlideRangeInMarkdown(fullMarkdown, slideIndex);
+  const targetBlock = fullMarkdown.slice(range.start, range.end);
+  if (!targetBlock.trim()) return fullMarkdown;
+
+  const lineEnding = targetBlock.includes('\r\n') ? '\r\n' : '\n';
+  let updatedBlock = targetBlock.replace(/<!--\s*([\s\S]*?)\s*-->/, (full, body) => {
+    if (/^(?:notes?|대본|스크립트|메모)\s*:/i.test(String(body).trim())) {
+      return full;
+    }
+    const keptParts = String(body)
+      .split(/[,;]/)
+      .map((p) => p.trim())
+      .filter(Boolean)
+      .filter((p) => {
+        const colonIdx = p.indexOf(':');
+        if (colonIdx === -1) return false;
+        const key = p.slice(0, colonIdx).trim().toLowerCase();
+        const val = p.slice(colonIdx + 1).trim().toLowerCase();
+        if (key === 'charttype' || key === 'chart-type' || key === 'chart') return false;
+        if ((key === 'type' || key === 'layout' || key === 'layout-preset' || key === 'preset') &&
+            ['chart', 'bar-chart', 'line-chart', 'bar', 'line'].includes(val)) {
+          return false;
+        }
+        return true;
+      });
+    return keptParts.length > 0 ? `<!-- ${keptParts.join('; ')} -->` : '';
+  });
+
+  const filteredLines = updatedBlock.split(/\r?\n/).filter((line) => {
+    const trimmed = line.trim();
+    if (!trimmed) return true;
+    if (trimmed.startsWith('#') || trimmed.startsWith('<!--') || trimmed.startsWith('![')) return true;
+    return !CHART_DATA_LINE_REGEX.test(trimmed);
+  });
+
+  updatedBlock = filteredLines.join(lineEnding).replace(/(?:\r?\n){3,}/g, `${lineEnding}${lineEnding}`).trim();
+  return fullMarkdown.slice(0, range.start) + updatedBlock + fullMarkdown.slice(range.end);
+}
+
+export function insertMarkdownObjectInSlide(
+  fullMarkdown: string,
+  slideIndex: number,
+  payload: SlideCanvasObjectPayload
+): { updatedMarkdown: string; replacedExisting: boolean } {
+  const range = findSlideRangeInMarkdown(fullMarkdown, slideIndex);
+  let targetBlock = fullMarkdown.slice(range.start, range.end);
+  const lineEnding = targetBlock.includes('\r\n') ? '\r\n' : '\n';
+  const cleanSnippet = payload.markdown.trim();
+  if (!cleanSnippet) {
+    return { updatedMarkdown: fullMarkdown, replacedExisting: false };
+  }
+
+  if (payload.kind === 'image') {
+    const nextBlock = targetBlock.trim()
+      ? `${targetBlock.trimEnd()}${lineEnding}${lineEnding}${cleanSnippet}`
+      : `# 이미지 슬라이드${lineEnding}${lineEnding}${cleanSnippet}`;
+    return {
+      updatedMarkdown: fullMarkdown.slice(0, range.start) + nextBlock + fullMarkdown.slice(range.end),
+      replacedExisting: false,
+    };
+  }
+
+  if (payload.kind === 'table') {
+    const lines = targetBlock.split(/\r?\n/);
+    const existingTable = findTableLineRangeInLines(lines);
+    if (existingTable) {
+      const replacementLines = cleanSnippet.split(/\r?\n/);
+      lines.splice(existingTable.startLine, existingTable.endLine - existingTable.startLine, ...replacementLines);
+      const nextBlock = lines.join(lineEnding);
+      return {
+        updatedMarkdown: fullMarkdown.slice(0, range.start) + nextBlock + fullMarkdown.slice(range.end),
+        replacedExisting: true,
+      };
+    }
+    const nextBlock = targetBlock.trim()
+      ? `${targetBlock.trimEnd()}${lineEnding}${lineEnding}${cleanSnippet}`
+      : `# 데이터 표${lineEnding}${lineEnding}${cleanSnippet}`;
+    return {
+      updatedMarkdown: fullMarkdown.slice(0, range.start) + nextBlock + fullMarkdown.slice(range.end),
+      replacedExisting: false,
+    };
+  }
+
+  // payload.kind === 'chart'
+  const chartType = payload.chartType || 'bar';
+  const hadExistingChart = Boolean(extractMarkdownChartInSlide(fullMarkdown, slideIndex));
+  if (hadExistingChart) {
+    targetBlock = targetBlock
+      .split(/\r?\n/)
+      .filter((line) => {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('<!--') || trimmed.startsWith('![')) return true;
+        return !CHART_DATA_LINE_REGEX.test(trimmed);
+      })
+      .join(lineEnding);
+  }
+
+  const commentMatch = targetBlock.match(/<!--\s*([\s\S]*?)\s*-->/);
+  if (commentMatch && !/^(?:notes?|대본|스크립트|메모)\s*:/i.test(commentMatch[1].trim())) {
+    const preserved = commentMatch[1]
+      .split(/[,;]/)
+      .map((p) => p.trim())
+      .filter(Boolean)
+      .filter((p) => {
+        const key = p.split(':')[0]?.trim().toLowerCase();
+        return !['type', 'style', 'layout', 'layout-preset', 'preset', 'chart', 'charttype', 'chart-type'].includes(key);
+      });
+    const directive = [`type: chart`, `chartType: ${chartType}`, ...preserved].join('; ');
+    targetBlock = targetBlock.replace(commentMatch[0], `<!-- ${directive} -->`);
+  } else {
+    targetBlock = `<!-- type: chart; chartType: ${chartType} -->${lineEnding}${targetBlock.trimStart()}`;
+  }
+
+  if (!/(?:^|\n)#\s+\S/.test(targetBlock)) {
+    targetBlock = targetBlock.replace(/^(<!--[\s\S]*?-->\s*)/, `$1${lineEnding}# 주요 지표 차트${lineEnding}`);
+  }
+
+  const nextBlock = `${targetBlock.trimEnd()}${lineEnding}${lineEnding}${cleanSnippet}`;
+  return {
+    updatedMarkdown: fullMarkdown.slice(0, range.start) + nextBlock + fullMarkdown.slice(range.end),
+    replacedExisting: hadExistingChart,
+  };
+}
+
+
+
 
 

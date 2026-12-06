@@ -424,6 +424,14 @@ body {
   font-family: var(--font-mono, monospace) !important;
 }
 
+/* 인라인 볼드(**...**)가 본문(400)과 제목(600) 모두에서 명확히 구분되도록 웨이트 보강 */
+[data-slide-renderer] strong {
+  font-weight: 800;
+}
+[data-slide-renderer] :is(h1, h2, h3, .slide-heading) strong {
+  font-weight: 900;
+}
+
 /* 동적 악센트 및 커스텀 테마 유틸리티 */
 .text-custom-accent {
   color: var(--accent-color, var(--studio-accent)) !important;

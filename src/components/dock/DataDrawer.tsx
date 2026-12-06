@@ -1,8 +1,25 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { BarChart3, LineChart, Plus, Table2, Trash2, Check, Grid3X3, Eye, Code2, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import {
+  BarChart3,
+  LineChart,
+  Plus,
+  Minus,
+  Table2,
+  Trash2,
+  Check,
+  Grid3X3,
+  Eye,
+  Code2,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  Rows3,
+  Columns3,
+} from 'lucide-react';
 import { SlideData } from '../../types';
 import { compareAlphanumericValues, TableSortDirection } from '../../utils/slideUtils';
+import { ToolbarIconButton } from './dockUtils';
 
 export interface ChartInputRow {
   label: string;
@@ -233,41 +250,31 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
 
   return (
     <div className="flex flex-col flex-1 min-h-0 gap-2">
-      {/* Top Toolbar: Single Flat Row (No Box-in-Box Clutter) */}
-      <div className="flex items-center justify-between gap-2 flex-nowrap overflow-x-auto luxury-stealth-scroll shrink-0">
-        {/* Flat Tab Switcher */}
+      {/* Top Toolbar: Compact Icon-Only Controls (Zero Horizontal Scrollbar) */}
+      <div className="flex items-center justify-between gap-1.5 flex-wrap sm:flex-nowrap shrink-0">
+        {/* Icon-Only Tab Switcher */}
         <div className="flex items-center gap-0.5 shrink-0">
-          <button
-            type="button"
+          <ToolbarIconButton
+            icon={<Table2 className="w-4 h-4" strokeWidth={1.5} />}
+            tooltip="표 삽입"
+            ariaLabel="표 삽입"
+            isActive={activeTab === 'table'}
             onClick={() => setActiveTab('table')}
-            className={`h-8 px-2.5 rounded-[3px] text-[13px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-              activeTab === 'table'
-                ? 'bg-current/8 opacity-100 text-[var(--studio-ink)]'
-                : 'opacity-60 hover:opacity-100 hover:bg-current/6 text-[var(--studio-ink)]'
-            }`}
-          >
-            <Table2 className="w-4 h-4 text-[var(--studio-accent)]" strokeWidth={1.5} />
-            <span>표 삽입</span>
-          </button>
-          <button
-            type="button"
+          />
+          <ToolbarIconButton
+            icon={<BarChart3 className="w-4 h-4" strokeWidth={1.5} />}
+            tooltip="차트 삽입"
+            ariaLabel="차트 삽입"
+            isActive={activeTab === 'chart'}
             onClick={() => setActiveTab('chart')}
-            className={`h-8 px-2.5 rounded-[3px] text-[13px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-              activeTab === 'chart'
-                ? 'bg-current/8 opacity-100 text-[var(--studio-ink)]'
-                : 'opacity-60 hover:opacity-100 hover:bg-current/6 text-[var(--studio-ink)]'
-            }`}
-          >
-            <BarChart3 className="w-4 h-4 text-[var(--studio-accent)]" strokeWidth={1.5} />
-            <span>차트 삽입</span>
-          </button>
+          />
         </div>
 
         {/* Contextual Controls */}
         {activeTab === 'table' ? (
-          <div className="flex items-center gap-1 flex-nowrap ml-auto shrink-0">
+          <div className="flex items-center gap-1 flex-wrap sm:flex-nowrap ml-auto shrink-0">
             {/* Quick Dimension Presets */}
-            <div className="hidden lg:flex items-center gap-0.5 shrink-0">
+            <div className="hidden sm:flex items-center gap-0.5 shrink-0">
               {TABLE_PRESETS.map((preset) => {
                 const isActive = rowCount === preset.rows && colCount === preset.cols;
                 return (
@@ -275,7 +282,7 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
                     key={preset.label}
                     type="button"
                     onClick={() => resizeTable(preset.rows, preset.cols)}
-                    className={`h-8 px-2 rounded-[3px] font-mono text-[12px] tabular-nums transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    className={`h-8 px-1.5 rounded-[3px] font-mono text-[12px] tabular-nums transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       isActive
                         ? 'bg-current/8 text-[var(--studio-accent)] opacity-100 font-medium'
                         : 'text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6'
@@ -287,12 +294,15 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
               })}
             </div>
 
-            <span className="hidden lg:inline-block h-3.5 w-[1px] bg-current/15 mx-1 shrink-0" aria-hidden="true" />
+            <span className="hidden sm:inline-block h-3.5 w-[1px] bg-current/15 mx-0.5 shrink-0" aria-hidden="true" />
 
-            {/* Interactive Visual Row/Col Grid-Selector */}
+            {/* Interactive Visual Row/Col Grid-Selector (Icon-Only) */}
             <div ref={gridPickerRef} className="relative shrink-0">
-              <button
-                type="button"
+              <ToolbarIconButton
+                icon={<Grid3X3 className="w-4 h-4" strokeWidth={1.5} />}
+                tooltip={`그리드 크기 선택 (${rowCount}×${colCount})`}
+                ariaLabel={`그리드 크기 선택 (${rowCount}×${colCount})`}
+                isActive={isGridPickerOpen}
                 onClick={(e) => {
                   const next = !isGridPickerOpen;
                   if (next) {
@@ -305,16 +315,7 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
                   setIsGridPickerOpen(next);
                   setHoverDim(null);
                 }}
-                className={`h-8 px-2 rounded-[3px] text-[12px] font-mono tabular-nums flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                  isGridPickerOpen
-                    ? 'bg-current/8 text-[var(--studio-accent)] opacity-100 font-medium'
-                    : 'text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6'
-                }`}
-                title="마우스로 행·열 크기를 직관적으로 선택합니다"
-              >
-                <Grid3X3 className="w-3.5 h-3.5 text-[var(--studio-accent)]" strokeWidth={1.5} />
-                <span>{rowCount}×{colCount} 그리드</span>
-              </button>
+              />
 
               {isGridPickerOpen &&
                 gridPickerPos &&
@@ -371,19 +372,22 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
                 )}
             </div>
 
-            <span className="h-3.5 w-[1px] bg-current/15 mx-1 shrink-0" aria-hidden="true" />
+            <span className="h-3.5 w-[1px] bg-current/15 mx-0.5 shrink-0" aria-hidden="true" />
 
-            {/* Flat Row/Col Stepper (No Outer Box) */}
+            {/* Compact Icon Row/Col Stepper */}
             <div className="flex items-center gap-0.5 text-[12px] font-mono tabular-nums shrink-0">
-              <span className="text-[11px] font-mono opacity-55 mr-0.5">행</span>
+              <span className="inline-flex items-center justify-center w-5 h-8 opacity-55" title="행 수">
+                <Rows3 className="w-3.5 h-3.5" strokeWidth={1.5} />
+              </span>
               <button
                 type="button"
                 onClick={() => resizeTable(rowCount - 1, colCount)}
                 disabled={rowCount <= 1}
                 className="w-6 h-8 rounded-[3px] flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-current/6 disabled:opacity-25 cursor-pointer"
                 aria-label="행 줄이기"
+                title="행 줄이기"
               >
-                -
+                <Minus className="w-3 h-3" strokeWidth={1.5} />
               </button>
               <span className="font-medium text-[var(--studio-ink)] w-3.5 text-center">{rowCount}</span>
               <button
@@ -392,19 +396,23 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
                 disabled={rowCount >= MAX_ROWS}
                 className="w-6 h-8 rounded-[3px] flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-current/6 disabled:opacity-25 cursor-pointer"
                 aria-label="행 늘리기"
+                title="행 늘리기"
               >
-                +
+                <Plus className="w-3 h-3" strokeWidth={1.5} />
               </button>
 
-              <span className="text-[11px] font-mono opacity-55 ml-1.5 mr-0.5">열</span>
+              <span className="inline-flex items-center justify-center w-5 h-8 opacity-55 ml-1" title="열 수">
+                <Columns3 className="w-3.5 h-3.5" strokeWidth={1.5} />
+              </span>
               <button
                 type="button"
                 onClick={() => resizeTable(rowCount, colCount - 1)}
                 disabled={colCount <= 2}
                 className="w-6 h-8 rounded-[3px] flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-current/6 disabled:opacity-25 cursor-pointer"
                 aria-label="열 줄이기"
+                title="열 줄이기"
               >
-                -
+                <Minus className="w-3 h-3" strokeWidth={1.5} />
               </button>
               <span className="font-medium text-[var(--studio-ink)] w-3.5 text-center">{colCount}</span>
               <button
@@ -413,103 +421,76 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
                 disabled={colCount >= MAX_COLS}
                 className="w-6 h-8 rounded-[3px] flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-current/6 disabled:opacity-25 cursor-pointer"
                 aria-label="열 늘리기"
+                title="열 늘리기"
               >
-                +
+                <Plus className="w-3 h-3" strokeWidth={1.5} />
               </button>
             </div>
 
-            <span className="h-3.5 w-[1px] bg-current/15 mx-1 shrink-0" aria-hidden="true" />
+            <span className="h-3.5 w-[1px] bg-current/15 mx-0.5 shrink-0" aria-hidden="true" />
 
-            {/* Flat Sortable Toggle */}
-            <button
-              type="button"
+            {/* Icon-Only Sortable Toggle */}
+            <ToolbarIconButton
               role="switch"
-              aria-checked={sortableEnabled}
+              ariaChecked={sortableEnabled}
+              icon={<ArrowUpDown className="w-4 h-4" strokeWidth={1.5} />}
+              tooltip={sortableEnabled ? '열 정렬 사용 중 (ON)' : '열 정렬 끄기 (OFF)'}
+              ariaLabel="표 열 정렬 전환 (Sortable)"
+              isActive={sortableEnabled}
+              badgeDot={sortableEnabled}
               onClick={handleToggleSortable}
-              className={`h-8 px-2 rounded-[3px] text-[12px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                sortableEnabled
-                  ? 'bg-current/8 text-[var(--studio-accent)] opacity-100'
-                  : 'text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6'
-              }`}
-              title="표 열 헤더 클릭 시 알파벳·숫자순 정렬을 활성화합니다 (Sortable)"
-            >
-              <ArrowUpDown className="w-3.5 h-3.5" strokeWidth={1.5} />
-              <span>Sortable</span>
-              <span
-                className={`text-[11px] font-mono px-1 rounded-[3px] ${
-                  sortableEnabled
-                    ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] opacity-100'
-                    : 'opacity-55'
-                }`}
-              >
-                {sortableEnabled ? 'ON' : 'OFF'}
-              </span>
-            </button>
+            />
 
-            <span className="h-3.5 w-[1px] bg-current/15 mx-1 shrink-0" aria-hidden="true" />
+            <span className="h-3.5 w-[1px] bg-current/15 mx-0.5 shrink-0" aria-hidden="true" />
 
-            {/* Primary Insert CTA */}
-            <button
-              type="button"
+            {/* Icon-Only Primary Insert CTA */}
+            <ToolbarIconButton
+              icon={<Check className="w-4 h-4" strokeWidth={1.5} />}
+              tooltip="슬라이드에 표 삽입"
+              ariaLabel="슬라이드에 표 삽입"
+              isPrimary
               onClick={handleInsertTableClick}
-              className="h-8 px-3 rounded-[3px] bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] text-[12px] font-medium flex items-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
-              <span>슬라이드에 표 삽입</span>
-            </button>
+            />
           </div>
         ) : (
           <div className="flex items-center gap-1 flex-nowrap ml-auto shrink-0">
             <div className="flex items-center gap-0.5 shrink-0">
-              <button
-                type="button"
+              <ToolbarIconButton
+                icon={<BarChart3 className="w-4 h-4" strokeWidth={1.5} />}
+                tooltip="막대 차트"
+                ariaLabel="막대 차트"
+                isActive={chartType === 'bar'}
                 onClick={() => setChartType('bar')}
-                className={`h-8 px-2 rounded-[3px] text-[12px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                  chartType === 'bar'
-                    ? 'bg-current/8 text-[var(--studio-accent)] opacity-100'
-                    : 'text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6'
-                }`}
-              >
-                <BarChart3 className="w-3.5 h-3.5" strokeWidth={1.5} />
-                <span>막대</span>
-              </button>
-              <button
-                type="button"
+              />
+              <ToolbarIconButton
+                icon={<LineChart className="w-4 h-4" strokeWidth={1.5} />}
+                tooltip="선형 차트"
+                ariaLabel="선형 차트"
+                isActive={chartType === 'line'}
                 onClick={() => setChartType('line')}
-                className={`h-8 px-2 rounded-[3px] text-[12px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                  chartType === 'line'
-                    ? 'bg-current/8 text-[var(--studio-accent)] opacity-100'
-                    : 'text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6'
-                }`}
-              >
-                <LineChart className="w-3.5 h-3.5" strokeWidth={1.5} />
-                <span>선형</span>
-              </button>
+              />
             </div>
 
-            <span className="h-3.5 w-[1px] bg-current/15 mx-1 shrink-0" aria-hidden="true" />
+            <span className="h-3.5 w-[1px] bg-current/15 mx-0.5 shrink-0" aria-hidden="true" />
 
-            <button
-              type="button"
-              onClick={handleAddChartRow}
+            <ToolbarIconButton
+              icon={<Plus className="w-4 h-4" strokeWidth={1.5} />}
+              tooltip="항목 추가"
+              ariaLabel="차트 항목 추가"
               disabled={chartRows.length >= 8}
-              className="h-8 px-2.5 rounded-[3px] text-[12px] font-medium text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6 disabled:opacity-30 flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
-              <span>항목 추가</span>
-            </button>
+              onClick={handleAddChartRow}
+            />
 
-            <span className="h-3.5 w-[1px] bg-current/15 mx-1 shrink-0" aria-hidden="true" />
+            <span className="h-3.5 w-[1px] bg-current/15 mx-0.5 shrink-0" aria-hidden="true" />
 
-            <button
-              type="button"
-              onClick={handleInsertChartClick}
+            <ToolbarIconButton
+              icon={<Check className="w-4 h-4" strokeWidth={1.5} />}
+              tooltip="슬라이드에 차트 삽입"
+              ariaLabel="슬라이드에 차트 삽입"
+              isPrimary
               disabled={!canInsertChart}
-              className="h-8 px-3 rounded-[3px] bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] text-[12px] font-medium flex items-center gap-1.5 hover:opacity-90 disabled:opacity-40 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
-              <span>슬라이드에 차트 삽입</span>
-            </button>
+              onClick={handleInsertChartClick}
+            />
           </div>
         )}
       </div>

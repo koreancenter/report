@@ -1,15 +1,78 @@
-import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, createContext, useContext } from 'react';
 import { createPortal } from 'react-dom';
 import { SlideData, SlideTheme, SlideImage, SlideMasterConfig, SlideTableData } from '../types';
-import { getSlideCategory, SlideTextFieldHint, parseDiagramEntries } from '../utils/slideUtils';
+import {
+  getSlideCategory,
+  SlideTextFieldHint,
+  parseDiagramEntries,
+  SlideCanvasObjectPayload,
+  SelectedSlideObject,
+} from '../utils/slideUtils';
 import { SlideChart } from './SlideChart';
-import { Image as ImageIcon, Bold, Italic, Strikethrough, CornerDownLeft, Check, X, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import {
+  Image as ImageIcon,
+  Bold,
+  Italic,
+  Strikethrough,
+  Code2,
+  CornerDownLeft,
+  Check,
+  X,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  Copy,
+  Scissors,
+  ClipboardPaste,
+  Pencil,
+  Trash2,
+  CopyPlus,
+  Table as TableIcon,
+  BarChart3,
+  GripHorizontal,
+} from 'lucide-react';
 import { getFontFamilyValue } from '../utils/fontUtils';
-import { SlideIconSvg, renderTextWithIcons } from '../utils/slideIcons';
+import { SlideIconSvg, renderTextWithIcons, mapRenderedRangeToRawRange } from '../utils/slideIcons';
 import { getMasterFontFamilyCss } from '../utils/masterUtils';
 import { getCuratedFontSet } from '../utils/typography';
 import { SlideMasterOverlay } from './SlideMasterOverlay';
 import { hexToRgba } from '../utils/themePalettes';
+
+let appTextClipboardBuffer = '';
+
+async function writeTextToAppClipboard(text: string): Promise<void> {
+  appTextClipboardBuffer = text;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+    }
+  } catch (_) {}
+}
+
+async function readTextFromAppClipboard(): Promise<string> {
+  try {
+    if (navigator.clipboard?.readText) {
+      const clip = await navigator.clipboard.readText();
+      if (clip) {
+        appTextClipboardBuffer = clip;
+        return clip;
+      }
+    }
+  } catch (_) {}
+  return appTextClipboardBuffer;
+}
+
+interface SlideObjectInteractionContextValue {
+  editable: boolean;
+  selectedObject: SelectedSlideObject | null;
+  onSelectObject: (obj: SelectedSlideObject, anchorEl: HTMLElement | null) => void;
+}
+
+const SlideObjectInteractionContext = createContext<SlideObjectInteractionContextValue>({
+  editable: false,
+  selectedObject: null,
+  onSelectObject: () => {},
+});
 
 export interface SlideImageViewProps {
   image: SlideImage;
@@ -30,10 +93,38 @@ export const SlideImageView = React.memo(function SlideImageView({
 }: SlideImageViewProps) {
   const [hasError, setHasError] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const { editable, selectedObject, onSelectObject } = useContext(SlideObjectInteractionContext);
+
+  const isSelected = Boolean(
+    editable &&
+      selectedObject?.kind === 'image' &&
+      selectedObject.image?.url === image.url &&
+      (selectedObject.image?.alt || '') === (image.alt || '')
+  );
+
+  const handleSelectImage = (e: React.MouseEvent<HTMLElement>) => {
+    if (!editable) return;
+    e.stopPropagation();
+    window.getSelection()?.removeAllRanges();
+    onSelectObject(
+      {
+        kind: 'image',
+        label: image.alt || '이미지',
+        image: { url: image.url, alt: image.alt || '' },
+      },
+      e.currentTarget
+    );
+  };
 
   if (hasError) {
     return (
-      <div className={`w-full ${maxHeight} min-h-[160px] rounded-[2px] border border-current/15 bg-current/[0.025] flex flex-col items-center justify-center p-8 text-center transition-all ${className}`}>
+      <div
+        data-slide-object="image"
+        onClick={handleSelectImage}
+        className={`w-full ${maxHeight} min-h-[160px] rounded-[3px] border border-current/15 bg-current/[0.025] flex flex-col items-center justify-center p-8 text-center transition-all ${
+          editable ? 'cursor-pointer hover:ring-1 hover:ring-[var(--studio-accent)]/50' : ''
+        } ${isSelected ? 'ring-2 ring-[var(--studio-accent)]' : ''} ${className}`}
+      >
         <ImageIcon className={`w-7 h-7 mb-3 opacity-35 ${currentTheme.accent}`} strokeWidth={1.3} />
         <p className="text-base font-semibold tracking-[-0.01em] opacity-85 font-sans mb-1 leading-relaxed">{image.alt || '전시 아카이브 도판'}</p>
         <p className="text-xs opacity-45 tracking-[0.06em] font-sans">도판 이미지를 준비 중입니다</p>
@@ -42,8 +133,23 @@ export const SlideImageView = React.memo(function SlideImageView({
   }
 
   return (
-    <figure className={`flex flex-col items-center justify-center w-full h-full relative group ${className}`}>
-      <div className={`w-full h-full ${maxHeight} rounded-[2px] border border-current/12 overflow-hidden flex items-center justify-center relative shadow-[0_14px_34px_-12px_rgba(0,0,0,0.28)]`}>
+    <figure
+      data-slide-object="image"
+      onClick={handleSelectImage}
+      title={editable ? '클릭하여 이미지 선택 (복사/자르기/삭제)' : undefined}
+      className={`flex flex-col items-center justify-center w-full h-full relative group rounded-[3px] transition-shadow ${
+        editable ? 'cursor-pointer' : ''
+      } ${className}`}
+    >
+      <div
+        className={`w-full h-full ${maxHeight} rounded-[3px] overflow-hidden flex items-center justify-center relative shadow-[0_14px_34px_-12px_rgba(0,0,0,0.28)] transition-all ${
+          isSelected
+            ? 'ring-2 ring-[var(--studio-accent)] ring-offset-2 ring-offset-transparent border border-[var(--studio-accent)]'
+            : editable
+            ? 'border border-current/12 group-hover:ring-1 group-hover:ring-[var(--studio-accent)]/55'
+            : 'border border-current/12'
+        }`}
+      >
         {isLoading && (
           <div className="absolute inset-0 flex items-center justify-center bg-current/[0.03]">
             <ImageIcon className="w-7 h-7 opacity-20" strokeWidth={1.3} />
@@ -172,6 +278,7 @@ interface InlineEditableTextProps {
   singleLine?: boolean;
   className?: string;
   onCommit?: (oldText: string, newText: string, fieldHint?: SlideTextFieldHint) => void;
+  onNotify?: (type: 'success' | 'info' | 'error', message: string, title?: string) => void;
   children: React.ReactNode;
 }
 
@@ -181,7 +288,7 @@ function toEditorDraft(raw: string): string {
   return raw.replace(INLINE_BREAK_DECODE_REGEX, '\n');
 }
 
-type InlineWrapMarker = '**' | '*' | '~~';
+type InlineWrapMarker = '**' | '*' | '~~' | '`';
 
 function isSelectionWrappedWith(
   value: string,
@@ -290,6 +397,50 @@ function insertExplicitBreakToken(
   return { nextValue, nextStart: cursor, nextEnd: cursor };
 }
 
+function removeRawRangeCleaningEmptyMarkers(value: string, start: number, end: number): string {
+  let next = value.slice(0, start) + value.slice(end);
+  next = next
+    .replace(/\*\*\*\*\*\*/g, '')
+    .replace(/\*\*\*\*/g, '')
+    .replace(/~~~~/g, '')
+    .replace(/``/g, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+  return next;
+}
+
+interface CanvasTextSelectionState {
+  rawStart: number;
+  rawEnd: number;
+  selectedPlain: string;
+  anchorRect: { top: number; bottom: number; left: number; width: number };
+}
+
+function computePopoverCoords(
+  anchorRect: { top: number; bottom: number; left: number; width: number },
+  barWidth: number,
+  barHeight: number,
+  slideRect: DOMRect | null,
+  textAlign?: string
+): { top: number; left: number; placement: 'top' | 'bottom' } {
+  const gap = 8;
+  const topBoundary = slideRect ? Math.max(slideRect.top, 8) : 8;
+  const roomAbove = anchorRect.top - topBoundary;
+  const placeBelow = roomAbove < barHeight + gap + 6;
+
+  let top = placeBelow ? anchorRect.bottom + gap : anchorRect.top - barHeight - gap;
+  top = Math.max(8, Math.min(top, window.innerHeight - barHeight - 8));
+
+  let idealLeft = anchorRect.left + (anchorRect.width - barWidth) / 2;
+  if (textAlign === 'left') {
+    idealLeft = anchorRect.left;
+  } else if (textAlign === 'right') {
+    idealLeft = anchorRect.left + anchorRect.width - barWidth;
+  }
+  const left = Math.max(8, Math.min(idealLeft, window.innerWidth - barWidth - 8));
+  return { top, left, placement: placeBelow ? 'bottom' : 'top' };
+}
+
 function InlineEditableText({
   rawText,
   fieldHint,
@@ -297,14 +448,20 @@ function InlineEditableText({
   singleLine = false,
   className = '',
   onCommit,
+  onNotify,
   children,
 }: InlineEditableTextProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(() => toEditorDraft(rawText));
   const [selectionRange, setSelectionRange] = useState<{ start: number; end: number }>({ start: 0, end: 0 });
   const [barPos, setBarPos] = useState<{ top: number; left: number; placement: 'top' | 'bottom' } | null>(null);
+  const [canvasSelection, setCanvasSelection] = useState<CanvasTextSelectionState | null>(null);
+  const [selectionBarPos, setSelectionBarPos] = useState<{ top: number; left: number; placement: 'top' | 'bottom' } | null>(null);
+
+  const spanRef = useRef<HTMLSpanElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const miniBarRef = useRef<HTMLDivElement>(null);
+  const selectionBarRef = useRef<HTMLDivElement>(null);
   const skipBlurRef = useRef(false);
   const pendingSelectionRef = useRef<{ start: number; end: number } | null>(null);
 
@@ -319,28 +476,11 @@ function InlineEditableText({
     if (!ta) return;
     const taRect = ta.getBoundingClientRect();
     const slideEl = ta.closest('[data-slide-renderer]') as HTMLElement | null;
-    const slideRect = slideEl?.getBoundingClientRect();
-    const barWidth = miniBarRef.current?.offsetWidth || 308;
+    const slideRect = slideEl?.getBoundingClientRect() ?? null;
+    const barWidth = miniBarRef.current?.offsetWidth || 352;
     const barHeight = miniBarRef.current?.offsetHeight || 34;
-    const gap = 8;
-
-    const topBoundary = slideRect ? Math.max(slideRect.top, 8) : 8;
-    const roomAbove = taRect.top - topBoundary;
-    const placeBelow = roomAbove < barHeight + gap + 6;
-
-    let top = placeBelow ? taRect.bottom + gap : taRect.top - barHeight - gap;
-    top = Math.max(8, Math.min(top, window.innerHeight - barHeight - 8));
-
     const computedAlign = window.getComputedStyle(ta).textAlign;
-    let idealLeft = taRect.left;
-    if (computedAlign === 'center') {
-      idealLeft = taRect.left + (taRect.width - barWidth) / 2;
-    } else if (computedAlign === 'right') {
-      idealLeft = taRect.right - barWidth;
-    }
-    const left = Math.max(8, Math.min(idealLeft, window.innerWidth - barWidth - 8));
-
-    setBarPos({ top, left, placement: placeBelow ? 'bottom' : 'top' });
+    setBarPos(computePopoverCoords(taRect, barWidth, barHeight, slideRect, computedAlign));
   }, []);
 
   useLayoutEffect(() => {
@@ -368,6 +508,9 @@ function InlineEditableText({
       setBarPos(null);
       return;
     }
+    setCanvasSelection(null);
+    setSelectionBarPos(null);
+
     const el = textareaRef.current;
     if (el) {
       el.focus({ preventScroll: true });
@@ -387,6 +530,209 @@ function InlineEditableText({
     };
   }, [isEditing, updateMiniBarPosition]);
 
+  // Mouse / keyboard DOM text selection detection while NOT in textarea edit mode
+  const syncCanvasSelection = useCallback(() => {
+    if (!editable || isEditing) return;
+    const span = spanRef.current;
+    if (!span) return;
+
+    const activeEl = document.activeElement as HTMLElement | null;
+    if (
+      activeEl &&
+      (activeEl instanceof HTMLInputElement ||
+        activeEl instanceof HTMLTextAreaElement ||
+        activeEl.isContentEditable)
+    ) {
+      setCanvasSelection(null);
+      return;
+    }
+
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
+      setCanvasSelection(null);
+      return;
+    }
+
+    const anchorNode = sel.anchorNode;
+    const focusNode = sel.focusNode;
+    if (!anchorNode || !focusNode || !span.contains(anchorNode) || !span.contains(focusNode)) {
+      setCanvasSelection(null);
+      return;
+    }
+
+    const selectedPlain = sel.toString();
+    if (!selectedPlain || !selectedPlain.trim()) {
+      setCanvasSelection(null);
+      return;
+    }
+
+    const range = sel.getRangeAt(0);
+    const rect = range.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) {
+      setCanvasSelection(null);
+      return;
+    }
+
+    const preRange = document.createRange();
+    preRange.selectNodeContents(span);
+    preRange.setEnd(range.startContainer, range.startOffset);
+    const plainStart = preRange.toString().length;
+    const plainEnd = plainStart + selectedPlain.length;
+
+    const mapped = mapRenderedRangeToRawRange(rawText, plainStart, plainEnd);
+    if (!mapped) {
+      setCanvasSelection(null);
+      return;
+    }
+
+    setCanvasSelection({
+      rawStart: mapped.start,
+      rawEnd: mapped.end,
+      selectedPlain,
+      anchorRect: {
+        top: rect.top,
+        bottom: rect.bottom,
+        left: rect.left,
+        width: rect.width,
+      },
+    });
+  }, [editable, isEditing, rawText]);
+
+  useEffect(() => {
+    if (!editable || isEditing) {
+      setCanvasSelection(null);
+      setSelectionBarPos(null);
+      return;
+    }
+    const handleSync = () => syncCanvasSelection();
+    document.addEventListener('selectionchange', handleSync);
+    document.addEventListener('mouseup', handleSync);
+    document.addEventListener('keyup', handleSync);
+    return () => {
+      document.removeEventListener('selectionchange', handleSync);
+      document.removeEventListener('mouseup', handleSync);
+      document.removeEventListener('keyup', handleSync);
+    };
+  }, [editable, isEditing, syncCanvasSelection]);
+
+  useLayoutEffect(() => {
+    if (!canvasSelection || isEditing) {
+      setSelectionBarPos(null);
+      return;
+    }
+    const span = spanRef.current;
+    const slideEl = span?.closest('[data-slide-renderer]') as HTMLElement | null;
+    const slideRect = slideEl?.getBoundingClientRect() ?? null;
+    const barWidth = selectionBarRef.current?.offsetWidth || 320;
+    const barHeight = selectionBarRef.current?.offsetHeight || 34;
+    setSelectionBarPos(computePopoverCoords(canvasSelection.anchorRect, barWidth, barHeight, slideRect));
+  }, [canvasSelection, isEditing]);
+
+  const applyFormatOnCanvasSelection = useCallback(
+    (marker: InlineWrapMarker) => {
+      if (!canvasSelection || !onCommit) return;
+      const { nextValue } = toggleMarkdownWrap(
+        rawText,
+        canvasSelection.rawStart,
+        canvasSelection.rawEnd,
+        marker
+      );
+      window.getSelection()?.removeAllRanges();
+      setCanvasSelection(null);
+      if (nextValue.trim() && nextValue.trim() !== rawText.trim()) {
+        onCommit(rawText, nextValue, fieldHint);
+      }
+    },
+    [canvasSelection, onCommit, rawText, fieldHint]
+  );
+
+  const handleCopyCanvasSelection = useCallback(async () => {
+    if (!canvasSelection) return;
+    await writeTextToAppClipboard(canvasSelection.selectedPlain);
+    onNotify?.('success', '선택한 텍스트가 클립보드에 복사되었습니다.', '텍스트 복사');
+  }, [canvasSelection, onNotify]);
+
+  const handleCutCanvasSelection = useCallback(async () => {
+    if (!canvasSelection || !onCommit) return;
+    await writeTextToAppClipboard(canvasSelection.selectedPlain);
+    const nextRaw = removeRawRangeCleaningEmptyMarkers(
+      rawText,
+      canvasSelection.rawStart,
+      canvasSelection.rawEnd
+    );
+    window.getSelection()?.removeAllRanges();
+    setCanvasSelection(null);
+    if (!nextRaw) {
+      onNotify?.('info', '텍스트가 복사되었습니다. 제목이나 본문 전체를 비울 수 없어 직접 편집으로 변경하세요.', '텍스트 복사');
+      return;
+    }
+    onCommit(rawText, nextRaw, fieldHint);
+    onNotify?.('info', '선택한 텍스트를 잘라내었습니다.', '텍스트 자르기');
+  }, [canvasSelection, onCommit, rawText, fieldHint, onNotify]);
+
+  const handlePasteCanvasSelection = useCallback(async () => {
+    if (!canvasSelection || !onCommit) return;
+    const clipText = await readTextFromAppClipboard();
+    if (!clipText) {
+      onNotify?.('info', '붙여넣을 텍스트가 클립보드에 없습니다.', '클립보드 비어 있음');
+      return;
+    }
+    const cleanInsert = singleLine ? clipText.replace(/\r?\n/g, ' ') : clipText.replace(/\r?\n/g, ' <br> ');
+    const nextRaw =
+      rawText.slice(0, canvasSelection.rawStart) +
+      cleanInsert +
+      rawText.slice(canvasSelection.rawEnd);
+    window.getSelection()?.removeAllRanges();
+    setCanvasSelection(null);
+    if (nextRaw.trim() && nextRaw.trim() !== rawText.trim()) {
+      onCommit(rawText, nextRaw, fieldHint);
+      onNotify?.('success', '클립보드 텍스트를 붙여넣었습니다.', '붙여넣기');
+    }
+  }, [canvasSelection, onCommit, singleLine, rawText, fieldHint, onNotify]);
+
+  // Keyboard shortcuts when canvas text is selected without opening textarea
+  useEffect(() => {
+    if (!canvasSelection || isEditing) return;
+    const handleSelectionKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        window.getSelection()?.removeAllRanges();
+        setCanvasSelection(null);
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && !e.altKey) {
+        const lower = e.key.toLowerCase();
+        if (lower === 'b') {
+          e.preventDefault();
+          e.stopPropagation();
+          applyFormatOnCanvasSelection('**');
+        } else if (lower === 'i') {
+          e.preventDefault();
+          e.stopPropagation();
+          applyFormatOnCanvasSelection('*');
+        } else if (lower === 'c') {
+          void writeTextToAppClipboard(canvasSelection.selectedPlain);
+        } else if (lower === 'x') {
+          e.preventDefault();
+          e.stopPropagation();
+          void handleCutCanvasSelection();
+        } else if (lower === 'v') {
+          e.preventDefault();
+          e.stopPropagation();
+          void handlePasteCanvasSelection();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleSelectionKeyDown, true);
+    return () => window.removeEventListener('keydown', handleSelectionKeyDown, true);
+  }, [
+    canvasSelection,
+    isEditing,
+    applyFormatOnCanvasSelection,
+    handleCutCanvasSelection,
+    handlePasteCanvasSelection,
+  ]);
+
   if (!editable || !onCommit || !rawText.trim()) {
     return <>{children}</>;
   }
@@ -398,6 +744,7 @@ function InlineEditableText({
       start: el.selectionStart ?? 0,
       end: el.selectionEnd ?? 0,
     });
+    updateMiniBarPosition();
   };
 
   const applyWrapFormat = (marker: InlineWrapMarker) => {
@@ -417,6 +764,53 @@ function InlineEditableText({
     const end = el.selectionEnd ?? selectionRange.end;
     const { nextValue, nextStart, nextEnd } = insertExplicitBreakToken(draft, start, end);
     pendingSelectionRef.current = { start: nextStart, end: nextEnd };
+    setDraft(nextValue);
+  };
+
+  const handleCopyInTextarea = async () => {
+    const el = textareaRef.current;
+    if (!el) return;
+    const start = el.selectionStart ?? selectionRange.start;
+    const end = el.selectionEnd ?? selectionRange.end;
+    const targetText = end > start ? draft.slice(start, end) : draft;
+    await writeTextToAppClipboard(targetText);
+    onNotify?.('success', '텍스트가 복사되었습니다.', '복사');
+  };
+
+  const handleCutInTextarea = async () => {
+    const el = textareaRef.current;
+    if (!el) return;
+    const start = el.selectionStart ?? selectionRange.start;
+    const end = el.selectionEnd ?? selectionRange.end;
+    if (end <= start) {
+      await writeTextToAppClipboard(draft);
+      pendingSelectionRef.current = { start: 0, end: 0 };
+      setDraft('');
+      onNotify?.('info', '텍스트 전체를 잘라내었습니다.', '자르기');
+      return;
+    }
+    const targetText = draft.slice(start, end);
+    await writeTextToAppClipboard(targetText);
+    const nextValue = draft.slice(0, start) + draft.slice(end);
+    pendingSelectionRef.current = { start, end: start };
+    setDraft(nextValue);
+    onNotify?.('info', '선택한 텍스트를 잘라내었습니다.', '자르기');
+  };
+
+  const handlePasteInTextarea = async () => {
+    const el = textareaRef.current;
+    if (!el) return;
+    const clipText = await readTextFromAppClipboard();
+    if (!clipText) {
+      onNotify?.('info', '붙여넣을 텍스트가 클립보드에 없습니다.', '클립보드 비어 있음');
+      return;
+    }
+    const start = el.selectionStart ?? selectionRange.start;
+    const end = el.selectionEnd ?? selectionRange.end;
+    const normalizedClip = singleLine ? clipText.replace(/\r?\n/g, ' ') : clipText;
+    const nextValue = draft.slice(0, start) + normalizedClip + draft.slice(end);
+    const nextCursor = start + normalizedClip.length;
+    pendingSelectionRef.current = { start: nextCursor, end: nextCursor };
     setDraft(nextValue);
   };
 
@@ -442,9 +836,22 @@ function InlineEditableText({
     setIsEditing(false);
   };
 
-  const isBoldActive = isEditing && isSelectionWrappedWith(draft, selectionRange.start, selectionRange.end, '**') !== null;
-  const isItalicActive = isEditing && isSelectionWrappedWith(draft, selectionRange.start, selectionRange.end, '*') !== null;
-  const isStrikeActive = isEditing && isSelectionWrappedWith(draft, selectionRange.start, selectionRange.end, '~~') !== null;
+  const activeSource = isEditing ? draft : rawText;
+  const activeStart = isEditing ? selectionRange.start : (canvasSelection?.rawStart ?? 0);
+  const activeEnd = isEditing ? selectionRange.end : (canvasSelection?.rawEnd ?? 0);
+  const hasRangeForCheck = isEditing || Boolean(canvasSelection);
+
+  const isBoldActive = hasRangeForCheck && isSelectionWrappedWith(activeSource, activeStart, activeEnd, '**') !== null;
+  const isItalicActive = hasRangeForCheck && isSelectionWrappedWith(activeSource, activeStart, activeEnd, '*') !== null;
+  const isStrikeActive = hasRangeForCheck && isSelectionWrappedWith(activeSource, activeStart, activeEnd, '~~') !== null;
+  const isCodeActive = hasRangeForCheck && isSelectionWrappedWith(activeSource, activeStart, activeEnd, '`') !== null;
+
+  const bubbleBtnCls = (active: boolean = false) =>
+    `w-7 h-6 rounded-[3px] flex items-center justify-center transition-colors cursor-pointer ${
+      active
+        ? 'bg-[var(--studio-accent-soft)] text-[var(--studio-accent)]'
+        : 'text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)]'
+    }`;
 
   if (isEditing) {
     return (
@@ -492,6 +899,11 @@ function InlineEditableText({
                 applyWrapFormat('*');
                 return;
               }
+              if (lower === 'e') {
+                e.preventDefault();
+                applyWrapFormat('`');
+                return;
+              }
             }
             if (e.key === 'Escape') {
               e.preventDefault();
@@ -522,7 +934,7 @@ function InlineEditableText({
             color: 'inherit',
             overflowWrap: 'break-word',
           }}
-          className={`w-full block bg-transparent border-0 p-0 m-0 resize-none overflow-hidden focus:outline-none ring-1 ring-current/25 rounded-[2px] break-keep whitespace-pre-wrap ${className}`}
+          className={`w-full block bg-transparent border-0 p-0 m-0 resize-none overflow-hidden focus:outline-none ring-1 ring-current/25 rounded-[3px] break-keep whitespace-pre-wrap ${className}`}
           aria-label="슬라이드 텍스트 직접 편집"
         />
         {typeof document !== 'undefined' &&
@@ -544,7 +956,7 @@ function InlineEditableText({
                 visibility: barPos ? 'visible' : 'hidden',
                 zIndex: 9999,
               }}
-              className="flex items-center gap-0.5 px-1.5 py-1 rounded-[2px] bg-[var(--studio-surface-elevated)] border border-[var(--studio-border-strong)] text-[var(--studio-ink)] shadow-[0_8px_24px_-6px_rgba(0,0,0,0.22)] select-none whitespace-nowrap"
+              className="flex items-center gap-0.5 px-1.5 py-1 rounded-[3px] bg-[var(--studio-surface-elevated)] border border-[var(--studio-border-strong)] text-[var(--studio-ink)] shadow-[0_8px_24px_-6px_rgba(0,0,0,0.22)] select-none whitespace-nowrap"
             >
               <button
                 type="button"
@@ -553,13 +965,9 @@ function InlineEditableText({
                 title="굵게 (**...**, Cmd/Ctrl+B)"
                 aria-label="굵게"
                 aria-pressed={isBoldActive}
-                className={`w-7 h-6 rounded-[2px] flex items-center justify-center transition-colors cursor-pointer ${
-                  isBoldActive
-                    ? 'bg-[var(--studio-accent-soft)] text-[var(--studio-accent)]'
-                    : 'text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)]'
-                }`}
+                className={bubbleBtnCls(isBoldActive)}
               >
-                <Bold className="w-3.5 h-3.5" strokeWidth={2.2} />
+                <Bold className="w-3.5 h-3.5" strokeWidth={2} />
               </button>
               <button
                 type="button"
@@ -568,13 +976,9 @@ function InlineEditableText({
                 title="기울임 (*...*, Cmd/Ctrl+I)"
                 aria-label="기울임"
                 aria-pressed={isItalicActive}
-                className={`w-7 h-6 rounded-[2px] flex items-center justify-center transition-colors cursor-pointer ${
-                  isItalicActive
-                    ? 'bg-[var(--studio-accent-soft)] text-[var(--studio-accent)]'
-                    : 'text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)]'
-                }`}
+                className={bubbleBtnCls(isItalicActive)}
               >
-                <Italic className="w-3.5 h-3.5" strokeWidth={1.9} />
+                <Italic className="w-3.5 h-3.5" strokeWidth={1.7} />
               </button>
               <button
                 type="button"
@@ -583,13 +987,20 @@ function InlineEditableText({
                 title="취소선 (~~...~~)"
                 aria-label="취소선"
                 aria-pressed={isStrikeActive}
-                className={`w-7 h-6 rounded-[2px] flex items-center justify-center transition-colors cursor-pointer ${
-                  isStrikeActive
-                    ? 'bg-[var(--studio-accent-soft)] text-[var(--studio-accent)]'
-                    : 'text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)]'
-                }`}
+                className={bubbleBtnCls(isStrikeActive)}
               >
-                <Strikethrough className="w-3.5 h-3.5" strokeWidth={1.8} />
+                <Strikethrough className="w-3.5 h-3.5" strokeWidth={1.6} />
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => applyWrapFormat('`')}
+                title="인라인 코드 (`...`, Cmd/Ctrl+E)"
+                aria-label="인라인 코드"
+                aria-pressed={isCodeActive}
+                className={bubbleBtnCls(isCodeActive)}
+              >
+                <Code2 className="w-3.5 h-3.5" strokeWidth={1.6} />
               </button>
               <button
                 type="button"
@@ -597,12 +1008,45 @@ function InlineEditableText({
                 onClick={applyLineBreakInsert}
                 title="줄바꿈 (<br>, Shift+Enter)"
                 aria-label="줄바꿈 삽입"
-                className="w-7 h-6 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+                className={bubbleBtnCls(false)}
               >
-                <CornerDownLeft className="w-3.5 h-3.5" strokeWidth={1.8} />
+                <CornerDownLeft className="w-3.5 h-3.5" strokeWidth={1.6} />
               </button>
 
-              <span className="w-px h-3.5 bg-[var(--studio-border-strong)] mx-1 shrink-0" aria-hidden="true" />
+              <span className="w-px h-3.5 bg-[var(--studio-border-strong)] mx-0.5 shrink-0" aria-hidden="true" />
+
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => void handleCopyInTextarea()}
+                title="복사 (Cmd/Ctrl+C)"
+                aria-label="텍스트 복사"
+                className={bubbleBtnCls(false)}
+              >
+                <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => void handleCutInTextarea()}
+                title="자르기 (Cmd/Ctrl+X)"
+                aria-label="텍스트 자르기"
+                className={bubbleBtnCls(false)}
+              >
+                <Scissors className="w-3.5 h-3.5" strokeWidth={1.5} />
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => void handlePasteInTextarea()}
+                title="붙여넣기 (Cmd/Ctrl+V)"
+                aria-label="텍스트 붙여넣기"
+                className={bubbleBtnCls(false)}
+              >
+                <ClipboardPaste className="w-3.5 h-3.5" strokeWidth={1.5} />
+              </button>
+
+              <span className="w-px h-3.5 bg-[var(--studio-border-strong)] mx-0.5 shrink-0" aria-hidden="true" />
 
               <button
                 type="button"
@@ -611,14 +1055,11 @@ function InlineEditableText({
                   skipBlurRef.current = true;
                   commitEdit();
                 }}
-                title={singleLine ? '완료 (Enter)' : '완료 (Cmd/Ctrl+Enter)'}
-                className="h-6 px-2 rounded-[2px] flex items-center gap-1 text-[11px] font-medium text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer"
+                title={singleLine ? '적용 (Enter)' : '적용 (Cmd/Ctrl+Enter)'}
+                aria-label="적용"
+                className="w-7 h-6 rounded-[3px] flex items-center justify-center text-[var(--studio-accent)] hover:bg-[var(--studio-accent-soft)] transition-colors cursor-pointer"
               >
-                <Check className="w-3 h-3 text-[var(--studio-accent)]" strokeWidth={2.2} />
-                <span>완료</span>
-                <span className="text-[10px] font-mono text-[var(--studio-ink-muted)] opacity-75">
-                  {singleLine ? 'Enter' : '⌘↵'}
-                </span>
+                <Check className="w-3.5 h-3.5" strokeWidth={2} />
               </button>
               <button
                 type="button"
@@ -626,9 +1067,9 @@ function InlineEditableText({
                 onClick={cancelEdit}
                 title="취소 (Esc)"
                 aria-label="편집 취소"
-                className="w-6 h-6 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-muted)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+                className="w-7 h-6 rounded-[3px] flex items-center justify-center text-[var(--studio-ink-muted)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
               >
-                <X className="w-3 h-3" strokeWidth={1.9} />
+                <X className="w-3.5 h-3.5" strokeWidth={1.6} />
               </button>
             </div>,
             document.body
@@ -638,19 +1079,330 @@ function InlineEditableText({
   }
 
   return (
-    <span
-      onDoubleClick={(e) => {
+    <>
+      <span
+        ref={spanRef}
+        data-inline-text-span="true"
+        onDoubleClick={(e) => {
+          if ((e.target as HTMLElement)?.closest('a')) return;
+          e.stopPropagation();
+          window.getSelection()?.removeAllRanges();
+          setCanvasSelection(null);
+          skipBlurRef.current = false;
+          setDraft(toEditorDraft(rawText));
+          setIsEditing(true);
+        }}
+        title="드래그 선택 또는 더블클릭하여 직접 편집"
+        className={`cursor-text rounded-[3px] transition-colors hover:bg-current/[0.04] hover:ring-1 hover:ring-current/20 break-keep ${className}`}
+      >
+        {children}
+      </span>
+      {canvasSelection &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={selectionBarRef}
+            data-inline-slide-editor="true"
+            role="toolbar"
+            aria-label="선택 텍스트 빠른 서식 및 편집 도구"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+            }}
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              position: 'fixed',
+              top: selectionBarPos ? `${selectionBarPos.top}px` : '-9999px',
+              left: selectionBarPos ? `${selectionBarPos.left}px` : '-9999px',
+              visibility: selectionBarPos ? 'visible' : 'hidden',
+              zIndex: 9999,
+            }}
+            className="flex items-center gap-0.5 px-1.5 py-1 rounded-[3px] bg-[var(--studio-surface-elevated)] border border-[var(--studio-border-strong)] text-[var(--studio-ink)] shadow-[0_8px_24px_-6px_rgba(0,0,0,0.22)] select-none whitespace-nowrap"
+          >
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => applyFormatOnCanvasSelection('**')}
+              title="굵게 (**...**, Cmd/Ctrl+B)"
+              aria-label="굵게"
+              aria-pressed={isBoldActive}
+              className={bubbleBtnCls(isBoldActive)}
+            >
+              <Bold className="w-3.5 h-3.5" strokeWidth={2} />
+            </button>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => applyFormatOnCanvasSelection('*')}
+              title="기울임 (*...*, Cmd/Ctrl+I)"
+              aria-label="기울임"
+              aria-pressed={isItalicActive}
+              className={bubbleBtnCls(isItalicActive)}
+            >
+              <Italic className="w-3.5 h-3.5" strokeWidth={1.7} />
+            </button>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => applyFormatOnCanvasSelection('~~')}
+              title="취소선 (~~...~~)"
+              aria-label="취소선"
+              aria-pressed={isStrikeActive}
+              className={bubbleBtnCls(isStrikeActive)}
+            >
+              <Strikethrough className="w-3.5 h-3.5" strokeWidth={1.6} />
+            </button>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => applyFormatOnCanvasSelection('`')}
+              title="인라인 코드 (`...`)"
+              aria-label="인라인 코드"
+              aria-pressed={isCodeActive}
+              className={bubbleBtnCls(isCodeActive)}
+            >
+              <Code2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+            </button>
+
+            <span className="w-px h-3.5 bg-[var(--studio-border-strong)] mx-0.5 shrink-0" aria-hidden="true" />
+
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => void handleCopyCanvasSelection()}
+              title="복사 (Cmd/Ctrl+C)"
+              aria-label="텍스트 복사"
+              className={bubbleBtnCls(false)}
+            >
+              <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
+            </button>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => void handleCutCanvasSelection()}
+              title="자르기 (Cmd/Ctrl+X)"
+              aria-label="텍스트 자르기"
+              className={bubbleBtnCls(false)}
+            >
+              <Scissors className="w-3.5 h-3.5" strokeWidth={1.5} />
+            </button>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => void handlePasteCanvasSelection()}
+              title="붙여넣기 (Cmd/Ctrl+V)"
+              aria-label="텍스트 붙여넣기"
+              className={bubbleBtnCls(false)}
+            >
+              <ClipboardPaste className="w-3.5 h-3.5" strokeWidth={1.5} />
+            </button>
+
+            <span className="w-px h-3.5 bg-[var(--studio-border-strong)] mx-0.5 shrink-0" aria-hidden="true" />
+
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                window.getSelection()?.removeAllRanges();
+                setCanvasSelection(null);
+                skipBlurRef.current = false;
+                setDraft(toEditorDraft(rawText));
+                setIsEditing(true);
+              }}
+              title="전체 텍스트 편집"
+              aria-label="직접 편집"
+              className={bubbleBtnCls(false)}
+            >
+              <Pencil className="w-3.5 h-3.5" strokeWidth={1.5} />
+            </button>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                window.getSelection()?.removeAllRanges();
+                setCanvasSelection(null);
+              }}
+              title="선택 해제 (Esc)"
+              aria-label="선택 해제"
+              className={bubbleBtnCls(false)}
+            >
+              <X className="w-3.5 h-3.5" strokeWidth={1.6} />
+            </button>
+          </div>,
+          document.body
+        )}
+    </>
+  );
+}
+
+interface InlineTableCellProps {
+  value: string;
+  rowIdx: number;
+  colIdx: number;
+  totalRows: number;
+  totalCols: number;
+  isEditing: boolean;
+  editable: boolean;
+  className: string;
+  onStartEdit: (rowIdx: number, colIdx: number) => void;
+  onStopEdit: (rowIdx: number, colIdx: number) => void;
+  onNavigateCell: (nextRow: number, nextCol: number) => void;
+  onChangeValue: (rowIdx: number, colIdx: number, nextValue: string) => void;
+  children: React.ReactNode;
+}
+
+function InlineTableCell({
+  value,
+  rowIdx,
+  colIdx,
+  totalRows,
+  totalCols,
+  isEditing,
+  editable,
+  className,
+  onStartEdit,
+  onStopEdit,
+  onNavigateCell,
+  onChangeValue,
+  children,
+}: InlineTableCellProps) {
+  const [draft, setDraft] = useState(() => toEditorDraft(value));
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const initialValueRef = useRef(value);
+  const skipBlurRef = useRef(false);
+
+  useEffect(() => {
+    if (isEditing) {
+      initialValueRef.current = value;
+      setDraft(toEditorDraft(value));
+      skipBlurRef.current = false;
+    } else {
+      setDraft(toEditorDraft(value));
+    }
+  }, [isEditing]);
+
+  useEffect(() => {
+    if (!isEditing) {
+      setDraft(toEditorDraft(value));
+    }
+  }, [value, isEditing]);
+
+  useLayoutEffect(() => {
+    if (!isEditing) return;
+    const el = textareaRef.current;
+    if (!el) return;
+    el.focus();
+    const len = el.value.length;
+    el.setSelectionRange(len, len);
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [isEditing]);
+
+  useLayoutEffect(() => {
+    if (!isEditing) return;
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [draft, isEditing]);
+
+  return (
+    <td
+      onClick={(e) => {
+        if (!editable) return;
         if ((e.target as HTMLElement)?.closest('a')) return;
         e.stopPropagation();
-        skipBlurRef.current = false;
-        setDraft(toEditorDraft(rawText));
-        setIsEditing(true);
+        if (!isEditing) {
+          onStartEdit(rowIdx, colIdx);
+        }
       }}
-      title="더블클릭하여 직접 편집 (줄바꿈: Shift+Enter)"
-      className={`cursor-text rounded-[2px] transition-colors hover:bg-current/[0.04] hover:ring-1 hover:ring-current/20 break-keep ${className}`}
+      title={editable && !isEditing ? '클릭하여 셀 직접 편집 (Tab: 다음 셀, Enter: 완료)' : undefined}
+      className={`${className} ${
+        editable && !isEditing
+          ? 'cursor-text hover:bg-current/[0.04] hover:ring-1 hover:ring-inset hover:ring-current/20 rounded-[2px] transition-colors'
+          : isEditing
+          ? 'bg-current/[0.05] ring-1 ring-inset ring-current/40 rounded-[2px]'
+          : ''
+      }`}
     >
-      {children}
-    </span>
+      {isEditing ? (
+        <textarea
+          ref={textareaRef}
+          data-inline-slide-editor="true"
+          rows={1}
+          value={draft}
+          onChange={(e) => {
+            const nextVal = e.target.value;
+            setDraft(nextVal);
+            onChangeValue(rowIdx, colIdx, nextVal);
+          }}
+          onClick={(e) => e.stopPropagation()}
+          onDoubleClick={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+          onBlur={() => {
+            if (skipBlurRef.current) {
+              skipBlurRef.current = false;
+              return;
+            }
+            onStopEdit(rowIdx, colIdx);
+          }}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.nativeEvent.isComposing) return;
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              skipBlurRef.current = true;
+              onChangeValue(rowIdx, colIdx, initialValueRef.current);
+              onStopEdit(rowIdx, colIdx);
+              return;
+            }
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              skipBlurRef.current = true;
+              onStopEdit(rowIdx, colIdx);
+              return;
+            }
+            if (e.key === 'Tab') {
+              e.preventDefault();
+              skipBlurRef.current = true;
+              if (!e.shiftKey) {
+                if (colIdx + 1 < totalCols) {
+                  onNavigateCell(rowIdx, colIdx + 1);
+                } else if (rowIdx + 1 < totalRows) {
+                  onNavigateCell(rowIdx + 1, 0);
+                } else {
+                  onStopEdit(rowIdx, colIdx);
+                }
+              } else {
+                if (colIdx - 1 >= 0) {
+                  onNavigateCell(rowIdx, colIdx - 1);
+                } else if (rowIdx - 1 >= 0) {
+                  onNavigateCell(rowIdx - 1, totalCols - 1);
+                } else {
+                  onStopEdit(rowIdx, colIdx);
+                }
+              }
+            }
+          }}
+          style={{
+            font: 'inherit',
+            fontSize: 'inherit',
+            fontFamily: 'inherit',
+            fontWeight: 'inherit',
+            lineHeight: 'inherit',
+            letterSpacing: 'inherit',
+            color: 'inherit',
+            overflowWrap: 'break-word',
+          }}
+          className="w-full block bg-transparent border-0 p-0 m-0 resize-none overflow-hidden focus:outline-none break-keep whitespace-pre-wrap"
+          aria-label={`${rowIdx + 1}행 ${colIdx + 1}열 데이터 셀 편집`}
+        />
+      ) : value.trim() ? (
+        children
+      ) : editable ? (
+        <span className="opacity-25 select-none">—</span>
+      ) : null}
+    </td>
   );
 }
 
@@ -670,6 +1422,14 @@ export interface SlideRendererProps {
   tableSortable?: boolean;
   tableSortState?: { colIdx: number; direction: 'asc' | 'desc' } | null;
   onSortTable?: (colIdx: number) => void;
+  onEditTableCell?: (rowIdx: number, colIdx: number, newValue: string) => void;
+  copiedObject?: SlideCanvasObjectPayload | null;
+  onCopyObject?: (target: SelectedSlideObject) => void;
+  onCutObject?: (target: SelectedSlideObject) => void;
+  onPasteObject?: () => void;
+  onDuplicateObject?: (target: SelectedSlideObject) => void;
+  onDeleteObject?: (target: SelectedSlideObject) => void;
+  onNotify?: (type: 'success' | 'info' | 'error', message: string, title?: string) => void;
 }
 
 function SlideRendererComponent({ 
@@ -685,7 +1445,150 @@ function SlideRendererComponent({
   tableSortable = false,
   tableSortState = null,
   onSortTable,
+  onEditTableCell,
+  copiedObject = null,
+  onCopyObject,
+  onCutObject,
+  onPasteObject,
+  onDuplicateObject,
+  onDeleteObject,
+  onNotify,
 }: SlideRendererProps) {
+  const [editingTableCell, setEditingTableCell] = useState<{ rowIdx: number; colIdx: number } | null>(null);
+  const [selectedObject, setSelectedObject] = useState<SelectedSlideObject | null>(null);
+  const selectedAnchorRef = useRef<HTMLElement | null>(null);
+  const objectBarRef = useRef<HTMLDivElement>(null);
+  const [objectBarPos, setObjectBarPos] = useState<{ top: number; left: number } | null>(null);
+
+  useEffect(() => {
+    setEditingTableCell(null);
+    setSelectedObject(null);
+    selectedAnchorRef.current = null;
+    setObjectBarPos(null);
+  }, [slideIndex, slide.id, editable]);
+
+  const updateObjectBarPosition = useCallback(() => {
+    const anchor = selectedAnchorRef.current;
+    if (!anchor || !selectedObject) {
+      setObjectBarPos(null);
+      return;
+    }
+    const anchorRect = anchor.getBoundingClientRect();
+    const slideEl = anchor.closest('[data-slide-renderer]') as HTMLElement | null;
+    const slideRect = slideEl?.getBoundingClientRect() ?? null;
+    const barWidth = objectBarRef.current?.offsetWidth || 276;
+    const barHeight = objectBarRef.current?.offsetHeight || 34;
+    const coords = computePopoverCoords(anchorRect, barWidth, barHeight, slideRect);
+    setObjectBarPos({ top: coords.top, left: coords.left });
+  }, [selectedObject]);
+
+  useLayoutEffect(() => {
+    if (!selectedObject || !editable) {
+      setObjectBarPos(null);
+      return;
+    }
+    updateObjectBarPosition();
+    const handleReposition = () => updateObjectBarPosition();
+    window.addEventListener('resize', handleReposition);
+    window.addEventListener('scroll', handleReposition, true);
+    return () => {
+      window.removeEventListener('resize', handleReposition);
+      window.removeEventListener('scroll', handleReposition, true);
+    };
+  }, [selectedObject, editable, updateObjectBarPosition]);
+
+  const handleSelectObject = useCallback((obj: SelectedSlideObject, anchorEl: HTMLElement | null) => {
+    setEditingTableCell(null);
+    selectedAnchorRef.current = anchorEl;
+    setSelectedObject(obj);
+  }, []);
+
+  const clearSelectedObject = useCallback(() => {
+    setSelectedObject(null);
+    selectedAnchorRef.current = null;
+    setObjectBarPos(null);
+  }, []);
+
+  // Keyboard shortcuts while a canvas object (image/table/chart) is selected
+  useEffect(() => {
+    if (!editable || !selectedObject) return;
+    const handleObjectKeyDown = (e: KeyboardEvent) => {
+      const targetEl = e.target as HTMLElement | null;
+      if (
+        targetEl instanceof HTMLInputElement ||
+        targetEl instanceof HTMLTextAreaElement ||
+        targetEl?.isContentEditable ||
+        targetEl?.closest('[data-inline-slide-editor]')
+      ) {
+        return;
+      }
+      const domSel = window.getSelection();
+      if (domSel && !domSel.isCollapsed && domSel.toString().trim().length > 0) {
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        clearSelectedObject();
+        return;
+      }
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        e.stopPropagation();
+        onDeleteObject?.(selectedObject);
+        clearSelectedObject();
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && !e.altKey) {
+        const lower = e.key.toLowerCase();
+        if (lower === 'c') {
+          e.preventDefault();
+          e.stopPropagation();
+          onCopyObject?.(selectedObject);
+        } else if (lower === 'x') {
+          e.preventDefault();
+          e.stopPropagation();
+          onCutObject?.(selectedObject);
+          clearSelectedObject();
+        } else if (lower === 'v' && copiedObject) {
+          e.preventDefault();
+          e.stopPropagation();
+          onPasteObject?.();
+        } else if (lower === 'd') {
+          e.preventDefault();
+          e.stopPropagation();
+          onDuplicateObject?.(selectedObject);
+        }
+      }
+    };
+    window.addEventListener('keydown', handleObjectKeyDown, true);
+    return () => window.removeEventListener('keydown', handleObjectKeyDown, true);
+  }, [
+    editable,
+    selectedObject,
+    copiedObject,
+    onCopyObject,
+    onCutObject,
+    onPasteObject,
+    onDuplicateObject,
+    onDeleteObject,
+    clearSelectedObject,
+  ]);
+
+  const handleStartTableCellEdit = useCallback((rowIdx: number, colIdx: number) => {
+    clearSelectedObject();
+    setEditingTableCell({ rowIdx, colIdx });
+  }, [clearSelectedObject]);
+
+  const handleStopTableCellEdit = useCallback((rowIdx: number, colIdx: number) => {
+    setEditingTableCell((prev) =>
+      prev && prev.rowIdx === rowIdx && prev.colIdx === colIdx ? null : prev
+    );
+  }, []);
+
+  const handleNavigateTableCell = useCallback((nextRow: number, nextCol: number) => {
+    setEditingTableCell({ rowIdx: nextRow, colIdx: nextCol });
+  }, []);
   const wrapEditable = (
     rawText: string,
     node: React.ReactNode,
@@ -698,6 +1601,7 @@ function SlideRendererComponent({
       singleLine={opts?.singleLine}
       className={opts?.className}
       onCommit={onInlineEdit}
+      onNotify={onNotify}
     >
       {node}
     </InlineEditableText>
@@ -773,12 +1677,42 @@ function SlideRendererComponent({
     const cellPx = isDense ? 'px-4' : 'px-5';
     const headerTextSize = isDense ? 'text-[16px]' : 'text-[18px]';
     const cellTextSize = isDense ? 'text-[19px]' : 'text-[22px]';
+    const isTableSelected = editable && selectedObject?.kind === 'table';
 
     const isNumericCell = (val: string) =>
       /^[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:\s*(?:%|명|개국|위|배|만|억|천|원|달러|개|곳|회|건|점))?$/.test(val.trim());
 
     return (
-      <div className="w-full overflow-x-auto my-2">
+      <div
+        data-slide-object="table"
+        className={`relative group/table w-full overflow-x-auto my-2 rounded-[3px] transition-all ${
+          isTableSelected
+            ? 'ring-2 ring-[var(--studio-accent)] bg-current/[0.025] p-1.5 -m-1.5'
+            : editable
+            ? 'hover:ring-1 hover:ring-[var(--studio-accent)]/35'
+            : ''
+        }`}
+      >
+        {editable && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              window.getSelection()?.removeAllRanges();
+              handleSelectObject({ kind: 'table', label: '데이터 표' }, e.currentTarget.closest('[data-slide-object="table"]') as HTMLElement | null);
+            }}
+            title="표 객체 선택 (복사/자르기/붙여넣기/삭제)"
+            aria-label="표 객체 선택"
+            className={`absolute top-1 right-1 z-20 h-6 px-1.5 rounded-[3px] flex items-center gap-1 text-[11px] font-medium border transition-opacity cursor-pointer ${
+              isTableSelected
+                ? 'opacity-100 bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] border-[var(--studio-accent)]'
+                : 'opacity-0 group-hover/table:opacity-90 bg-[var(--studio-surface-elevated)] text-[var(--studio-ink-secondary)] border-[var(--studio-border-strong)] hover:text-[var(--studio-ink)]'
+            }`}
+          >
+            <GripHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span>표</span>
+          </button>
+        )}
         <table
           className="w-full border-collapse text-left tabular-nums"
           style={{ fontFamily: bodyFontFamily }}
@@ -831,15 +1765,32 @@ function SlideRendererComponent({
                 {row.map((cell, cIdx) => {
                   const isFirstCol = cIdx === 0;
                   const numeric = isNumericCell(cell);
+                  const canEditCells = Boolean(editable && onEditTableCell);
+                  const isCellEditing = Boolean(
+                    canEditCells &&
+                      editingTableCell?.rowIdx === rIdx &&
+                      editingTableCell?.colIdx === cIdx
+                  );
                   return (
-                    <td
+                    <InlineTableCell
                       key={cIdx}
+                      value={cell}
+                      rowIdx={rIdx}
+                      colIdx={cIdx}
+                      totalRows={table.rows.length}
+                      totalCols={table.headers.length}
+                      isEditing={isCellEditing}
+                      editable={canEditCells}
                       className={`${cellPy} ${cellPx} first:pl-0 last:pr-0 ${cellTextSize} leading-[1.6] align-top tabular-nums ${
                         isFirstCol ? 'font-medium opacity-95' : numeric ? 'font-medium opacity-90' : 'opacity-84'
                       }`}
+                      onStartEdit={handleStartTableCellEdit}
+                      onStopEdit={handleStopTableCellEdit}
+                      onNavigateCell={handleNavigateTableCell}
+                      onChangeValue={(rowI, colI, nextVal) => onEditTableCell?.(rowI, colI, nextVal)}
                     >
                       {renderContentWithLinks(cell, currentTheme, onNavigateToSlide)}
-                    </td>
+                    </InlineTableCell>
                   );
                 })}
               </tr>
@@ -1843,7 +2794,32 @@ function SlideRendererComponent({
             </p>
           )}
           {activeChart ? (
-            <div className="flex-1 w-full flex flex-col items-center justify-center">
+            <div
+              data-slide-object="chart"
+              onClick={(e) => {
+                if (!editable) return;
+                e.stopPropagation();
+                window.getSelection()?.removeAllRanges();
+                handleSelectObject(
+                  {
+                    kind: 'chart',
+                    label: activeChart?.title || '차트',
+                    chartType: activeChart?.type || 'bar',
+                  },
+                  e.currentTarget
+                );
+              }}
+              title={editable ? '클릭하여 차트 선택 (복사/자르기/붙여넣기/삭제)' : undefined}
+              className={`flex-1 w-full flex flex-col items-center justify-center rounded-[3px] transition-all ${
+                editable ? 'cursor-pointer' : ''
+              } ${
+                editable && selectedObject?.kind === 'chart'
+                  ? 'ring-2 ring-[var(--studio-accent)] p-2'
+                  : editable
+                  ? 'hover:ring-1 hover:ring-[var(--studio-accent)]/40'
+                  : ''
+              }`}
+            >
               <SlideChart chart={activeChart} currentTheme={currentTheme} getFontSize={getFontSize} />
             </div>
           ) : (
@@ -2972,43 +3948,177 @@ function SlideRendererComponent({
   const themeColors = currentTheme.previewColors;
 
   return (
-    <div
-      data-slide-renderer
-      className={`w-full h-full px-[96px] py-[82px] md:px-[124px] md:py-[96px] flex flex-col justify-center relative select-text cursor-default break-keep ${currentTheme.bg} ${currentTheme.text} transition-all duration-300 overflow-hidden`}
-      style={{ 
-        fontFamily: currentFontFamily,
-        overflowWrap: 'break-word',
-        ['--slide-font-family' as any]: currentFontFamily,
-        ['--slide-heading-font' as any]: headingFontFamily,
-        ['--slide-body-font' as any]: bodyFontFamily,
-        ...(themeColors ? {
-          backgroundColor: themeColors.bg,
-          color: themeColors.text,
-          ['--slide-bg' as any]: themeColors.bg,
-          ['--slide-text' as any]: themeColors.text,
-          ['--slide-card-bg' as any]: themeColors.card,
-          ['--accent-color' as any]: themeColors.accent,
-          ['--accent-bg' as any]: hexToRgba(themeColors.accent, 0.14),
-          ['--accent-border' as any]: hexToRgba(themeColors.accent, 0.35),
-        } : {})
+    <SlideObjectInteractionContext.Provider
+      value={{
+        editable,
+        selectedObject,
+        onSelectObject: handleSelectObject,
       }}
     >
-      {/* Master Layout Elements Overlay (Logo, Page Number, Header/Footer) */}
-      {masterConfig && typeof slideIndex === 'number' && (
-        <SlideMasterOverlay
-          masterConfig={masterConfig}
-          slideIndex={slideIndex}
-          totalSlides={totalSlides ?? 1}
-          isCover={slide.type === 'cover'}
-          currentTheme={currentTheme}
-        />
-      )}
+      <div
+        data-slide-renderer
+        onClick={() => {
+          if (selectedObject) {
+            clearSelectedObject();
+          }
+        }}
+        className={`w-full h-full px-[96px] py-[82px] md:px-[124px] md:py-[96px] flex flex-col justify-center relative select-text cursor-default break-keep ${currentTheme.bg} ${currentTheme.text} transition-all duration-300 overflow-hidden`}
+        style={{ 
+          fontFamily: currentFontFamily,
+          overflowWrap: 'break-word',
+          ['--slide-font-family' as any]: currentFontFamily,
+          ['--slide-heading-font' as any]: headingFontFamily,
+          ['--slide-body-font' as any]: bodyFontFamily,
+          ...(themeColors ? {
+            backgroundColor: themeColors.bg,
+            color: themeColors.text,
+            ['--slide-bg' as any]: themeColors.bg,
+            ['--slide-text' as any]: themeColors.text,
+            ['--slide-card-bg' as any]: themeColors.card,
+            ['--accent-color' as any]: themeColors.accent,
+            ['--accent-bg' as any]: hexToRgba(themeColors.accent, 0.14),
+            ['--accent-border' as any]: hexToRgba(themeColors.accent, 0.35),
+          } : {})
+        }}
+      >
+        {/* Master Layout Elements Overlay (Logo, Page Number, Header/Footer) */}
+        {masterConfig && typeof slideIndex === 'number' && (
+          <SlideMasterOverlay
+            masterConfig={masterConfig}
+            slideIndex={slideIndex}
+            totalSlides={totalSlides ?? 1}
+            isCover={slide.type === 'cover'}
+            currentTheme={currentTheme}
+          />
+        )}
 
-      {/* Main Slide Content */}
-      <div className="relative z-10 w-full h-full flex flex-col">
-        {renderSlideBody()}
+        {/* Main Slide Content */}
+        <div className="relative z-10 w-full h-full flex flex-col">
+          {renderSlideBody()}
+        </div>
+
+        {/* Floating Object Bubble Menu for Selected Image / Table / Chart */}
+        {editable &&
+          selectedObject &&
+          typeof document !== 'undefined' &&
+          createPortal(
+            <div
+              ref={objectBarRef}
+              data-inline-slide-editor="true"
+              role="toolbar"
+              aria-label="선택 객체 편집 도구"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                position: 'fixed',
+                top: objectBarPos ? `${objectBarPos.top}px` : '-9999px',
+                left: objectBarPos ? `${objectBarPos.left}px` : '-9999px',
+                visibility: objectBarPos ? 'visible' : 'hidden',
+                zIndex: 9999,
+              }}
+              className="flex items-center gap-0.5 px-1.5 py-1 rounded-[3px] bg-[var(--studio-surface-elevated)] border border-[var(--studio-border-strong)] text-[var(--studio-ink)] shadow-[0_10px_28px_-8px_rgba(0,0,0,0.24)] select-none whitespace-nowrap"
+            >
+              <span className="inline-flex items-center gap-1 px-1.5 text-[11px] font-medium text-[var(--studio-ink-muted)]">
+                {selectedObject.kind === 'image' ? (
+                  <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.5} />
+                ) : selectedObject.kind === 'table' ? (
+                  <TableIcon className="w-3.5 h-3.5" strokeWidth={1.5} />
+                ) : (
+                  <BarChart3 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                )}
+                <span>
+                  {selectedObject.kind === 'image'
+                    ? '이미지'
+                    : selectedObject.kind === 'table'
+                    ? '표'
+                    : '차트'}
+                </span>
+              </span>
+
+              <span className="w-px h-3.5 bg-[var(--studio-border-strong)] mx-0.5 shrink-0" aria-hidden="true" />
+
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => onCopyObject?.(selectedObject)}
+                title="복사 (Cmd/Ctrl+C)"
+                aria-label="객체 복사"
+                className="w-7 h-6 rounded-[3px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+              >
+                <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  onCutObject?.(selectedObject);
+                  clearSelectedObject();
+                }}
+                title="자르기 (Cmd/Ctrl+X)"
+                aria-label="객체 자르기"
+                className="w-7 h-6 rounded-[3px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+              >
+                <Scissors className="w-3.5 h-3.5" strokeWidth={1.5} />
+              </button>
+              <button
+                type="button"
+                disabled={!copiedObject}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => onPasteObject?.()}
+                title={copiedObject ? `붙여넣기: ${copiedObject.label} (Cmd/Ctrl+V)` : '붙여넣을 객체가 없습니다'}
+                aria-label="객체 붙여넣기"
+                className={`w-7 h-6 rounded-[3px] flex items-center justify-center transition-colors ${
+                  copiedObject
+                    ? 'text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)] cursor-pointer'
+                    : 'text-[var(--studio-ink-muted)] opacity-35 cursor-not-allowed'
+                }`}
+              >
+                <ClipboardPaste className="w-3.5 h-3.5" strokeWidth={1.5} />
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => onDuplicateObject?.(selectedObject)}
+                title="복제 (Cmd/Ctrl+D)"
+                aria-label="객체 복제"
+                className="w-7 h-6 rounded-[3px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+              >
+                <CopyPlus className="w-3.5 h-3.5" strokeWidth={1.5} />
+              </button>
+
+              <span className="w-px h-3.5 bg-[var(--studio-border-strong)] mx-0.5 shrink-0" aria-hidden="true" />
+
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  onDeleteObject?.(selectedObject);
+                  clearSelectedObject();
+                }}
+                title="삭제 (Delete)"
+                aria-label="객체 삭제"
+                className="w-7 h-6 rounded-[3px] flex items-center justify-center text-[var(--studio-ink-muted)] hover:bg-red-500/12 hover:text-red-500 transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={clearSelectedObject}
+                title="선택 해제 (Esc)"
+                aria-label="선택 해제"
+                className="w-7 h-6 rounded-[3px] flex items-center justify-center text-[var(--studio-ink-muted)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" strokeWidth={1.6} />
+              </button>
+            </div>,
+            document.body
+          )}
       </div>
-    </div>
+    </SlideObjectInteractionContext.Provider>
   );
 }
 
@@ -3027,6 +4137,7 @@ function areSlidePropsEqual(prev: SlideRendererProps, next: SlideRendererProps):
     prev.onInlineEdit === next.onInlineEdit &&
     prev.tableSortable === next.tableSortable &&
     prev.onSortTable === next.onSortTable &&
+    prev.onEditTableCell === next.onEditTableCell &&
     prev.tableSortState?.colIdx === next.tableSortState?.colIdx &&
     prev.tableSortState?.direction === next.tableSortState?.direction &&
     prev.allSlides?.length === next.allSlides?.length
@@ -3113,8 +4224,16 @@ function areSlidePropsEqual(prev: SlideRendererProps, next: SlideRendererProps):
   if (prev.fontSetId !== next.fontSetId) return false;
   if (prev.editable !== next.editable) return false;
   if (prev.onInlineEdit !== next.onInlineEdit) return false;
+  if (prev.copiedObject !== next.copiedObject) return false;
+  if (prev.onCopyObject !== next.onCopyObject) return false;
+  if (prev.onCutObject !== next.onCutObject) return false;
+  if (prev.onPasteObject !== next.onPasteObject) return false;
+  if (prev.onDuplicateObject !== next.onDuplicateObject) return false;
+  if (prev.onDeleteObject !== next.onDeleteObject) return false;
+  if (prev.onNotify !== next.onNotify) return false;
   if (prev.tableSortable !== next.tableSortable) return false;
   if (prev.onSortTable !== next.onSortTable) return false;
+  if (prev.onEditTableCell !== next.onEditTableCell) return false;
   if (
     prev.tableSortState?.colIdx !== next.tableSortState?.colIdx ||
     prev.tableSortState?.direction !== next.tableSortState?.direction
