@@ -1,32 +1,68 @@
-import React, { useRef, useState } from 'react';
-import { CheckCircle2, Bold, Italic, Heading1, Heading2, List, Plus, PenLine, Code2, Pencil, Copy, Trash2 } from 'lucide-react';
-import { SlideData, ThemeId } from '../types';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  CheckCircle2,
+  Bold,
+  Italic,
+  Heading1,
+  Heading2,
+  List,
+  Plus,
+  PenLine,
+  Code2,
+  Pencil,
+  Copy,
+  Trash2,
+  GripHorizontal,
+  Minus,
+  Maximize2,
+  RotateCcw,
+  X,
+} from 'lucide-react';
+import { SlideData, SlideTheme, ThemeId, CuratedFontSetId, ActiveTextCursorTarget } from '../types';
 import { findSlideRangeInMarkdown } from '../utils/slideUtils';
 import { resizeImageFile } from '../utils/imageUtils';
+import { getThemeById } from '../utils/customThemes';
+import { getThemeThumbnailHighlightTokens } from '../utils/themePalettes';
 import { RetroTiptapEditor } from './RetroTiptapEditor';
+import { SlideThumbnail } from './SlideThumbnail';
 
 export type SidebarViewMode = 'outline' | 'tiptap' | 'markdown';
+
+export interface FloatingPanelControls {
+  isMinimized: boolean;
+  onToggleMinimize: () => void;
+  onResetPosition: () => void;
+  onClose: () => void;
+  onStartDrag: (e: React.PointerEvent<HTMLElement>) => void;
+}
 
 export interface LeftSidebarProps {
   markdown: string;
   setMarkdown: React.Dispatch<React.SetStateAction<string>>;
   slides: SlideData[];
+  previewSlides?: SlideData[];
   currentSlideIdx: number;
   setCurrentSlideIdx: (val: number) => void;
   currentThemeId?: ThemeId;
+  currentTheme?: SlideTheme;
+  currentFontSetId?: CuratedFontSetId;
   viewMode?: SidebarViewMode;
   onChangeViewMode?: (mode: SidebarViewMode) => void;
   onAddSlide?: () => void;
   onDuplicateSlide?: (idx: number) => void;
   onDeleteSlide?: (idx: number) => void;
   onEditingFocusChange?: (isEditing: boolean) => void;
+  onCursorTargetChange?: (target: ActiveTextCursorTarget | null) => void;
+  onRegisterTiptapInsert?: (fn: ((token: string) => boolean) | null) => void;
+  floatingControls?: FloatingPanelControls;
 }
 
 const SLIDE_TYPE_LABEL_MAP: Record<string, string> = {
   cover: '표지',
   quote: '인용문',
   stats: '핵심 지표',
-  split: '이미지 분할',
+  split: '내러티브 분할',
+  'visual-split': '이미지 분할',
   'content-focus': '본문 집중',
   gallery: '갤러리',
   chart: '데이터 차트',
@@ -44,15 +80,21 @@ export function LeftSidebar({
   markdown,
   setMarkdown,
   slides,
+  previewSlides,
   currentSlideIdx,
   setCurrentSlideIdx,
   currentThemeId = 'sejong-editorial',
+  currentTheme,
+  currentFontSetId,
   viewMode,
   onChangeViewMode,
   onAddSlide,
   onDuplicateSlide,
   onDeleteSlide,
   onEditingFocusChange,
+  onCursorTargetChange,
+  onRegisterTiptapInsert,
+  floatingControls,
 }: LeftSidebarProps) {
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const [internalMode, setInternalMode] = useState<SidebarViewMode>('outline');
@@ -66,6 +108,8 @@ export function LeftSidebar({
   };
 
   const activeSlide = slides[currentSlideIdx];
+  const resolvedTheme = currentTheme || getThemeById(currentThemeId);
+  const thumbTokens = getThemeThumbnailHighlightTokens(resolvedTheme);
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -83,12 +127,51 @@ export function LeftSidebar({
 
   // Cursor tracking in raw markdown editor
   const handleEditorCursorMove = () => {
-    if (!editorRef.current) return;
-    const cursor = editorRef.current.selectionStart;
-    const textBeforeCursor = markdown.substring(0, cursor);
+    const el = editorRef.current;
+    if (!el) return;
+    const start = el.selectionStart ?? 0;
+    const end = el.selectionEnd ?? start;
+    const textBeforeCursor = el.value.substring(0, start);
     const numSlidesBefore = textBeforeCursor.split(/(?:\r?\n|^)\\?---(?:\r?\n|$)/).length - 1;
-    setCurrentSlideIdx(Math.max(0, Math.min(slides.length - 1, numSlidesBefore)));
+    const targetSlideIdx = Math.max(0, Math.min(slides.length - 1, numSlidesBefore));
+    setCurrentSlideIdx(targetSlideIdx);
+    onCursorTargetChange?.({
+      source: 'markdown',
+      slideIdx: targetSlideIdx,
+      start,
+      end,
+    });
   };
+
+  const handleEditorCursorMoveRef = useRef(handleEditorCursorMove);
+  handleEditorCursorMoveRef.current = handleEditorCursorMove;
+
+  // Insert :icon: token directly at the active Markdown textarea cursor when focused
+  useEffect(() => {
+    if (editorMode !== 'markdown') return;
+    const handleInsertSymbolEvent = (ev: Event) => {
+      const customEv = ev as CustomEvent<{ token?: string }>;
+      const token = customEv.detail?.token;
+      const textarea = editorRef.current;
+      if (!token || !textarea || document.activeElement !== textarea) return;
+      ev.preventDefault();
+      const start = textarea.selectionStart ?? 0;
+      const end = textarea.selectionEnd ?? start;
+      const currentText = textarea.value;
+      const nextText = currentText.slice(0, start) + token + currentText.slice(end);
+      const nextCursor = start + token.length;
+      setMarkdown(nextText);
+      setTimeout(() => {
+        textarea.focus();
+        try {
+          textarea.setSelectionRange(nextCursor, nextCursor);
+        } catch (_) {}
+        handleEditorCursorMoveRef.current();
+      }, 0);
+    };
+    window.addEventListener('atelier-insert-symbol', handleInsertSymbolEvent);
+    return () => window.removeEventListener('atelier-insert-symbol', handleInsertSymbolEvent);
+  }, [editorMode, setMarkdown]);
 
   // Format insertion in raw markdown
   const applyMarkdownFormat = (prefix: string, suffix: string = '', defaultText: string = '') => {
@@ -153,58 +236,125 @@ export function LeftSidebar({
     { id: 'markdown', label: '마크다운', title: '마크다운 원문 에디터', icon: <Code2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} /> },
   ];
 
+  const isMinimized = Boolean(floatingControls?.isMinimized);
+
   return (
-    <div className="relative flex-1 flex flex-col min-h-0 bg-[var(--studio-surface)] text-[var(--studio-ink)] border-r border-[var(--studio-border)] font-sans select-none">
+    <div
+      className={`relative flex-1 flex flex-col min-h-0 bg-[var(--studio-surface)] text-[var(--studio-ink)] font-sans select-none ${
+        floatingControls ? '' : 'border-r border-[var(--studio-border)]'
+      }`}
+    >
       {/* Floating Micro-Toast */}
-      {toastMsg && (
+      {toastMsg && !isMinimized && (
         <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex items-center gap-2 px-3 py-1.5 rounded-[3px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border-strong)] text-[var(--studio-ink)] text-[12px] font-sans shadow-[0_8px_24px_rgba(0,0,0,0.28)]">
           <CheckCircle2 className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
           <span className="whitespace-nowrap">{toastMsg}</span>
         </div>
       )}
 
-      {/* Equal 3-Column Navigation Header Rail */}
-      <nav
-        className="grid grid-cols-3 divide-x divide-[var(--studio-border)] border-b border-[var(--studio-border)] bg-[var(--studio-surface-alt)] shrink-0"
-        aria-label="사이드바 보기 전환"
-      >
-        {modeTabs.map((tab) => {
-          const isActive = editorMode === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => {
-                setEditorMode(tab.id);
-                if (tab.id === 'outline') {
-                  onEditingFocusChange?.(false);
-                }
-              }}
-              title={tab.title}
-              aria-current={isActive ? 'page' : undefined}
-              className={`relative flex items-center justify-center gap-1.5 py-2.5 px-2 text-[13px] font-medium whitespace-nowrap transition-all duration-150 cursor-pointer focus-visible:outline-1 focus-visible:outline-inset focus-visible:outline-[var(--studio-accent)] ${
-                isActive
-                  ? 'bg-[var(--studio-surface)] text-[var(--studio-ink)] opacity-100'
-                  : 'text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6'
-              }`}
-            >
-              <span className={isActive ? 'text-[var(--studio-accent)]' : ''}>
-                {tab.icon}
-              </span>
-              <span>{tab.label}</span>
-              <span
-                aria-hidden="true"
-                className={`absolute left-0 right-0 bottom-0 h-[2px] bg-[var(--studio-accent)] transition-opacity duration-150 ${
-                  isActive ? 'opacity-100' : 'opacity-0'
-                }`}
-              />
-            </button>
-          );
-        })}
-      </nav>
+      {/* Draggable Floating Window Title Bar */}
+      {floatingControls && (
+        <div
+          onPointerDown={floatingControls.onStartDrag}
+          onDoubleClick={floatingControls.onResetPosition}
+          title="드래그하여 창 이동 · 더블클릭 시 기본 위치 복원"
+          className={`h-8 px-2.5 bg-[var(--studio-surface-alt)] flex items-center justify-between gap-2 shrink-0 cursor-grab active:cursor-grabbing select-none ${
+            isMinimized ? '' : 'border-b border-[var(--studio-border)]'
+          }`}
+        >
+          <div className="flex items-center gap-1.5 min-w-0">
+            <GripHorizontal className="w-3.5 h-3.5 opacity-55 shrink-0" strokeWidth={1.5} />
+            <span className="text-[12px] font-medium text-[var(--studio-ink)] truncate">
+              탐색 · 원고 패널
+            </span>
+            <span className="text-[11px] font-mono opacity-50 tabular-nums shrink-0">
+              {String(currentSlideIdx + 1).padStart(2, '0')}/{String(slides.length).padStart(2, '0')}
+            </span>
+          </div>
 
-      {/* Workspace Content */}
-      <div className="flex-1 flex flex-col min-h-0 px-4 pt-3 pb-4 gap-3 overflow-hidden">
+          <div
+            className="flex items-center gap-0.5 shrink-0"
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={floatingControls.onResetPosition}
+              title="창 위치·크기 초기화"
+              aria-label="플로팅 패널 위치 초기화"
+              className="w-6 h-6 rounded-[3px] flex items-center justify-center opacity-55 hover:opacity-100 hover:bg-current/8 transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-3 h-3" strokeWidth={1.6} />
+            </button>
+            <button
+              type="button"
+              onClick={floatingControls.onToggleMinimize}
+              title={isMinimized ? '패널 펼치기' : '패널 최소화'}
+              aria-label={isMinimized ? '플로팅 패널 펼치기' : '플로팅 패널 최소화'}
+              className="w-6 h-6 rounded-[3px] flex items-center justify-center opacity-55 hover:opacity-100 hover:bg-current/8 transition-colors cursor-pointer"
+            >
+              {isMinimized ? (
+                <Maximize2 className="w-3 h-3" strokeWidth={1.6} />
+              ) : (
+                <Minus className="w-3 h-3" strokeWidth={1.6} />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={floatingControls.onClose}
+              title="패널 닫기 (Ctrl+\\ / Ctrl+B)"
+              aria-label="플로팅 패널 닫기"
+              className="w-6 h-6 rounded-[3px] flex items-center justify-center opacity-55 hover:opacity-100 hover:bg-current/8 transition-colors cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" strokeWidth={1.6} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Equal 3-Column Navigation Header Rail */}
+      {!isMinimized && (
+        <>
+          <nav
+            className="grid grid-cols-3 divide-x divide-[var(--studio-border)] border-b border-[var(--studio-border)] bg-[var(--studio-surface-alt)] shrink-0"
+            aria-label="사이드바 보기 전환"
+          >
+            {modeTabs.map((tab) => {
+              const isActive = editorMode === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setEditorMode(tab.id);
+                    if (tab.id === 'outline') {
+                      onEditingFocusChange?.(false);
+                    }
+                  }}
+                  title={tab.title}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`relative flex items-center justify-center gap-1.5 py-2.5 px-2 text-[13px] font-medium whitespace-nowrap transition-all duration-150 cursor-pointer focus-visible:outline-1 focus-visible:outline-inset focus-visible:outline-[var(--studio-accent)] ${
+                    isActive
+                      ? 'bg-[var(--studio-surface)] text-[var(--studio-ink)] opacity-100'
+                      : 'text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6'
+                  }`}
+                >
+                  <span className={isActive ? 'text-[var(--studio-accent)]' : ''}>
+                    {tab.icon}
+                  </span>
+                  <span>{tab.label}</span>
+                  <span
+                    aria-hidden="true"
+                    className={`absolute left-0 right-0 bottom-0 h-[2px] bg-[var(--studio-accent)] transition-opacity duration-150 ${
+                      isActive ? 'opacity-100' : 'opacity-0'
+                    }`}
+                  />
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Workspace Content */}
+          <div className="flex-1 flex flex-col min-h-0 px-4 pt-3 pb-4 gap-3 overflow-hidden">
         {/* View 0: Sejong Editorial Program Index */}
         {editorMode === 'outline' && (
           <div className="flex-1 flex flex-col min-h-0 overflow-y-auto custom-scrollbar pr-1">
@@ -213,20 +363,37 @@ export function LeftSidebar({
               <span className="tabular-nums">총 {String(slides.length).padStart(2, '0')}장</span>
             </div>
 
-            <div className="divide-y divide-[var(--studio-border)]">
+            <div
+              className="flex flex-col gap-2 pt-1"
+              style={{
+                ['--thumb-accent' as any]: thumbTokens.borderHex,
+                ['--thumb-accent-ring' as any]: thumbTokens.selectedRingRgba,
+                ['--thumb-accent-glow' as any]: thumbTokens.selectedGlowRgba,
+                ['--thumb-accent-soft' as any]: thumbTokens.selectedSoftBgRgba,
+                ['--thumb-accent-hover-border' as any]: thumbTokens.hoverBorderRgba,
+                ['--thumb-accent-hover-ring' as any]: thumbTokens.hoverRingRgba,
+                ['--thumb-accent-hover-glow' as any]: thumbTokens.hoverGlowRgba,
+                ['--thumb-accent-hover-bg' as any]: thumbTokens.hoverBgRgba,
+              }}
+            >
               {slides.map((s, idx) => {
                 const isActive = idx === currentSlideIdx;
-                const cleanTitle = s.title?.trim() || '제목 없는 장면';
-                const cleanSub = s.subtitle?.trim();
-                const typeLabel = SLIDE_TYPE_LABEL_MAP[s.type] || '장면';
+                const thumbSlide = previewSlides?.[idx] ?? s;
+                const cleanTitle = thumbSlide.title?.trim() || '제목 없는 장면';
+                const cleanSub = thumbSlide.subtitle?.trim() || undefined;
+                const typeLabel = SLIDE_TYPE_LABEL_MAP[thumbSlide.type] || '장면';
 
                 return (
                   <div
                     key={s.id || idx}
-                    className={`group relative rounded-[3px] transition-colors duration-150 ${
-                      isActive ? 'bg-[var(--studio-surface-alt)]' : 'hover:bg-[var(--studio-surface-alt)]/60'
-                    }`}
+                    data-selected={isActive ? 'true' : 'false'}
+                    className="group relative rounded-[4px] sidebar-slide-card"
                   >
+                    <span
+                      aria-hidden="true"
+                      data-selected={isActive ? 'true' : 'false'}
+                      className="sidebar-slide-rail absolute left-0 top-2 bottom-2 w-[3px] rounded-r-[2px] pointer-events-none"
+                    />
                     <button
                       type="button"
                       onClick={() => setCurrentSlideIdx(idx)}
@@ -234,30 +401,51 @@ export function LeftSidebar({
                         setCurrentSlideIdx(idx);
                         setEditorMode('tiptap');
                       }}
-                      className="w-full text-left px-2.5 py-3 flex items-baseline gap-2.5 cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)]"
+                      className="w-full text-left pl-2.5 pr-2 py-2 flex items-center gap-3 cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] rounded-[4px]"
                     >
-                      <span
-                        className={`text-[11px] font-mono tabular-nums shrink-0 transition-colors ${
-                          isActive
-                            ? 'text-[var(--studio-accent)] font-semibold opacity-100'
-                            : 'opacity-55 group-hover:opacity-85'
-                        }`}
+                      {/* 16:9 Slide Thumbnail with Theme Accent Border Highlight */}
+                      <div
+                        data-selected={isActive ? 'true' : 'false'}
+                        className="slide-thumb-frame relative w-[92px] sm:w-[98px] aspect-video rounded-[3px] overflow-hidden shrink-0 bg-[var(--studio-bg)]"
                       >
-                        {String(idx + 1).padStart(2, '0')}
-                      </span>
+                        <SlideThumbnail
+                          slide={thumbSlide}
+                          themeId={currentThemeId}
+                          currentTheme={resolvedTheme}
+                          isActive={isActive}
+                          fontSetId={currentFontSetId}
+                          className="slide-thumb-inner"
+                        />
+                      </div>
 
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-1.5 text-[11px] font-mono mb-0.5">
-                          <span className={isActive ? 'text-[var(--studio-accent)] font-medium opacity-90' : 'opacity-55'}>
+                      <div className="flex-1 min-w-0 py-0.5">
+                        <div className="flex items-center gap-1.5 text-[11px] font-mono mb-0.5 pr-14">
+                          <span
+                            className={`tabular-nums shrink-0 transition-colors ${
+                              isActive
+                                ? 'font-semibold opacity-100'
+                                : 'opacity-55 group-hover:opacity-95'
+                            }`}
+                            style={isActive ? { color: thumbTokens.borderHex } : undefined}
+                          >
+                            {String(idx + 1).padStart(2, '0')}
+                          </span>
+                          <span className="opacity-30 shrink-0">·</span>
+                          <span
+                            className={`truncate transition-opacity ${
+                              isActive ? 'font-medium opacity-95' : 'opacity-55 group-hover:opacity-85'
+                            }`}
+                            style={isActive ? { color: thumbTokens.borderHex } : undefined}
+                          >
                             {typeLabel}
                           </span>
                         </div>
 
                         <div
-                          className={`font-sans text-[13px] leading-[1.45] tracking-[-0.01em] truncate transition-colors ${
+                          className={`font-sans text-[12.5px] leading-[1.35] tracking-[-0.01em] truncate transition-colors ${
                             isActive
                               ? 'text-[var(--studio-ink)] font-semibold'
-                              : 'text-[var(--studio-ink)] font-medium'
+                              : 'text-[var(--studio-ink)] opacity-85 group-hover:opacity-100 font-medium'
                           }`}
                         >
                           {cleanTitle}
@@ -265,10 +453,10 @@ export function LeftSidebar({
 
                         {cleanSub && (
                           <div
-                            className={`mt-0.5 text-[12px] leading-[1.45] truncate transition-opacity ${
+                            className={`mt-0.5 text-[11.5px] leading-[1.35] truncate transition-opacity ${
                               isActive
                                 ? 'text-[var(--studio-ink)] opacity-75'
-                                : 'text-[var(--studio-ink)] opacity-55 group-hover:opacity-75'
+                                : 'text-[var(--studio-ink)] opacity-50 group-hover:opacity-75'
                             }`}
                           >
                             {cleanSub}
@@ -279,7 +467,7 @@ export function LeftSidebar({
 
                     {/* Visible on active row or hover/focus */}
                     <div
-                      className={`absolute right-2 top-2 flex items-center divide-x divide-[var(--studio-border)] rounded-[3px] bg-[var(--studio-surface)] border border-[var(--studio-border)] overflow-hidden transition-opacity duration-150 ${
+                      className={`absolute right-1.5 top-1.5 flex items-center divide-x divide-[var(--studio-border)] rounded-[3px] bg-[var(--studio-surface)] border border-[var(--studio-border)] overflow-hidden transition-opacity duration-150 shadow-xs ${
                         isActive
                           ? 'opacity-100'
                           : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
@@ -294,9 +482,9 @@ export function LeftSidebar({
                         }}
                         title="편집"
                         aria-label="슬라이드 편집"
-                        className="w-6 h-6 flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-current/6 transition-all cursor-pointer"
+                        className="w-6 h-5 flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-current/6 transition-all cursor-pointer"
                       >
-                        <Pencil className="w-3.5 h-3.5" strokeWidth={1.5} />
+                        <Pencil className="w-3 h-3" strokeWidth={1.5} />
                       </button>
                       {onDuplicateSlide && (
                         <button
@@ -307,9 +495,9 @@ export function LeftSidebar({
                           }}
                           title="복제"
                           aria-label="슬라이드 복제"
-                          className="w-6 h-6 flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-current/6 transition-all cursor-pointer"
+                          className="w-6 h-5 flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-current/6 transition-all cursor-pointer"
                         >
-                          <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          <Copy className="w-3 h-3" strokeWidth={1.5} />
                         </button>
                       )}
                       {onDeleteSlide && slides.length > 1 && (
@@ -321,9 +509,9 @@ export function LeftSidebar({
                           }}
                           title="삭제"
                           aria-label="슬라이드 삭제"
-                          className="w-6 h-6 flex items-center justify-center opacity-60 hover:opacity-100 hover:text-[var(--studio-accent)] hover:bg-current/6 transition-all cursor-pointer"
+                          className="w-6 h-5 flex items-center justify-center opacity-60 hover:opacity-100 hover:text-[var(--studio-accent)] hover:bg-current/6 transition-all cursor-pointer"
                         >
-                          <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          <Trash2 className="w-3 h-3" strokeWidth={1.5} />
                         </button>
                       )}
                     </div>
@@ -355,6 +543,10 @@ export function LeftSidebar({
               onUpdateSlideContent={handleUpdateActiveSlideMarkdown}
               currentThemeId={currentThemeId}
               onFocusChange={onEditingFocusChange}
+              onCursorFocus={() =>
+                onCursorTargetChange?.({ source: 'tiptap', slideIdx: currentSlideIdx })
+              }
+              onRegisterInsertToken={onRegisterTiptapInsert}
             />
           </div>
         )}
@@ -430,11 +622,19 @@ export function LeftSidebar({
             <textarea
               ref={editorRef}
               value={markdown}
-              onFocus={() => onEditingFocusChange?.(true)}
-              onBlur={() => onEditingFocusChange?.(false)}
+              onFocus={() => {
+                onEditingFocusChange?.(true);
+                handleEditorCursorMove();
+              }}
+              onBlur={() => {
+                handleEditorCursorMove();
+                onEditingFocusChange?.(false);
+              }}
               onChange={(e) => {
                 setMarkdown(e.target.value);
+                handleEditorCursorMove();
               }}
+              onSelect={handleEditorCursorMove}
               onKeyUp={handleEditorCursorMove}
               onClick={handleEditorCursorMove}
               onPaste={handlePaste}
@@ -444,7 +644,9 @@ export function LeftSidebar({
             />
           </div>
         )}
-      </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

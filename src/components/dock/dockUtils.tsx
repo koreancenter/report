@@ -132,6 +132,7 @@ export type DrawerType =
   | 'transition'
   | 'data'
   | 'icon'
+  | 'shape'
   | 'image'
   | null;
 

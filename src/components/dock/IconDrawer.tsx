@@ -32,6 +32,7 @@ export const IconDrawer: React.FC<IconDrawerProps> = ({
             <button
               key={cat.id}
               type="button"
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => onSelectIconCategory(cat.id)}
               className={`h-7 px-2.5 rounded-[3px] text-[12px] font-medium transition-colors shrink-0 cursor-pointer ${
                 selectedIconCategory === cat.id
@@ -63,9 +64,10 @@ export const IconDrawer: React.FC<IconDrawerProps> = ({
               <button
                 key={icon.id}
                 type="button"
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => onInsertIcon(icon.id)}
                 className="p-2 rounded-[3px] bg-[var(--studio-surface)] hover:bg-current/6 border border-[var(--studio-border)] hover:border-[var(--studio-border-strong)] flex flex-col items-center justify-center gap-1.5 text-[var(--studio-ink)] opacity-75 hover:opacity-100 hover:text-[var(--studio-accent)] transition-colors cursor-pointer group"
-                title={icon.name}
+                title={`${icon.name} · 텍스트 커서 위치에 삽입`}
               >
                 <SlideIconSvg id={icon.id} size={18} strokeWidth={1.5} />
                 <span className="text-[12px] font-medium text-[var(--studio-ink)] opacity-75 group-hover:opacity-100 truncate w-full text-center">

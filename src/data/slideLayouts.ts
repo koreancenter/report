@@ -1,168 +1,305 @@
-import { SlideData } from '../types';
+import { SlideData, SlideTableData } from '../types';
+import { EDITORIAL_LAYOUTS } from '../constants/layouts';
 
 export interface SlideLayoutDefinition {
   id: string;
   name: string;
   nameKo: string;
   badge: string;
-  category: 'cover' | 'split' | 'quote' | 'two-column' | 'lookbook';
+  category: 'cover' | 'split' | 'quote' | 'two-column' | 'lookbook' | 'diagram';
   description: string;
   layoutPreset: string;
   align?: 'left' | 'center' | 'right';
-  iconType: 'title' | 'split' | 'quote' | 'two-column' | 'grid';
+  iconType: 'title' | 'split' | 'quote' | 'two-column' | 'grid' | 'diagram';
   defaultSample: string;
 }
 
+const LEGACY_LAYOUT_ALIAS_MAP: Record<string, string> = {
+  'big-title-centered': 'cover',
+  'split-image-text': 'visual-split',
+  'image-split': 'visual-split',
+  'quote-highlight': 'quote',
+  'two-column-compare': 'two-column',
+  '2-column': 'two-column',
+  'feature-grid': 'lookbook',
+  'text-focus': 'content-focus',
+  reading: 'content-focus',
+  'image-gallery': 'gallery',
+  narrative: 'split',
+  bullets: 'list',
+  bullet: 'list',
+  metrics: 'stats',
+  metric: 'stats',
+  stat: 'stats',
+  statement: 'quote',
+  manifesto: 'quote',
+  specification: 'terminal',
+};
+
+export function resolveCanonicalLayoutId(layoutId: string): string {
+  const key = (layoutId || '').trim().toLowerCase();
+  return LEGACY_LAYOUT_ALIAS_MAP[key] || key;
+}
+
+const getSample = (id: string, fallback: string): string =>
+  EDITORIAL_LAYOUTS.find((l) => l.id === id)?.sample || fallback;
+
 export const PREDEFINED_SLIDE_LAYOUTS: SlideLayoutDefinition[] = [
   {
-    id: 'big-title-centered',
-    name: 'Big Title Centered',
-    nameKo: '대형 중앙 타이틀',
-    badge: 'Title',
+    id: 'cover',
+    name: 'Title Cover',
+    nameKo: '타이틀 커버',
+    badge: '표지',
     category: 'cover',
     layoutPreset: 'cover',
     align: 'center',
     iconType: 'title',
-    description: '중앙 정렬된 압도적인 헤드라인과 부제목 중심의 프리미엄 표지/간지 레이아웃',
-    defaultSample: `<!-- layout: cover, align: center -->
-# EDITORIAL TITLE
-## 서브 타이틀 및 핵심 테마
-- 2026 선교 전략 보고
-- 현장 사역 프로젝트`
+    description: '중앙 또는 좌측 포컬 헤드라인과 부제목 중심의 프리미엄 표지/간지 레이아웃',
+    defaultSample: getSample(
+      'cover',
+      `<!-- layout: cover, align: center -->\n# EDITORIAL TITLE\n## 서브 타이틀 및 핵심 테마\n- 2026 전략 보고\n- 현장 사역 프로젝트`
+    ),
   },
   {
-    id: 'split-image-text',
-    name: 'Split Image/Text',
-    nameKo: '분할 이미지/텍스트',
-    badge: 'Split',
-    category: 'split',
-    layoutPreset: 'split',
-    align: 'left',
-    iconType: 'split',
-    description: '좌측 핵심 내러티브 타이포와 우측 비주얼/이미지가 4:6으로 조화된 분할 레이아웃',
-    defaultSample: `<!-- layout: split -->
-# STRUCTURAL BALANCE
-## 현장 사역과 사역자의 헌신
-
-![현장 사역 아카이브](https://images.unsplash.com/photo-1544717305-2782549b5136?w=1200&auto=format&fit=crop&q=80)
-
-### 01. 핵심 추진 과제
-- 현지 개척 공동체와의 긴밀한 사역 연대 구축
-- 청년 세대 제자 훈련 및 자립 모델 육성
-- 다음 세대 언어 및 문화 복음화 프로젝트`
-  },
-  {
-    id: 'quote-highlight',
-    name: 'Quote Highlight',
+    id: 'quote',
+    name: 'Editorial Quote',
     nameKo: '인용문 강조',
-    badge: 'Quote',
+    badge: '선언문',
     category: 'quote',
     layoutPreset: 'quote',
     align: 'left',
     iconType: 'quote',
-    description: '선언문, 성경 구절, 핵심 사역 어록을 대형 이탤릭 서체와 인용 바로 부각',
-    defaultSample: `<!-- layout: quote -->
-# MANIFESTO & CALLING
-## 사역의 중심 철학
-
-> "우리가 주목하는 것은 보이는 것이 아니요 보이지 않는 것이니 보이는 것은 잠깐이요 보이지 않는 것은 영원함이라."
-— 고린도후서 4:18
-
-- 믿음으로 전진하는 2026 동남아시아 사역 선언`
+    description: '선언문, 성경 구절, 핵심 어록을 대형 이탤릭 타이포와 출처로 강조',
+    defaultSample: getSample(
+      'quote',
+      `<!-- layout: quote -->\n# MANIFESTO\n## 디자인 철학\n\n> "좋은 디자인은 가능한 한 최소한으로 디자인하는 것이다."\n— DIETER RAMS`
+    ),
   },
   {
-    id: 'two-column-compare',
-    name: 'Two-Column Compare',
-    nameKo: '2열 비교/정리',
-    badge: 'Columns',
-    category: 'two-column',
-    layoutPreset: 'two-column',
+    id: 'split',
+    name: 'Narrative Split',
+    nameKo: '4:6 분할 내러티브',
+    badge: '분할형',
+    category: 'split',
+    layoutPreset: 'split',
     align: 'left',
-    iconType: 'two-column',
-    description: '좌우 2열 대조 또는 병렬적 핵심 아젠다를 균형 있게 배치하는 레이아웃',
-    defaultSample: `<!-- layout: two-column -->
-# 2열 비교 및 추진 전략
-## 현재 국면과 향후 확장 로드맵
-
-### 01. 현황 및 당면 과제
-- 현지 언어 장벽 및 거점 인프라 부족
-- 사역자 재충전 및 지속 가능한 재정 자립 필요
-- 디지털 미디어 선교 콘텐츠 부재
-
-### 02. 확장 및 미래 전략
-- 온·오프라인 하이브리드 제자 훈련 네트워크
-- 로컬 청년 리더 양성을 통한 자립형 거점 교회
-- 글로벌 기도 및 후원 파트너십 허브 연결`
+    iconType: 'split',
+    description: '좌측 제목·요약과 우측 상세 내러티브 및 목록을 4:6 비율로 균형 배치',
+    defaultSample: getSample(
+      'split',
+      `<!-- layout: split -->\n# STRUCTURAL DUALITY\n## 비대칭 분할을 통한 시선 유도\n\n### 핵심 추진 과제\n- 핵심 아젠다 1\n- 핵심 아젠다 2`
+    ),
   },
   {
-    id: 'feature-grid',
+    id: 'visual-split',
+    name: 'Visual Split',
+    nameKo: '비주얼 분할',
+    badge: '이미지분할',
+    category: 'split',
+    layoutPreset: 'visual-split',
+    align: 'left',
+    iconType: 'split',
+    description: '한쪽에 텍스트와 핵심 목록을, 반대쪽에 대표 이미지를 배치하는 비주얼 분할 구성',
+    defaultSample: getSample(
+      'visual-split',
+      `<!-- layout: visual-split -->\n# ARCHITECTURAL PURITY\n## 시각 자료와 텍스트의 균형\n\n- 여백과 빛을 통한 공간적 긴장감 형성\n- 무손실 벡터 텍스트와 고해상도 비주얼 결합`
+    ),
+  },
+  {
+    id: 'lookbook',
     name: 'Editorial Spread',
-    nameKo: '비대칭 매거진 그리드',
-    badge: 'Editorial',
+    nameKo: '에디토리얼 스프레드',
+    badge: '컬렉션',
     category: 'lookbook',
     layoutPreset: 'lookbook',
     align: 'left',
     iconType: 'grid',
-    description: '박스 경계 없이 넉넉한 여백과 비대칭 매거진 비율로 핵심 아젠다를 배치하는 스프레드',
-    defaultSample: `<!-- layout: lookbook -->
-# CORE STRATEGIC PILLARS
-## 3대 핵심 사역 원칙
-
-- SPIRITUAL DEPTH : 깊이 있는 말씀 중심의 제자 훈련과 복음 전파
-- GRASSROOTS EMPOWERMENT : 현지인 리더십 중심의 자립적 사역 생태계 구축
-- SUSTAINABLE IMPACT : 지속 가능한 교육 및 의료 돌봄 선교 인프라 확충`
+    description: '넉넉한 여백과 비대칭 매거진 그리드로 핵심 아젠다와 섹션을 돋보이게 구성',
+    defaultSample: getSample(
+      'lookbook',
+      `<!-- layout: lookbook -->\n# CORE STRATEGIC PILLARS\n## 3대 핵심 추진 기둥\n\n- PILLAR 01 : 첫 번째 핵심 전략과 실행 계획\n- PILLAR 02 : 두 번째 핵심 전략과 현장 실행\n- PILLAR 03 : 세 번째 지속 가능한 확장 전략`
+    ),
   },
   {
     id: 'content-focus',
     name: 'Content Focus',
     nameKo: '본문 집중',
-    badge: 'Reading',
+    badge: '본문집중',
     category: 'quote',
     layoutPreset: 'content-focus',
     align: 'left',
     iconType: 'quote',
-    description: '긴 호흡의 글, 설교, 묵상, 칼럼 등을 읽기 편하게 배치하는 에디토리얼 가독성 중심 레이아웃',
-    defaultSample: `<!-- layout: content-focus -->\n# 신앙과 사역의 본질에 대한 고찰\n## 긴 호흡의 글을 위한 에디토리얼 가독성 중심 레이아웃\n\n우리가 마주하는 수많은 사역의 현장 속에서 가장 중요한 것은 숫자가 아닌 본질입니다. 묵상과 설교, 심도 있는 간증 문단이 자연스럽게 눈에 들어오도록 설계되었습니다.\n\n줄 간격과 폰트 크기가 최적의 비례로 조절되어 장문의 글도 피로감 없이 편안하게 전달됩니다.`
+    description: '긴 호흡의 글, 설교, 칼럼, 서술형 보고를 편안한 독서 폭과 드롭캡으로 배치',
+    defaultSample: getSample(
+      'content-focus',
+      `<!-- layout: content-focus -->\n# 신앙과 사역의 본질에 대한 고찰\n## 긴 호흡의 글을 위한 에디토리얼 가독성 중심 레이아웃\n\n현장의 본질을 깊이 있게 담아내는 장문 중심 슬라이드입니다.`
+    ),
   },
   {
     id: 'gallery',
     name: 'Image Gallery',
     nameKo: '비대칭 이미지 갤러리',
-    badge: 'Gallery',
+    badge: '갤러리',
     category: 'lookbook',
     layoutPreset: 'gallery',
     align: 'left',
     iconType: 'grid',
-    description: '여러 장의 시각 자료를 비대칭 전시 도록 비율로 배치하는 에디토리얼 갤러리',
-    defaultSample: `<!-- layout: gallery -->\n# EDITORIAL GALLERY\n## 비대칭 전시 도록형 이미지 스프레드\n\n![컬렉션 01 - 미니멀 인테리어](https://images.unsplash.com/photo-1598928506311-c55ded91a20c?w=800&auto=format&fit=crop&q=80)\n![컬렉션 02 - 건축 조형미](https://images.unsplash.com/photo-1513694203232-719a280e022f?w=800&auto=format&fit=crop&q=80)`
-  }
+    description: '여러 장의 사진과 도판을 비대칭 전시 도록 비율로 배치하는 갤러리',
+    defaultSample: getSample(
+      'gallery',
+      `<!-- layout: gallery -->\n# EDITORIAL GALLERY\n## 비대칭 딥티크 · 전시 도록형 그리드`
+    ),
+  },
+  {
+    id: 'two-column',
+    name: 'Two-Column Compare',
+    nameKo: '비대칭 2열 대조',
+    badge: '2열분할',
+    category: 'two-column',
+    layoutPreset: 'two-column',
+    align: 'left',
+    iconType: 'two-column',
+    description: '좌우 2개 섹션으로 현황과 전략, 비교 항목을 명확하게 대조 배치',
+    defaultSample: getSample(
+      'two-column',
+      `<!-- layout: two-column -->\n# 2열 비교 분석\n## 현재 단계와 미래 전략 대비\n\n### 현황 및 과제\n- 핵심 과제 1\n- 핵심 과제 2\n\n### 실행 전략\n- 실행 전략 1\n- 실행 전략 2`
+    ),
+  },
+  {
+    id: 'stats',
+    name: 'Annual Stats',
+    nameKo: '연차보고서형 지표',
+    badge: '수치통계',
+    category: 'diagram',
+    layoutPreset: 'stats',
+    align: 'left',
+    iconType: 'diagram',
+    description: '대표 핵심 수치와 보조 지표 원장을 비대칭 타이포그래피로 강조',
+    defaultSample: getSample(
+      'stats',
+      `<!-- layout: stats -->\n# 핵심 성과 지표\n## 숫자와 여백으로 증명하는 성과 요약\n\n- 98% : 현장 만족도\n- 120명 : 참여 인원\n- 14개국 : 협력 네트워크\n- 3.2배 : 전년 대비 성장`
+    ),
+  },
+  {
+    id: 'list',
+    name: 'Numbered List',
+    nameKo: '넘버드 리스트',
+    badge: '목록',
+    category: 'lookbook',
+    layoutPreset: 'list',
+    align: 'left',
+    iconType: 'grid',
+    description: '좌측 제목 컬럼과 우측 번호 매겨진 헤어라인 목록으로 핵심 요점을 정리',
+    defaultSample: getSample(
+      'list',
+      `<!-- layout: list -->\n# 핵심 추진 원칙\n## 명확하고 간결한 실행 목록\n\n- 첫 번째 핵심 원칙\n- 두 번째 핵심 원칙\n- 세 번째 핵심 원칙`
+    ),
+  },
+  {
+    id: 'terminal',
+    name: 'Specification',
+    nameKo: '아키텍처 명세',
+    badge: '명세서',
+    category: 'quote',
+    layoutPreset: 'terminal',
+    align: 'left',
+    iconType: 'grid',
+    description: '고정폭(모노스페이스) 인덱스와 헤어라인으로 시스템 사양·기록을 정갈하게 표현',
+    defaultSample: getSample(
+      'terminal',
+      `<!-- layout: terminal -->\n# ARCHITECTURE SPECIFICATION\n## 시스템 구조 및 세부 명세\n— CORE: High-Typographic Minimal Architecture\n— PERFORMANCE: 0ms Local-First Execution`
+    ),
+  },
+  {
+    id: 'process',
+    name: 'Process Flow',
+    nameKo: '프로세스',
+    badge: '단계 흐름',
+    category: 'diagram',
+    layoutPreset: 'process',
+    align: 'left',
+    iconType: 'diagram',
+    description: '준비에서 정착까지 3~5단계 실행 흐름을 화살표 연결 다이어그램으로 시각화',
+    defaultSample: getSample(
+      'process',
+      `<!-- type: process -->\n# 추진 프로세스\n## 4단계 실행 흐름\n- 1단계 준비 : 현황 조사\n- 2단계 설계 : 전략 수립\n- 3단계 실행 : 파일럿 운영\n- 4단계 확산 : 정착 및 고도화`
+    ),
+  },
+  {
+    id: 'timeline',
+    name: 'Timeline',
+    nameKo: '타임라인',
+    badge: '연혁·일정',
+    category: 'diagram',
+    layoutPreset: 'timeline',
+    align: 'left',
+    iconType: 'diagram',
+    description: '연도·분기별 주요 이정표를 수평 또는 수직 연대기 축으로 배치',
+    defaultSample: getSample(
+      'timeline',
+      `<!-- type: timeline -->\n# 로드맵 타임라인\n## 단계별 핵심 이정표\n- 2024 Q1 : 기반 구축\n- 2025 Q2 : 파일럿 확장\n- 2026 Q4 : 통합 네트워크 완성`
+    ),
+  },
+  {
+    id: 'matrix',
+    name: '2x2 Matrix',
+    nameKo: '2×2 매트릭스',
+    badge: '핵심 비교',
+    category: 'diagram',
+    layoutPreset: 'matrix',
+    align: 'left',
+    iconType: 'diagram',
+    description: '우선순위나 전략 축을 4사분면 격자 레이아웃으로 명쾌하게 분류',
+    defaultSample: getSample(
+      'matrix',
+      `<!-- type: matrix -->\n# 2×2 전략 매트릭스\n## 우선순위 및 파급력 배치\n- Q1 · 즉각 실행 : 핵심 과제 집중\n- Q2 · 전략 육성 : 장기 역량 강화\n- Q3 · 시스템화 : 표준화 및 자동화\n- Q4 · 점검 정리 : 비효율 제거`
+    ),
+  },
 ];
 
+function serializeMarkdownTable(table: SlideTableData): string {
+  if (!table || !table.headers || table.headers.length === 0) return '';
+  const headerLine = `| ${table.headers.join(' | ')} |`;
+  const sepLine = `| ${table.headers.map(() => '---').join(' | ')} |`;
+  const rowLines = (table.rows || []).map(
+    (row) => `| ${table.headers.map((_, idx) => row[idx] ?? '').join(' | ')} |`
+  );
+  return [headerLine, sepLine, ...rowLines].join('\n');
+}
+
+function isStandaloneImageToken(line: string): boolean {
+  return /^!\[[^\]]*\]\s*\([^)]+\)$/.test(line.trim());
+}
+
 /**
- * Reformat an existing slide's content into a targeted predefined layout without losing text.
+ * 기존 슬라이드의 모든 데이터(제목, 부제, 본문, 목록, 표, 이미지, 발표자 노트, 캔버스 객체 등)를
+ * 손실 없이 목표 레이아웃 마크다운 형식으로 재구성합니다.
  */
 export function reformatSlideMarkdown(
   slide: SlideData | undefined,
   layoutId: string,
   rawMarkdownBlock?: string
 ): string {
-  const layoutDef = PREDEFINED_SLIDE_LAYOUTS.find(l => l.id === layoutId) || PREDEFINED_SLIDE_LAYOUTS[0];
+  const canonicalId = resolveCanonicalLayoutId(layoutId);
+  const layoutDef =
+    PREDEFINED_SLIDE_LAYOUTS.find((l) => l.id === canonicalId) ||
+    PREDEFINED_SLIDE_LAYOUTS[0];
 
-  // If no existing content at all, use default sample
   if (!slide && (!rawMarkdownBlock || !rawMarkdownBlock.trim())) {
     return layoutDef.defaultSample.trim();
   }
 
-  // 1. Gather all existing elements from SlideData
-  const title = (slide?.title || 'EDITORIAL SLIDE').trim();
+  const title = (slide?.title || '제목 없는 슬라이드').trim();
   let subtitle = (slide?.subtitle || '').trim();
   const category = slide?.category;
-  const items = slide?.items ? [...slide.items] : [];
+  const items = slide?.items
+    ? slide.items.filter((it) => !isStandaloneImageToken(it))
+    : [];
   const content = slide?.content ? [...slide.content] : [];
   const images = slide?.images ? [...slide.images] : [];
+  const table = slide?.table;
   const speakerNotes = slide?.speakerNotes;
 
-  // Extract quotes and subheadings from content if available
   const existingQuotes: string[] = [];
   const regularParagraphs: string[] = [];
   const subheadings: { title: string; lines: string[] }[] = [];
@@ -171,14 +308,13 @@ export function reformatSlideMarkdown(
   for (const line of content) {
     const trimmed = line.trim();
     if (!trimmed) continue;
+    if (isStandaloneImageToken(trimmed)) continue;
 
     if (trimmed.startsWith('> ')) {
       existingQuotes.push(trimmed.replace(/^>\s*/, ''));
     } else if (trimmed.startsWith('### ')) {
       if (currentSubheading) subheadings.push(currentSubheading);
       currentSubheading = { title: trimmed.replace(/^###\s+/, ''), lines: [] };
-    } else if (trimmed.startsWith('![')) {
-      // Inline image already recorded or keep track
     } else {
       if (currentSubheading) {
         currentSubheading.lines.push(trimmed);
@@ -189,209 +325,354 @@ export function reformatSlideMarkdown(
   }
   if (currentSubheading) subheadings.push(currentSubheading);
 
-  // If subtitle is empty, but we have a paragraph or an item, promote first one if beneficial
-  if (!subtitle && regularParagraphs.length > 0 && layoutId === 'big-title-centered') {
+  if (!subtitle && regularParagraphs.length > 0 && layoutDef.id === 'cover') {
     subtitle = regularParagraphs.shift()!;
   }
 
-  // 2. Build comment tag
-  const commentParts = [`layout: ${layoutDef.layoutPreset}`];
-  if (layoutDef.align && layoutDef.align !== 'left') {
-    commentParts.push(`align: ${layoutDef.align}`);
-  }
-  if (category) {
-    commentParts.push(`category: ${category}`);
-  }
-  const commentTag = `<!-- ${commentParts.join(', ')} -->`;
+  // 스타일 주석 메타데이터 재조립 (불필요한 과거 type/chartType 제거, 배경/패턴/서체/카테고리/아이콘/정렬/표정렬 보존)
+  const isDiagramType =
+    layoutDef.id === 'process' ||
+    layoutDef.id === 'timeline' ||
+    layoutDef.id === 'matrix';
+  const commentParts: string[] = [
+    isDiagramType ? `type: ${layoutDef.id}` : `layout: ${layoutDef.layoutPreset}`,
+  ];
 
-  const sections: string[] = [commentTag];
+  const resolvedAlign =
+    slide?.align && slide.align !== 'left'
+      ? slide.align
+      : layoutDef.id === 'cover' && !slide?.align
+      ? layoutDef.align
+      : undefined;
+  if (resolvedAlign && resolvedAlign !== 'left') {
+    commentParts.push(`align: ${resolvedAlign}`);
+  }
+  if (slide?.fontSize && slide.fontSize !== 'normal') {
+    commentParts.push(`size: ${slide.fontSize}`);
+  }
+  if (category) commentParts.push(`category: ${category}`);
+  if (slide?.background) commentParts.push(`bg: ${slide.background}`);
+  if (slide?.backgroundPattern) commentParts.push(`pattern: ${slide.backgroundPattern}`);
+  if (slide?.fontFamily) commentParts.push(`font: ${slide.fontFamily}`);
+  if (slide?.icon) commentParts.push(`icon: ${slide.icon}`);
+  if (slide?.tableSortable) commentParts.push(`sortable: true`);
 
-  // 3. Title & Subtitle
+  const sections: string[] = [`<!-- ${commentParts.join(', ')} -->`];
+
   sections.push(`# ${title}`);
   if (subtitle) {
     sections.push(`## ${subtitle}`);
   }
 
-  // 4. Layout-specific formatting
-  switch (layoutDef.id) {
-    case 'big-title-centered': {
-      // Big Title Centered: Dramatic, clean typography
-      if (images.length > 0) {
-        images.forEach(img => {
-          sections.push(`\n![${img.alt || title}](${img.url})`);
-        });
-      }
-      if (items.length > 0) {
-        const bulletLines = items.map(it => `- ${it}`).join('\n');
-        sections.push(`\n${bulletLines}`);
-      }
-      if (regularParagraphs.length > 0) {
-        sections.push(`\n${regularParagraphs.join('\n\n')}`);
-      }
-      break;
-    }
-
-    case 'split-image-text': {
-      // Split Image/Text: Needs an image on one side (preserve existing or insert curated editorial visual)
-      let imageMarkdown = '';
-      if (images.length > 0) {
-        imageMarkdown = `![${images[0].alt || title}](${images[0].url})`;
-      } else {
-        imageMarkdown = `![사역 현장 비주얼](https://images.unsplash.com/photo-1544717305-2782549b5136?w=1200&auto=format&fit=crop&q=80)`;
-      }
-      sections.push(`\n${imageMarkdown}`);
-
-      if (regularParagraphs.length > 0) {
-        sections.push(`\n${regularParagraphs.join('\n\n')}`);
-      }
-
-      if (subheadings.length > 0) {
-        subheadings.forEach(sub => {
-          sections.push(`\n### ${sub.title}`);
-          if (sub.lines.length > 0) {
-            sections.push(sub.lines.map(l => (l.startsWith('-') ? l : `- ${l}`)).join('\n'));
-          }
-        });
-      } else if (items.length > 0) {
-        sections.push(`\n### 핵심 아젠다 및 전략`);
-        sections.push(items.map(it => `- ${it}`).join('\n'));
-      }
-      break;
-    }
-
-    case 'quote-highlight': {
-      // Quote Highlight: Features a blockquote and attribution
-      let quoteText = '';
-      let author = '';
-
-      if (existingQuotes.length > 0) {
-        quoteText = existingQuotes[0];
-      } else if (items.length > 0) {
-        quoteText = items[0];
-      } else if (regularParagraphs.length > 0) {
-        quoteText = regularParagraphs[0];
-      } else {
-        quoteText = subtitle || title;
-      }
-
-      // Check if quote text contains author attribution like "quote" — Author
-      const dashMatch = quoteText.match(/^(.*?)\s*[—\-]\s*(.*?)$/);
-      if (dashMatch) {
-        quoteText = dashMatch[1].trim();
-        author = dashMatch[2].trim();
-      } else {
-        author = category ? `${category} 선언` : '현장 사역 보고';
-      }
-
-      // Strip existing wrapping quotes
-      quoteText = quoteText.replace(/^["'“](.*?)["'”]$/, '$1');
-
-      sections.push(`\n> "${quoteText}"\n— ${author}`);
-
-      // Remaining items or paragraphs as contextual details
-      const remainingItems = existingQuotes.length > 0 ? items : items.slice(1);
-      if (remainingItems.length > 0) {
-        sections.push(`\n${remainingItems.map(it => `- ${it}`).join('\n')}`);
-      }
-      const remainingParagraphs = (existingQuotes.length === 0 && regularParagraphs.length > 0)
-        ? regularParagraphs.slice(1)
-        : regularParagraphs;
-      if (remainingParagraphs.length > 0) {
-        sections.push(`\n${remainingParagraphs.join('\n\n')}`);
-      }
-      break;
-    }
-
-    case 'two-column-compare': {
-      // Two-Column Compare: Splits items into 2 columns
-      if (subheadings.length >= 2) {
-        // Already structured as multiple subheadings
-        subheadings.forEach(sub => {
-          sections.push(`\n### ${sub.title}`);
-          if (sub.lines.length > 0) {
-            sections.push(sub.lines.map(l => (l.startsWith('-') ? l : `- ${l}`)).join('\n'));
-          }
-        });
-      } else {
-        const combined = [
-          ...items,
-          ...regularParagraphs.map(p => p.startsWith('-') ? p.slice(1).trim() : p)
-        ];
-
-        if (combined.length === 0) {
-          sections.push(`\n### 01. 현황 및 당면 과제\n- 현장 사역 환경 및 초기 인프라\n- 긴밀한 협력 네트워크 필요성\n\n### 02. 전략 및 비전\n- 지속 가능한 공동체 모델 육성\n- 2026 다음 세대 리더십 활성화`);
-        } else if (combined.length === 1) {
-          sections.push(`\n### 01. 핵심 분석\n- ${combined[0]}\n\n### 02. 실행 전략\n- 적극적인 파트너십 구축 및 확장`);
-        } else {
-          const half = Math.ceil(combined.length / 2);
-          const col1 = combined.slice(0, half);
-          const col2 = combined.slice(half);
-
-          sections.push(`\n### 01. 현황 및 핵심 분석\n${col1.map(c => `- ${c}`).join('\n')}`);
-          sections.push(`\n### 02. 실행 방안 및 비전\n${col2.map(c => `- ${c}`).join('\n')}`);
+  const appendSubheadingsAndItems = (includeHeadingForItems?: string) => {
+    if (subheadings.length > 0) {
+      subheadings.forEach((sub) => {
+        sections.push(`\n### ${sub.title}`);
+        if (sub.lines.length > 0) {
+          sections.push(sub.lines.map((l) => (l.startsWith('-') ? l : `- ${l}`)).join('\n'));
         }
-      }
-      break;
+      });
     }
-
-    case 'feature-grid': {
-      // Feature Grid: Cards formatted as items with title : desc or ### headers
-      if (items.length > 0) {
-        sections.push(`\n${items.map(it => `- ${it}`).join('\n')}`);
-      } else if (regularParagraphs.length > 0) {
-        sections.push(`\n${regularParagraphs.map((p, idx) => `- POINT 0${idx + 1} : ${p}`).join('\n')}`);
-      } else {
-        sections.push(`\n- STRATEGIC PILLAR 01 : 핵심 가치 및 비전\n- STRATEGIC PILLAR 02 : 현장 제자 훈련\n- STRATEGIC PILLAR 03 : 자립형 공동체 육성`);
+    if (items.length > 0) {
+      if (includeHeadingForItems && subheadings.length === 0) {
+        sections.push(`\n### ${includeHeadingForItems}`);
       }
-      break;
+      sections.push(items.map((it) => `- ${it}`).join('\n'));
     }
+  };
 
-    case 'content-focus': {
-      if (images.length > 0) {
-        images.forEach(img => {
-          sections.push(`\n![${img.alt || title}](${img.url})`);
-        });
-      }
+  const appendImages = (max?: number) => {
+    const list = typeof max === 'number' ? images.slice(0, max) : images;
+    if (list.length > 0) {
+      sections.push(
+        `\n${list.map((img) => `![${img.alt || title}](${img.url})`).join('\n')}`
+      );
+    }
+  };
+
+  const appendTable = () => {
+    if (table) {
+      const mdTable = serializeMarkdownTable(table);
+      if (mdTable) sections.push(`\n${mdTable}`);
+    }
+  };
+
+  switch (layoutDef.id) {
+    case 'cover': {
+      appendImages();
       if (existingQuotes.length > 0) {
         sections.push(`\n> "${existingQuotes[0]}"`);
       }
       if (regularParagraphs.length > 0) {
         sections.push(`\n${regularParagraphs.join('\n\n')}`);
       }
-      if (items.length > 0) {
-        sections.push(`\n${items.map(it => `- ${it}`).join('\n')}`);
-      }
+      appendSubheadingsAndItems();
+      appendTable();
       break;
     }
 
-    case 'gallery': {
-      if (images.length > 0) {
-        images.forEach(img => {
-          sections.push(`\n![${img.alt || title}](${img.url})`);
-        });
-      } else {
-        sections.push(`\n![컬렉션 01](https://images.unsplash.com/photo-1598928506311-c55ded91a20c?w=800&auto=format&fit=crop&q=80)`);
-        sections.push(`![컬렉션 02](https://images.unsplash.com/photo-1513694203232-719a280e022f?w=800&auto=format&fit=crop&q=80)`);
+    case 'split': {
+      appendImages();
+      if (existingQuotes.length > 0) {
+        sections.push(`\n> "${existingQuotes[0]}"`);
       }
       if (regularParagraphs.length > 0) {
         sections.push(`\n${regularParagraphs.join('\n\n')}`);
       }
-      if (items.length > 0) {
-        sections.push(`\n${items.map(it => `- ${it}`).join('\n')}`);
-      }
+      appendSubheadingsAndItems();
+      appendTable();
       break;
     }
 
-    default:
-      if (items.length > 0) {
-        sections.push(`\n${items.map(it => `- ${it}`).join('\n')}`);
+    case 'visual-split': {
+      appendImages();
+      if (existingQuotes.length > 0) {
+        sections.push(`\n> "${existingQuotes[0]}"`);
       }
+      if (regularParagraphs.length > 0) {
+        sections.push(`\n${regularParagraphs.join('\n\n')}`);
+      }
+      appendSubheadingsAndItems();
+      appendTable();
       break;
+    }
+
+    case 'quote': {
+      let quoteText = '';
+      let author = '';
+      const consumedItemIndices = new Set<number>();
+      const consumedParaIndices = new Set<number>();
+
+      if (existingQuotes.length > 0) {
+        quoteText = existingQuotes[0];
+        if (items.length > 0) {
+          author = items[0];
+          consumedItemIndices.add(0);
+        }
+      } else if (regularParagraphs.length > 0) {
+        quoteText = regularParagraphs[0];
+        consumedParaIndices.add(0);
+      } else if (items.length > 0) {
+        quoteText = items[0];
+        consumedItemIndices.add(0);
+      } else {
+        quoteText = subtitle || title;
+      }
+
+      const dashMatch = quoteText.match(/^(.*?)\s*[—\-]\s*(.*?)$/);
+      if (dashMatch && !author) {
+        quoteText = dashMatch[1].trim();
+        author = dashMatch[2].trim();
+      } else if (!author) {
+        author = category ? `${category}` : '핵심 선언';
+      }
+
+      quoteText = quoteText.replace(/^["'“”‘’]+|["'“”‘’]+$/g, '').trim();
+      sections.push(`\n> "${quoteText}"\n— ${author}`);
+
+      const remainingItems = items.filter((_, idx) => !consumedItemIndices.has(idx));
+      if (remainingItems.length > 0) {
+        sections.push(`\n${remainingItems.map((it) => `- ${it}`).join('\n')}`);
+      }
+      const remainingParas = regularParagraphs.filter((_, idx) => !consumedParaIndices.has(idx));
+      if (remainingParas.length > 0) {
+        sections.push(`\n${remainingParas.join('\n\n')}`);
+      }
+      subheadings.forEach((sub) => {
+        sections.push(`\n### ${sub.title}`);
+        if (sub.lines.length > 0) {
+          sections.push(sub.lines.join('\n'));
+        }
+      });
+      appendImages();
+      appendTable();
+      break;
+    }
+
+    case 'two-column': {
+      if (subheadings.length >= 2) {
+        subheadings.forEach((sub) => {
+          sections.push(`\n### ${sub.title}`);
+          if (sub.lines.length > 0) {
+            sections.push(sub.lines.map((l) => (l.startsWith('-') ? l : `- ${l}`)).join('\n'));
+          }
+        });
+        if (items.length > 0) {
+          sections.push(items.map((it) => `- ${it}`).join('\n'));
+        }
+      } else {
+        const combined = [
+          ...subheadings.flatMap((s) => [`${s.title}`, ...s.lines]),
+          ...items,
+          ...regularParagraphs.map((p) => (p.startsWith('-') ? p.slice(1).trim() : p)),
+        ].filter(Boolean);
+
+        if (combined.length === 0) {
+          sections.push(
+            `\n### 01. 현황 및 과제\n- 핵심 분석 항목 1\n\n### 02. 실행 및 전략\n- 추진 전략 항목 1`
+          );
+        } else if (combined.length === 1) {
+          sections.push(
+            `\n### 01. 핵심 요약\n- ${combined[0]}\n\n### 02. 세부 실행\n- 확장 전략 및 후속 과제`
+          );
+        } else {
+          const half = Math.ceil(combined.length / 2);
+          const col1 = combined.slice(0, half);
+          const col2 = combined.slice(half);
+          sections.push(`\n### 01. 현황 및 분석\n${col1.map((c) => `- ${c}`).join('\n')}`);
+          sections.push(`\n### 02. 전략 및 실행\n${col2.map((c) => `- ${c}`).join('\n')}`);
+        }
+      }
+      appendImages();
+      appendTable();
+      break;
+    }
+
+    case 'lookbook':
+    case 'list': {
+      const entries = [
+        ...subheadings.map((s) =>
+          s.lines.length > 0 ? `${s.title} : ${s.lines.join(' ')}` : s.title
+        ),
+        ...items,
+      ];
+      if (entries.length > 0) {
+        sections.push(`\n${entries.map((it) => `- ${it}`).join('\n')}`);
+        if (regularParagraphs.length > 0) {
+          sections.push(`\n${regularParagraphs.join('\n\n')}`);
+        }
+      } else if (regularParagraphs.length > 0) {
+        if (layoutDef.id === 'lookbook') {
+          sections.push(
+            `\n${regularParagraphs.map((p, idx) => `- POINT 0${idx + 1} : ${p}`).join('\n')}`
+          );
+        } else {
+          sections.push(`\n${regularParagraphs.map((p) => `- ${p}`).join('\n')}`);
+        }
+      }
+      appendImages();
+      appendTable();
+      break;
+    }
+
+    case 'stats': {
+      const entries = [
+        ...items,
+        ...subheadings.map((s) =>
+          s.lines.length > 0 ? `${s.title} : ${s.lines.join(' ')}` : s.title
+        ),
+        ...regularParagraphs,
+      ].filter(Boolean);
+
+      if (entries.length > 0) {
+        const formatted = entries.map((entry, idx) => {
+          if (entry.includes(':')) return `- ${entry}`;
+          const numMatch = entry.match(
+            /(\d+(?:\.\d+)?%|\b\d+\s*(?:위|개국|명|개처|개교|가정|배|ms|fps|KB|MB)\b)/i
+          );
+          if (numMatch) {
+            const num = numMatch[1];
+            const rest = entry.replace(num, '').trim().replace(/^[:\-\s]+/, '');
+            return `- ${num} : ${rest || '핵심 성과'}`;
+          }
+          return `- 0${idx + 1} : ${entry}`;
+        });
+        sections.push(`\n${formatted.join('\n')}`);
+      } else {
+        sections.push(`\n- 01 : 핵심 지표 입력`);
+      }
+      appendImages();
+      appendTable();
+      break;
+    }
+
+    case 'process':
+    case 'timeline':
+    case 'matrix': {
+      const entries = [
+        ...items,
+        ...subheadings.map((s) =>
+          s.lines.length > 0 ? `${s.title} : ${s.lines.join(' ')}` : s.title
+        ),
+        ...regularParagraphs,
+      ].filter(Boolean);
+      if (entries.length > 0) {
+        sections.push(`\n${entries.map((it) => `- ${it}`).join('\n')}`);
+      }
+      appendImages();
+      appendTable();
+      break;
+    }
+
+    case 'content-focus': {
+      appendImages();
+      if (existingQuotes.length > 0) {
+        sections.push(`\n> "${existingQuotes[0]}"`);
+      }
+      if (regularParagraphs.length > 0) {
+        sections.push(`\n${regularParagraphs.join('\n\n')}`);
+      }
+      appendSubheadingsAndItems();
+      appendTable();
+      break;
+    }
+
+    case 'gallery': {
+      appendImages();
+      if (regularParagraphs.length > 0) {
+        sections.push(`\n${regularParagraphs.join('\n\n')}`);
+      }
+      appendSubheadingsAndItems();
+      appendTable();
+      break;
+    }
+
+    case 'terminal': {
+      if (regularParagraphs.length > 0) {
+        sections.push(`\n${regularParagraphs.join('\n')}`);
+      }
+      appendSubheadingsAndItems();
+      appendImages();
+      appendTable();
+      break;
+    }
+
+    default: {
+      if (regularParagraphs.length > 0) {
+        sections.push(`\n${regularParagraphs.join('\n\n')}`);
+      }
+      appendSubheadingsAndItems();
+      appendImages();
+      appendTable();
+      break;
+    }
   }
 
-  // 5. Append speaker notes if any
   if (speakerNotes) {
     sections.push(`\n<!-- notes: ${speakerNotes} -->`);
+  }
+
+  const preservedDirectives: string[] = [];
+  if (rawMarkdownBlock) {
+    for (const m of rawMarkdownBlock.matchAll(
+      /<!--\s*(?:canvas-objects|object-layouts)\s*:[\s\S]*?-->/gi
+    )) {
+      preservedDirectives.push(m[0].trim());
+    }
+  } else {
+    if (slide?.canvasObjects && slide.canvasObjects.length > 0) {
+      preservedDirectives.push(
+        `<!-- canvas-objects: ${JSON.stringify(slide.canvasObjects)} -->`
+      );
+    }
+    if (slide?.objectLayouts && Object.keys(slide.objectLayouts).length > 0) {
+      preservedDirectives.push(
+        `<!-- object-layouts: ${JSON.stringify(slide.objectLayouts)} -->`
+      );
+    }
+  }
+  if (preservedDirectives.length > 0) {
+    sections.push(`\n${preservedDirectives.join('\n')}`);
   }
 
   return sections.join('\n');

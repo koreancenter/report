@@ -447,6 +447,83 @@ body {
 }
 
 /* ==========================================================================
+   사이드바 & 하단 덱 슬라이드 썸네일 테마 강조 테두리 · 선택/호버 하이라이트
+   ========================================================================== */
+.slide-thumb-frame {
+  border: 1.5px solid var(--studio-border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  transition:
+    border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.slide-thumb-inner {
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
+}
+
+.group:hover .slide-thumb-frame:not([data-selected="true"]) {
+  border-color: var(--thumb-accent-hover-border, var(--studio-accent));
+  box-shadow:
+    0 0 0 2px var(--thumb-accent-hover-ring, rgba(17, 17, 17, 0.14)),
+    0 8px 18px -6px var(--thumb-accent-hover-glow, rgba(17, 17, 17, 0.18));
+  transform: translateY(-1.5px);
+}
+
+.group:hover .slide-thumb-frame:not([data-selected="true"]) .slide-thumb-inner {
+  transform: scale(1.02);
+}
+
+.slide-thumb-frame[data-selected="true"] {
+  border: 2px solid var(--thumb-accent, var(--studio-accent));
+  box-shadow:
+    0 0 0 3px var(--thumb-accent-ring, rgba(17, 17, 17, 0.22)),
+    0 10px 24px -6px var(--thumb-accent-glow, rgba(17, 17, 17, 0.28));
+}
+
+.group:hover .slide-thumb-frame[data-selected="true"] {
+  box-shadow:
+    0 0 0 3.5px var(--thumb-accent-ring, rgba(17, 17, 17, 0.26)),
+    0 12px 26px -5px var(--thumb-accent-glow, rgba(17, 17, 17, 0.34));
+  transform: translateY(-1px);
+}
+
+.sidebar-slide-card {
+  border: 1px solid transparent;
+  background-color: transparent;
+  transition:
+    background-color 160ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.sidebar-slide-card:not([data-selected="true"]):hover {
+  background-color: var(--thumb-accent-hover-bg, var(--studio-surface-alt));
+  border-color: var(--thumb-accent-hover-ring, var(--studio-border-strong));
+}
+
+.sidebar-slide-card[data-selected="true"] {
+  background-color: var(--thumb-accent-soft, var(--studio-surface-alt));
+  border-color: var(--thumb-accent-hover-border, var(--studio-border-strong));
+}
+
+.sidebar-slide-rail {
+  opacity: 0;
+  background-color: var(--thumb-accent, var(--studio-accent));
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.group:hover .sidebar-slide-rail[data-selected="false"] {
+  opacity: 0.48;
+}
+
+.sidebar-slide-rail[data-selected="true"] {
+  opacity: 1;
+}
+
+/* ==========================================================================
    0초 고선명 무손실 벡터 PDF 인쇄 최적화 (Native CSS @media print)
    ========================================================================== */
 @media print {

@@ -94,6 +94,7 @@ export type SlideType =
   | 'quote' 
   | 'lookbook' 
   | 'split'
+  | 'visual-split'
   | 'process'
   | 'timeline'
   | 'matrix';
@@ -106,8 +107,17 @@ export interface ChartDataPoint {
   category?: string;
 }
 
+export type SlideChartType =
+  | 'bar'
+  | 'horizontal-bar'
+  | 'line'
+  | 'area'
+  | 'pie'
+  | 'donut'
+  | 'radar';
+
 export interface ChartConfig {
-  type: 'bar' | 'line';
+  type: SlideChartType;
   title?: string;
   unit?: string;
   dataPoints: ChartDataPoint[];
@@ -130,6 +140,52 @@ export interface SlideTableData {
   rows: string[][];
 }
 
+export type SlideCanvasElementKind =
+  | 'rect'
+  | 'rounded-rect'
+  | 'circle'
+  | 'diamond'
+  | 'triangle'
+  | 'textbox'
+  | 'callout'
+  | 'badge'
+  | 'divider'
+  | 'line'
+  | 'arrow'
+  | 'double-arrow'
+  | 'elbow-arrow'
+  | 'dashed-arrow';
+
+export type SlideCanvasElementFillStyle = 'tinted' | 'filled' | 'outline';
+
+export interface SlideCanvasElement {
+  id: string;
+  kind: SlideCanvasElementKind;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  x2?: number;
+  y2?: number;
+  rotation?: number;
+  color: string;
+  fillStyle?: SlideCanvasElementFillStyle;
+  strokeWidth?: number;
+  dashed?: boolean;
+  arrowStart?: boolean;
+  arrowEnd?: boolean;
+  text?: string;
+  fontSize?: number;
+  align?: 'left' | 'center' | 'right';
+}
+
+export interface SlideObjectTransform {
+  dx?: number;
+  dy?: number;
+  width?: number;
+  height?: number;
+}
+
 export interface SlideData {
   id: number;
   type: SlideType;
@@ -148,14 +204,45 @@ export interface SlideData {
   layoutPreset?: string;
   fontFamily?: string;
   chart?: ChartConfig;
-  chartType?: 'bar' | 'line';
+  chartType?: SlideChartType;
   table?: SlideTableData;
   tableSortable?: boolean;
   speakerNotes?: string;
   icon?: string;
   images?: SlideImage[];
   activeItemIndex?: number;
+  canvasObjects?: SlideCanvasElement[];
+  objectLayouts?: Record<string, SlideObjectTransform>;
 }
+
+export type ActiveTextCursorTarget =
+  | {
+      source: 'markdown';
+      slideIdx: number;
+      start: number;
+      end: number;
+    }
+  | {
+      source: 'tiptap';
+      slideIdx: number;
+    }
+  | {
+      source: 'canvas-field';
+      slideIdx: number;
+      rawText: string;
+      fieldHint?: 'title' | 'subtitle' | 'heading' | 'quote' | 'item' | 'content';
+      start: number;
+      end: number;
+    }
+  | {
+      source: 'canvas-table-cell';
+      slideIdx: number;
+      rowIdx: number;
+      colIdx: number;
+      cellRaw: string;
+      start: number;
+      end: number;
+    };
 
 export type SlideTransitionType = TransitionType;
 

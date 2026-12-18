@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Check, Pipette } from 'lucide-react';
-import { ComplementaryAccent } from '../../utils/themePalettes';
+import { ComplementaryAccent, parseHexRgb } from '../../utils/themePalettes';
 import { isLightHex } from '../../utils/studioTheme';
 
 export interface PaletteDrawerProps {
@@ -9,15 +9,51 @@ export interface PaletteDrawerProps {
   onChangeAccentColor?: (hex: string) => void;
 }
 
+function toNormalizedHex6(hex: string, fallback = '#111111'): string {
+  const rgb = parseHexRgb(hex);
+  if (!rgb) return fallback;
+  const toHex = (n: number) => n.toString(16).padStart(2, '0').toUpperCase();
+  return `#${toHex(rgb.r)}${toHex(rgb.g)}${toHex(rgb.b)}`;
+}
+
 export const PaletteDrawer: React.FC<PaletteDrawerProps> = ({
   complementaryAccents,
   activeAccentHex,
   onChangeAccentColor
 }) => {
+  const normalizedActiveHex = toNormalizedHex6(activeAccentHex);
+  const [hexDraft, setHexDraft] = useState(normalizedActiveHex);
+
+  useEffect(() => {
+    setHexDraft(normalizedActiveHex);
+  }, [normalizedActiveHex]);
+
+  const handleDraftChange = (raw: string) => {
+    const cleaned = raw.trim().toUpperCase();
+    const withHash = cleaned.startsWith('#') ? cleaned : `#${cleaned}`;
+    if (!/^#[0-9A-F]{0,6}$/.test(withHash)) return;
+    setHexDraft(withHash);
+    if (/^#[0-9A-F]{6}$/.test(withHash)) {
+      onChangeAccentColor?.(withHash);
+    }
+  };
+
+  const handleDraftBlur = () => {
+    if (parseHexRgb(hexDraft)) {
+      const normalized = toNormalizedHex6(hexDraft);
+      setHexDraft(normalized);
+      if (normalized !== normalizedActiveHex) {
+        onChangeAccentColor?.(normalized);
+      }
+    } else {
+      setHexDraft(normalizedActiveHex);
+    }
+  };
+
   return (
     <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 w-full">
       {complementaryAccents.map((accent) => {
-        const isSelected = activeAccentHex.toLowerCase() === accent.hex.toLowerCase();
+        const isSelected = normalizedActiveHex.toLowerCase() === accent.hex.toLowerCase();
         const checkColor = isLightHex(accent.hex) ? '#111114' : '#FAF9F5';
 
         return (
@@ -68,23 +104,24 @@ export const PaletteDrawer: React.FC<PaletteDrawerProps> = ({
           <div className="relative w-7 h-7 rounded-[3px] border border-[var(--studio-border-strong)] overflow-hidden shrink-0 cursor-pointer">
             <input
               type="color"
-              value={activeAccentHex}
-              onChange={(e) => onChangeAccentColor?.(e.target.value)}
+              value={normalizedActiveHex}
+              onChange={(e) => onChangeAccentColor?.(e.target.value.toUpperCase())}
               className="absolute -top-3 -left-3 w-14 h-14 cursor-pointer opacity-0"
               title="자유 색상 선택기"
             />
             <div
               className="w-full h-full pointer-events-none"
-              style={{ backgroundColor: activeAccentHex }}
+              style={{ backgroundColor: normalizedActiveHex }}
             />
           </div>
           <input
             type="text"
-            value={activeAccentHex.toUpperCase()}
-            onChange={(e) => {
-              const val = e.target.value.trim();
-              if (/^#[0-9A-Fa-f]{0,6}$/.test(val)) {
-                if (val.length === 7) onChangeAccentColor?.(val);
+            value={hexDraft}
+            onChange={(e) => handleDraftChange(e.target.value)}
+            onBlur={handleDraftBlur}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.currentTarget.blur();
               }
             }}
             className="w-full min-w-0 h-7 bg-[var(--studio-surface)] border border-[var(--studio-border)] rounded-[3px] px-1.5 text-[11px] font-mono text-[var(--studio-ink)] text-center tracking-wider focus:outline-none focus:border-[var(--studio-accent)]"

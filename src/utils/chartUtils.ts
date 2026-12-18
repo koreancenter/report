@@ -1,4 +1,114 @@
-import { ChartConfig, ChartDataPoint, SlideData } from '../types';
+import { ChartConfig, ChartDataPoint, SlideChartType, SlideData } from '../types';
+
+export interface ChartTypeMeta {
+  id: SlideChartType;
+  label: string;
+  shortLabel: string;
+}
+
+export const CHART_TYPE_OPTIONS: ChartTypeMeta[] = [
+  { id: 'bar', label: '막대 차트', shortLabel: '막대' },
+  { id: 'horizontal-bar', label: '가로 막대 차트', shortLabel: '가로 막대' },
+  { id: 'line', label: '꺾은선 차트', shortLabel: '꺾은선' },
+  { id: 'area', label: '영역 차트', shortLabel: '영역' },
+  { id: 'pie', label: '파이 차트', shortLabel: '파이' },
+  { id: 'donut', label: '도넛 차트', shortLabel: '도넛' },
+  { id: 'radar', label: '방사형 차트', shortLabel: '방사형' },
+];
+
+export function getChartTypeLabel(type: SlideChartType): string {
+  return CHART_TYPE_OPTIONS.find((item) => item.id === type)?.label || '막대 차트';
+}
+
+export function parseSlideChartType(raw?: string | null): SlideChartType | undefined {
+  if (!raw) return undefined;
+  const normalized = raw.trim().toLowerCase().replace(/[_\s]+/g, '-');
+  if (
+    normalized === 'horizontal-bar' ||
+    normalized === 'horizontal-bar-chart' ||
+    normalized === 'hbar' ||
+    normalized === '가로막대' ||
+    normalized === '가로-막대'
+  ) {
+    return 'horizontal-bar';
+  }
+  if (normalized === 'area' || normalized === 'area-chart' || normalized === '영역') {
+    return 'area';
+  }
+  if (
+    normalized === 'donut' ||
+    normalized === 'donut-chart' ||
+    normalized === 'doughnut' ||
+    normalized === 'doughnut-chart' ||
+    normalized === '도넛' ||
+    normalized === '원환'
+  ) {
+    return 'donut';
+  }
+  if (
+    normalized === 'pie' ||
+    normalized === 'pie-chart' ||
+    normalized === 'circle' ||
+    normalized === 'circle-chart' ||
+    normalized === '파이' ||
+    normalized === '원형' ||
+    normalized === '원'
+  ) {
+    return 'pie';
+  }
+  if (
+    normalized === 'radar' ||
+    normalized === 'radar-chart' ||
+    normalized === 'spider' ||
+    normalized === '방사형' ||
+    normalized === '레이더'
+  ) {
+    return 'radar';
+  }
+  if (
+    normalized === 'line' ||
+    normalized === 'line-chart' ||
+    normalized === '선형' ||
+    normalized === '꺾은선'
+  ) {
+    return 'line';
+  }
+  if (normalized === 'bar' || normalized === 'bar-chart' || normalized === '막대') {
+    return 'bar';
+  }
+  return undefined;
+}
+
+function hexToRgbTuple(hex: string): [number, number, number] | null {
+  const clean = hex.trim().replace(/^#/, '');
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return null;
+  return [
+    parseInt(clean.slice(0, 2), 16),
+    parseInt(clean.slice(2, 4), 16),
+    parseInt(clean.slice(4, 6), 16),
+  ];
+}
+
+function colorDistance(a: string, b: string): number {
+  const rgbA = hexToRgbTuple(a);
+  const rgbB = hexToRgbTuple(b);
+  if (!rgbA || !rgbB) return 999;
+  return Math.hypot(rgbA[0] - rgbB[0], rgbA[1] - rgbB[1], rgbA[2] - rgbB[2]);
+}
+
+export function getChartSeriesColors(
+  primaryAccent: string,
+  isLight: boolean,
+  count: number
+): string[] {
+  const curatedPool = isLight
+    ? ['#1D4ED8', '#047857', '#D97706', '#6D28D9', '#0E7490', '#BE123C', '#475569', '#0F766E']
+    : ['#60A5FA', '#34D399', '#FBBF24', '#A78BFA', '#22D3EE', '#FB7185', '#CBD5E1', '#2DD4BF'];
+
+  const filtered = curatedPool.filter((c) => colorDistance(c, primaryAccent) > 72);
+  const palette = [primaryAccent, ...filtered];
+  return Array.from({ length: Math.max(1, count) }, (_, i) => palette[i % palette.length]);
+}
 
 /**
  * 텍스트 문자열에서 유효한 숫자값과 단위(%, 명, 개국, 억, 만 등)를 추출합니다.
@@ -191,13 +301,12 @@ export function extractChartData(slide: SlideData): ChartConfig | null {
   // 시계열 데이터 여부 판정 (연도, 월, 분기 패턴이 대다수인 경우 선형 차트를 기본값으로 채택)
   const isTimeSeries = points.filter(p => /(?:\d{2,4}년|\d{1,2}월|Q[1-4]|\d분기|\b20\d\d\b)/.test(p.label)).length >= Math.ceil(points.length * 0.6);
 
-  let defaultType: 'bar' | 'line' = isTimeSeries ? 'line' : 'bar';
+  let defaultType: SlideChartType = isTimeSeries ? 'line' : 'bar';
+  const presetType = parseSlideChartType(slide.layoutPreset);
   if (slide.chartType) {
     defaultType = slide.chartType;
-  } else if (slide.layoutPreset === 'line-chart' || slide.layoutPreset === 'line') {
-    defaultType = 'line';
-  } else if (slide.layoutPreset === 'bar-chart' || slide.layoutPreset === 'bar') {
-    defaultType = 'bar';
+  } else if (presetType) {
+    defaultType = presetType;
   }
 
   return {

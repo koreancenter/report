@@ -109,7 +109,23 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
     return getCuratedFontSet(fontRecommendation.fontSetId);
   }, [fontRecommendation.fontSetId]);
 
+  const contrastEvaluation = useMemo(
+    () => resolveAccessibleTextColor(bgHex, textHex),
+    [bgHex, textHex]
+  );
+
+  const isEditingSavedTheme = Boolean(
+    editingTheme?.id && !editingTheme.id.startsWith('custom-from-')
+  );
+
   if (!isOpen) return null;
+
+  const toColorInputHex = (hex: string, fallback = '#000000'): string => {
+    const rgb = parseHexRgb(hex);
+    if (!rgb) return fallback;
+    const toHex = (n: number) => n.toString(16).padStart(2, '0');
+    return `#${toHex(rgb.r)}${toHex(rgb.g)}${toHex(rgb.b)}`;
+  };
 
   const handleApplyStarterPreset = (preset: ThemeStarterPreset) => {
     setName(preset.name);
@@ -145,11 +161,6 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
     const b = parseInt(clean.slice(4, 6), 16);
     return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.55;
   };
-
-  const contrastEvaluation = useMemo(
-    () => resolveAccessibleTextColor(bgHex, textHex),
-    [bgHex, textHex]
-  );
 
   const handleBgHexChange = (nextBgHex: string) => {
     setBgHex(nextBgHex);
@@ -194,7 +205,7 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
         accentHex,
         recommendedFontSetId: selectedFontSetId,
       },
-      editingTheme?.id,
+      isEditingSavedTheme ? editingTheme?.id : undefined,
       autoSwitchFont
     );
     if (!autoSwitchFont && onChangeFontSet) {
@@ -224,7 +235,7 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
                 id="custom-theme-modal-title"
                 className="font-sans text-[18px] sm:text-[19px] font-bold text-[var(--studio-ink)] tracking-[-0.02em]"
               >
-                {editingTheme ? '커스텀 테마 수정 및 서체 매칭' : '새 커스텀 테마 만들기'}
+                {isEditingSavedTheme ? '커스텀 테마 수정 및 서체 매칭' : '새 커스텀 테마 만들기'}
               </h3>
               <p className="text-[13px] font-medium text-[var(--studio-ink-muted)] mt-1">
                 테마 색상 분위기에 어울리는 서체 세트를 자동으로 추천하고 함께 전환합니다.
@@ -407,7 +418,7 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
                   <div className="flex items-center gap-2 p-2 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface-alt)]">
                     <input
                       type="color"
-                      value={item.value}
+                      value={toColorInputHex(item.value)}
                       onChange={(e) => item.setter(e.target.value)}
                       className="w-6 h-6 rounded-[2px] bg-transparent cursor-pointer p-0 border-0 shrink-0"
                     />
@@ -615,7 +626,7 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
         {/* 3. Modal Footer Actions */}
         <div className="flex items-center justify-between px-6 sm:px-7 py-4 bg-[var(--studio-surface-alt)] border-t border-[var(--studio-border)] shrink-0">
           <div>
-            {editingTheme && onDeleteTheme && (
+            {isEditingSavedTheme && editingTheme && onDeleteTheme && (
               confirmingDelete ? (
                 <div className="flex items-center gap-2">
                   <button

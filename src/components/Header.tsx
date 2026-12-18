@@ -183,8 +183,8 @@ export const Header = React.memo(function Header({
           type="button"
           onClick={onToggleSidebar}
           className="w-8 h-8 rounded-[3px] flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-current/6 focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] transition-all cursor-pointer shrink-0"
-          title={isSidebarOpen ? '사이드바 접기 (Ctrl+\\ / Ctrl+B)' : '사이드바 열기 (Ctrl+\\ / Ctrl+B)'}
-          aria-label="사이드바 토글"
+          title={isSidebarOpen ? '목차 패널 닫기 (Ctrl+\\ / Ctrl+B)' : '목차 패널 열기 (Ctrl+\\ / Ctrl+B)'}
+          aria-label="목차 패널 토글"
         >
           {isSidebarOpen ? (
             <PanelLeftClose className="w-4 h-4" strokeWidth={1.5} />

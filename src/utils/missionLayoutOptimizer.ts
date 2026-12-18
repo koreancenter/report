@@ -169,9 +169,10 @@ export function optimizeSlideForMissionImage(
 
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
-      if (/<!--.*?-->/.test(line)) {
+      const cm = line.match(/<!--([\s\S]*?)-->/);
+      if (cm && !/^\s*(?:notes?|대본|스크립트|메모|canvas-objects|object-layouts)\s*:/i.test(cm[1])) {
         hasComment = true;
-        const updated = line.replace(/<!--(.*?)-->/, (_, inner) => {
+        const updated = line.replace(/<!--([\s\S]*?)-->/, (_, inner) => {
           if (/layout:\s*[^,>]+/i.test(inner)) {
             return `<!--${inner.replace(/layout:\s*[^,>]+/i, 'layout: lookbook')}-->`;
           }
@@ -239,9 +240,10 @@ export function optimizeSlideForMissionImage(
       continue;
     }
 
-    if (/<!--.*?-->/.test(line)) {
+    const cm = line.match(/<!--([\s\S]*?)-->/);
+    if (cm && !/^\s*(?:notes?|대본|스크립트|메모|canvas-objects|object-layouts)\s*:/i.test(cm[1])) {
       commentFound = true;
-      const updated = line.replace(/<!--(.*?)-->/, (_, inner) => {
+      const updated = line.replace(/<!--([\s\S]*?)-->/, (_, inner) => {
         if (/layout:\s*[^,>]+/i.test(inner)) {
           return `<!--${inner.replace(/layout:\s*[^,>]+/i, `layout: ${targetLayout}`)}-->`;
         }

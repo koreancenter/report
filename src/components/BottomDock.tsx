@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Type,
@@ -20,10 +20,11 @@ import {
   Gauge,
   Copy,
   Table2,
-  Zap
+  Zap,
+  Spline
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ThemeId, SlideData, CuratedFontSetId, TransitionType, InsertImageOptions } from '../types';
+import { ThemeId, SlideData, SlideTheme, CuratedFontSetId, TransitionType, InsertImageOptions, SlideCanvasElement, SlideChartType } from '../types';
 import { SLIDE_THEMES } from '../exporter';
 import { getCuratedFontSet } from '../utils/typography';
 import { EDITORIAL_LAYOUTS } from '../constants/layouts';
@@ -39,6 +40,8 @@ import {
   UserGalleryImage
 } from '../utils/userGalleryStorage';
 import { detectMinistryGenre } from '../utils/missionLayoutOptimizer';
+import { analyzeSlideContent } from '../utils/slideContentAnalyzer';
+import { resolveCanonicalLayoutId } from '../data/slideLayouts';
 import { CustomThemeData } from '../utils/customThemes';
 import { StudioThemeId } from '../utils/studioTheme';
 import {
@@ -55,6 +58,7 @@ import { TransitionDrawer } from './dock/TransitionDrawer';
 import { IconDrawer } from './dock/IconDrawer';
 import { ImageDrawer } from './dock/ImageDrawer';
 import { DataDrawer, ChartInputRow } from './dock/DataDrawer';
+import { ShapeDrawer, ShapeCategoryFilter } from './dock/ShapeDrawer';
 
 export type { TransitionType };
 export { TransitionVisualIcon };
@@ -82,6 +86,7 @@ export interface BottomDockProps {
   onChangeStudioTheme?: (themeId: StudioThemeId) => void;
   onPreviewStudioTheme?: (themeId: StudioThemeId | null) => void;
   currentThemeId?: ThemeId;
+  currentTheme?: SlideTheme;
   onChangeTheme?: (themeId: ThemeId) => void;
   customThemes?: CustomThemeData[];
   onOpenCustomThemeModal?: (editingTheme?: CustomThemeData | null) => void;
@@ -90,10 +95,12 @@ export interface BottomDockProps {
   onChangeAccentColor?: (hex: string) => void;
   activeSlide?: SlideData;
   onApplyLayoutToCurrent: (layoutId: string, sampleMarkdown?: string) => void;
+  onChangeSlideAlign?: (align: 'left' | 'center' | 'right') => void;
   onAutoOptimizeAll?: () => void;
   onInsertIcon: (iconId: string) => void;
+  onInsertCanvasElement?: (element: SlideCanvasElement) => void;
   onInsertTable?: (tableMarkdown: string) => void;
-  onInsertChart?: (chartType: 'bar' | 'line', rows: ChartInputRow[]) => void;
+  onInsertChart?: (chartType: SlideChartType, rows: ChartInputRow[]) => void;
   isTableSortable?: boolean;
   onToggleTableSortable?: (sortable: boolean) => void;
   onSortTable?: (colIdx: number, direction?: 'asc' | 'desc') => void;
@@ -205,6 +212,7 @@ function DockButton({
         onMouseLeave={hideTooltip}
         onFocus={scheduleTooltip}
         onBlur={hideTooltip}
+        onMouseDown={(e) => e.preventDefault()}
         onPointerDown={hideTooltip}
         aria-label={ariaLabel}
         aria-pressed={isActive || undefined}
@@ -286,6 +294,7 @@ export function BottomDock({
   onChangeStudioTheme,
   onPreviewStudioTheme,
   currentThemeId = 'studio-bw',
+  currentTheme: currentThemeProp,
   onChangeTheme,
   customThemes = [],
   onOpenCustomThemeModal,
@@ -294,8 +303,10 @@ export function BottomDock({
   onChangeAccentColor,
   activeSlide,
   onApplyLayoutToCurrent,
+  onChangeSlideAlign,
   onAutoOptimizeAll,
   onInsertIcon,
+  onInsertCanvasElement,
   onInsertTable,
   onInsertChart,
   isTableSortable,
@@ -331,6 +342,7 @@ export function BottomDock({
   const [themeFilter, setThemeFilter] = useState<ThemeFilter>('all');
   const [layoutFilter, setLayoutFilter] = useState<LayoutFilter>('all');
   const [fontFilter, setFontFilter] = useState<TypographyFilter>('all');
+  const [shapeFilter, setShapeFilter] = useState<ShapeCategoryFilter>('all');
 
   const [iconSearchTerm, setIconSearchTerm] = useState('');
   const [selectedIconCategory, setSelectedIconCategory] = useState<IconCategory>('faith');
@@ -462,30 +474,32 @@ export function BottomDock({
   const customAccessibleTextHex = customThemeObj
     ? getAccessibleTextColor(customThemeObj.bgHex, customThemeObj.textHex)
     : '';
-  const currentTheme = customThemeObj
-    ? {
-        id: customThemeObj.id,
-        name: customThemeObj.name,
-        bg: `bg-[${customThemeObj.bgHex}]`,
-        text: `text-[${customAccessibleTextHex}]`,
-        accent: 'text-custom-accent',
-        muted: `text-[${customAccessibleTextHex}]/60`,
-        fontFamily: '',
-        fontClass: '',
-        cardBg: `bg-[${customThemeObj.cardHex}]`,
-        accentBg: 'bg-custom-accent-subtle',
-        accentBorder: 'border-custom-accent-subtle',
-        categoryBadge: '사용자 정의',
-        previewColors: {
-          bg: customThemeObj.bgHex,
-          card: customThemeObj.cardHex,
-          text: customAccessibleTextHex,
-          accent: customThemeObj.accentHex
-        },
-        accentHex: customThemeObj.accentHex,
-        isCustom: true
-      }
-    : SLIDE_THEMES[currentThemeId] || SLIDE_THEMES['sejong-editorial'];
+  const currentTheme =
+    currentThemeProp ||
+    (customThemeObj
+      ? {
+          id: customThemeObj.id,
+          name: customThemeObj.name,
+          bg: `bg-[${customThemeObj.bgHex}]`,
+          text: `text-[${customAccessibleTextHex}]`,
+          accent: 'text-custom-accent',
+          muted: `text-[${customAccessibleTextHex}]/60`,
+          fontFamily: '',
+          fontClass: '',
+          cardBg: `bg-[${customThemeObj.cardHex}]`,
+          accentBg: 'bg-custom-accent-subtle',
+          accentBorder: 'border-custom-accent-subtle',
+          categoryBadge: '사용자 정의',
+          previewColors: {
+            bg: customThemeObj.bgHex,
+            card: customThemeObj.cardHex,
+            text: customAccessibleTextHex,
+            accent: customThemeObj.accentHex
+          },
+          accentHex: customThemeObj.accentHex,
+          isCustom: true
+        }
+      : SLIDE_THEMES[currentThemeId] || SLIDE_THEMES['sejong-editorial']);
 
   const complementaryAccents = getComplementaryAccentsForTheme(currentThemeId);
   const activeAccentHex = customAccentColor || currentTheme.previewColors?.accent || '#DFD6C7';
@@ -495,12 +509,20 @@ export function BottomDock({
   const currentAccentName = currentAccent ? currentAccent.name : '사용자 조색';
 
   const currentFontSet = getCuratedFontSet(currentFontSetId);
-  const currentLayoutPreset = EDITORIAL_LAYOUTS.find((l) => l.id === activeSlide?.type) || {
-    id: activeSlide?.type || 'cover',
+  const resolvedLayoutId = resolveCanonicalLayoutId(
+    activeSlide?.layoutPreset || activeSlide?.type || 'cover'
+  );
+  const currentLayoutPreset = EDITORIAL_LAYOUTS.find((l) => l.id === resolvedLayoutId) || {
+    id: resolvedLayoutId || 'cover',
     name: '커스텀 레이아웃',
-    badge: (activeSlide?.type || 'cover').toUpperCase(),
+    badge: (resolvedLayoutId || 'cover').toUpperCase(),
     sample: ''
   };
+
+  const activeAnalysis = useMemo(
+    () => (activeSlide ? analyzeSlideContent(activeSlide, currentSlideIdx, slidesCount) : null),
+    [activeSlide, currentSlideIdx, slidesCount]
+  );
 
   const handleCloseDrawer = () => {
     setActiveDrawer(null);
@@ -634,6 +656,7 @@ export function BottomDock({
                       />
                     )}
                     {activeDrawer === 'icon' && <Shapes className="w-3.5 h-3.5" strokeWidth={1.5} />}
+                    {activeDrawer === 'shape' && <Spline className="w-3.5 h-3.5" strokeWidth={1.5} />}
                     {activeDrawer === 'data' && <Table2 className="w-3.5 h-3.5" strokeWidth={1.5} />}
                     {activeDrawer === 'image' && <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.5} />}
                   </span>
@@ -645,12 +668,18 @@ export function BottomDock({
                     {activeDrawer === 'layout' && '레이아웃'}
                     {activeDrawer === 'transition' && '장면 전환'}
                     {activeDrawer === 'icon' && '심볼'}
+                    {activeDrawer === 'shape' && '도형 · 연결선'}
                     {activeDrawer === 'data' && '데이터 삽입'}
                     {activeDrawer === 'image' && '이미지'}
                   </span>
                   {activeDrawer === 'slides' && (
                     <span className="hidden sm:inline-block text-[11px] font-mono opacity-55 tabular-nums whitespace-nowrap">
                       {String(currentSlideIdx + 1).padStart(2, '0')}번
+                    </span>
+                  )}
+                  {activeDrawer === 'layout' && (
+                    <span className="hidden sm:inline-block text-[12px] font-medium text-[var(--studio-accent)] whitespace-nowrap">
+                      · {currentLayoutPreset.name.split('(')[0].trim()}
                     </span>
                   )}
                   {activeDrawer === 'transition' && (
@@ -661,6 +690,11 @@ export function BottomDock({
                   {activeDrawer === 'image' && ministryContext && (
                     <span className="hidden sm:inline-block text-[11px] font-mono opacity-55 whitespace-nowrap">
                       · {ministryContext.label}
+                    </span>
+                  )}
+                  {activeDrawer === 'icon' && (
+                    <span className="hidden sm:inline-block text-[11px] opacity-55 whitespace-nowrap">
+                      · 텍스트 커서 위치에 삽입
                     </span>
                   )}
                 </div>
@@ -733,6 +767,32 @@ export function BottomDock({
                         onClick={() => setFontFilter(tab.id)}
                         className={`h-6 px-2 rounded-[3px] text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                           fontFilter === tab.id
+                            ? 'bg-current/8 text-[var(--studio-ink)] opacity-100'
+                            : 'text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {activeDrawer === 'shape' && (
+                  <div className="flex items-center gap-0.5 overflow-x-auto luxury-stealth-scroll">
+                    {(
+                      [
+                        { id: 'all', label: '전체' },
+                        { id: 'shapes', label: '도형' },
+                        { id: 'connectors', label: '연결선' },
+                        { id: 'annotations', label: '텍스트·카드' }
+                      ] as const
+                    ).map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setShapeFilter(tab.id)}
+                        className={`h-6 px-2 rounded-[3px] text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                          shapeFilter === tab.id
                             ? 'bg-current/8 text-[var(--studio-ink)] opacity-100'
                             : 'text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6'
                         }`}
@@ -866,6 +926,8 @@ export function BottomDock({
                     ? 'h-[380px] overflow-hidden'
                     : activeDrawer === 'icon' || activeDrawer === 'image'
                     ? 'h-[260px] overflow-hidden'
+                    : activeDrawer === 'layout'
+                    ? 'max-h-[340px] overflow-y-auto custom-scrollbar'
                     : 'max-h-[260px] overflow-y-auto custom-scrollbar'
                 }`}
               >
@@ -874,6 +936,7 @@ export function BottomDock({
                     slides={slides}
                     currentSlideIdx={currentSlideIdx}
                     currentThemeId={currentThemeId}
+                    currentTheme={currentTheme}
                     currentFontSetId={currentFontSetId}
                     onSelectSlide={onSelectSlide}
                     onAddSlide={onAddSlide}
@@ -898,9 +961,6 @@ export function BottomDock({
 
                 {activeDrawer === 'theme' && (
                   <ThemeDrawer
-                    studioThemeId={studioThemeId}
-                    onChangeStudioTheme={onChangeStudioTheme}
-                    onPreviewStudioTheme={onPreviewStudioTheme}
                     currentThemeId={currentThemeId}
                     customThemes={customThemes}
                     onChangeTheme={onChangeTheme}
@@ -921,7 +981,10 @@ export function BottomDock({
                 {activeDrawer === 'layout' && (
                   <LayoutDrawer
                     activeSlide={activeSlide}
+                    activeAnalysis={activeAnalysis}
                     onApplyLayoutToCurrent={onApplyLayoutToCurrent}
+                    onChangeSlideAlign={onChangeSlideAlign}
+                    onAutoOptimizeAll={onAutoOptimizeAll}
                     filter={layoutFilter}
                   />
                 )}
@@ -944,9 +1007,21 @@ export function BottomDock({
                   />
                 )}
 
+                {activeDrawer === 'shape' && (
+                  <ShapeDrawer
+                    activeAccentHex={activeAccentHex}
+                    filter={shapeFilter}
+                    onInsertShape={(element) => {
+                      onInsertCanvasElement?.(element);
+                      if (!isPinned) handleCloseDrawer();
+                    }}
+                  />
+                )}
+
                 {activeDrawer === 'data' && (
                   <DataDrawer
                     activeSlide={activeSlide}
+                    currentTheme={currentTheme}
                     isTableSortable={isTableSortable}
                     onToggleTableSortable={onToggleTableSortable}
                     onSortTable={onSortTable}
@@ -1103,7 +1178,16 @@ export function BottomDock({
 
           <span className="h-3.5 w-[1px] bg-current/15 mx-1.5 shrink-0" aria-hidden="true" />
 
-          {/* Group 3: Insert (데이터, 심볼, 이미지) */}
+          {/* Group 3: Insert (도형, 데이터, 심볼, 이미지) */}
+          <DockButton
+            icon={<Spline className="w-4 h-4" strokeWidth={1.5} />}
+            label="도형"
+            tooltip="도형 및 연결선 삽입"
+            ariaLabel="도형 및 연결선 삽입"
+            isActive={activeDrawer === 'shape'}
+            onClick={() => handleToggleDrawer('shape')}
+          />
+
           <DockButton
             icon={<Table2 className="w-4 h-4" strokeWidth={1.5} />}
             label="데이터"
@@ -1170,10 +1254,6 @@ export function BottomDock({
 
           {/* Flattened Global UI Font Scale Control (90% ~ 145%) */}
           <div className="flex items-center gap-0.5 shrink-0">
-            <span className="hidden xl:inline text-[12px] opacity-60 whitespace-nowrap mr-1">
-              글자 크기
-            </span>
-
             <DockButton
               icon={<Minus className="w-4 h-4" strokeWidth={1.5} />}
               tooltip="글자 축소 (-10%)"

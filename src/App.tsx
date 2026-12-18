@@ -8,7 +8,8 @@ import {
   Clock,
   Scan,
   BookOpen,
-  ClipboardPaste
+  ClipboardPaste,
+  PanelLeft
 } from 'lucide-react';
 import { Header } from './components/Header';
 import { LeftSidebar, SidebarViewMode } from './components/LeftSidebar';
@@ -30,7 +31,7 @@ import {
 } from './utils/vaultCrypto';
 import { motion, AnimatePresence } from 'motion/react';
 import { SLIDE_THEMES, generateSingleHtmlCode } from './exporter';
-import { ExporterConfig, ThemeId, CuratedFontSetId, SlideTheme } from './types';
+import { ExporterConfig, ThemeId, CuratedFontSetId, SlideTheme, ActiveTextCursorTarget } from './types';
 import { applyCuratedTypography, CURATED_FONT_SETS } from './utils/typography';
 import { createThemeWithCustomAccent, hexToRgba } from './utils/themePalettes';
 import { CustomThemeModal } from './components/CustomThemeModal';
@@ -50,6 +51,8 @@ import { autoOptimizeAllSlides } from './utils/slideContentAnalyzer';
 import {
   updateSlideTextInMarkdown,
   SlideTextFieldHint,
+  insertTokenInSlideFieldAtOffset,
+  insertTokenInMarkdownTableCell,
 } from './utils/slideUtils';
 import {
   StudioThemeId,
@@ -57,7 +60,6 @@ import {
   loadStudioTheme,
   saveStudioTheme,
   applyStudioThemeToRoot,
-  getStudioThemeFromSlideThemeId,
 } from './utils/studioTheme';
 import {
   MissionSecurityConfig,
@@ -113,70 +115,208 @@ export default function App() {
   const isAuthenticated = (hasAccountOrPin && !isVaultLockedState) || isGuestSession;
   const isSandboxMode = !isAuthenticated || isGuestSession;
 
-  // 2. Sidebar visibility (Zen Focus Mode), Focus Mode, Active Editing Dimming & Resizable Width (+20% expanded base)
+  // 2. Floating Outline / Editor Window, Focus Mode, Active Editing Dimming
+  const DEFAULT_FLOATING_POS = { x: 16, y: 14 };
+  const DEFAULT_FLOATING_SIZE = { width: 416, height: 620 };
+
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true);
   const [sidebarMode, setSidebarMode] = useState<SidebarViewMode>('outline');
   const [isFocusReadMode, setIsFocusReadMode] = useState<boolean>(false);
   const [isEditingText, setIsEditingText] = useState<boolean>(false);
-  const [sidebarCustomWidth, setSidebarCustomWidth] = useState<number | null>(() => {
-    if (isSandboxMode) return null;
+
+  const mainWorkspaceRef = useRef<HTMLElement | null>(null);
+  const [mainWorkspaceBounds, setMainWorkspaceBounds] = useState<{ width: number; height: number }>({
+    width: typeof window !== 'undefined' ? window.innerWidth : 1280,
+    height: typeof window !== 'undefined' ? Math.max(360, window.innerHeight - 104) : 720,
+  });
+
+  const [floatingPanelPos, setFloatingPanelPos] = useState<{ x: number; y: number }>(() => {
+    if (isSandboxMode) return DEFAULT_FLOATING_POS;
     try {
-      const saved = localStorage.getItem('slideos_sidebar_width');
+      const saved = localStorage.getItem('slideos_floating_panel_pos');
       if (saved) {
-        const parsed = parseInt(saved, 10);
-        if (!Number.isNaN(parsed) && parsed >= 384 && parsed <= 640) {
-          return parsed;
+        const parsed = JSON.parse(saved);
+        if (typeof parsed?.x === 'number' && typeof parsed?.y === 'number') {
+          return { x: parsed.x, y: parsed.y };
         }
       }
     } catch (_) {}
-    return null;
+    return DEFAULT_FLOATING_POS;
   });
-  const [isResizingSidebar, setIsResizingSidebar] = useState<boolean>(false);
+
+  const [floatingPanelSize, setFloatingPanelSize] = useState<{ width: number; height: number }>(() => {
+    if (isSandboxMode) return DEFAULT_FLOATING_SIZE;
+    try {
+      const saved = localStorage.getItem('slideos_floating_panel_size');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (typeof parsed?.width === 'number' && typeof parsed?.height === 'number') {
+          return {
+            width: Math.min(640, Math.max(340, parsed.width)),
+            height: Math.min(960, Math.max(300, parsed.height)),
+          };
+        }
+      }
+    } catch (_) {}
+    return DEFAULT_FLOATING_SIZE;
+  });
+
+  const [isFloatingPanelMinimized, setIsFloatingPanelMinimized] = useState<boolean>(() => {
+    if (isSandboxMode) return false;
+    try {
+      return localStorage.getItem('slideos_floating_panel_minimized') === 'true';
+    } catch (_) {
+      return false;
+    }
+  });
+
+  const [isInteractingFloatingPanel, setIsInteractingFloatingPanel] = useState<boolean>(false);
+
+  const clampedFloatingPanel = useMemo(() => {
+    const pad = 8;
+    const mainW = Math.max(360, mainWorkspaceBounds.width);
+    const mainH = Math.max(320, mainWorkspaceBounds.height);
+    const maxW = Math.max(340, Math.min(640, mainW - pad * 2));
+    const width = Math.round(Math.min(maxW, Math.max(340, floatingPanelSize.width)));
+    const maxH = Math.max(260, mainH - 24);
+    const height = Math.round(Math.min(maxH, Math.max(260, floatingPanelSize.height)));
+    const effectiveHeight = isFloatingPanelMinimized ? 34 : height;
+    const maxX = Math.max(pad, mainW - width - pad);
+    const maxY = Math.max(pad, mainH - effectiveHeight - pad);
+    const x = Math.round(Math.min(maxX, Math.max(pad, floatingPanelPos.x)));
+    const y = Math.round(Math.min(maxY, Math.max(pad, floatingPanelPos.y)));
+    return { x, y, width, height };
+  }, [mainWorkspaceBounds, floatingPanelSize, floatingPanelPos, isFloatingPanelMinimized]);
 
   const handleSelectSidebarMode = useCallback((mode: SidebarViewMode) => {
     setIsSidebarOpen(true);
+    setIsFloatingPanelMinimized(false);
     setSidebarMode(mode);
   }, []);
 
-  const handleStartSidebarResize = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    const startX = e.clientX;
-    const asideEl = (e.currentTarget.parentElement as HTMLElement | null);
-    const startWidth = asideEl ? asideEl.getBoundingClientRect().width : (sidebarCustomWidth ?? 428);
-    setIsResizingSidebar(true);
-
-    const onMouseMove = (moveEvt: MouseEvent) => {
-      const maxAllowed = Math.min(640, Math.max(460, Math.floor(window.innerWidth * 0.48)));
-      const nextWidth = Math.round(Math.min(maxAllowed, Math.max(384, startWidth + (moveEvt.clientX - startX))));
-      setSidebarCustomWidth(nextWidth);
-    };
-
-    const onMouseUp = () => {
-      setIsResizingSidebar(false);
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onMouseUp);
-      setSidebarCustomWidth((latest) => {
-        if (latest !== null && !isSandboxMode) {
-          try {
-            localStorage.setItem('slideos_sidebar_width', String(latest));
-          } catch (_) {}
-        }
-        return latest;
-      });
-    };
-
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('mouseup', onMouseUp);
-  }, [sidebarCustomWidth, isSandboxMode]);
-
-  const handleResetSidebarWidth = useCallback(() => {
-    setSidebarCustomWidth(null);
+  const handleResetFloatingPanel = useCallback(() => {
+    setFloatingPanelPos(DEFAULT_FLOATING_POS);
+    setFloatingPanelSize(DEFAULT_FLOATING_SIZE);
+    setIsFloatingPanelMinimized(false);
     if (!isSandboxMode) {
       try {
-        localStorage.removeItem('slideos_sidebar_width');
+        localStorage.removeItem('slideos_floating_panel_pos');
+        localStorage.removeItem('slideos_floating_panel_size');
+        localStorage.removeItem('slideos_floating_panel_minimized');
       } catch (_) {}
     }
   }, [isSandboxMode]);
+
+  const handleToggleFloatingMinimize = useCallback(() => {
+    setIsFloatingPanelMinimized((prev) => {
+      const next = !prev;
+      if (!isSandboxMode) {
+        try {
+          localStorage.setItem('slideos_floating_panel_minimized', String(next));
+        } catch (_) {}
+      }
+      return next;
+    });
+  }, [isSandboxMode]);
+
+  const handleStartFloatingDrag = useCallback((e: React.PointerEvent<HTMLElement>) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const originX = clampedFloatingPanel.x;
+    const originY = clampedFloatingPanel.y;
+    const panelW = clampedFloatingPanel.width;
+    const panelH = isFloatingPanelMinimized ? 34 : clampedFloatingPanel.height;
+
+    const mainEl = mainWorkspaceRef.current;
+    const rect = mainEl?.getBoundingClientRect();
+    const mainW = rect ? rect.width : mainWorkspaceBounds.width;
+    const mainH = rect ? rect.height : mainWorkspaceBounds.height;
+    const pad = 8;
+    const maxX = Math.max(pad, mainW - panelW - pad);
+    const maxY = Math.max(pad, mainH - panelH - pad);
+
+    setIsInteractingFloatingPanel(true);
+    let latestPos = { x: originX, y: originY };
+
+    const onMove = (ev: PointerEvent) => {
+      const nextX = Math.round(Math.min(maxX, Math.max(pad, originX + (ev.clientX - startX))));
+      const nextY = Math.round(Math.min(maxY, Math.max(pad, originY + (ev.clientY - startY))));
+      latestPos = { x: nextX, y: nextY };
+      setFloatingPanelPos(latestPos);
+    };
+
+    const onUp = () => {
+      setIsInteractingFloatingPanel(false);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      if (!isSandboxMode) {
+        try {
+          localStorage.setItem('slideos_floating_panel_pos', JSON.stringify(latestPos));
+        } catch (_) {}
+      }
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  }, [clampedFloatingPanel, isFloatingPanelMinimized, mainWorkspaceBounds, isSandboxMode]);
+
+  const handleStartFloatingResize = useCallback(
+    (edge: 'right' | 'bottom' | 'corner') => (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const originW = clampedFloatingPanel.width;
+      const originH = clampedFloatingPanel.height;
+      const originX = clampedFloatingPanel.x;
+      const originY = clampedFloatingPanel.y;
+
+      const mainEl = mainWorkspaceRef.current;
+      const rect = mainEl?.getBoundingClientRect();
+      const mainW = rect ? rect.width : mainWorkspaceBounds.width;
+      const mainH = rect ? rect.height : mainWorkspaceBounds.height;
+      const maxW = Math.max(340, Math.min(640, mainW - originX - 8));
+      const maxH = Math.max(260, mainH - originY - 8);
+
+      setIsInteractingFloatingPanel(true);
+      let latestSize = { width: originW, height: originH };
+
+      const onMove = (ev: PointerEvent) => {
+        const nextW =
+          edge === 'right' || edge === 'corner'
+            ? Math.round(Math.min(maxW, Math.max(340, originW + (ev.clientX - startX))))
+            : originW;
+        const nextH =
+          edge === 'bottom' || edge === 'corner'
+            ? Math.round(Math.min(maxH, Math.max(260, originH + (ev.clientY - startY))))
+            : originH;
+        latestSize = { width: nextW, height: nextH };
+        setFloatingPanelSize(latestSize);
+      };
+
+      const onUp = () => {
+        setIsInteractingFloatingPanel(false);
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+        if (!isSandboxMode) {
+          try {
+            localStorage.setItem('slideos_floating_panel_size', JSON.stringify(latestSize));
+          } catch (_) {}
+        }
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    },
+    [clampedFloatingPanel, mainWorkspaceBounds, isSandboxMode]
+  );
 
   const toggleFocusReadMode = useCallback(() => {
     const nextMode = !isFocusReadMode;
@@ -225,11 +365,19 @@ export default function App() {
     handleInsertIconToCurrentSlide,
     handleInsertTableToCurrentSlide,
     handleInsertChartToCurrentSlide,
+    handleUpdateChartTypeToCurrentSlide,
     onSortTable,
     onEditTableCell,
     tableSortState,
     handleApplyLayoutToCurrent,
+    handleChangeSlideAlign,
     handleInsertImageToCurrentSlide,
+    handleInsertCanvasElement,
+    handleUpdateCanvasElement,
+    handleReorderCanvasElement,
+    handleUpdateObjectLayout,
+    pendingSelectElementToken,
+    consumePendingSelectElement,
     copiedSlideObject,
     handleCopySlideObject,
     handleCutSlideObject,
@@ -423,7 +571,26 @@ export default function App() {
     onToast: addToast
   });
 
-  // Re-scale canvas when Focus Read Mode, UI Font Scale, or Sidebar Width changes
+  useEffect(() => {
+    const el = mainWorkspaceRef.current;
+    if (!el) return;
+    const updateBounds = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setMainWorkspaceBounds({ width: rect.width, height: rect.height });
+      }
+    };
+    updateBounds();
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(updateBounds);
+      observer.observe(el);
+      return () => observer.disconnect();
+    }
+    window.addEventListener('resize', updateBounds);
+    return () => window.removeEventListener('resize', updateBounds);
+  }, [isAuthenticated, isFullscreen, isFocusReadMode]);
+
+  // Re-scale canvas when Focus Read Mode or UI Font Scale changes
   useEffect(() => {
     resizeSlides();
     const t1 = setTimeout(resizeSlides, 60);
@@ -434,7 +601,7 @@ export default function App() {
       clearTimeout(t2);
       clearTimeout(t3);
     };
-  }, [isFocusReadMode, uiFontScale, sidebarCustomWidth, resizeSlides]);
+  }, [isFocusReadMode, uiFontScale, resizeSlides]);
 
   // 6. Presentation Transition Indicator
   const [showTransitionIndicator, setShowTransitionIndicator] = useState<boolean>(false);
@@ -485,6 +652,14 @@ export default function App() {
 
   const [isSlidesDrawerOpen, setIsSlidesDrawerOpen] = useState(false);
 
+  useEffect(() => {
+    const handleOpenImageDrawer = () => {
+      setIsImageGalleryOpen(true);
+    };
+    window.addEventListener('atelier-open-image-drawer', handleOpenImageDrawer);
+    return () => window.removeEventListener('atelier-open-image-drawer', handleOpenImageDrawer);
+  }, [setIsImageGalleryOpen]);
+
   // 전체 슬라이드 덱 일괄 자동 최적화 (텍스트 과다 ➔ 본문 집중, 이미지 중심 ➔ 이미지 갤러리)
   const handleAutoOptimizeAllSlides = useCallback(() => {
     const result = autoOptimizeAllSlides(slides, markdown);
@@ -513,6 +688,112 @@ export default function App() {
     [currentSlideIdx, setMarkdown]
   );
 
+  const activeTextCursorRef = useRef<ActiveTextCursorTarget | null>(null);
+  const tiptapInsertFnRef = useRef<((token: string) => boolean) | null>(null);
+  const markdownRef = useRef(markdown);
+  markdownRef.current = markdown;
+  const currentSlideIdxRef = useRef(currentSlideIdx);
+  currentSlideIdxRef.current = currentSlideIdx;
+
+  useEffect(() => {
+    if (activeTextCursorRef.current && activeTextCursorRef.current.slideIdx !== currentSlideIdx) {
+      activeTextCursorRef.current = null;
+    }
+  }, [currentSlideIdx]);
+
+  const handleCursorTargetChange = useCallback((target: ActiveTextCursorTarget | null) => {
+    activeTextCursorRef.current = target;
+  }, []);
+
+  const handleRegisterTiptapInsert = useCallback(
+    (fn: ((token: string) => boolean) | null) => {
+      tiptapInsertFnRef.current = fn;
+    },
+    []
+  );
+
+  const handleInsertIconAtCursor = useCallback(
+    (iconId: string) => {
+      const token = `:${iconId}: `;
+      const ev = new CustomEvent('atelier-insert-symbol', {
+        detail: { token },
+        cancelable: true,
+      });
+      if (!window.dispatchEvent(ev)) {
+        return;
+      }
+
+      const target = activeTextCursorRef.current;
+      const activeIdx = currentSlideIdxRef.current;
+
+      if (target && target.slideIdx === activeIdx) {
+        if (target.source === 'tiptap') {
+          if (tiptapInsertFnRef.current?.(token)) {
+            return;
+          }
+        } else if (target.source === 'markdown') {
+          const currentMd = markdownRef.current;
+          const safeStart = Math.max(0, Math.min(currentMd.length, target.start));
+          const safeEnd = Math.max(safeStart, Math.min(currentMd.length, target.end));
+          const updated =
+            currentMd.slice(0, safeStart) + token + currentMd.slice(safeEnd);
+          setMarkdown(updated);
+          const nextCursor = safeStart + token.length;
+          activeTextCursorRef.current = {
+            ...target,
+            start: nextCursor,
+            end: nextCursor,
+          };
+          return;
+        } else if (target.source === 'canvas-field') {
+          const res = insertTokenInSlideFieldAtOffset(
+            markdownRef.current,
+            activeIdx,
+            target.rawText,
+            target.start,
+            target.end,
+            token,
+            target.fieldHint
+          );
+          if (res) {
+            setMarkdown(res.updatedMarkdown);
+            activeTextCursorRef.current = {
+              ...target,
+              rawText: res.nextRawText,
+              start: res.nextCursorOffset,
+              end: res.nextCursorOffset,
+            };
+            return;
+          }
+        } else if (target.source === 'canvas-table-cell') {
+          const res = insertTokenInMarkdownTableCell(
+            markdownRef.current,
+            activeIdx,
+            target.rowIdx,
+            target.colIdx,
+            target.cellRaw,
+            target.start,
+            target.end,
+            token
+          );
+          if (res) {
+            setMarkdown(res.updatedMarkdown);
+            activeTextCursorRef.current = {
+              ...target,
+              cellRaw: res.nextCellRaw,
+              start: res.nextCursorOffset,
+              end: res.nextCursorOffset,
+            };
+            return;
+          }
+        }
+      }
+
+      handleInsertIconToCurrentSlide(iconId);
+    },
+    [setMarkdown, handleInsertIconToCurrentSlide]
+  );
+
   // 8. Session Transition Helpers (Sandbox Isolation vs Hydrated Owner Storage)
   const handleOpenLegalNotice = useCallback(
     (tab: LegalTabKey = 'privacy') => {
@@ -524,7 +805,9 @@ export default function App() {
 
   const resetWorkspaceToSandbox = useCallback(() => {
     enterGuestSandbox();
-    setSidebarCustomWidth(null);
+    setFloatingPanelPos(DEFAULT_FLOATING_POS);
+    setFloatingPanelSize(DEFAULT_FLOATING_SIZE);
+    setIsFloatingPanelMinimized(false);
     setTransitionDuration(0.3);
     setUiFontScale(1);
     setCustomAccentColor(null);
@@ -551,15 +834,33 @@ export default function App() {
   const hydrateWorkspaceFromStorage = useCallback(() => {
     reloadFromStorage();
     try {
-      const savedWidth = localStorage.getItem('slideos_sidebar_width');
-      if (savedWidth) {
-        const parsed = parseInt(savedWidth, 10);
-        setSidebarCustomWidth(!Number.isNaN(parsed) && parsed >= 384 && parsed <= 640 ? parsed : null);
+      const savedPos = localStorage.getItem('slideos_floating_panel_pos');
+      if (savedPos) {
+        const p = JSON.parse(savedPos);
+        setFloatingPanelPos(
+          typeof p?.x === 'number' && typeof p?.y === 'number'
+            ? { x: p.x, y: p.y }
+            : DEFAULT_FLOATING_POS
+        );
       } else {
-        setSidebarCustomWidth(null);
+        setFloatingPanelPos(DEFAULT_FLOATING_POS);
       }
+      const savedSize = localStorage.getItem('slideos_floating_panel_size');
+      if (savedSize) {
+        const s = JSON.parse(savedSize);
+        setFloatingPanelSize(
+          typeof s?.width === 'number' && typeof s?.height === 'number'
+            ? { width: Math.min(640, Math.max(340, s.width)), height: Math.min(960, Math.max(300, s.height)) }
+            : DEFAULT_FLOATING_SIZE
+        );
+      } else {
+        setFloatingPanelSize(DEFAULT_FLOATING_SIZE);
+      }
+      setIsFloatingPanelMinimized(localStorage.getItem('slideos_floating_panel_minimized') === 'true');
     } catch {
-      setSidebarCustomWidth(null);
+      setFloatingPanelPos(DEFAULT_FLOATING_POS);
+      setFloatingPanelSize(DEFAULT_FLOATING_SIZE);
+      setIsFloatingPanelMinimized(false);
     }
 
     const loadedStudioTheme = loadStudioTheme();
@@ -616,7 +917,7 @@ export default function App() {
       clearTimeout(t2);
       clearTimeout(t3);
     };
-  }, [isAuthenticated, isFocusReadMode, uiFontScale, sidebarCustomWidth, resizeSlides]);
+  }, [isAuthenticated, isFocusReadMode, uiFontScale, resizeSlides]);
 
   const handleEnterGuest = useCallback(() => {
     closeAllModals();
@@ -755,21 +1056,24 @@ export default function App() {
   }, [isSandboxMode, addToast]);
 
   const handleChangeTheme = useCallback((themeId: ThemeId) => {
-    setExportConfig(prev => ({ ...prev, themeId }));
-    const matchedStudio = getStudioThemeFromSlideThemeId(themeId);
-    if (matchedStudio) {
-      setStudioThemeId(matchedStudio);
-      if (!isSandboxMode) {
-        saveStudioTheme(matchedStudio);
-      }
-      applyStudioThemeToRoot(matchedStudio);
-    }
+    setCustomAccentColor(null);
+    setExportConfig(prev => ({
+      ...prev,
+      themeId,
+      customAccentColor: undefined,
+    }));
     if (!isSandboxMode) {
       try {
         localStorage.setItem('atelier_slide_theme_id', themeId);
+        localStorage.removeItem('atelier_slide_accent_color');
       } catch (_) {}
     }
-  }, [isSandboxMode]);
+    const targetTheme = allThemes[themeId] || SLIDE_THEMES[themeId];
+    if (targetTheme) {
+      const cleanName = targetTheme.name.split('(')[0].trim();
+      addToast('info', `'${cleanName}' 테마가 슬라이드에 적용되었습니다.`, '슬라이드 테마');
+    }
+  }, [isSandboxMode, allThemes, addToast]);
 
   const handleChangeAccentColor = useCallback((hex: string) => {
     const nextVal = hex && hex.trim() ? hex.trim() : null;
@@ -1018,9 +1322,9 @@ export default function App() {
         displayExportConfig,
         displayDocTitle || "Report M Presentation",
         activeFontSetId,
-        baseTheme
+        currentTheme
       ),
-    [displaySlides, displayExportConfig, displayDocTitle, activeFontSetId, baseTheme]
+    [displaySlides, displayExportConfig, displayDocTitle, activeFontSetId, currentTheme]
   );
 
   // Mission Security Phase 3: Zero-Knowledge Export Passcode Encryption (memory-only state declared above)
@@ -1191,12 +1495,6 @@ export default function App() {
       <div
         data-studio-theme={effectiveStudioThemeId}
         data-studio-tone={effectiveStudioThemeDef.tone}
-        style={{
-          ['--studio-sidebar-lg-w' as any]:
-            sidebarCustomWidth !== null
-              ? `clamp(384px, ${sidebarCustomWidth}px, min(640px, 48vw))`
-              : 'clamp(428px, calc(428px * max(1, var(--ui-font-scale, 1) * 0.92)), 538px)'
-        }}
         className="app-workspace-layout flex flex-col h-screen w-full bg-[var(--studio-bg)] text-[var(--studio-ink)] overflow-hidden font-sans transition-colors duration-200"
       >
         {!isAuthenticated ? (
@@ -1300,70 +1598,107 @@ export default function App() {
               />
             )}
 
-            {/* 2. Workspace: Left Sidebar + Center Stage */}
-            <main className="flex flex-1 overflow-hidden relative bg-[var(--studio-bg)] select-none">
-          
-          {/* Left Sidebar with Crisp 1px Hairline Separation & Min Width (>=384px) */}
-          <aside className={`relative h-full shrink-0 bg-[var(--studio-surface)] z-20 flex flex-col overflow-hidden ${
-            isResizingSidebar ? '' : 'transition-all duration-300 ease-in-out'
-          } ${
-            (isSidebarOpen && !isFocusReadMode)
-              ? 'w-[min(86vw,384px)] md:w-[384px] lg:w-[var(--studio-sidebar-lg-w)] opacity-100'
-              : 'w-0 opacity-0 pointer-events-none'
-          }`}>
-            <div className="w-[min(86vw,384px)] md:w-[384px] lg:w-[var(--studio-sidebar-lg-w)] h-full flex flex-col overflow-hidden shrink-0">
+            {/* 2. Workspace: Full-Bleed Stage + Floating Outline/Editor Window */}
+            <main
+              ref={mainWorkspaceRef}
+              className="flex flex-1 overflow-hidden relative bg-[var(--studio-bg)] select-none"
+            >
+
+          {/* Draggable & Resizable Floating Outline/Editor Window */}
+          {isSidebarOpen && !isFocusReadMode && !isFullscreen && (
+            <div
+              role="dialog"
+              aria-label="탐색 및 원고 편집 플로팅 패널"
+              style={{
+                left: `${clampedFloatingPanel.x}px`,
+                top: `${clampedFloatingPanel.y}px`,
+                width: `${clampedFloatingPanel.width}px`,
+                height: isFloatingPanelMinimized ? 'auto' : `${clampedFloatingPanel.height}px`,
+              }}
+              className={`no-print absolute z-30 flex flex-col rounded-[4px] bg-[var(--studio-surface)] border border-[var(--studio-border-strong)] shadow-[0_18px_48px_-12px_rgba(0,0,0,0.28)] overflow-hidden ${
+                isInteractingFloatingPanel ? '' : 'transition-[box-shadow] duration-150'
+              }`}
+            >
               <LeftSidebar
                 markdown={markdown}
                 setMarkdown={setMarkdown}
                 slides={slides}
+                previewSlides={displaySlides}
                 currentSlideIdx={currentSlideIdx}
                 setCurrentSlideIdx={changeSlideIdx}
-                currentThemeId={exportConfig.themeId}
+                currentThemeId={activeCanvasThemeId}
+                currentTheme={currentTheme}
+                currentFontSetId={activeFontSetId}
                 viewMode={sidebarMode}
                 onChangeViewMode={setSidebarMode}
                 onAddSlide={() => handleAddSlide()}
                 onDuplicateSlide={(idx) => handleDuplicateSlide(idx)}
                 onDeleteSlide={(idx) => handleDeleteSlide(idx)}
                 onEditingFocusChange={setIsEditingText}
+                onCursorTargetChange={handleCursorTargetChange}
+                onRegisterTiptapInsert={handleRegisterTiptapInsert}
+                floatingControls={{
+                  isMinimized: isFloatingPanelMinimized,
+                  onToggleMinimize: handleToggleFloatingMinimize,
+                  onResetPosition: handleResetFloatingPanel,
+                  onClose: () => setIsSidebarOpen(false),
+                  onStartDrag: handleStartFloatingDrag,
+                }}
               />
+
+              {/* Interactive Edge & Corner Resize Handles */}
+              {!isFloatingPanelMinimized && (
+                <>
+                  <div
+                    role="separator"
+                    aria-orientation="vertical"
+                    aria-label="패널 가로 크기 조절"
+                    onPointerDown={handleStartFloatingResize('right')}
+                    onDoubleClick={handleResetFloatingPanel}
+                    title="드래그하여 패널 너비 조절 · 더블클릭 시 초기화"
+                    className="absolute top-8 right-0 bottom-3 w-1.5 z-20 cursor-ew-resize hover:bg-[var(--studio-accent)]/35 transition-colors"
+                  />
+                  <div
+                    role="separator"
+                    aria-orientation="horizontal"
+                    aria-label="패널 세로 크기 조절"
+                    onPointerDown={handleStartFloatingResize('bottom')}
+                    onDoubleClick={handleResetFloatingPanel}
+                    title="드래그하여 패널 높이 조절 · 더블클릭 시 초기화"
+                    className="absolute left-0 right-3 bottom-0 h-1.5 z-20 cursor-ns-resize hover:bg-[var(--studio-accent)]/35 transition-colors"
+                  />
+                  <div
+                    onPointerDown={handleStartFloatingResize('corner')}
+                    onDoubleClick={handleResetFloatingPanel}
+                    title="드래그하여 패널 크기 조절 · 더블클릭 시 초기화"
+                    aria-label="패널 크기 조절 핸들"
+                    className="absolute right-0 bottom-0 w-3.5 h-3.5 z-30 cursor-nwse-resize flex items-end justify-end p-0.5 text-[var(--studio-ink-muted)] hover:text-[var(--studio-accent)] transition-colors"
+                  >
+                    <svg viewBox="0 0 10 10" className="w-2.5 h-2.5" aria-hidden="true">
+                      <path
+                        d="M2 9L9 2M5.5 9L9 5.5"
+                        stroke="currentColor"
+                        strokeWidth="1.25"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  </div>
+                </>
+              )}
             </div>
+          )}
 
-            {/* Interactive Sidebar Width Drag Handle (Desktop) */}
-            {isSidebarOpen && !isFocusReadMode && !isFullscreen && (
-              <div
-                role="separator"
-                aria-orientation="vertical"
-                aria-label="사이드바 폭 조절"
-                onMouseDown={handleStartSidebarResize}
-                onDoubleClick={handleResetSidebarWidth}
-                title="드래그하여 패널 폭 조절 (최소 384px ~ 최대 640px · 더블클릭 시 기본 폭 복원)"
-                className={`hidden lg:block absolute top-0 right-0 bottom-0 w-1.5 z-20 cursor-col-resize transition-colors ${
-                  isResizingSidebar
-                    ? 'bg-[var(--studio-accent)]/60'
-                    : 'hover:bg-[var(--studio-accent)]/35'
-                }`}
-              />
-            )}
-          </aside>
-
-          {/* Legible Editorial Boundary Toggle Trigger */}
-          {!isFullscreen && !isFocusReadMode && (
+          {/* Subtle Floating Reopen Trigger when Panel is Closed */}
+          {!isSidebarOpen && !isFullscreen && !isFocusReadMode && (
             <button
               type="button"
-              onClick={() => setIsSidebarOpen(prev => !prev)}
-              className={`absolute top-1/2 -translate-y-1/2 z-30 w-5 h-14 bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] border border-l-0 border-[var(--studio-border-strong)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] flex items-center justify-center rounded-r-[2px] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--studio-accent)] cursor-pointer group ${
-                isResizingSidebar ? '' : 'transition-all duration-200'
-              } ${
-                isSidebarOpen ? 'left-[min(86vw,384px)] md:left-[384px] lg:left-[var(--studio-sidebar-lg-w)]' : 'left-0'
-              }`}
-              title={isSidebarOpen ? "사이드바 접기 (Ctrl+\\ / Cmd+\\)" : "사이드바 열기 (Ctrl+\\ / Cmd+\\)"}
-              aria-label="사이드바 토글"
+              onClick={() => setIsSidebarOpen(true)}
+              className="no-print absolute top-[54px] left-3 z-30 h-8 px-2.5 rounded-[3px] bg-[var(--studio-surface)]/95 backdrop-blur-sm border border-[var(--studio-border-strong)] text-[var(--studio-ink)] hover:border-[var(--studio-accent)] flex items-center gap-1.5 text-[12px] font-medium shadow-[0_6px_18px_rgba(0,0,0,0.14)] cursor-pointer transition-colors"
+              title="목차 · 원고 패널 열기 (Ctrl+\\ / Ctrl+B)"
+              aria-label="목차 패널 열기"
             >
-              {isSidebarOpen ? (
-                <ChevronLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" strokeWidth={1.7} />
-              ) : (
-                <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" strokeWidth={1.7} />
-              )}
+              <PanelLeft className="w-3.5 h-3.5 text-[var(--studio-accent)]" strokeWidth={1.6} />
+              <span>목차 패널</span>
             </button>
           )}
 
@@ -1521,6 +1856,8 @@ export default function App() {
                       : `${1080 * scaleFactor}px`,
                     maxWidth: 'none',
                     maxHeight: 'none',
+                    backgroundColor: currentTheme.previewColors?.bg,
+                    color: currentTheme.previewColors?.text,
                     boxShadow: isFullscreen && isEdgeToEdge ? 'none' : 'var(--studio-canvas-shadow)',
                     fontFamily: 'var(--slide-font-family)',
                     ['--accent-color' as any]: activeAccentHex,
@@ -1567,7 +1904,14 @@ export default function App() {
                           onPasteObject={handlePasteSlideObject}
                           onDuplicateObject={handleDuplicateSlideObject}
                           onDeleteObject={handleDeleteSlideObject}
+                          onUpdateCanvasElement={handleUpdateCanvasElement}
+                          onReorderCanvasElement={handleReorderCanvasElement}
+                          onUpdateObjectLayout={handleUpdateObjectLayout}
+                          onChangeChartType={handleUpdateChartTypeToCurrentSlide}
+                          pendingSelectElementToken={pendingSelectElementToken}
+                          onConsumePendingSelectElement={consumePendingSelectElement}
                           onNotify={addToast}
+                          onCursorTargetChange={handleCursorTargetChange}
                         />
                         {(isFullscreen || isFocusReadMode) && !exportConfig.masterConfig?.enabled && (
                           <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-end text-[14px] opacity-40 tracking-[0.22em] font-mono tabular-nums pointer-events-none select-none">
@@ -1648,7 +1992,14 @@ export default function App() {
                             onPasteObject={handlePasteSlideObject}
                             onDuplicateObject={handleDuplicateSlideObject}
                             onDeleteObject={handleDeleteSlideObject}
+                            onUpdateCanvasElement={handleUpdateCanvasElement}
+                            onReorderCanvasElement={handleReorderCanvasElement}
+                            onUpdateObjectLayout={handleUpdateObjectLayout}
+                            onChangeChartType={handleUpdateChartTypeToCurrentSlide}
+                            pendingSelectElementToken={pendingSelectElementToken}
+                            onConsumePendingSelectElement={consumePendingSelectElement}
                             onNotify={addToast}
+                            onCursorTargetChange={handleCursorTargetChange}
                           />
                           {(isFullscreen || isFocusReadMode) && !exportConfig.masterConfig?.enabled && (
                             <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-end text-[14px] opacity-40 tracking-[0.22em] font-mono tabular-nums pointer-events-none select-none">
@@ -1701,7 +2052,9 @@ export default function App() {
                       ? '이미지'
                       : copiedSlideObject.kind === 'table'
                       ? '표'
-                      : '차트'}{' '}
+                      : copiedSlideObject.kind === 'chart'
+                      ? '차트'
+                      : copiedSlideObject.label}{' '}
                     붙여넣기
                   </span>
                   <span className="text-[11px] font-mono opacity-55">⌘V</span>
@@ -1780,6 +2133,7 @@ export default function App() {
                 onChangeStudioTheme={handleChangeStudioTheme}
                 onPreviewStudioTheme={setPreviewStudioThemeId}
                 currentThemeId={activeCanvasThemeId}
+                currentTheme={currentTheme}
                 onChangeTheme={handleChangeTheme}
                 customAccentColor={customAccentColor || undefined}
                 onChangeAccentColor={handleChangeAccentColor}
@@ -1788,8 +2142,10 @@ export default function App() {
                 onDeleteCustomTheme={handleDeleteCustomTheme}
                 activeSlide={activeSlide}
                 onApplyLayoutToCurrent={handleApplyLayoutToCurrent}
+                onChangeSlideAlign={handleChangeSlideAlign}
                 onAutoOptimizeAll={handleAutoOptimizeAllSlides}
-                onInsertIcon={handleInsertIconToCurrentSlide}
+                onInsertIcon={handleInsertIconAtCursor}
+                onInsertCanvasElement={handleInsertCanvasElement}
                 onInsertTable={handleInsertTableToCurrentSlide}
                 onInsertChart={handleInsertChartToCurrentSlide}
                 isTableSortable={isTableSortable}

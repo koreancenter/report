@@ -1,11 +1,449 @@
-import { SlideData, ThemeId, SlideTheme, ExporterConfig } from './types';
+import { SlideData, ThemeId, SlideTheme, ExporterConfig, SlideCanvasElement, SlideObjectTransform, ChartConfig } from './types';
 import { getSlideCategory, parseDiagramEntries } from './utils/slideUtils';
 import { replaceIconTokensWithSvg, getSlideIconSvgString, convertExplicitLineBreaksToHtml, convertInlineMarkdownToHtml } from './utils/slideIcons';
 import { formatMasterPageNumber, getMasterFontFamilyCss } from './utils/masterUtils';
 import { getCuratedFontSet } from './utils/typography';
+import { buildConnectorGeometry, isConnectorElementKind, resolveCanvasElementColors } from './utils/canvasObjectUtils';
+import { extractChartData, getChartSeriesColors, parseSlideChartType } from './utils/chartUtils';
+import { isLightHex } from './utils/studioTheme';
 
 const formatHtmlText = (raw: string): string =>
   convertExplicitLineBreaksToHtml(convertInlineMarkdownToHtml(replaceIconTokensWithSvg(raw)));
+
+const escapeExportHtml = (raw: string): string =>
+  raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/\r?\n/g, '<br>');
+
+const buildObjectTransformCss = (transform?: SlideObjectTransform): string => {
+  if (!transform) return '';
+  const parts: string[] = [];
+  if (transform.dx || transform.dy) {
+    parts.push(`transform: translate3d(${transform.dx || 0}px, ${transform.dy || 0}px, 0);`);
+  }
+  if (transform.width) {
+    parts.push(`width: ${transform.width}px; max-width: none;`);
+  }
+  if (transform.height) {
+    parts.push(`height: ${transform.height}px; max-height: none; aspect-ratio: auto;`);
+  }
+  if (parts.length > 0) {
+    parts.push('position: relative; z-index: 22;');
+  }
+  return parts.join(' ');
+};
+
+const exportPolarToCartesian = (cx: number, cy: number, r: number, angleDeg: number) => {
+  const rad = ((angleDeg - 90) * Math.PI) / 180;
+  return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+};
+
+const describeExportArcSector = (
+  cx: number,
+  cy: number,
+  outerR: number,
+  innerR: number,
+  startDeg: number,
+  endDeg: number
+): string => {
+  const sweep = endDeg - startDeg;
+  if (sweep >= 359.99) {
+    const topOuter = exportPolarToCartesian(cx, cy, outerR, 0);
+    const bottomOuter = exportPolarToCartesian(cx, cy, outerR, 180);
+    if (innerR <= 0) {
+      return `M ${topOuter.x} ${topOuter.y} A ${outerR} ${outerR} 0 1 1 ${bottomOuter.x} ${bottomOuter.y} A ${outerR} ${outerR} 0 1 1 ${topOuter.x} ${topOuter.y} Z`;
+    }
+    const topInner = exportPolarToCartesian(cx, cy, innerR, 0);
+    const bottomInner = exportPolarToCartesian(cx, cy, innerR, 180);
+    return `M ${topOuter.x} ${topOuter.y} A ${outerR} ${outerR} 0 1 1 ${bottomOuter.x} ${bottomOuter.y} A ${outerR} ${outerR} 0 1 1 ${topOuter.x} ${topOuter.y} M ${topInner.x} ${topInner.y} A ${innerR} ${innerR} 0 1 0 ${bottomInner.x} ${bottomInner.y} A ${innerR} ${innerR} 0 1 0 ${topInner.x} ${topInner.y} Z`;
+  }
+  const outerStart = exportPolarToCartesian(cx, cy, outerR, startDeg);
+  const outerEnd = exportPolarToCartesian(cx, cy, outerR, endDeg);
+  const largeArc = sweep > 180 ? 1 : 0;
+  if (innerR <= 0) {
+    return `M ${cx} ${cy} L ${outerStart.x} ${outerStart.y} A ${outerR} ${outerR} 0 ${largeArc} 1 ${outerEnd.x} ${outerEnd.y} Z`;
+  }
+  const innerStart = exportPolarToCartesian(cx, cy, innerR, startDeg);
+  const innerEnd = exportPolarToCartesian(cx, cy, innerR, endDeg);
+  return `M ${outerStart.x} ${outerStart.y} A ${outerR} ${outerR} 0 ${largeArc} 1 ${outerEnd.x} ${outerEnd.y} L ${innerEnd.x} ${innerEnd.y} A ${innerR} ${innerR} 0 ${largeArc} 0 ${innerStart.x} ${innerStart.y} Z`;
+};
+
+const renderExportedChartHtml = (
+  chart: ChartConfig,
+  theme: SlideTheme,
+  transformCss: string
+): string => {
+  const pts = chart.dataPoints || [];
+  if (pts.length === 0) return '';
+
+  const bgHex = theme.previewColors?.bg || '#FFFFFF';
+  const isLight = isLightHex(bgHex);
+  const primaryAccent = theme.accentHex || theme.previewColors?.accent || (isLight ? '#1D4ED8' : '#8EC5FC');
+  const textHex = theme.previewColors?.text || (isLight ? '#0A0A0A' : '#F8FAFC');
+  const gridColor = isLight ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.14)';
+  const subtleSurface = isLight ? 'rgba(0,0,0,0.03)' : 'rgba(255,255,255,0.04)';
+  const seriesColors = getChartSeriesColors(primaryAccent, isLight, pts.length);
+
+  const values = pts.map((p) => Math.max(0, p.value));
+  const maxVal = Math.max(...values, 1);
+  const totalVal = values.reduce((acc, v) => acc + v, 0) || 1;
+  const chartType = chart.type || 'bar';
+
+  if (chartType === 'pie' || chartType === 'donut') {
+    const cx = 190;
+    const cy = 190;
+    const outerR = 148;
+    const innerR = chartType === 'donut' ? 88 : 0;
+    let angleAcc = 0;
+
+    const slicesSvg = pts
+      .map((pt, i) => {
+        const val = Math.max(0, pt.value);
+        const sweep = totalVal > 0 ? (val / totalVal) * 360 : 360 / pts.length;
+        const startDeg = angleAcc;
+        const endDeg = i === pts.length - 1 ? 360 : angleAcc + sweep;
+        angleAcc = endDeg;
+        const pathD = describeExportArcSector(cx, cy, outerR, innerR, startDeg, endDeg);
+        return `<path d="${pathD}" fill="${seriesColors[i]}" stroke="${bgHex}" stroke-width="2.5" />`;
+      })
+      .join('');
+
+    const centerOverlay =
+      chartType === 'donut'
+        ? `<text x="${cx}" y="${cy - 8}" text-anchor="middle" fill="${textHex}" font-size="13" opacity="0.55" font-family="monospace" letter-spacing="0.08em">합계</text>
+           <text x="${cx}" y="${cy + 20}" text-anchor="middle" fill="${textHex}" font-size="30" font-weight="700" font-family="monospace">${Math.round(totalVal * 10) / 10}${chart.unit ? escapeExportHtml(chart.unit) : ''}</text>`
+        : '';
+
+    const legendHtml = pts
+      .map((pt, i) => {
+        const val = Math.max(0, pt.value);
+        const sharePct = Math.round((val / totalVal) * 1000) / 10;
+        const displayVal = pt.formattedValue || `${pt.value}${pt.unit || ''}`;
+        return `
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid ${gridColor};">
+            <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+              <span style="width: 11px; height: 11px; border-radius: 2px; background: ${seriesColors[i]}; flex-shrink: 0;"></span>
+              <span style="font-size: 18px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${formatHtmlText(pt.label)}</span>
+            </div>
+            <div style="display: flex; align-items: baseline; gap: 12px; font-family: monospace; font-variant-numeric: tabular-nums; flex-shrink: 0;">
+              <span style="font-size: 18px; font-weight: 600;">${escapeExportHtml(String(displayVal))}</span>
+              <span style="font-size: 14px; opacity: 0.6;">${sharePct}%</span>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    return `
+      <div style="width: 100%; background: ${subtleSurface}; border: 1px solid ${gridColor}; border-radius: 8px; padding: 28px 36px; margin-top: 20px; display: grid; grid-template-columns: 380px 1fr; gap: 40px; align-items: center; ${transformCss}">
+        <svg viewBox="0 0 380 380" style="width: 340px; height: 340px; margin: 0 auto; overflow: visible;">
+          ${slicesSvg}
+          ${centerOverlay}
+        </svg>
+        <div style="display: flex; flex-direction: column;">
+          ${legendHtml}
+        </div>
+      </div>
+    `;
+  }
+
+  if (chartType === 'radar') {
+    const n = pts.length;
+    const cx = 230;
+    const cy = 200;
+    const maxR = 142;
+    const ringLevels = [0.25, 0.5, 0.75, 1];
+
+    const ringPolygons = ringLevels
+      .map((lvl) => {
+        const ringPts = pts
+          .map((_, idx) => {
+            const pt = exportPolarToCartesian(cx, cy, maxR * lvl, (idx / n) * 360);
+            return `${pt.x},${pt.y}`;
+          })
+          .join(' ');
+        return `<polygon points="${ringPts}" fill="none" stroke="${gridColor}" stroke-width="1.2" />`;
+      })
+      .join('');
+
+    const spokes = pts
+      .map((_, idx) => {
+        const outer = exportPolarToCartesian(cx, cy, maxR, (idx / n) * 360);
+        return `<line x1="${cx}" y1="${cy}" x2="${outer.x}" y2="${outer.y}" stroke="${gridColor}" stroke-width="1" />`;
+      })
+      .join('');
+
+    const dataVertices = pts.map((p, idx) => {
+      const ratio = Math.max(0.08, Math.min(1, (Math.max(0, p.value) / maxVal)));
+      return exportPolarToCartesian(cx, cy, maxR * ratio, (idx / n) * 360);
+    });
+    const polygonPoints = dataVertices.map((v) => `${v.x},${v.y}`).join(' ');
+
+    const labelNodes = pts
+      .map((p, idx) => {
+        const angleDeg = (idx / n) * 360;
+        const anchorPt = exportPolarToCartesian(cx, cy, maxR + 24, angleDeg);
+        const cos = Math.cos(((angleDeg - 90) * Math.PI) / 180);
+        const textAnchor = cos > 0.2 ? 'start' : cos < -0.2 ? 'end' : 'middle';
+        return `<text x="${anchorPt.x}" y="${anchorPt.y + 4}" text-anchor="${textAnchor}" fill="${textHex}" font-size="14" font-weight="600" opacity="0.88">${escapeExportHtml(p.label)}</text>`;
+      })
+      .join('');
+
+    const dotsSvg = dataVertices
+      .map((v) => `<circle cx="${v.x}" cy="${v.y}" r="5.5" fill="${primaryAccent}" stroke="${bgHex}" stroke-width="2" />`)
+      .join('');
+
+    const sideBreakdown = pts
+      .map((pt, i) => {
+        const pct = Math.max(4, Math.min(100, (Math.max(0, pt.value) / maxVal) * 100));
+        const displayVal = pt.formattedValue || `${pt.value}${pt.unit || ''}`;
+        return `
+          <div style="display: flex; flex-direction: column; gap: 6px;">
+            <div style="display: flex; justify-content: space-between; font-size: 16px;">
+              <span style="font-weight: 500;">${formatHtmlText(pt.label)}</span>
+              <span style="font-family: monospace; font-variant-numeric: tabular-nums; font-weight: 600; color: ${primaryAccent};">${escapeExportHtml(String(displayVal))}</span>
+            </div>
+            <div style="width: 100%; height: 6px; background: ${gridColor}; border-radius: 3px; overflow: hidden;">
+              <div style="width: ${pct}%; height: 100%; background: ${seriesColors[i]};"></div>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    return `
+      <div style="width: 100%; background: ${subtleSurface}; border: 1px solid ${gridColor}; border-radius: 8px; padding: 24px 36px; margin-top: 20px; display: grid; grid-template-columns: 460px 1fr; gap: 40px; align-items: center; ${transformCss}">
+        <svg viewBox="0 0 460 400" style="width: 440px; height: 360px; margin: 0 auto; overflow: visible;">
+          ${ringPolygons}
+          ${spokes}
+          <polygon points="${polygonPoints}" fill="${primaryAccent}" fill-opacity="0.22" stroke="${primaryAccent}" stroke-width="2.6" stroke-linejoin="round" />
+          ${dotsSvg}
+          ${labelNodes}
+        </svg>
+        <div style="display: flex; flex-direction: column; gap: 14px;">
+          ${sideBreakdown}
+        </div>
+      </div>
+    `;
+  }
+
+  if (chartType === 'horizontal-bar') {
+    const rowsHtml = pts
+      .map((pt, i) => {
+        const pct = Math.min(100, Math.max(6, (Math.max(0, pt.value) / maxVal) * 100));
+        const displayVal = pt.formattedValue || `${pt.value}${pt.unit || ''}`;
+        return `
+          <div style="display: grid; grid-template-columns: 200px 1fr 110px; gap: 20px; align-items: center;">
+            <div style="font-size: 18px; font-weight: 500; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${formatHtmlText(pt.label)}</div>
+            <div style="height: 22px; background: ${gridColor}; border-radius: 3px; overflow: hidden;">
+              <div style="width: ${pct}%; height: 100%; background: ${seriesColors[i]}; border-radius: 3px;"></div>
+            </div>
+            <div style="font-family: monospace; font-variant-numeric: tabular-nums; font-size: 18px; font-weight: 600; color: ${primaryAccent};">${escapeExportHtml(String(displayVal))}</div>
+          </div>
+        `;
+      })
+      .join('');
+
+    return `
+      <div style="width: 100%; background: ${subtleSurface}; border: 1px solid ${gridColor}; border-radius: 8px; padding: 32px 36px; margin-top: 20px; display: flex; flex-direction: column; gap: 18px; ${transformCss}">
+        ${rowsHtml}
+      </div>
+    `;
+  }
+
+  if (chartType === 'line' || chartType === 'area') {
+    const svgW = 1040;
+    const svgH = 380;
+    const padX = 76;
+    const padTop = 52;
+    const padBottom = 56;
+    const plotW = svgW - padX * 2;
+    const plotH = svgH - padTop - padBottom;
+    const stepX = pts.length > 1 ? plotW / (pts.length - 1) : 0;
+
+    const coords = pts.map((pt, idx) => {
+      const x = pts.length === 1 ? padX + plotW / 2 : padX + idx * stepX;
+      const ratio = Math.max(0, pt.value) / maxVal;
+      const y = padTop + plotH - ratio * plotH;
+      return { x, y, pt };
+    });
+
+    const linePath = coords.reduce((acc, c, idx, arr) => {
+      if (idx === 0) return `M ${c.x} ${c.y}`;
+      const prev = arr[idx - 1];
+      const cx1 = prev.x + (c.x - prev.x) * 0.45;
+      const cx2 = prev.x + (c.x - prev.x) * 0.55;
+      return `${acc} C ${cx1} ${prev.y}, ${cx2} ${c.y}, ${c.x} ${c.y}`;
+    }, '');
+
+    const areaPath =
+      chartType === 'area' && coords.length > 0
+        ? `${linePath} L ${coords[coords.length - 1].x} ${padTop + plotH} L ${coords[0].x} ${padTop + plotH} Z`
+        : '';
+
+    const gradId = `exportAreaGrad_${Math.random().toString(36).slice(2, 8)}`;
+
+    const hGrid = [0, 0.25, 0.5, 0.75, 1]
+      .map((ratio) => {
+        const y = padTop + plotH - ratio * plotH;
+        return `<line x1="${padX}" y1="${y}" x2="${svgW - padX}" y2="${y}" stroke="${gridColor}" stroke-width="1" />`;
+      })
+      .join('');
+
+    const pointsSvg = coords
+      .map((c) => {
+        const displayVal = c.pt.formattedValue || `${c.pt.value}${c.pt.unit || ''}`;
+        return `
+          <circle cx="${c.x}" cy="${c.y}" r="6" fill="${primaryAccent}" stroke="${bgHex}" stroke-width="2.5" />
+          <text x="${c.x}" y="${c.y - 16}" text-anchor="middle" fill="${primaryAccent}" font-size="16" font-weight="700" font-family="monospace">${escapeExportHtml(String(displayVal))}</text>
+          <text x="${c.x}" y="${svgH - 16}" text-anchor="middle" fill="${textHex}" font-size="15" font-weight="600" opacity="0.85">${escapeExportHtml(c.pt.label)}</text>
+        `;
+      })
+      .join('');
+
+    return `
+      <div style="width: 100%; background: ${subtleSurface}; border: 1px solid ${gridColor}; border-radius: 8px; padding: 24px 28px; margin-top: 20px; ${transformCss}">
+        <svg viewBox="0 0 ${svgW} ${svgH}" style="width: 100%; height: 360px; overflow: visible;">
+          ${chartType === 'area' ? `<defs><linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${primaryAccent}" stop-opacity="0.32" /><stop offset="100%" stop-color="${primaryAccent}" stop-opacity="0.02" /></linearGradient></defs>` : ''}
+          ${hGrid}
+          ${areaPath ? `<path d="${areaPath}" fill="url(#${gradId})" />` : ''}
+          <path d="${linePath}" fill="none" stroke="${primaryAccent}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+          ${pointsSvg}
+        </svg>
+      </div>
+    `;
+  }
+
+  // Default: Vertical Bar Chart
+  const barsHtml = pts
+    .map((p, i) => {
+      const pct = Math.min(100, Math.max(8, (Math.max(0, p.value) / maxVal) * 100));
+      const displayVal = p.formattedValue || `${p.value}${p.unit || ''}`;
+      return `
+        <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 320px; gap: 10px; min-width: 0;">
+          <div style="font-family: monospace; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 18px; color: ${primaryAccent};">${escapeExportHtml(String(displayVal))}</div>
+          <div style="width: 56%; max-width: 84px; height: ${pct}%; background: ${seriesColors[i]}; border-radius: 4px 4px 0 0;"></div>
+          <div style="font-size: 16px; opacity: 0.86; margin-top: 6px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;">${formatHtmlText(p.label)}</div>
+        </div>
+      `;
+    })
+    .join('');
+
+  return `
+    <div style="width: 100%; background: ${subtleSurface}; border: 1px solid ${gridColor}; border-radius: 8px; padding: 28px; margin-top: 20px; ${transformCss}">
+      <div style="display: flex; align-items: flex-end; justify-content: space-around; width: 100%; height: 360px; border-bottom: 1.5px solid ${gridColor}; padding-bottom: 8px; gap: 16px;">
+        ${barsHtml}
+      </div>
+    </div>
+  `;
+};
+
+const renderExportedCanvasObjectsHtml = (
+  elements: SlideCanvasElement[] | undefined,
+  theme: SlideTheme,
+  headingFont: string,
+  bodyFont: string
+): string => {
+  if (!elements || elements.length === 0) return '';
+  const themePalette = {
+    accentHex: theme.accentHex || theme.previewColors?.accent || '#B81D24',
+    textHex: theme.previewColors?.text || '#111111',
+    bgHex: theme.previewColors?.bg || '#FFFFFF',
+  };
+
+  const itemsHtml = elements.map((el) => {
+    const colors = resolveCanvasElementColors(el.color, el.fillStyle, themePalette);
+
+    if (isConnectorElementKind(el.kind)) {
+      const geom = buildConnectorGeometry(el);
+      const strokeW = Math.max(1.5, el.strokeWidth ?? 3);
+      const dashAttr = el.dashed
+        ? `stroke-dasharray="${strokeW * 3} ${strokeW * 2.2}"`
+        : '';
+      return `
+        <svg viewBox="0 0 1920 1080" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible;">
+          <path d="${geom.pathD}" fill="none" stroke="${colors.stroke}" stroke-width="${strokeW}" ${dashAttr} stroke-linecap="round" stroke-linejoin="round" />
+          ${geom.startHeadPoints ? `<polygon points="${geom.startHeadPoints}" fill="${colors.stroke}" />` : ''}
+          ${geom.endHeadPoints ? `<polygon points="${geom.endHeadPoints}" fill="${colors.stroke}" />` : ''}
+        </svg>
+      `;
+    }
+
+    const strokeW = Math.max(1.5, el.strokeWidth ?? 2);
+    const radius =
+      el.kind === 'circle'
+        ? '9999px'
+        : el.kind === 'rounded-rect'
+        ? '18px'
+        : el.kind === 'badge' || el.kind === 'callout'
+        ? '4px'
+        : '3px';
+    const showBoxChrome =
+      el.kind === 'rect' ||
+      el.kind === 'rounded-rect' ||
+      el.kind === 'circle' ||
+      el.kind === 'badge';
+
+    let shapeBodyHtml = '';
+    if (showBoxChrome) {
+      shapeBodyHtml = `<div style="width: 100%; height: 100%; border-radius: ${radius}; background-color: ${colors.fill}; ${el.fillStyle === 'filled' ? 'border: none;' : `border: ${strokeW}px solid ${colors.stroke};`}"></div>`;
+    } else if (el.kind === 'callout') {
+      const accentLeft =
+        el.color === 'accent'
+          ? themePalette.accentHex
+          : el.color === 'ink'
+          ? themePalette.textHex
+          : el.color || themePalette.accentHex;
+      const calloutFill =
+        colors.fill === 'transparent' ? 'rgba(128,128,128,0.06)' : colors.fill;
+      shapeBodyHtml = `<div style="width: 100%; height: 100%; border-radius: 3px; background-color: ${calloutFill}; border: 1px solid ${colors.stroke}; border-left: 6px solid ${accentLeft};"></div>`;
+    } else if (el.kind === 'divider') {
+      shapeBodyHtml = `<div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;"><div style="width: 100%; height: ${strokeW}px; background-color: ${colors.stroke}; border-radius: 1px;"></div></div>`;
+    } else if (el.kind === 'diamond' || el.kind === 'triangle') {
+      const pts = el.kind === 'diamond' ? '50,2 98,50 50,98 2,50' : '50,3 97,97 3,97';
+      shapeBodyHtml = `
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="width: 100%; height: 100%; overflow: visible;">
+          <polygon points="${pts}" fill="${colors.fill}" stroke="${el.fillStyle === 'filled' ? 'none' : colors.stroke}" stroke-width="${strokeW * 1.4}" vector-effect="non-scaling-stroke" stroke-linejoin="round" />
+        </svg>
+      `;
+    }
+
+    let textHtml = '';
+    if (el.kind !== 'divider' && el.text) {
+      const justify =
+        el.align === 'left'
+          ? 'flex-start'
+          : el.align === 'right'
+          ? 'flex-end'
+          : 'center';
+      const textAlign = el.align || 'center';
+      const pad = el.kind === 'callout' ? '12px 20px 12px 24px' : '12px 20px';
+      const fontFam =
+        el.kind === 'badge' ? 'ui-monospace, monospace' : headingFont || bodyFont || 'sans-serif';
+      const weight = el.kind === 'badge' ? 600 : 500;
+      const tracking = el.kind === 'badge' ? '0.12em' : '-0.01em';
+      textHtml = `
+        <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: ${justify}; text-align: ${textAlign}; padding: ${pad}; color: ${colors.text}; font-family: ${fontFam}; font-size: ${el.fontSize || 26}px; font-weight: ${weight}; letter-spacing: ${tracking}; line-height: 1.4;">
+          <span style="white-space: pre-wrap; word-break: keep-all; width: 100%;">${escapeExportHtml(el.text)}</span>
+        </div>
+      `;
+    }
+
+    const rotCss = el.rotation ? `transform: rotate(${el.rotation}deg); transform-origin: center center;` : '';
+    return `
+      <div style="position: absolute; left: ${el.x}px; top: ${el.y}px; width: ${el.width}px; height: ${el.height}px; ${rotCss} z-index: 30; pointer-events: none;">
+        ${shapeBodyHtml}
+        ${textHtml}
+      </div>
+    `;
+  }).join('');
+
+  return `<div class="canvas-objects-overlay" style="position: absolute; inset: 0; pointer-events: none; z-index: 30; overflow: visible;">${itemsHtml}</div>`;
+};
 
 // 럭셔리 미니멀리즘 테마 정의 맵
 export const SLIDE_THEMES: Record<ThemeId, SlideTheme> = {
@@ -32,79 +470,79 @@ export const SLIDE_THEMES: Record<ThemeId, SlideTheme> = {
   'studio-spring': {
     id: 'studio-spring',
     name: 'Spring (봄 · 알라바스터 포레스트)',
-    bg: 'bg-[#FFFEFA]',
-    text: 'text-[#17241C]',
-    accent: 'text-[#B2404F]',
-    muted: 'text-[#627266]',
+    bg: 'bg-[#F2F7F0]',
+    text: 'text-[#14221A]',
+    accent: 'text-[#3B6B4C]',
+    muted: 'text-[#526B5B]',
     fontFamily: '',
     fontClass: '',
-    cardBg: 'bg-[#EDE9DE]',
-    accentBg: 'bg-[#B2404F]/10',
-    accentBorder: 'border-[#B2404F]/22',
+    cardBg: 'bg-[#E3ECE0]',
+    accentBg: 'bg-[#3B6B4C]/10',
+    accentBorder: 'border-[#3B6B4C]/22',
     categoryBadge: 'SPRING',
     previewColors: {
-      bg: '#FFFEFA',
-      card: '#EDE9DE',
-      text: '#17241C',
-      accent: '#B2404F'
+      bg: '#F2F7F0',
+      card: '#E3ECE0',
+      text: '#14221A',
+      accent: '#3B6B4C'
     }
   },
   'studio-summer': {
     id: 'studio-summer',
     name: 'Summer (여름 · 라임스톤 코발트)',
-    bg: 'bg-[#FFFFFF]',
+    bg: 'bg-[#EDF4FB]',
     text: 'text-[#0E1B2A]',
-    accent: 'text-[#14599D]',
-    muted: 'text-[#5A6B7D]',
+    accent: 'text-[#1C5F8C]',
+    muted: 'text-[#4E667D]',
     fontFamily: '',
     fontClass: '',
-    cardBg: 'bg-[#E8EEF4]',
-    accentBg: 'bg-[#14599D]/10',
-    accentBorder: 'border-[#14599D]/22',
+    cardBg: 'bg-[#DCE8F5]',
+    accentBg: 'bg-[#1C5F8C]/10',
+    accentBorder: 'border-[#1C5F8C]/22',
     categoryBadge: 'SUMMER',
     previewColors: {
-      bg: '#FFFFFF',
-      card: '#E8EEF4',
+      bg: '#EDF4FB',
+      card: '#DCE8F5',
       text: '#0E1B2A',
-      accent: '#14599D'
+      accent: '#1C5F8C'
     }
   },
   'studio-autumn': {
     id: 'studio-autumn',
     name: 'Autumn (가을 · 한지 테라코타)',
-    bg: 'bg-[#FBF8F3]',
+    bg: 'bg-[#F7EFE4]',
     text: 'text-[#221914]',
-    accent: 'text-[#9A3B1E]',
-    muted: 'text-[#6E5C52]',
+    accent: 'text-[#9E472A]',
+    muted: 'text-[#6E5A4F]',
     fontFamily: '',
     fontClass: '',
-    cardBg: 'bg-[#EAE0D3]',
-    accentBg: 'bg-[#9A3B1E]/10',
-    accentBorder: 'border-[#9A3B1E]/24',
+    cardBg: 'bg-[#E9DBC8]',
+    accentBg: 'bg-[#9E472A]/10',
+    accentBorder: 'border-[#9E472A]/24',
     categoryBadge: 'AUTUMN',
     previewColors: {
-      bg: '#FBF8F3',
-      card: '#EAE0D3',
+      bg: '#F7EFE4',
+      card: '#E9DBC8',
       text: '#221914',
-      accent: '#9A3B1E'
+      accent: '#9E472A'
     }
   },
   'studio-winter': {
     id: 'studio-winter',
     name: 'Winter (겨울 · 프로스트 피오르드)',
-    bg: 'bg-[#FAFBFD]',
+    bg: 'bg-[#EDF2F8]',
     text: 'text-[#111C28]',
     accent: 'text-[#1D5D8E]',
-    muted: 'text-[#5D7085]',
+    muted: 'text-[#54697F]',
     fontFamily: '',
     fontClass: '',
-    cardBg: 'bg-[#E3E9F0]',
+    cardBg: 'bg-[#DCE5EF]',
     accentBg: 'bg-[#1D5D8E]/10',
     accentBorder: 'border-[#1D5D8E]/22',
     categoryBadge: 'WINTER',
     previewColors: {
-      bg: '#FAFBFD',
-      card: '#E3E9F0',
+      bg: '#EDF2F8',
+      card: '#DCE5EF',
       text: '#111C28',
       accent: '#1D5D8E'
     }
@@ -487,16 +925,29 @@ export function generateSingleHtmlCode(
   const currentTheme = themeOverride || SLIDE_THEMES[config.themeId] || SLIDE_THEMES['sejong-editorial'];
   const activeFontId = fontSetId || config.fontSetId;
   const activeFontSet = activeFontId ? getCuratedFontSet(activeFontId) : null;
+  const masterFontCss =
+    config.masterConfig?.globalFontFamily && config.masterConfig.globalFontFamily !== 'default'
+      ? getMasterFontFamilyCss(config.masterConfig.globalFontFamily)
+      : '';
+  const resolvedHeadingFont = masterFontCss || activeFontSet?.headingFont || 'sans-serif';
+  const resolvedBodyFont = masterFontCss || activeFontSet?.bodyFont || 'sans-serif';
   const slideStyles = getEmbeddedStyles();
   const slidesHtml = slides.map((slide, idx) => {
     const isActive = idx === 0 ? 'active' : '';
     let layoutClass = 'layout-text';
     let contentHtml = '';
+    const objectLayouts = slide.objectLayouts || {};
+    const getTransformCss = (key: string) => buildObjectTransformCss(objectLayouts[key]);
+    const hasCustomHeight = (key: string) => Boolean(objectLayouts[key]?.height);
 
     const title = formatHtmlText(slide.title);
     const subtitle = slide.subtitle ? formatHtmlText(slide.subtitle) : '';
+    const isRawImageToken = (raw: string) => /^!\[[^\]]*\]\s*\([^)]+\)$/.test(raw.trim());
+    const nonImgRawContent = slide.content.filter((c) => !isRawImageToken(c));
+    const nonImgRawItems = slide.items.filter((it) => !isRawImageToken(it));
     const content = slide.content.map(c => formatHtmlText(c));
-    const items = slide.items.map(it => formatHtmlText(it));
+    const nonImgContent = nonImgRawContent.map(c => formatHtmlText(c));
+    const items = nonImgRawItems.map(it => formatHtmlText(it));
 
     const badgeText = getSlideCategory(slide);
     const hasBadge = badgeText && badgeText !== '없음' && badgeText !== 'none';
@@ -512,8 +963,9 @@ export function generateSingleHtmlCode(
       const pad = isDense ? '12px 16px' : '16px 20px';
       const headSize = isDense ? '16px' : '18px';
       const cellSize = isDense ? '19px' : '22px';
+      const tableTransformCss = getTransformCss('table');
       return `
-        <div class="editorial-table-wrap" style="width: 100%; overflow-x: auto; margin: 12px 0;">
+        <div class="editorial-table-wrap" style="width: 100%; overflow-x: auto; margin: 12px 0; ${tableTransformCss}">
           <table class="editorial-table" style="width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums;">
             <thead>
               <tr style="border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);">
@@ -678,14 +1130,20 @@ export function generateSingleHtmlCode(
       }).join('');
 
       if (coverImages.length > 0) {
+        const renderCoverImgFigure = (img: { url: string; alt?: string }, defaultHeightPx: number, captionSize: string, extraFigureStyle = '') => {
+          const key = `image:${img.url}`;
+          const tCss = getTransformCss(key);
+          const customH = hasCustomHeight(key);
+          return `<figure style="${extraFigureStyle} ${customH ? 'display: flex; flex-direction: column;' : ''} ${tCss}"><div style="width: 100%; ${customH ? 'flex: 1; min-height: 0; height: 100%;' : `height: ${defaultHeightPx}px;`} border-radius: 2px; overflow: hidden;"><img src="${img.url}" alt="${img.alt || 'Cover visual'}" style="width: 100%; height: 100%; object-fit: cover;" /></div>${img.alt ? `<figcaption style="margin-top: 8px; font-size: ${captionSize}; opacity: 0.6; text-align: center; flex-shrink: 0;">${img.alt}</figcaption>` : ''}</figure>`;
+        };
         const rightCoverMediaHtml = coverImages.length === 1
-          ? `<figure style="width: 100%; max-height: 580px;"><div style="width: 100%; height: 540px; border-radius: 2px; overflow: hidden;"><img src="${coverImages[0].url}" alt="${coverImages[0].alt || 'Cover visual'}" style="width: 100%; height: 100%; object-fit: cover;" /></div>${coverImages[0].alt ? `<figcaption style="margin-top: 12px; font-size: 13px; opacity: 0.6; text-align: center;">${coverImages[0].alt}</figcaption>` : ''}</figure>`
+          ? renderCoverImgFigure(coverImages[0], 540, '13px', 'width: 100%; max-height: 580px;')
           : coverImages.length === 2
-          ? `<div style="display: flex; flex-direction: column; gap: 20px;">${coverImages.map(img => `<figure><div style="width: 100%; height: 270px; border-radius: 2px; overflow: hidden;"><img src="${img.url}" alt="${img.alt || 'Cover visual'}" style="width: 100%; height: 100%; object-fit: cover;" /></div>${img.alt ? `<figcaption style="margin-top: 8px; font-size: 12px; opacity: 0.6; text-align: center;">${img.alt}</figcaption>` : ''}</figure>`).join('')}</div>`
+          ? `<div style="display: flex; flex-direction: column; gap: 20px;">${coverImages.map(img => renderCoverImgFigure(img, 270, '12px')).join('')}</div>`
           : `<div style="display: flex; flex-direction: column; gap: 16px;">
-              <figure><div style="width: 100%; height: 320px; border-radius: 2px; overflow: hidden;"><img src="${coverImages[0].url}" alt="${coverImages[0].alt || 'Cover visual'}" style="width: 100%; height: 100%; object-fit: cover;" /></div>${coverImages[0].alt ? `<figcaption style="margin-top: 8px; font-size: 12px; opacity: 0.6; text-align: center;">${coverImages[0].alt}</figcaption>` : ''}</figure>
+              ${renderCoverImgFigure(coverImages[0], 320, '12px')}
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
-                ${coverImages.slice(1, 3).map(img => `<figure><div style="width: 100%; height: 200px; border-radius: 2px; overflow: hidden;"><img src="${img.url}" alt="${img.alt || 'Cover visual'}" style="width: 100%; height: 100%; object-fit: cover;" /></div>${img.alt ? `<figcaption style="margin-top: 6px; font-size: 11px; opacity: 0.6; text-align: center;">${img.alt}</figcaption>` : ''}</figure>`).join('')}
+                ${coverImages.slice(1, 3).map(img => renderCoverImgFigure(img, 200, '11px')).join('')}
               </div>
             </div>`;
 
@@ -798,30 +1256,12 @@ export function generateSingleHtmlCode(
           </div>
         </div>
       `;
-    } else if (slide.type === 'chart') {
+    } else if (slide.type === 'chart' || Boolean(parseSlideChartType(slide.layoutPreset)) || slide.layoutPreset === 'chart') {
       layoutClass = `layout-chart`.trim();
-      let chartSvgHtml = '';
-      if (slide.chart && slide.chart.dataPoints.length > 0) {
-        const pts = slide.chart.dataPoints;
-        const maxVal = Math.max(...pts.map(p => p.value)) || 1;
-        const barsHtml = pts.map(p => {
-          const pct = Math.min(100, Math.max(8, (p.value / maxVal) * 100));
-          return `
-            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 320px; gap: 8px;">
-              <div style="font-weight: bold; font-size: 16px; color: #8EC5FC;">${p.formattedValue || p.value}</div>
-              <div style="width: 60%; height: ${pct}%; background: linear-gradient(180deg, #8EC5FC 0%, #3B82F6 100%); border-radius: 8px 8px 0 0; box-shadow: 0 4px 12px rgba(142,197,252,0.25);"></div>
-              <div style="font-size: 14px; opacity: 0.85; margin-top: 8px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;">${formatHtmlText(p.label)}</div>
-            </div>
-          `;
-        }).join('');
-        chartSvgHtml = `
-          <div style="width: 100%; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 24px; margin-top: 24px;">
-            <div style="display: flex; align-items: flex-end; justify-content: space-around; width: 100%; height: 360px; border-bottom: 2px solid rgba(255,255,255,0.15); padding-bottom: 8px;">
-              ${barsHtml}
-            </div>
-          </div>
-        `;
-      }
+      const resolvedChart = slide.chart || extractChartData(slide);
+      const chartSvgHtml = resolvedChart
+        ? renderExportedChartHtml(resolvedChart, currentTheme, getTransformCss('chart'))
+        : '';
       contentHtml = `
         <div class="stats-container">
           ${headerBadgesHtml}
@@ -832,8 +1272,8 @@ export function generateSingleHtmlCode(
       `;
     } else if (slide.type === 'list') {
       layoutClass = `layout-list`.trim();
-      const listEntries = items.length > 0 ? items : content;
-      const footerLines = items.length > 0 ? content : [];
+      const listEntries = items.length > 0 ? items : nonImgContent;
+      const footerLines = items.length > 0 ? nonImgContent : [];
       const itemsHtml = listEntries.map((item, i) => `
         <div class="list-item-row" style="animation-delay: ${i * 0.08}s; display: flex; align-items: baseline; gap: 28px; padding: 22px 0; ${i === 0 ? 'padding-top: 0;' : 'border-top: 1px solid rgba(255,255,255,0.12);'}">
           <div class="list-bullet" style="font-family: monospace; font-size: 14px; letter-spacing: 0.18em; opacity: 0.55; padding-top: 0; flex-shrink: 0;">${String(i + 1).padStart(2, '0')}</div>
@@ -862,15 +1302,47 @@ export function generateSingleHtmlCode(
           </div>
         </div>
       `;
+    } else if (slide.type === 'content-focus' || slide.layoutPreset === 'content-focus') {
+      layoutClass = `layout-content-focus`.trim();
+      const readingImages = slide.images || [];
+      const hasReadingImg = readingImages.length > 0;
+      const bodyParasHtml = nonImgContent.map((para, pIdx) => {
+        if (para.startsWith('### ')) {
+          return `<h3 style="font-size: 28px; font-weight: 600; color: var(--accent-color, #DFD6C7); margin-top: 8px;">${para.replace(/^###\s+/, '')}</h3>`;
+        }
+        if (para.startsWith('&gt; ') || para.startsWith('> ')) {
+          return `<blockquote style="padding: 16px 0; border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent); font-size: 24px; font-style: italic; line-height: 1.8; opacity: 0.92;">${para.replace(/^(?:&gt;|>)\s*/, '')}</blockquote>`;
+        }
+        return `<p style="max-width: 70ch; font-size: ${pIdx === 0 ? '26px' : '23px'}; font-weight: ${pIdx === 0 ? '500' : '400'}; line-height: 1.9; opacity: ${pIdx === 0 ? '0.95' : '0.82'};">${para}</p>`;
+      }).join('');
+
+      contentHtml = `
+        <div class="content-focus-container" style="width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; max-width: 1120px; margin: 0 auto; text-align: left;">
+          <div style="margin-bottom: 36px;">
+            ${headerBadgesHtml}
+            <h2 class="section-title" style="font-size: 56px; line-height: 1.18; margin-bottom: 14px;">${title}</h2>
+            ${subtitle ? `<p class="section-subtitle" style="font-size: 25px; opacity: 0.68; margin-bottom: 24px;">${subtitle}</p>` : ''}
+            <div style="width: 56px; height: 1px; background: var(--accent-color, currentColor); opacity: 0.3;"></div>
+          </div>
+          <div style="flex: 1; display: grid; grid-template-columns: ${hasReadingImg ? '7fr 5fr' : '1fr'}; gap: 56px; align-items: center;">
+            <div style="display: flex; flex-direction: column; gap: 20px;">
+              ${bodyParasHtml}
+              ${items.length > 0 ? `<div style="padding-top: 14px; border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); display: flex; flex-direction: column; gap: 12px;">${items.map(it => `<div style="font-size: 22px; line-height: 1.8; opacity: 0.85; display: flex; gap: 14px;"><span style="opacity: 0.55;">—</span><span>${it}</span></div>`).join('')}</div>` : ''}
+              ${renderHtmlTable(slide.table, true)}
+            </div>
+            ${hasReadingImg ? `<div style="max-height: 460px; border-radius: 2px; overflow: hidden;"><img src="${readingImages[0].url}" alt="${readingImages[0].alt || 'Visual'}" style="width: 100%; height: 100%; max-height: 460px; object-fit: cover;" /></div>` : ''}
+          </div>
+        </div>
+      `;
     } else if (slide.type === 'quote') {
       layoutClass = `layout-quote`.trim();
       let quoteText = '';
       let author = '';
       const normalLines: string[] = [];
 
-      content.forEach(line => {
-        if (line.startsWith('> ')) {
-          quoteText = (quoteText ? quoteText + '<br>' : '') + line.replace(/^>\s*/, '');
+      nonImgContent.forEach(line => {
+        if (line.startsWith('> ') || line.startsWith('&gt; ')) {
+          quoteText = (quoteText ? quoteText + '<br>' : '') + line.replace(/^(?:&gt;|>)\s*/, '');
         } else if (line.startsWith('— ') || line.startsWith('-- ') || line.startsWith('- ')) {
           if (!author) {
             author = line.replace(/^[—\-\s]+/, '');
@@ -881,7 +1353,7 @@ export function generateSingleHtmlCode(
           normalLines.push(line);
         }
       });
-      if (!quoteText && content.length > 0) quoteText = content.join('<br>');
+      if (!quoteText && nonImgContent.length > 0) quoteText = nonImgContent.join('<br>');
       if (!author && items.length > 0) author = items[0];
 
       contentHtml = `
@@ -914,7 +1386,7 @@ export function generateSingleHtmlCode(
       let currentCard: { title: string; desc: string; indexStr: string } | null = null;
       let h3CardIdx = 1;
 
-      content.forEach(line => {
+      nonImgContent.forEach(line => {
         if (line.startsWith('### ')) {
           if (currentCard) cards.push(currentCard);
           currentCard = { title: line.replace(/^###\s+/, ''), desc: '', indexStr: String(h3CardIdx++).padStart(2, '0') };
@@ -990,20 +1462,54 @@ export function generateSingleHtmlCode(
           ${rightSpreadHtml}
         </div>
       `;
+    } else if (slide.type === 'visual-split' || slide.layoutPreset === 'visual-split') {
+      layoutClass = `layout-split-image`.trim();
+      const singleImg = slide.images?.[0];
+      const isReverse = slide.align === 'right';
+      const singleImgKey = singleImg ? `image:${singleImg.url}` : '';
+      const singleImgTransformCss = singleImgKey ? getTransformCss(singleImgKey) : '';
+      const singleImgCustomH = singleImgKey ? hasCustomHeight(singleImgKey) : false;
+
+      contentHtml = `
+        <div class="split-image-container" style="width: 100%; height: 100%; display: flex; ${isReverse ? 'flex-direction: row-reverse;' : ''} gap: 64px; text-align: left; align-items: center;">
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 20px;">
+            ${headerBadgesHtml}
+            <h2 style="font-size: 56px; font-weight: 700; line-height: 1.15; margin-bottom: 8px; letter-spacing: -0.02em;">${title}</h2>
+            ${subtitle ? `<p style="font-size: 24px; opacity: 0.68; margin-bottom: 8px; line-height: 1.72;">${subtitle}</p>` : ''}
+            <div style="width: 48px; height: 1px; background: currentColor; opacity: 0.2; margin: 4px 0 8px;"></div>
+            ${nonImgContent.map(p => p.startsWith('### ') ? `<h3 style="font-size: 28px; font-weight: 600; color: var(--accent-color, #DFD6C7);">${p.replace(/^###\s+/, '')}</h3>` : `<p style="font-size: 23px; line-height: 1.84; opacity: 0.9;">${p}</p>`).join('')}
+            ${items.map(it => `<div style="font-size: 22px; line-height: 1.8; opacity: 0.86; display: flex; gap: 14px;"><span style="opacity: 0.5;">—</span><span>${it}</span></div>`).join('')}
+            ${renderHtmlTable(slide.table, true)}
+          </div>
+          ${singleImg ? `
+            <figure style="width: 46%; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; ${singleImgTransformCss}">
+              <div style="width: 100%; ${singleImgCustomH ? 'flex: 1; min-height: 0; height: 100%; max-height: none;' : 'max-height: 560px;'} border-radius: 2px; overflow: hidden; box-shadow: 0 22px 54px rgba(0,0,0,0.4);">
+                <img src="${singleImg.url}" alt="${singleImg.alt || 'Slide visual'}" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy" />
+              </div>
+              ${singleImg.alt ? `<figcaption style="margin-top: 14px; font-size: 13px; letter-spacing: 0.06em; opacity: 0.55; text-align: center; flex-shrink: 0;">${singleImg.alt}</figcaption>` : ''}
+            </figure>
+          ` : `
+            <div style="width: 46%; flex-shrink: 0; height: 440px; border: 1px solid color-mix(in srgb, currentColor 16%, transparent); border-radius: 3px; display: flex; align-items: center; justify-content: center; opacity: 0.45; font-size: 16px;">시각 자료 영역</div>
+          `}
+        </div>
+      `;
     } else if (slide.type === 'split') {
       layoutClass = `layout-split`.trim();
+      const isReverse = slide.align === 'right';
+      const splitImg = slide.images?.[0];
       contentHtml = `
-        <div class="split-container" style="width: 100%; height: 100%; display: flex; gap: 72px; text-align: left; align-items: stretch;">
-          <div style="width: 40%; display: flex; flex-direction: column; justify-content: center; padding-right: 16px;">
+        <div class="split-container" style="width: 100%; height: 100%; display: flex; ${isReverse ? 'flex-direction: row-reverse;' : ''} gap: 72px; text-align: left; align-items: stretch;">
+          <div style="width: 40%; flex-shrink: 0; display: flex; flex-direction: column; justify-content: center; ${isReverse ? 'padding-left: 16px;' : 'padding-right: 16px;'}">
             <div>
               ${headerBadgesHtml}
               <h2 style="font-size: 62px; font-weight: 700; line-height: 1.15; margin-bottom: 24px; letter-spacing: -0.02em;">${title}</h2>
               <div style="width: 48px; height: 1px; background: currentColor; opacity: 0.2; margin-bottom: 24px;"></div>
               ${subtitle ? `<p style="font-size: 24px; opacity: 0.7; line-height: 1.75;">${subtitle}</p>` : ''}
+              ${splitImg ? `<div style="margin-top: 24px; border-radius: 2px; overflow: hidden; max-height: 240px;"><img src="${splitImg.url}" alt="${splitImg.alt || 'Visual'}" style="width: 100%; height: 100%; max-height: 240px; object-fit: cover;" /></div>` : ''}
             </div>
           </div>
-          <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 26px;">
-            ${content.map(p => p.startsWith('### ') ? `<h3 style="font-size: 29px; font-weight: 600; color: var(--accent-color, #DFD6C7);">${p.replace(/^###\s+/, '')}</h3>` : `<p style="font-size: 24px; line-height: 1.84; opacity: 0.9;">${p}</p>`).join('')}
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 26px;">
+            ${nonImgContent.map(p => p.startsWith('### ') ? `<h3 style="font-size: 29px; font-weight: 600; color: var(--accent-color, #DFD6C7);">${p.replace(/^###\s+/, '')}</h3>` : `<p style="font-size: 24px; line-height: 1.84; opacity: 0.9;">${p}</p>`).join('')}
             ${items.map((it, i) => `
               <div style="display: flex; gap: 20px; font-size: 23px; opacity: 0.88; align-items: baseline; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 18px;">
                 <span style="font-family: monospace; font-size: 13px; opacity: 0.55; color: var(--accent-color, #DFD6C7);">0${i + 1}</span>
@@ -1016,7 +1522,7 @@ export function generateSingleHtmlCode(
       `;
     } else if (slide.type === 'terminal') {
       layoutClass = `layout-terminal`.trim();
-      const allTermLines = [...content, ...items];
+      const allTermLines = [...nonImgContent, ...items];
       const terminalLinesHtml = allTermLines.map((line, lIdx) => `
         <div class="terminal-line" style="display: flex; align-items: baseline; gap: 20px; margin-bottom: 14px; font-family: monospace; font-size: 22px; line-height: 1.75;">
           <span style="color: var(--accent-color, #DFD6C7); opacity: 0.45; font-size: 13px;">${String(lIdx + 1).padStart(2, '0')}</span>
@@ -1089,22 +1595,27 @@ export function generateSingleHtmlCode(
       layoutClass = `layout-gallery`.trim();
       const galleryHtml = slide.images.length === 2
         ? `<div style="display: grid; grid-template-columns: 7fr 5fr; gap: 44px; flex: 1; align-items: center; margin-top: 16px;">
-            ${slide.images.map((img, i) => `
-              <figure style="${i === 1 ? 'padding-top: 36px;' : ''}">
-                <div style="border-radius: 2px; overflow: hidden; height: ${i === 0 ? '480px' : '400px'};">
-                  <img src="${img.url}" alt="${img.alt || 'Slide image'}" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy" />
-                </div>
-                ${img.alt ? `<figcaption style="margin-top: 12px; font-size: 13px; letter-spacing: 0.06em; opacity: 0.55; text-align: center;">${img.alt}</figcaption>` : ''}
-              </figure>
-            `).join('')}
+            ${slide.images.map((img, i) => {
+              const key = `image:${img.url}`;
+              const tCss = getTransformCss(key);
+              const customH = hasCustomHeight(key);
+              return `
+                <figure style="${i === 1 ? 'padding-top: 36px;' : ''} ${customH ? 'display: flex; flex-direction: column;' : ''} ${tCss}">
+                  <div style="border-radius: 2px; overflow: hidden; ${customH ? 'flex: 1; min-height: 0; height: 100%;' : `height: ${i === 0 ? '480px' : '400px'};`}">
+                    <img src="${img.url}" alt="${img.alt || 'Slide image'}" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy" />
+                  </div>
+                  ${img.alt ? `<figcaption style="margin-top: 12px; font-size: 13px; letter-spacing: 0.06em; opacity: 0.55; text-align: center; flex-shrink: 0;">${img.alt}</figcaption>` : ''}
+                </figure>
+              `;
+            }).join('')}
           </div>`
         : `<div style="display: grid; grid-template-columns: repeat(${slide.images.length === 3 ? 3 : 4}, 1fr); gap: 28px; flex: 1; align-items: stretch; margin-top: 16px;">
             ${slide.images.map((img, i) => `
-              <figure style="display: flex; flex-direction: column; ${i % 2 === 1 ? 'padding-top: 24px;' : ''}">
-                <div style="flex: 1; border-radius: 2px; overflow: hidden;">
+              <figure style="display: flex; flex-direction: column; ${i % 2 === 1 ? 'padding-top: 24px;' : ''} ${getTransformCss(`image:${img.url}`)}">
+                <div style="flex: 1; min-height: 0; border-radius: 2px; overflow: hidden;">
                   <img src="${img.url}" alt="${img.alt || 'Slide image'}" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy" />
                 </div>
-                ${img.alt ? `<figcaption style="margin-top: 10px; font-size: 13px; letter-spacing: 0.06em; opacity: 0.55; text-align: center;">${img.alt}</figcaption>` : ''}
+                ${img.alt ? `<figcaption style="margin-top: 10px; font-size: 13px; letter-spacing: 0.06em; opacity: 0.55; text-align: center; flex-shrink: 0;">${img.alt}</figcaption>` : ''}
               </figure>
             `).join('')}
           </div>`;
@@ -1120,6 +1631,9 @@ export function generateSingleHtmlCode(
     } else if (slide.images && slide.images.length === 1 && (items.length > 0 || content.filter(p => !p.match(/^!\[(.*?)\]\((.*?)\)$/)).length > 0 || Boolean(slide.table))) {
       layoutClass = `layout-split-image`.trim();
       const singleImg = slide.images[0];
+      const singleImgKey = `image:${singleImg.url}`;
+      const singleImgTransformCss = getTransformCss(singleImgKey);
+      const singleImgCustomH = hasCustomHeight(singleImgKey);
       const nonImgContent = content.filter(p => !p.match(/^!\[(.*?)\]\((.*?)\)$/));
       contentHtml = `
         <div class="split-image-container" style="width: 100%; height: 100%; display: flex; gap: 68px; text-align: left; align-items: center;">
@@ -1132,11 +1646,11 @@ export function generateSingleHtmlCode(
             ${items.map(it => `<div style="font-size: 22px; line-height: 1.8; opacity: 0.86; display: flex; gap: 14px;"><span style="opacity: 0.5;">—</span><span>${it}</span></div>`).join('')}
             ${renderHtmlTable(slide.table, true)}
           </div>
-          <figure style="width: 46%; display: flex; flex-direction: column; align-items: center;">
-            <div style="width: 100%; max-height: 560px; border-radius: 2px; overflow: hidden; box-shadow: 0 22px 54px rgba(0,0,0,0.4);">
+          <figure style="width: 46%; display: flex; flex-direction: column; align-items: center; ${singleImgTransformCss}">
+            <div style="width: 100%; ${singleImgCustomH ? 'flex: 1; min-height: 0; height: 100%; max-height: none;' : 'max-height: 560px;'} border-radius: 2px; overflow: hidden; box-shadow: 0 22px 54px rgba(0,0,0,0.4);">
               <img src="${singleImg.url}" alt="${singleImg.alt || 'Slide visual'}" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy" />
             </div>
-            ${singleImg.alt ? `<figcaption style="margin-top: 14px; font-size: 13px; letter-spacing: 0.06em; opacity: 0.55; text-align: center;">${singleImg.alt}</figcaption>` : ''}
+            ${singleImg.alt ? `<figcaption style="margin-top: 14px; font-size: 13px; letter-spacing: 0.06em; opacity: 0.55; text-align: center; flex-shrink: 0;">${singleImg.alt}</figcaption>` : ''}
           </figure>
         </div>
       `;
@@ -1148,7 +1662,9 @@ export function generateSingleHtmlCode(
         }
         const imgMatch = p.match(/^!\[(.*?)\]\((.*?)\)$/);
         if (imgMatch) {
-          return `<div class="text-img-box" style="margin: 20px auto; width: 100%; max-width: 720px; aspect-ratio: 16 / 9; max-height: 400px; border-radius: 4px; overflow: hidden; display: flex; align-items: center; justify-content: center;"><img src="${imgMatch[2]}" alt="${imgMatch[1] || 'Slide Visual'}" style="width: 100%; height: 100%; object-fit: cover;" /></div>`;
+          const imgUrl = imgMatch[2].trim();
+          const imgTransformCss = getTransformCss(`image:${imgUrl}`);
+          return `<div class="text-img-box" style="margin: 20px auto; width: 100%; max-width: 720px; aspect-ratio: 16 / 9; max-height: 400px; border-radius: 4px; overflow: hidden; display: flex; align-items: center; justify-content: center; ${imgTransformCss}"><img src="${imgUrl}" alt="${imgMatch[1] || 'Slide Visual'}" style="width: 100%; height: 100%; object-fit: cover;" /></div>`;
         }
         return `<p class="text-p">${p}</p>`;
       }).join('');
@@ -1227,6 +1743,13 @@ export function generateSingleHtmlCode(
       masterOverlayHtml = `${headerContent}${logoContent}${pageNumberContent}${footerContent}`;
     }
 
+    const canvasObjectsHtml = renderExportedCanvasObjectsHtml(
+      slide.canvasObjects,
+      currentTheme,
+      resolvedHeadingFont,
+      resolvedBodyFont
+    );
+
     return `
       <!-- Slide ${idx + 1} -->
       <div class="slide ${isActive} ${layoutClass} align-${slide.align || 'left'} size-${slide.fontSize || 'normal'}" data-slide-index="${idx}">
@@ -1234,6 +1757,7 @@ export function generateSingleHtmlCode(
         <div class="slide-interior">
           ${contentHtml}
         </div>
+        ${canvasObjectsHtml}
         <!-- 숨겨진 메모 홀더 및 다음페이지 스펙 -->
         <div class="raw-next-title" style="display: none;">
           ${slides[idx + 1] ? `${idx + 2}페이지: ${slides[idx + 1].title.replace(/[ \t]*(?:<br\s*\/?>|\\\\|\\n|\r?\n)[ \t]*/gi, ' ')}${slides[idx + 1].subtitle ? ` (${slides[idx + 1].subtitle.replace(/[ \t]*(?:<br\s*\/?>|\\\\|\\n|\r?\n)[ \t]*/gi, ' ')})` : ''}` : "마지막 슬라이드입니다."}
@@ -1266,7 +1790,59 @@ export function generateSingleHtmlCode(
     ? `.slide, .slide-interior, .slide h1, .slide h2, .slide h3, .slide p, .slide div { font-family: ${getMasterFontFamilyCss(config.masterConfig.globalFontFamily)} !important; }`
     : typographyOverride;
 
+  const resolvedAccentHex =
+    config.customAccentColor ||
+    currentTheme.accentHex ||
+    currentTheme.previewColors?.accent ||
+    '#B81D24';
+
+  const customThemeCssOverride = (() => {
+    const p = currentTheme.previewColors;
+    const themeRule = currentTheme.isCustom && p
+      ? `
+    body.theme-${config.themeId} {
+      background-color: ${p.bg};
+      font-family: "Pretendard", "Plus Jakarta Sans", "Noto Sans KR", ui-sans-serif, system-ui, sans-serif;
+      color: ${p.text};
+      --slide-bg: ${p.bg};
+      --slide-text: ${p.text};
+      --slide-card-bg: ${p.card};
+      --accent-color: ${resolvedAccentHex};
+    }
+    body.theme-${config.themeId} .presentation-stage { background: ${p.bg}; }
+    body.theme-${config.themeId} .slide-interior {
+      background-color: ${p.bg};
+      border-radius: 2px;
+      border: 1px solid color-mix(in srgb, ${p.text} 14%, transparent);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
+    }
+    body.theme-${config.themeId} .cover-title { color: ${p.text}; }
+    body.theme-${config.themeId} .church-accent-line { background: ${resolvedAccentHex}; }
+    body.theme-${config.themeId} .verse-num,
+    body.theme-${config.themeId} .bible-badge,
+    body.theme-${config.themeId} .stat-number,
+    body.theme-${config.themeId} .list-bullet { color: ${resolvedAccentHex}; }
+    `
+      : '';
+
+    const accentRule = `
+    :root {
+      --accent-color: ${resolvedAccentHex};
+    }
+    ${config.customAccentColor ? `
+    body.theme-${config.themeId} .church-accent-line { background: ${config.customAccentColor}; }
+    body.theme-${config.themeId} .verse-num,
+    body.theme-${config.themeId} .bible-badge,
+    body.theme-${config.themeId} .stat-number,
+    body.theme-${config.themeId} .list-bullet { color: ${config.customAccentColor}; }
+    ` : ''}
+    `;
+
+    return `${themeRule}\n${accentRule}`;
+  })();
+
   const safeHtmlTitle = (customTitle || 'Presentation').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const safeThemeName = (currentTheme.name || config.themeId).replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const robotsMetaTag = config.preventSearchIndexing
     ? `\n  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">\n  <meta name="googlebot" content="noindex, nofollow">`
     : '';
@@ -1280,6 +1856,7 @@ export function generateSingleHtmlCode(
   <!-- 오프라인 제로 지연 시스템 우선 타이포그래피 -->
   <style>
     ${slideStyles}
+    ${customThemeCssOverride}
     ${masterFontOverride}
   </style>
 </head>
@@ -1297,7 +1874,7 @@ export function generateSingleHtmlCode(
   <div class="control-panel" id="control-panel">
     <div class="control-left">
       <span class="slide-indicator" id="slide-indicator">1 / ${slides.length}</span>
-      <span class="theme-badge">${currentTheme.name}</span>
+      <span class="theme-badge">${safeThemeName}</span>
     </div>
     <div class="control-center">
       <button class="nav-btn" id="prev-btn" title="이전 (◀ / PageUp)">이전</button>
@@ -1306,6 +1883,7 @@ export function generateSingleHtmlCode(
     </div>
     <div class="control-right">
       <select class="theme-select" id="theme-select-box">
+        ${currentTheme.isCustom ? `<option value="${config.themeId}" selected>${safeThemeName}</option>` : ''}
         <option value="studio-bw" ${config.themeId === 'studio-bw' ? 'selected' : ''}>Black & White</option>
         <option value="studio-spring" ${config.themeId === 'studio-spring' ? 'selected' : ''}>Spring (봄)</option>
         <option value="studio-summer" ${config.themeId === 'studio-summer' ? 'selected' : ''}>Summer (여름)</option>
@@ -1638,70 +2216,70 @@ function getEmbeddedStyles(): string {
     body.theme-studio-bw .list-bullet { color: #0A0A0A; }
 
     body.theme-studio-spring {
-      background-color: #F6F4EE;
+      background-color: #E8EFE6;
       font-family: "Pretendard", "Plus Jakarta Sans", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", ui-sans-serif, system-ui, sans-serif;
-      color: #17241C;
+      color: #14221A;
     }
-    body.theme-studio-spring .presentation-stage { background: #F6F4EE; }
+    body.theme-studio-spring .presentation-stage { background: #E8EFE6; }
     body.theme-studio-spring .slide-interior {
-      background-color: #FFFEFA;
+      background-color: #F2F7F0;
       border-radius: 2px;
-      border: 1px solid rgba(23, 36, 28, 0.1);
-      box-shadow: 0 22px 48px rgba(23, 36, 28, 0.1);
+      border: 1px solid rgba(20, 34, 26, 0.1);
+      box-shadow: 0 22px 48px rgba(20, 34, 26, 0.1);
     }
-    body.theme-studio-spring .church-accent-line { background: #B2404F; }
-    body.theme-studio-spring .cover-title { color: #17241C; }
+    body.theme-studio-spring .church-accent-line { background: #3B6B4C; }
+    body.theme-studio-spring .cover-title { color: #14221A; }
     body.theme-studio-spring .verse-num,
     body.theme-studio-spring .bible-badge,
     body.theme-studio-spring .stat-number,
-    body.theme-studio-spring .list-bullet { color: #B2404F; }
+    body.theme-studio-spring .list-bullet { color: #3B6B4C; }
 
     body.theme-studio-summer {
-      background-color: #F2F5F8;
+      background-color: #E2ECF7;
       font-family: "Pretendard", "Plus Jakarta Sans", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", ui-sans-serif, system-ui, sans-serif;
       color: #0E1B2A;
     }
-    body.theme-studio-summer .presentation-stage { background: #F2F5F8; }
+    body.theme-studio-summer .presentation-stage { background: #E2ECF7; }
     body.theme-studio-summer .slide-interior {
-      background-color: #FFFFFF;
+      background-color: #EDF4FB;
       border-radius: 2px;
       border: 1px solid rgba(14, 27, 42, 0.1);
       box-shadow: 0 22px 48px rgba(14, 27, 42, 0.1);
     }
-    body.theme-studio-summer .church-accent-line { background: #14599D; }
+    body.theme-studio-summer .church-accent-line { background: #1C5F8C; }
     body.theme-studio-summer .cover-title { color: #0E1B2A; }
     body.theme-studio-summer .verse-num,
     body.theme-studio-summer .bible-badge,
     body.theme-studio-summer .stat-number,
-    body.theme-studio-summer .list-bullet { color: #14599D; }
+    body.theme-studio-summer .list-bullet { color: #1C5F8C; }
 
     body.theme-studio-autumn {
-      background-color: #F3ECE4;
+      background-color: #EFE4D6;
       font-family: "Pretendard", "Plus Jakarta Sans", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", ui-sans-serif, system-ui, sans-serif;
       color: #221914;
     }
-    body.theme-studio-autumn .presentation-stage { background: #F3ECE4; }
+    body.theme-studio-autumn .presentation-stage { background: #EFE4D6; }
     body.theme-studio-autumn .slide-interior {
-      background-color: #FBF8F3;
+      background-color: #F7EFE4;
       border-radius: 2px;
       border: 1px solid rgba(34, 25, 20, 0.11);
       box-shadow: 0 22px 48px rgba(34, 25, 20, 0.12);
     }
-    body.theme-studio-autumn .church-accent-line { background: #9A3B1E; }
+    body.theme-studio-autumn .church-accent-line { background: #9E472A; }
     body.theme-studio-autumn .cover-title { color: #221914; }
     body.theme-studio-autumn .verse-num,
     body.theme-studio-autumn .bible-badge,
     body.theme-studio-autumn .stat-number,
-    body.theme-studio-autumn .list-bullet { color: #9A3B1E; }
+    body.theme-studio-autumn .list-bullet { color: #9E472A; }
 
     body.theme-studio-winter {
-      background-color: #EEF2F6;
+      background-color: #E3EAF2;
       font-family: "Pretendard", "Plus Jakarta Sans", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", ui-sans-serif, system-ui, sans-serif;
       color: #111C28;
     }
-    body.theme-studio-winter .presentation-stage { background: #EEF2F6; }
+    body.theme-studio-winter .presentation-stage { background: #E3EAF2; }
     body.theme-studio-winter .slide-interior {
-      background-color: #FAFBFD;
+      background-color: #EDF2F8;
       border-radius: 2px;
       border: 1px solid rgba(17, 28, 40, 0.1);
       box-shadow: 0 22px 48px rgba(17, 28, 40, 0.1);

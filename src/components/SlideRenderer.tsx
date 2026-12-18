@@ -1,6 +1,18 @@
 import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, createContext, useContext } from 'react';
 import { createPortal } from 'react-dom';
-import { SlideData, SlideTheme, SlideImage, SlideMasterConfig, SlideTableData } from '../types';
+import {
+  SlideData,
+  SlideTheme,
+  SlideImage,
+  SlideMasterConfig,
+  SlideTableData,
+  ActiveTextCursorTarget,
+  SlideCanvasElement,
+  SlideCanvasElementFillStyle,
+  SlideObjectTransform,
+  SlideChartType,
+} from '../types';
+import { parseSlideChartType } from '../utils/chartUtils';
 import {
   getSlideCategory,
   SlideTextFieldHint,
@@ -21,6 +33,11 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
+  ArrowRight,
+  ArrowLeftRight,
+  Minus,
+  RotateCcw,
+  Square,
   Copy,
   Scissors,
   ClipboardPaste,
@@ -32,11 +49,25 @@ import {
   GripHorizontal,
 } from 'lucide-react';
 import { getFontFamilyValue } from '../utils/fontUtils';
-import { SlideIconSvg, renderTextWithIcons, mapRenderedRangeToRawRange } from '../utils/slideIcons';
+import {
+  SlideIconSvg,
+  renderTextWithIcons,
+  mapRenderedRangeToRawRange,
+  mapRenderedOffsetToRawOffset,
+} from '../utils/slideIcons';
 import { getMasterFontFamilyCss } from '../utils/masterUtils';
 import { getCuratedFontSet } from '../utils/typography';
 import { SlideMasterOverlay } from './SlideMasterOverlay';
 import { hexToRgba } from '../utils/themePalettes';
+import { CanvasObjectsLayer } from './CanvasObjectsLayer';
+import { FreeTransformObjectWrapper } from './FreeTransformObjectWrapper';
+import { SnapGuidesOverlay } from './SnapGuidesOverlay';
+import { SnapGuidesState } from '../utils/snapGuideUtils';
+import {
+  SHAPE_COLOR_SWATCHES,
+  getElementKindLabel,
+  isConnectorElementKind,
+} from '../utils/canvasObjectUtils';
 
 let appTextClipboardBuffer = '';
 
@@ -66,12 +97,27 @@ interface SlideObjectInteractionContextValue {
   editable: boolean;
   selectedObject: SelectedSlideObject | null;
   onSelectObject: (obj: SelectedSlideObject, anchorEl: HTMLElement | null) => void;
+  objectLayouts?: Record<string, SlideObjectTransform>;
+  onUpdateObjectLayout?: (key: string, transform: SlideObjectTransform | null) => void;
+  onAnchorUpdated?: (anchorEl: HTMLElement | null) => void;
+  onInteractionEnd?: () => void;
+  onSnapGuidesChange?: (guides: SnapGuidesState | null) => void;
 }
 
 const SlideObjectInteractionContext = createContext<SlideObjectInteractionContextValue>({
   editable: false,
   selectedObject: null,
   onSelectObject: () => {},
+});
+
+interface SlideCursorContextValue {
+  slideIndex: number;
+  onCursorTargetChange?: (target: ActiveTextCursorTarget | null) => void;
+}
+
+const SlideCursorContext = createContext<SlideCursorContextValue>({
+  slideIndex: 0,
+  onCursorTargetChange: undefined,
 });
 
 export interface SlideImageViewProps {
@@ -93,7 +139,19 @@ export const SlideImageView = React.memo(function SlideImageView({
 }: SlideImageViewProps) {
   const [hasError, setHasError] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const { editable, selectedObject, onSelectObject } = useContext(SlideObjectInteractionContext);
+  const {
+    editable,
+    selectedObject,
+    onSelectObject,
+    objectLayouts,
+    onUpdateObjectLayout,
+    onAnchorUpdated,
+    onInteractionEnd,
+    onSnapGuidesChange,
+  } = useContext(SlideObjectInteractionContext);
+
+  const imageTransformKey = `image:${image.url}`;
+  const imageTransform = objectLayouts?.[imageTransformKey];
 
   const isSelected = Boolean(
     editable &&
@@ -106,75 +164,108 @@ export const SlideImageView = React.memo(function SlideImageView({
     if (!editable) return;
     e.stopPropagation();
     window.getSelection()?.removeAllRanges();
+    const anchor =
+      (e.currentTarget.closest(`[data-transform-key="${imageTransformKey}"]`) as HTMLElement | null) ||
+      e.currentTarget;
     onSelectObject(
       {
         kind: 'image',
         label: image.alt || '이미지',
         image: { url: image.url, alt: image.alt || '' },
+        transformKey: imageTransformKey,
       },
-      e.currentTarget
+      anchor
     );
   };
 
-  if (hasError) {
-    return (
-      <div
-        data-slide-object="image"
-        onClick={handleSelectImage}
-        className={`w-full ${maxHeight} min-h-[160px] rounded-[3px] border border-current/15 bg-current/[0.025] flex flex-col items-center justify-center p-8 text-center transition-all ${
-          editable ? 'cursor-pointer hover:ring-1 hover:ring-[var(--studio-accent)]/50' : ''
-        } ${isSelected ? 'ring-2 ring-[var(--studio-accent)]' : ''} ${className}`}
-      >
-        <ImageIcon className={`w-7 h-7 mb-3 opacity-35 ${currentTheme.accent}`} strokeWidth={1.3} />
-        <p className="text-base font-semibold tracking-[-0.01em] opacity-85 font-sans mb-1 leading-relaxed">{image.alt || '전시 아카이브 도판'}</p>
-        <p className="text-xs opacity-45 tracking-[0.06em] font-sans">도판 이미지를 준비 중입니다</p>
-      </div>
-    );
-  }
-
   return (
-    <figure
-      data-slide-object="image"
-      onClick={handleSelectImage}
-      title={editable ? '클릭하여 이미지 선택 (복사/자르기/삭제)' : undefined}
-      className={`flex flex-col items-center justify-center w-full h-full relative group rounded-[3px] transition-shadow ${
-        editable ? 'cursor-pointer' : ''
-      } ${className}`}
+    <FreeTransformObjectWrapper
+      objectKey={imageTransformKey}
+      transform={imageTransform}
+      selected={isSelected}
+      editable={editable}
+      dragMode="body"
+      minWidth={140}
+      minHeight={100}
+      className={`w-full h-full ${className}`}
+      onSelect={(anchorEl) =>
+        onSelectObject(
+          {
+            kind: 'image',
+            label: image.alt || '이미지',
+            image: { url: image.url, alt: image.alt || '' },
+            transformKey: imageTransformKey,
+          },
+          anchorEl
+        )
+      }
+      onCommitTransform={(key, nextTransform) => onUpdateObjectLayout?.(key, nextTransform)}
+      onAnchorUpdated={onAnchorUpdated}
+      onInteractionEnd={onInteractionEnd}
+      onSnapGuidesChange={onSnapGuidesChange}
     >
-      <div
-        className={`w-full h-full ${maxHeight} rounded-[3px] overflow-hidden flex items-center justify-center relative shadow-[0_14px_34px_-12px_rgba(0,0,0,0.28)] transition-all ${
-          isSelected
-            ? 'ring-2 ring-[var(--studio-accent)] ring-offset-2 ring-offset-transparent border border-[var(--studio-accent)]'
-            : editable
-            ? 'border border-current/12 group-hover:ring-1 group-hover:ring-[var(--studio-accent)]/55'
-            : 'border border-current/12'
-        }`}
-      >
-        {isLoading && (
-          <div className="absolute inset-0 flex items-center justify-center bg-current/[0.03]">
-            <ImageIcon className="w-7 h-7 opacity-20" strokeWidth={1.3} />
+      {({ hasCustomSize }) =>
+        hasError ? (
+          <div
+            data-slide-object="image"
+            onClick={handleSelectImage}
+            className={`w-full h-full ${hasCustomSize ? 'max-h-none' : maxHeight} min-h-[160px] rounded-[3px] border border-current/15 bg-current/[0.025] flex flex-col items-center justify-center p-8 text-center transition-all ${
+              editable ? 'cursor-move hover:ring-1 hover:ring-[var(--studio-accent)]/50' : ''
+            }`}
+          >
+            <ImageIcon className={`w-7 h-7 mb-3 opacity-35 ${currentTheme.accent}`} strokeWidth={1.3} />
+            <p className="text-base font-semibold tracking-[-0.01em] opacity-85 font-sans mb-1 leading-relaxed">
+              {image.alt || '전시 아카이브 도판'}
+            </p>
+            <p className="text-xs opacity-45 tracking-[0.06em] font-sans">도판 이미지를 준비 중입니다</p>
           </div>
-        )}
-        <img
-          src={image.url}
-          alt={image.alt || 'Slide visual'}
-          referrerPolicy="no-referrer"
-          loading="lazy"
-          decoding="async"
-          onLoad={() => setIsLoading(false)}
-          onError={() => {
-            setIsLoading(false);
-            setHasError(true);
-          }}
-          className={`w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.015] ${imageClassName} ${isLoading ? 'opacity-0' : 'opacity-100'}`}
-        />
-      </div>
-      {showCaption && image.alt && (
-        <figcaption className="mt-3.5 text-[13px] tracking-[0.02em] opacity-65 font-sans font-medium text-center leading-relaxed truncate max-w-full">
-          {image.alt}
-        </figcaption>
-      )}
-    </figure>
+        ) : (
+          <figure
+            data-slide-object="image"
+            onClick={handleSelectImage}
+            title={editable ? '드래그하여 이동 · 모서리 핸들로 크기 조절' : undefined}
+            className={`flex flex-col items-center justify-center w-full h-full relative group rounded-[3px] transition-shadow ${
+              editable ? 'cursor-move' : ''
+            }`}
+          >
+            <div
+              className={`w-full ${hasCustomSize ? 'flex-1 min-h-0 max-h-none' : `h-full ${maxHeight}`} rounded-[3px] overflow-hidden flex items-center justify-center relative shadow-[0_14px_34px_-12px_rgba(0,0,0,0.28)] transition-all ${
+                isSelected
+                  ? 'border border-transparent'
+                  : editable
+                  ? 'border border-current/12 group-hover:ring-1 group-hover:ring-[var(--studio-accent)]/55'
+                  : 'border border-current/12'
+              }`}
+            >
+              {isLoading && (
+                <div className="absolute inset-0 flex items-center justify-center bg-current/[0.03]">
+                  <ImageIcon className="w-7 h-7 opacity-20" strokeWidth={1.3} />
+                </div>
+              )}
+              <img
+                src={image.url}
+                alt={image.alt || 'Slide visual'}
+                referrerPolicy="no-referrer"
+                loading="lazy"
+                decoding="async"
+                draggable={false}
+                onLoad={() => setIsLoading(false)}
+                onError={() => {
+                  setIsLoading(false);
+                  setHasError(true);
+                }}
+                className={`w-full h-full object-cover ${editable ? '' : 'transition-transform duration-700 ease-out group-hover:scale-[1.015]'} ${imageClassName} ${isLoading ? 'opacity-0' : 'opacity-100'}`}
+              />
+            </div>
+            {showCaption && image.alt && (
+              <figcaption className="mt-2.5 text-[13px] tracking-[0.02em] opacity-65 font-sans font-medium text-center leading-relaxed truncate max-w-full shrink-0">
+                {image.alt}
+              </figcaption>
+            )}
+          </figure>
+        )
+      }
+    </FreeTransformObjectWrapper>
   );
 });
 
@@ -421,14 +512,16 @@ function computePopoverCoords(
   barWidth: number,
   barHeight: number,
   slideRect: DOMRect | null,
-  textAlign?: string
+  textAlign?: string,
+  topExtraGap: number = 0
 ): { top: number; left: number; placement: 'top' | 'bottom' } {
   const gap = 8;
+  const topGap = gap + topExtraGap;
   const topBoundary = slideRect ? Math.max(slideRect.top, 8) : 8;
   const roomAbove = anchorRect.top - topBoundary;
-  const placeBelow = roomAbove < barHeight + gap + 6;
+  const placeBelow = roomAbove < barHeight + topGap + 6;
 
-  let top = placeBelow ? anchorRect.bottom + gap : anchorRect.top - barHeight - gap;
+  let top = placeBelow ? anchorRect.bottom + gap : anchorRect.top - barHeight - topGap;
   top = Math.max(8, Math.min(top, window.innerHeight - barHeight - 8));
 
   let idealLeft = anchorRect.left + (anchorRect.width - barWidth) / 2;
@@ -451,6 +544,7 @@ function InlineEditableText({
   onNotify,
   children,
 }: InlineEditableTextProps) {
+  const { slideIndex, onCursorTargetChange } = useContext(SlideCursorContext);
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(() => toEditorDraft(rawText));
   const [selectionRange, setSelectionRange] = useState<{ start: number; end: number }>({ start: 0, end: 0 });
@@ -477,7 +571,7 @@ function InlineEditableText({
     const taRect = ta.getBoundingClientRect();
     const slideEl = ta.closest('[data-slide-renderer]') as HTMLElement | null;
     const slideRect = slideEl?.getBoundingClientRect() ?? null;
-    const barWidth = miniBarRef.current?.offsetWidth || 352;
+    const barWidth = miniBarRef.current?.offsetWidth || 260;
     const barHeight = miniBarRef.current?.offsetHeight || 34;
     const computedAlign = window.getComputedStyle(ta).textAlign;
     setBarPos(computePopoverCoords(taRect, barWidth, barHeight, slideRect, computedAlign));
@@ -548,7 +642,7 @@ function InlineEditableText({
     }
 
     const sel = window.getSelection();
-    if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
+    if (!sel || sel.rangeCount === 0) {
       setCanvasSelection(null);
       return;
     }
@@ -556,6 +650,27 @@ function InlineEditableText({
     const anchorNode = sel.anchorNode;
     const focusNode = sel.focusNode;
     if (!anchorNode || !focusNode || !span.contains(anchorNode) || !span.contains(focusNode)) {
+      setCanvasSelection(null);
+      return;
+    }
+
+    if (sel.isCollapsed) {
+      try {
+        const caretRange = sel.getRangeAt(0);
+        const preRange = document.createRange();
+        preRange.selectNodeContents(span);
+        preRange.setEnd(caretRange.startContainer, caretRange.startOffset);
+        const plainOffset = preRange.toString().length;
+        const rawOffset = mapRenderedOffsetToRawOffset(rawText, plainOffset);
+        onCursorTargetChange?.({
+          source: 'canvas-field',
+          slideIdx: slideIndex,
+          rawText,
+          fieldHint,
+          start: rawOffset,
+          end: rawOffset,
+        });
+      } catch (_) {}
       setCanvasSelection(null);
       return;
     }
@@ -585,6 +700,15 @@ function InlineEditableText({
       return;
     }
 
+    onCursorTargetChange?.({
+      source: 'canvas-field',
+      slideIdx: slideIndex,
+      rawText,
+      fieldHint,
+      start: mapped.start,
+      end: mapped.end,
+    });
+
     setCanvasSelection({
       rawStart: mapped.start,
       rawEnd: mapped.end,
@@ -596,7 +720,7 @@ function InlineEditableText({
         width: rect.width,
       },
     });
-  }, [editable, isEditing, rawText]);
+  }, [editable, isEditing, rawText, slideIndex, fieldHint, onCursorTargetChange]);
 
   useEffect(() => {
     if (!editable || isEditing) {
@@ -623,10 +747,38 @@ function InlineEditableText({
     const span = spanRef.current;
     const slideEl = span?.closest('[data-slide-renderer]') as HTMLElement | null;
     const slideRect = slideEl?.getBoundingClientRect() ?? null;
-    const barWidth = selectionBarRef.current?.offsetWidth || 320;
+    const barWidth = selectionBarRef.current?.offsetWidth || 260;
     const barHeight = selectionBarRef.current?.offsetHeight || 34;
     setSelectionBarPos(computePopoverCoords(canvasSelection.anchorRect, barWidth, barHeight, slideRect));
   }, [canvasSelection, isEditing]);
+
+  // Direct symbol insertion inside an open inline textarea
+  useEffect(() => {
+    if (!editable || !isEditing) return;
+    const handleInsertSymbolEvent = (ev: Event) => {
+      const customEv = ev as CustomEvent<{ token?: string }>;
+      const token = customEv.detail?.token;
+      const ta = textareaRef.current;
+      if (!token || !ta) return;
+      ev.preventDefault();
+      const start = ta.selectionStart ?? selectionRange.start;
+      const end = ta.selectionEnd ?? selectionRange.end;
+      const nextValue = draft.slice(0, start) + token + draft.slice(end);
+      const nextCursor = start + token.length;
+      pendingSelectionRef.current = { start: nextCursor, end: nextCursor };
+      setDraft(nextValue);
+      onCursorTargetChange?.({
+        source: 'canvas-field',
+        slideIdx: slideIndex,
+        rawText: nextValue,
+        fieldHint,
+        start: nextCursor,
+        end: nextCursor,
+      });
+    };
+    window.addEventListener('atelier-insert-symbol', handleInsertSymbolEvent);
+    return () => window.removeEventListener('atelier-insert-symbol', handleInsertSymbolEvent);
+  }, [editable, isEditing, draft, selectionRange, slideIndex, fieldHint, onCursorTargetChange]);
 
   const applyFormatOnCanvasSelection = useCallback(
     (marker: InlineWrapMarker) => {
@@ -740,9 +892,16 @@ function InlineEditableText({
   const syncSelectionFromTextarea = () => {
     const el = textareaRef.current;
     if (!el) return;
-    setSelectionRange({
-      start: el.selectionStart ?? 0,
-      end: el.selectionEnd ?? 0,
+    const start = el.selectionStart ?? 0;
+    const end = el.selectionEnd ?? 0;
+    setSelectionRange({ start, end });
+    onCursorTargetChange?.({
+      source: 'canvas-field',
+      slideIdx: slideIndex,
+      rawText: el.value,
+      fieldHint,
+      start,
+      end,
     });
     updateMiniBarPosition();
   };
@@ -814,8 +973,9 @@ function InlineEditableText({
     setDraft(nextValue);
   };
 
-  const commitEdit = () => {
-    const trimmedNext = draft.trim();
+  const commitEdit = (explicitDraftValue?: string) => {
+    const sourceVal = explicitDraftValue !== undefined ? explicitDraftValue : draft;
+    const trimmedNext = sourceVal.trim();
     const initialDraft = toEditorDraft(rawText).trim();
     setIsEditing(false);
     if (trimmedNext && trimmedNext !== initialDraft) {
@@ -861,11 +1021,20 @@ function InlineEditableText({
           data-inline-slide-editor="true"
           rows={1}
           value={draft}
+          onFocus={() => syncSelectionFromTextarea()}
           onChange={(e) => {
-            setDraft(e.target.value);
-            setSelectionRange({
-              start: e.target.selectionStart ?? 0,
-              end: e.target.selectionEnd ?? 0,
+            const nextVal = e.target.value;
+            const start = e.target.selectionStart ?? 0;
+            const end = e.target.selectionEnd ?? 0;
+            setDraft(nextVal);
+            setSelectionRange({ start, end });
+            onCursorTargetChange?.({
+              source: 'canvas-field',
+              slideIdx: slideIndex,
+              rawText: nextVal,
+              fieldHint,
+              start,
+              end,
             });
           }}
           onSelect={syncSelectionFromTextarea}
@@ -877,9 +1046,13 @@ function InlineEditableText({
           }}
           onDoubleClick={(e) => e.stopPropagation()}
           onMouseDown={(e) => e.stopPropagation()}
-          onBlur={() => {
+          onBlur={(e) => {
             if (skipBlurRef.current) {
               skipBlurRef.current = false;
+              return;
+            }
+            const nextTarget = e.relatedTarget as Node | null;
+            if (nextTarget && miniBarRef.current?.contains(nextTarget)) {
               return;
             }
             commitEdit();
@@ -967,7 +1140,7 @@ function InlineEditableText({
                 aria-pressed={isBoldActive}
                 className={bubbleBtnCls(isBoldActive)}
               >
-                <Bold className="w-3.5 h-3.5" strokeWidth={2} />
+                <Bold className="w-3.5 h-3.5" strokeWidth={1.5} />
               </button>
               <button
                 type="button"
@@ -978,7 +1151,7 @@ function InlineEditableText({
                 aria-pressed={isItalicActive}
                 className={bubbleBtnCls(isItalicActive)}
               >
-                <Italic className="w-3.5 h-3.5" strokeWidth={1.7} />
+                <Italic className="w-3.5 h-3.5" strokeWidth={1.5} />
               </button>
               <button
                 type="button"
@@ -989,7 +1162,7 @@ function InlineEditableText({
                 aria-pressed={isStrikeActive}
                 className={bubbleBtnCls(isStrikeActive)}
               >
-                <Strikethrough className="w-3.5 h-3.5" strokeWidth={1.6} />
+                <Strikethrough className="w-3.5 h-3.5" strokeWidth={1.5} />
               </button>
               <button
                 type="button"
@@ -1000,7 +1173,7 @@ function InlineEditableText({
                 aria-pressed={isCodeActive}
                 className={bubbleBtnCls(isCodeActive)}
               >
-                <Code2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+                <Code2 className="w-3.5 h-3.5" strokeWidth={1.5} />
               </button>
               <button
                 type="button"
@@ -1010,7 +1183,7 @@ function InlineEditableText({
                 aria-label="줄바꿈 삽입"
                 className={bubbleBtnCls(false)}
               >
-                <CornerDownLeft className="w-3.5 h-3.5" strokeWidth={1.6} />
+                <CornerDownLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
               </button>
 
               <span className="w-px h-3.5 bg-[var(--studio-border-strong)] mx-0.5 shrink-0" aria-hidden="true" />
@@ -1059,7 +1232,7 @@ function InlineEditableText({
                 aria-label="적용"
                 className="w-7 h-6 rounded-[3px] flex items-center justify-center text-[var(--studio-accent)] hover:bg-[var(--studio-accent-soft)] transition-colors cursor-pointer"
               >
-                <Check className="w-3.5 h-3.5" strokeWidth={2} />
+                <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
               </button>
               <button
                 type="button"
@@ -1069,7 +1242,7 @@ function InlineEditableText({
                 aria-label="편집 취소"
                 className="w-7 h-6 rounded-[3px] flex items-center justify-center text-[var(--studio-ink-muted)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
               >
-                <X className="w-3.5 h-3.5" strokeWidth={1.6} />
+                <X className="w-3.5 h-3.5" strokeWidth={1.5} />
               </button>
             </div>,
             document.body
@@ -1083,6 +1256,8 @@ function InlineEditableText({
       <span
         ref={spanRef}
         data-inline-text-span="true"
+        onMouseUp={() => syncCanvasSelection()}
+        onClick={() => syncCanvasSelection()}
         onDoubleClick={(e) => {
           if ((e.target as HTMLElement)?.closest('a')) return;
           e.stopPropagation();
@@ -1092,7 +1267,7 @@ function InlineEditableText({
           setDraft(toEditorDraft(rawText));
           setIsEditing(true);
         }}
-        title="드래그 선택 또는 더블클릭하여 직접 편집"
+        title="클릭/드래그 선택 또는 더블클릭하여 직접 편집"
         className={`cursor-text rounded-[3px] transition-colors hover:bg-current/[0.04] hover:ring-1 hover:ring-current/20 break-keep ${className}`}
       >
         {children}
@@ -1128,7 +1303,7 @@ function InlineEditableText({
               aria-pressed={isBoldActive}
               className={bubbleBtnCls(isBoldActive)}
             >
-              <Bold className="w-3.5 h-3.5" strokeWidth={2} />
+              <Bold className="w-3.5 h-3.5" strokeWidth={1.5} />
             </button>
             <button
               type="button"
@@ -1139,7 +1314,7 @@ function InlineEditableText({
               aria-pressed={isItalicActive}
               className={bubbleBtnCls(isItalicActive)}
             >
-              <Italic className="w-3.5 h-3.5" strokeWidth={1.7} />
+              <Italic className="w-3.5 h-3.5" strokeWidth={1.5} />
             </button>
             <button
               type="button"
@@ -1150,7 +1325,7 @@ function InlineEditableText({
               aria-pressed={isStrikeActive}
               className={bubbleBtnCls(isStrikeActive)}
             >
-              <Strikethrough className="w-3.5 h-3.5" strokeWidth={1.6} />
+              <Strikethrough className="w-3.5 h-3.5" strokeWidth={1.5} />
             </button>
             <button
               type="button"
@@ -1161,7 +1336,7 @@ function InlineEditableText({
               aria-pressed={isCodeActive}
               className={bubbleBtnCls(isCodeActive)}
             >
-              <Code2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+              <Code2 className="w-3.5 h-3.5" strokeWidth={1.5} />
             </button>
 
             <span className="w-px h-3.5 bg-[var(--studio-border-strong)] mx-0.5 shrink-0" aria-hidden="true" />
@@ -1226,7 +1401,7 @@ function InlineEditableText({
               aria-label="선택 해제"
               className={bubbleBtnCls(false)}
             >
-              <X className="w-3.5 h-3.5" strokeWidth={1.6} />
+              <X className="w-3.5 h-3.5" strokeWidth={1.5} />
             </button>
           </div>,
           document.body
@@ -1266,10 +1441,12 @@ function InlineTableCell({
   onChangeValue,
   children,
 }: InlineTableCellProps) {
+  const { slideIndex, onCursorTargetChange } = useContext(SlideCursorContext);
   const [draft, setDraft] = useState(() => toEditorDraft(value));
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const initialValueRef = useRef(value);
   const skipBlurRef = useRef(false);
+  const pendingSelectionRef = useRef<{ start: number; end: number } | null>(null);
 
   useEffect(() => {
     if (isEditing) {
@@ -1296,15 +1473,77 @@ function InlineTableCell({
     el.setSelectionRange(len, len);
     el.style.height = 'auto';
     el.style.height = `${el.scrollHeight}px`;
+    onCursorTargetChange?.({
+      source: 'canvas-table-cell',
+      slideIdx: slideIndex,
+      rowIdx,
+      colIdx,
+      cellRaw: el.value,
+      start: len,
+      end: len,
+    });
   }, [isEditing]);
 
   useLayoutEffect(() => {
     if (!isEditing) return;
     const el = textareaRef.current;
     if (!el) return;
+    if (pendingSelectionRef.current) {
+      const p = pendingSelectionRef.current;
+      pendingSelectionRef.current = null;
+      el.focus();
+      try {
+        el.setSelectionRange(p.start, p.end);
+      } catch (_) {}
+    }
     el.style.height = 'auto';
     el.style.height = `${el.scrollHeight}px`;
   }, [draft, isEditing]);
+
+  useEffect(() => {
+    if (!editable || !isEditing) return;
+    const handleInsertSymbolEvent = (ev: Event) => {
+      const customEv = ev as CustomEvent<{ token?: string }>;
+      const token = customEv.detail?.token;
+      const el = textareaRef.current;
+      if (!token || !el) return;
+      ev.preventDefault();
+      const start = el.selectionStart ?? draft.length;
+      const end = el.selectionEnd ?? draft.length;
+      const nextVal = draft.slice(0, start) + token + draft.slice(end);
+      const nextCursor = start + token.length;
+      pendingSelectionRef.current = { start: nextCursor, end: nextCursor };
+      setDraft(nextVal);
+      onChangeValue(rowIdx, colIdx, nextVal);
+      onCursorTargetChange?.({
+        source: 'canvas-table-cell',
+        slideIdx: slideIndex,
+        rowIdx,
+        colIdx,
+        cellRaw: nextVal,
+        start: nextCursor,
+        end: nextCursor,
+      });
+    };
+    window.addEventListener('atelier-insert-symbol', handleInsertSymbolEvent);
+    return () => window.removeEventListener('atelier-insert-symbol', handleInsertSymbolEvent);
+  }, [editable, isEditing, draft, slideIndex, rowIdx, colIdx, onChangeValue, onCursorTargetChange]);
+
+  const reportCellCursor = () => {
+    const el = textareaRef.current;
+    if (!el) return;
+    const start = el.selectionStart ?? 0;
+    const end = el.selectionEnd ?? 0;
+    onCursorTargetChange?.({
+      source: 'canvas-table-cell',
+      slideIdx: slideIndex,
+      rowIdx,
+      colIdx,
+      cellRaw: el.value,
+      start,
+      end,
+    });
+  };
 
   return (
     <td
@@ -1335,8 +1574,23 @@ function InlineTableCell({
             const nextVal = e.target.value;
             setDraft(nextVal);
             onChangeValue(rowIdx, colIdx, nextVal);
+            onCursorTargetChange?.({
+              source: 'canvas-table-cell',
+              slideIdx: slideIndex,
+              rowIdx,
+              colIdx,
+              cellRaw: nextVal,
+              start: e.target.selectionStart ?? nextVal.length,
+              end: e.target.selectionEnd ?? nextVal.length,
+            });
           }}
-          onClick={(e) => e.stopPropagation()}
+          onSelect={reportCellCursor}
+          onKeyUp={reportCellCursor}
+          onMouseUp={reportCellCursor}
+          onClick={(e) => {
+            e.stopPropagation();
+            reportCellCursor();
+          }}
           onDoubleClick={(e) => e.stopPropagation()}
           onMouseDown={(e) => e.stopPropagation()}
           onBlur={() => {
@@ -1429,6 +1683,13 @@ export interface SlideRendererProps {
   onPasteObject?: () => void;
   onDuplicateObject?: (target: SelectedSlideObject) => void;
   onDeleteObject?: (target: SelectedSlideObject) => void;
+  onUpdateCanvasElement?: (elementId: string, patch: Partial<SlideCanvasElement>) => void;
+  onReorderCanvasElement?: (elementId: string, direction: 'front' | 'back') => void;
+  onUpdateObjectLayout?: (key: string, transform: SlideObjectTransform | null) => void;
+  onChangeChartType?: (chartType: SlideChartType) => void;
+  pendingSelectElementToken?: { id: string; ts: number } | null;
+  onConsumePendingSelectElement?: (tokenTs?: number) => void;
+  onCursorTargetChange?: (target: ActiveTextCursorTarget | null) => void;
   onNotify?: (type: 'success' | 'info' | 'error', message: string, title?: string) => void;
 }
 
@@ -1452,35 +1713,114 @@ function SlideRendererComponent({
   onPasteObject,
   onDuplicateObject,
   onDeleteObject,
+  onUpdateCanvasElement,
+  onReorderCanvasElement,
+  onUpdateObjectLayout,
+  onChangeChartType,
+  pendingSelectElementToken = null,
+  onConsumePendingSelectElement,
+  onCursorTargetChange,
   onNotify,
 }: SlideRendererProps) {
   const [editingTableCell, setEditingTableCell] = useState<{ rowIdx: number; colIdx: number } | null>(null);
   const [selectedObject, setSelectedObject] = useState<SelectedSlideObject | null>(null);
+  const [editingElementId, setEditingElementId] = useState<string | null>(null);
+  const [activeSnapGuides, setActiveSnapGuides] = useState<SnapGuidesState | null>(null);
+  const slideRendererRef = useRef<HTMLDivElement>(null);
   const selectedAnchorRef = useRef<HTMLElement | null>(null);
   const objectBarRef = useRef<HTMLDivElement>(null);
   const [objectBarPos, setObjectBarPos] = useState<{ top: number; left: number } | null>(null);
+  const selectedObjectRef = useRef<SelectedSlideObject | null>(null);
+  selectedObjectRef.current = selectedObject;
+  const editingElementIdRef = useRef<string | null>(null);
+  editingElementIdRef.current = editingElementId;
+  const editableRef = useRef<boolean>(editable);
+  editableRef.current = editable;
+  const canvasObjectsRef = useRef<SlideCanvasElement[] | undefined>(slide.canvasObjects);
+  canvasObjectsRef.current = slide.canvasObjects;
+  const lastHandledSelectTokenTsRef = useRef<number | null>(null);
+  const suppressNextSlideClickUntilRef = useRef<number>(0);
+
+  const handleObjectInteractionEnd = useCallback(() => {
+    suppressNextSlideClickUntilRef.current = performance.now() + 260;
+  }, []);
 
   useEffect(() => {
     setEditingTableCell(null);
     setSelectedObject(null);
+    setEditingElementId(null);
+    setActiveSnapGuides(null);
     selectedAnchorRef.current = null;
     setObjectBarPos(null);
   }, [slideIndex, slide.id, editable]);
 
+  const resolveAnchorForObject = useCallback((obj: SelectedSlideObject | null): HTMLElement | null => {
+    const slideEl = slideRendererRef.current;
+    if (!obj || !slideEl) return null;
+
+    if (obj.kind === 'element' && obj.elementId) {
+      const nodes = slideEl.querySelectorAll<HTMLElement>('[data-element-id]');
+      for (let i = 0; i < nodes.length; i += 1) {
+        if (nodes[i].getAttribute('data-element-id') === obj.elementId) {
+          return nodes[i];
+        }
+      }
+    }
+
+    if (obj.transformKey) {
+      const nodes = slideEl.querySelectorAll<HTMLElement>('[data-transform-key]');
+      for (let i = 0; i < nodes.length; i += 1) {
+        if (nodes[i].getAttribute('data-transform-key') === obj.transformKey) {
+          return nodes[i];
+        }
+      }
+    }
+
+    const fallback = selectedAnchorRef.current;
+    if (fallback && fallback.isConnected && slideEl.contains(fallback)) {
+      return fallback;
+    }
+    return null;
+  }, []);
+
   const updateObjectBarPosition = useCallback(() => {
-    const anchor = selectedAnchorRef.current;
-    if (!anchor || !selectedObject) {
+    const obj = selectedObjectRef.current;
+    if (!obj || !editableRef.current) {
       setObjectBarPos(null);
       return;
     }
+    const anchor = resolveAnchorForObject(obj);
+    if (!anchor) {
+      setObjectBarPos(null);
+      return;
+    }
+    selectedAnchorRef.current = anchor;
     const anchorRect = anchor.getBoundingClientRect();
-    const slideEl = anchor.closest('[data-slide-renderer]') as HTMLElement | null;
+    if (anchorRect.width === 0 && anchorRect.height === 0) {
+      return;
+    }
+    const slideEl = slideRendererRef.current;
     const slideRect = slideEl?.getBoundingClientRect() ?? null;
-    const barWidth = objectBarRef.current?.offsetWidth || 276;
-    const barHeight = objectBarRef.current?.offsetHeight || 34;
-    const coords = computePopoverCoords(anchorRect, barWidth, barHeight, slideRect);
-    setObjectBarPos({ top: coords.top, left: coords.left });
-  }, [selectedObject]);
+    const scaleY = slideRect && slideRect.height > 0 ? slideRect.height / 1080 : 1;
+    const activeEl =
+      obj.kind === 'element' && obj.elementId
+        ? (canvasObjectsRef.current || []).find((el) => el.id === obj.elementId) || obj.element || null
+        : null;
+    const hasRotationHandle = Boolean(
+      activeEl && !isConnectorElementKind(activeEl.kind) && editingElementIdRef.current !== activeEl.id
+    );
+    const topExtraGap = hasRotationHandle
+      ? Math.max(12, Math.min(28, Math.round(32 * scaleY)))
+      : 0;
+    const barWidth = objectBarRef.current?.offsetWidth || 320;
+    const barHeight = objectBarRef.current?.offsetHeight || 36;
+    const coords = computePopoverCoords(anchorRect, barWidth, barHeight, slideRect, undefined, topExtraGap);
+    setObjectBarPos((prev) =>
+      prev && prev.top === coords.top && prev.left === coords.left
+        ? prev
+        : { top: coords.top, left: coords.left }
+    );
+  }, [resolveAnchorForObject]);
 
   useLayoutEffect(() => {
     if (!selectedObject || !editable) {
@@ -1491,25 +1831,130 @@ function SlideRendererComponent({
     const handleReposition = () => updateObjectBarPosition();
     window.addEventListener('resize', handleReposition);
     window.addEventListener('scroll', handleReposition, true);
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && objectBarRef.current) {
+      resizeObserver = new ResizeObserver(() => updateObjectBarPosition());
+      resizeObserver.observe(objectBarRef.current);
+    }
     return () => {
       window.removeEventListener('resize', handleReposition);
       window.removeEventListener('scroll', handleReposition, true);
+      if (resizeObserver) resizeObserver.disconnect();
     };
-  }, [selectedObject, editable, updateObjectBarPosition]);
+  }, [
+    selectedObject,
+    editable,
+    editingElementId,
+    copiedObject,
+    updateObjectBarPosition,
+    slide.canvasObjects,
+    slide.objectLayouts,
+  ]);
 
   const handleSelectObject = useCallback((obj: SelectedSlideObject, anchorEl: HTMLElement | null) => {
     setEditingTableCell(null);
+    if (obj.kind !== 'element' || obj.elementId !== editingElementIdRef.current) {
+      setEditingElementId(null);
+    }
+    selectedObjectRef.current = obj;
     selectedAnchorRef.current = anchorEl;
     setSelectedObject(obj);
   }, []);
 
   const clearSelectedObject = useCallback(() => {
+    selectedObjectRef.current = null;
     setSelectedObject(null);
+    setEditingElementId(null);
     selectedAnchorRef.current = null;
     setObjectBarPos(null);
   }, []);
 
-  // Keyboard shortcuts while a canvas object (image/table/chart) is selected
+  const handleAnchorUpdated = useCallback((anchorEl: HTMLElement | null) => {
+    if (anchorEl) {
+      selectedAnchorRef.current = anchorEl;
+    }
+    updateObjectBarPosition();
+  }, [updateObjectBarPosition]);
+
+  const handleCanvasAnchorMoved = useCallback(
+    (_id: string, anchorEl: HTMLElement | null) => {
+      handleAnchorUpdated(anchorEl);
+    },
+    [handleAnchorUpdated]
+  );
+
+  // Clear selection automatically if the selected object no longer exists on this slide
+  useEffect(() => {
+    if (!selectedObject) return;
+    if (selectedObject.kind === 'element') {
+      const exists = Boolean(
+        selectedObject.elementId &&
+          (slide.canvasObjects || []).some((el) => el.id === selectedObject.elementId)
+      );
+      if (!exists) {
+        clearSelectedObject();
+      }
+      return;
+    }
+    if (selectedObject.kind === 'table' && !slide.table) {
+      clearSelectedObject();
+      return;
+    }
+    if (selectedObject.kind === 'image') {
+      const imgUrl = selectedObject.image?.url;
+      const stillInSlide = Boolean(
+        imgUrl &&
+          ((slide.images || []).some((img) => img.url === imgUrl) ||
+            slide.rawText.includes(imgUrl))
+      );
+      if (!stillInSlide) {
+        clearSelectedObject();
+      }
+    }
+  }, [selectedObject, slide.canvasObjects, slide.table, slide.images, slide.rawText, clearSelectedObject]);
+
+  // Auto-select newly inserted/pasted/duplicated canvas element (once per token)
+  useEffect(() => {
+    if (!editable || !pendingSelectElementToken?.id) return;
+    if (lastHandledSelectTokenTsRef.current === pendingSelectElementToken.ts) return;
+    const matched = (slide.canvasObjects || []).find((el) => el.id === pendingSelectElementToken.id);
+    if (!matched) return;
+
+    lastHandledSelectTokenTsRef.current = pendingSelectElementToken.ts;
+    onConsumePendingSelectElement?.(pendingSelectElementToken.ts);
+
+    const rafId = requestAnimationFrame(() => {
+      const slideEl = slideRendererRef.current;
+      let boxEl: HTMLElement | null = null;
+      if (slideEl) {
+        const nodes = slideEl.querySelectorAll<HTMLElement>('[data-element-id]');
+        for (let i = 0; i < nodes.length; i += 1) {
+          if (nodes[i].getAttribute('data-element-id') === matched.id) {
+            boxEl = nodes[i];
+            break;
+          }
+        }
+      }
+      handleSelectObject(
+        {
+          kind: 'element',
+          label: getElementKindLabel(matched.kind),
+          elementId: matched.id,
+          element: matched,
+        },
+        boxEl
+      );
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [
+    editable,
+    pendingSelectElementToken,
+    slide.canvasObjects,
+    handleSelectObject,
+    onConsumePendingSelectElement,
+  ]);
+
+  // Keyboard shortcuts & arrow-key nudging while a canvas object is selected
   useEffect(() => {
     if (!editable || !selectedObject) return;
     const handleObjectKeyDown = (e: KeyboardEvent) => {
@@ -1532,6 +1977,7 @@ function SlideRendererComponent({
         clearSelectedObject();
         return;
       }
+
       if (e.key === 'Delete' || e.key === 'Backspace') {
         e.preventDefault();
         e.stopPropagation();
@@ -1539,6 +1985,47 @@ function SlideRendererComponent({
         clearSelectedObject();
         return;
       }
+
+      // Arrow-key precision nudging (8px default, 24px with Shift)
+      if (
+        e.key === 'ArrowUp' ||
+        e.key === 'ArrowDown' ||
+        e.key === 'ArrowLeft' ||
+        e.key === 'ArrowRight'
+      ) {
+        const step = e.shiftKey ? 24 : 8;
+        const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
+        const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
+
+        if (selectedObject.kind === 'element' && selectedObject.elementId) {
+          const liveEl = (slide.canvasObjects || []).find((el) => el.id === selectedObject.elementId);
+          if (liveEl) {
+            e.preventDefault();
+            e.stopPropagation();
+            const patch: Partial<SlideCanvasElement> = {
+              x: Math.round(liveEl.x + dx),
+              y: Math.round(liveEl.y + dy),
+            };
+            if (liveEl.x2 !== undefined) patch.x2 = Math.round(liveEl.x2 + dx);
+            if (liveEl.y2 !== undefined) patch.y2 = Math.round(liveEl.y2 + dy);
+            onUpdateCanvasElement?.(liveEl.id, patch);
+            requestAnimationFrame(() => updateObjectBarPosition());
+            return;
+          }
+        } else if (selectedObject.transformKey && onUpdateObjectLayout) {
+          e.preventDefault();
+          e.stopPropagation();
+          const cur = slide.objectLayouts?.[selectedObject.transformKey] || {};
+          onUpdateObjectLayout(selectedObject.transformKey, {
+            ...cur,
+            dx: (cur.dx ?? 0) + dx,
+            dy: (cur.dy ?? 0) + dy,
+          });
+          requestAnimationFrame(() => updateObjectBarPosition());
+          return;
+        }
+      }
+
       if ((e.metaKey || e.ctrlKey) && !e.altKey) {
         const lower = e.key.toLowerCase();
         if (lower === 'c') {
@@ -1567,11 +2054,16 @@ function SlideRendererComponent({
     editable,
     selectedObject,
     copiedObject,
+    slide.canvasObjects,
+    slide.objectLayouts,
     onCopyObject,
     onCutObject,
     onPasteObject,
     onDuplicateObject,
     onDeleteObject,
+    onUpdateCanvasElement,
+    onUpdateObjectLayout,
+    updateObjectBarPosition,
     clearSelectedObject,
   ]);
 
@@ -1617,11 +2109,14 @@ function SlideRendererComponent({
     1.0;
 
   const getFontSize = (baseSize: number) => {
-    const mult = 
-      slide.fontSize === 'large' ? 1.18 :
-      slide.fontSize === 'xl' ? 1.38 :
-      slide.fontSize === 'xxl' ? 1.6 :
-      1.0;
+    const mult =
+      slide.fontSize === 'large'
+      ? 1.18
+      : slide.fontSize === 'xl'
+      ? 1.38
+      : slide.fontSize === 'xxl'
+      ? 1.6
+      : 1.0;
     const scaledBase = Math.round(baseSize * mult * densityFactor);
     return `clamp(${Math.round(scaledBase * 0.5)}px, ${scaledBase}px, ${Math.round(scaledBase * 1.5)}px)`;
   };
@@ -1683,40 +2178,62 @@ function SlideRendererComponent({
       /^[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:\s*(?:%|명|개국|위|배|만|억|천|원|달러|개|곳|회|건|점))?$/.test(val.trim());
 
     return (
-      <div
-        data-slide-object="table"
-        className={`relative group/table w-full overflow-x-auto my-2 rounded-[3px] transition-all ${
-          isTableSelected
-            ? 'ring-2 ring-[var(--studio-accent)] bg-current/[0.025] p-1.5 -m-1.5'
-            : editable
-            ? 'hover:ring-1 hover:ring-[var(--studio-accent)]/35'
-            : ''
-        }`}
+      <FreeTransformObjectWrapper
+        objectKey="table"
+        transform={slide.objectLayouts?.['table']}
+        selected={isTableSelected}
+        editable={editable}
+        dragMode="handle"
+        minWidth={320}
+        minHeight={120}
+        className="w-full my-2"
+        onSelect={(anchorEl) =>
+          handleSelectObject({ kind: 'table', label: '데이터 표', transformKey: 'table' }, anchorEl)
+        }
+        onCommitTransform={(key, nextTransform) => onUpdateObjectLayout?.(key, nextTransform)}
+        onAnchorUpdated={handleAnchorUpdated}
+        onInteractionEnd={handleObjectInteractionEnd}
+        onSnapGuidesChange={setActiveSnapGuides}
       >
-        {editable && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              window.getSelection()?.removeAllRanges();
-              handleSelectObject({ kind: 'table', label: '데이터 표' }, e.currentTarget.closest('[data-slide-object="table"]') as HTMLElement | null);
-            }}
-            title="표 객체 선택 (복사/자르기/붙여넣기/삭제)"
-            aria-label="표 객체 선택"
-            className={`absolute top-1 right-1 z-20 h-6 px-1.5 rounded-[3px] flex items-center gap-1 text-[11px] font-medium border transition-opacity cursor-pointer ${
+        {({ startHandleDrag }) => (
+          <div
+            data-slide-object="table"
+            className={`relative group/table w-full h-full overflow-x-auto rounded-[3px] transition-all ${
               isTableSelected
-                ? 'opacity-100 bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] border-[var(--studio-accent)]'
-                : 'opacity-0 group-hover/table:opacity-90 bg-[var(--studio-surface-elevated)] text-[var(--studio-ink-secondary)] border-[var(--studio-border-strong)] hover:text-[var(--studio-ink)]'
+                ? 'bg-current/[0.025]'
+                : editable
+                ? 'hover:ring-1 hover:ring-[var(--studio-accent)]/35'
+                : ''
             }`}
           >
-            <GripHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span>표</span>
-          </button>
-        )}
-        <table
-          className="w-full border-collapse text-left tabular-nums"
-          style={{ fontFamily: bodyFontFamily }}
-        >
+            {editable && (
+              <button
+                type="button"
+                onPointerDown={startHandleDrag}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  window.getSelection()?.removeAllRanges();
+                  const anchor =
+                    (e.currentTarget.closest('[data-transform-key="table"]') as HTMLElement | null) ||
+                    (e.currentTarget.closest('[data-slide-object="table"]') as HTMLElement | null);
+                  handleSelectObject({ kind: 'table', label: '데이터 표', transformKey: 'table' }, anchor);
+                }}
+                title="클릭하여 선택 · 드래그하여 표 이동"
+                aria-label="표 객체 선택 및 이동"
+                className={`absolute top-1 right-1 z-20 h-6 px-1.5 rounded-[3px] flex items-center gap-1 text-[11px] font-medium border transition-opacity cursor-move ${
+                  isTableSelected
+                    ? 'opacity-100 bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] border-[var(--studio-accent)]'
+                    : 'opacity-0 group-hover/table:opacity-90 bg-[var(--studio-surface-elevated)] text-[var(--studio-ink-secondary)] border-[var(--studio-border-strong)] hover:text-[var(--studio-ink)]'
+                }`}
+              >
+                <GripHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>표</span>
+              </button>
+            )}
+            <table
+              className="w-full border-collapse text-left tabular-nums"
+              style={{ fontFamily: bodyFontFamily }}
+            >
           <thead>
             <tr className="border-y border-current/15">
               {table.headers.map((header, hIdx) => {
@@ -1796,8 +2313,10 @@ function SlideRendererComponent({
               </tr>
             ))}
           </tbody>
-        </table>
-      </div>
+            </table>
+          </div>
+        )}
+      </FreeTransformObjectWrapper>
     );
   };
 
@@ -2093,8 +2612,11 @@ function SlideRendererComponent({
       let quoteText = '';
       let author = '';
       const normalLines: string[] = [];
+      const nonImgQuoteContent = slide.content.filter(l => !l.match(/^!\[(.*?)\]\s*\((.*?)\)$/));
+      const nonImgQuoteItems = slide.items.filter(it => !it.match(/^!\[(.*?)\]\s*\((.*?)\)$/));
+      const quoteImages = slide.images || [];
 
-      slide.content.forEach(line => {
+      nonImgQuoteContent.forEach(line => {
         if (line.startsWith('> ')) {
           quoteText = (quoteText ? quoteText + '\n' : '') + line.replace(/^>\s*/, '');
         } else if (line.startsWith('— ') || line.startsWith('-- ') || line.startsWith('- ')) {
@@ -2108,16 +2630,16 @@ function SlideRendererComponent({
         }
       });
 
-      if (!quoteText && slide.content.length > 0) {
-        quoteText = slide.content.join('\n');
+      if (!quoteText && nonImgQuoteContent.length > 0) {
+        quoteText = nonImgQuoteContent.join('\n');
       }
-      if (!author && slide.items.length > 0) {
-        author = slide.items[0];
-        if (slide.items.length > 1) {
-          normalLines.push(...slide.items.slice(1));
+      if (!author && nonImgQuoteItems.length > 0) {
+        author = nonImgQuoteItems[0];
+        if (nonImgQuoteItems.length > 1) {
+          normalLines.push(...nonImgQuoteItems.slice(1));
         }
-      } else if (slide.items.length > 0) {
-        normalLines.push(...slide.items);
+      } else if (nonImgQuoteItems.length > 0) {
+        normalLines.push(...nonImgQuoteItems);
       }
 
       if (!quoteText && author) {
@@ -2125,8 +2647,9 @@ function SlideRendererComponent({
         author = '';
       }
 
-      return (
-        <div className={`w-full h-full flex flex-col justify-center ${alignClass} max-w-5xl mx-auto`}>
+      const hasQuoteImage = quoteImages.length > 0;
+      const quoteBodyNode = (
+        <>
           {slide.category && (
             <div className="mb-10">
               <span className={`text-[14px] tracking-[0.26em] uppercase opacity-50 ${currentTheme.accent}`} style={{ fontFamily: bodyFontFamily }}>
@@ -2137,12 +2660,12 @@ function SlideRendererComponent({
 
           <div className="relative py-2">
             <div
-              className={`w-12 h-[2px] mb-11 ${slideAlign === 'center' ? 'mx-auto' : slideAlign === 'right' ? 'ml-auto' : ''}`}
+              className={`w-12 h-[2px] mb-11 ${!hasQuoteImage && slideAlign === 'center' ? 'mx-auto' : !hasQuoteImage && slideAlign === 'right' ? 'ml-auto' : ''}`}
               style={{ backgroundColor: currentTheme.accentHex || currentTheme.previewColors?.accent || 'currentColor' }}
             />
             <p
               className={`italic leading-[1.42] tracking-[-0.005em] text-balance break-keep whitespace-pre-line slide-heading ${currentTheme.text}`}
-              style={{ fontSize: getFontSize(50), fontFamily: headingFontFamily }}
+              style={{ fontSize: getFontSize(hasQuoteImage ? 44 : 50), fontFamily: headingFontFamily }}
             >
               {(() => {
                 const rawQuote = quoteText || slide.title;
@@ -2212,6 +2735,31 @@ function SlideRendererComponent({
               })}
             </div>
           )}
+        </>
+      );
+
+      if (hasQuoteImage) {
+        const isReverse = slideAlign === 'right';
+        return (
+          <div className={`w-full h-full flex items-center gap-16 text-left ${isReverse ? 'flex-row-reverse' : ''}`}>
+            <div className="flex-1 min-w-0 flex flex-col justify-center">
+              {quoteBodyNode}
+            </div>
+            <div className="w-[38%] h-full max-h-[520px] flex items-center justify-center shrink-0">
+              <SlideImageView
+                image={quoteImages[0]}
+                currentTheme={currentTheme}
+                maxHeight="max-h-[500px]"
+                imageClassName="object-cover"
+              />
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div className={`w-full h-full flex flex-col justify-center ${alignClass} max-w-5xl mx-auto`}>
+          {quoteBodyNode}
         </div>
       );
     }
@@ -2223,6 +2771,7 @@ function SlideRendererComponent({
       let cardIdx = 1;
 
       slide.content.forEach(line => {
+        if (line.match(/^!\[(.*?)\]\s*\((.*?)\)$/)) return;
         if (line.startsWith('### ')) {
           if (currentCard) cards.push(currentCard);
           currentCard = {
@@ -2451,12 +3000,146 @@ function SlideRendererComponent({
       );
     }
 
+    // 0-B2. 비주얼 분할 레이아웃 (visual-split / image-split)
+    if (slide.type === 'visual-split' || slide.layoutPreset === 'visual-split' || slide.layoutPreset === 'image-split') {
+      const visualImages = slide.images || [];
+      const nonImgContent = slide.content.filter(p => !p.match(/^!\[(.*?)\]\s*\((.*?)\)$/));
+      const nonImgItems = slide.items.filter(it => !it.match(/^!\[(.*?)\]\s*\((.*?)\)$/));
+      const isReverse = slideAlign === 'right';
+
+      return (
+        <div className={`w-full h-full flex items-center gap-16 text-left ${isReverse ? 'flex-row-reverse' : ''}`}>
+          {/* 텍스트/목록 컬럼 */}
+          <div className="flex-1 min-w-0 flex flex-col justify-center space-y-6">
+            <div>
+              {renderBadge()}
+              <h2 className="font-semibold mb-4 tracking-[-0.02em] leading-[1.16] text-balance break-keep whitespace-pre-line slide-heading" style={{ fontSize: getFontSize(58), fontFamily: headingFontFamily }}>
+                {wrapEditable(
+                  slide.title,
+                  renderTextWithIcons(slide.title, 50, `${currentTheme.accent} inline-block mr-2`),
+                  { fieldHint: 'title', singleLine: true }
+                )}
+              </h2>
+              {slide.subtitle && (
+                <p className="opacity-68 mb-6 font-normal leading-[1.75] tracking-[0.01em] break-keep whitespace-pre-line slide-desc" style={{ fontSize: getFontSize(26), fontFamily: bodyFontFamily }}>
+                  {wrapEditable(
+                    slide.subtitle,
+                    renderTextWithIcons(slide.subtitle, 24, `${currentTheme.accent} inline-block mr-2`),
+                    { fieldHint: 'subtitle', singleLine: true }
+                  )}
+                </p>
+              )}
+              <div className="w-12 h-px bg-current opacity-20" />
+            </div>
+
+            {nonImgContent.length > 0 && (
+              <div className="space-y-5">
+                {nonImgContent.map((p, pIdx) => {
+                  if (p.startsWith('### ')) {
+                    const headingBody = p.replace(/^###\s+/, '');
+                    return (
+                      <h3 key={pIdx} className={`font-semibold text-[28px] tracking-[-0.01em] slide-heading ${currentTheme.accent}`} style={{ fontFamily: headingFontFamily }}>
+                        {wrapEditable(
+                          headingBody,
+                          renderTextWithIcons(headingBody, 26, `${currentTheme.accent} inline-block mr-2`),
+                          { fieldHint: 'heading', singleLine: true }
+                        )}
+                      </h3>
+                    );
+                  }
+                  if (p.startsWith('> ')) {
+                    const quoteBody = p.replace(/^>\s*/, '');
+                    return (
+                      <blockquote key={pIdx} className="py-4 border-y border-current/12 text-[24px] italic leading-[1.8] opacity-92" style={{ fontFamily: headingFontFamily }}>
+                        {wrapEditable(
+                          quoteBody,
+                          renderTextWithIcons(quoteBody, 22, `${currentTheme.accent} inline-block mr-2`),
+                          { fieldHint: 'quote' }
+                        )}
+                      </blockquote>
+                    );
+                  }
+                  return (
+                    <p key={pIdx} className="leading-[1.86] tracking-[0.012em] opacity-90 text-[24px] font-sans" style={{ fontFamily: bodyFontFamily }}>
+                      {wrapEditable(
+                        p,
+                        renderContentWithLinks(p, currentTheme, onNavigateToSlide),
+                        { fieldHint: 'content' }
+                      )}
+                    </p>
+                  );
+                })}
+              </div>
+            )}
+
+            {nonImgItems.length > 0 && (
+              <div className="space-y-4 pt-1">
+                {nonImgItems.map((itm, iIdx) => (
+                  <p key={iIdx} className="leading-[1.82] tracking-[0.01em] opacity-86 text-[23px] flex items-baseline gap-4 font-sans" style={{ fontFamily: bodyFontFamily }}>
+                    <span className={`${currentTheme.accent} opacity-55 shrink-0`}>—</span>
+                    <span className="flex-1 min-w-0">
+                      {wrapEditable(
+                        itm,
+                        renderContentWithLinks(itm, currentTheme, onNavigateToSlide),
+                        { fieldHint: 'item' }
+                      )}
+                    </span>
+                  </p>
+                ))}
+              </div>
+            )}
+
+            {slide.table && renderEditorialTable(slide.table, true)}
+          </div>
+
+          {/* 이미지 컬럼 */}
+          <div className="w-[46%] h-full max-h-[580px] flex items-center justify-center shrink-0">
+            {visualImages.length > 0 ? (
+              <SlideImageView
+                image={visualImages[0]}
+                currentTheme={currentTheme}
+                maxHeight="max-h-[580px]"
+                imageClassName="object-cover"
+              />
+            ) : (
+              <div className="w-full h-[460px] rounded-[3px] border border-dashed border-current/22 flex flex-col items-center justify-center p-8 text-center">
+                <ImageIcon className={`w-8 h-8 mb-4 opacity-40 ${currentTheme.accent}`} strokeWidth={1.3} />
+                <p className="text-[20px] font-medium opacity-75 mb-2" style={{ fontFamily: headingFontFamily }}>
+                  비주얼 이미지 영역
+                </p>
+                <p className="text-[15px] opacity-55 mb-5 max-w-xs break-keep" style={{ fontFamily: bodyFontFamily }}>
+                  이미지를 삽입하면 이 영역에 고해상도 비주얼이 배치됩니다.
+                </p>
+                {editable && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      window.dispatchEvent(new CustomEvent('atelier-open-image-drawer'));
+                    }}
+                    className="h-8 px-3.5 rounded-[3px] border border-current/25 text-[13px] font-medium opacity-85 hover:opacity-100 hover:bg-current/6 transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    이미지 추가
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
     // 0-C. 4:6 비대칭 분할 내러티브 레이아웃 (split / narrative / feature)
     if (slide.type === 'split' || slide.layoutPreset === 'split' || slide.layoutPreset === 'narrative') {
+      const nonImgSplitContent = slide.content.filter(p => !p.match(/^!\[(.*?)\]\s*\((.*?)\)$/));
+      const nonImgSplitItems = slide.items.filter(it => !it.match(/^!\[(.*?)\]\s*\((.*?)\)$/));
+      const splitImages = slide.images || [];
+      const isReverse = slideAlign === 'right';
+
       return (
-        <div className="w-full h-full flex items-stretch gap-20">
+        <div className={`w-full h-full flex items-stretch gap-20 ${isReverse ? 'flex-row-reverse text-right' : 'text-left'}`}>
           {/* Left Column (40%): Typographic Focal Point */}
-          <div className="w-[40%] flex flex-col justify-center pr-4">
+          <div className={`w-[40%] flex flex-col justify-center ${isReverse ? 'pl-4' : 'pr-4'}`}>
             <div>
               {renderBadge()}
               <h2 className="font-semibold leading-[1.16] tracking-[-0.02em] mb-7 text-balance break-keep whitespace-pre-line slide-heading" style={{ fontSize: getFontSize(66), fontFamily: headingFontFamily }}>
@@ -2466,7 +3149,7 @@ function SlideRendererComponent({
                   { fieldHint: 'title', singleLine: true }
                 )}
               </h2>
-              <div className="w-12 h-px bg-current opacity-20 mb-7" />
+              <div className={`w-12 h-px bg-current opacity-20 mb-7 ${isReverse ? 'ml-auto' : ''}`} />
               {slide.subtitle && (
                 <p className="opacity-70 leading-[1.78] tracking-[0.01em] text-[25px] font-sans break-keep whitespace-pre-line slide-desc" style={{ fontFamily: bodyFontFamily }}>
                   {wrapEditable(
@@ -2476,12 +3159,22 @@ function SlideRendererComponent({
                   )}
                 </p>
               )}
+              {splitImages.length > 0 && (
+                <div className="mt-8 w-full max-h-[260px]">
+                  <SlideImageView
+                    image={splitImages[0]}
+                    currentTheme={currentTheme}
+                    maxHeight="max-h-[250px]"
+                    imageClassName="object-cover"
+                  />
+                </div>
+              )}
             </div>
           </div>
 
           {/* Right Column (60%): Spacious Narrative Body & Points */}
-          <div className="flex-1 flex flex-col justify-center space-y-8">
-            {slide.content.map((p, pIdx) => {
+          <div className="flex-1 min-w-0 flex flex-col justify-center space-y-8 text-left">
+            {nonImgSplitContent.map((p, pIdx) => {
               if (p.startsWith('### ')) {
                 const headingBody = p.replace(/^###\s+/, '');
                 return (
@@ -2494,26 +3187,38 @@ function SlideRendererComponent({
                   </h3>
                 );
               }
+              if (p.startsWith('> ')) {
+                const quoteBody = p.replace(/^>\s*/, '');
+                return (
+                  <blockquote key={pIdx} className="py-4 border-y border-current/12 text-[24px] italic leading-[1.8] opacity-92" style={{ fontFamily: headingFontFamily }}>
+                    {wrapEditable(
+                      quoteBody,
+                      renderTextWithIcons(quoteBody, 22, `${currentTheme.accent} inline-block mr-2`),
+                      { fieldHint: 'quote' }
+                    )}
+                  </blockquote>
+                );
+              }
               return (
                 <p key={pIdx} className="text-[25px] leading-[1.86] tracking-[0.012em] opacity-90 font-sans" style={{ fontFamily: bodyFontFamily }}>
                   {wrapEditable(
                     p,
-                    renderTextWithIcons(p, 24, `${currentTheme.accent} inline-block mr-2`),
+                    renderContentWithLinks(p, currentTheme, onNavigateToSlide),
                     { fieldHint: 'content' }
                   )}
                 </p>
               );
             })}
 
-            {slide.items.length > 0 && (
+            {nonImgSplitItems.length > 0 && (
               <div className="space-y-5 pt-2">
-                {slide.items.map((itm, iIdx) => (
+                {nonImgSplitItems.map((itm, iIdx) => (
                   <div key={iIdx} className="flex items-baseline gap-6 text-[24px] leading-[1.82] tracking-[0.01em] opacity-88 font-sans border-t border-current/10 pt-5 first:border-t-0 first:pt-0" style={{ fontFamily: bodyFontFamily }}>
                     <span className={`font-mono text-xs tracking-[0.18em] opacity-55 tabular-nums shrink-0 ${currentTheme.accent}`}>0{iIdx + 1}</span>
                     <span className="flex-1 min-w-0">
                       {wrapEditable(
                         itm,
-                        renderTextWithIcons(itm, 24, `${currentTheme.accent} inline-block mr-2`),
+                        renderContentWithLinks(itm, currentTheme, onNavigateToSlide),
                         { fieldHint: 'item' }
                       )}
                     </span>
@@ -2530,6 +3235,9 @@ function SlideRendererComponent({
 
     // 1. 모던 에디토리얼 명세서 레이아웃 (terminal / specification)
     if (slide.type === 'terminal' || slide.layoutPreset === 'terminal') {
+      const nonImgTermContent = slide.content.filter(l => !l.match(/^!\[(.*?)\]\s*\((.*?)\)$/));
+      const nonImgTermItems = slide.items.filter(it => !it.match(/^!\[(.*?)\]\s*\((.*?)\)$/));
+
       return (
         <div className="w-full h-full flex flex-col justify-center text-left max-w-5xl">
           <div className="w-full flex items-baseline justify-between pb-5 mb-8 border-b border-current/15">
@@ -2559,7 +3267,7 @@ function SlideRendererComponent({
           )}
 
           <div className="py-8 border-y border-current/12 flex flex-col justify-start gap-5 overflow-hidden font-mono">
-            {slide.content.map((line, lIdx) => {
+            {nonImgTermContent.map((line, lIdx) => {
               const isHeading = line.startsWith('### ');
               const cleanLine = isHeading ? line.replace(/^###\s+/, '') : line;
               return (
@@ -2575,9 +3283,9 @@ function SlideRendererComponent({
                 </div>
               );
             })}
-            {slide.items.map((it, iIdx) => (
+            {nonImgTermItems.map((it, iIdx) => (
               <div key={iIdx} className="text-[22px] leading-[1.8] flex items-baseline gap-5">
-                <span className={`text-xs opacity-45 tabular-nums select-none ${currentTheme.accent}`}>{String(slide.content.length + iIdx + 1).padStart(2, '0')}</span>
+                <span className={`text-xs opacity-45 tabular-nums select-none ${currentTheme.accent}`}>{String(nonImgTermContent.length + iIdx + 1).padStart(2, '0')}</span>
                 <span className="opacity-88 flex-1 min-w-0">
                   {wrapEditable(
                     it,
@@ -2588,6 +3296,7 @@ function SlideRendererComponent({
               </div>
             ))}
           </div>
+          {slide.table && <div className="mt-6">{renderEditorialTable(slide.table, false)}</div>}
         </div>
       );
     }
@@ -2746,7 +3455,8 @@ function SlideRendererComponent({
     }
 
     // 3. 차트 레이아웃
-    if (((slide.layoutPreset && ['chart', 'bar-chart', 'line-chart', 'bar', 'line'].includes(slide.layoutPreset)) || slide.type === 'chart')) {
+    const presetChartType = parseSlideChartType(slide.layoutPreset);
+    if (Boolean(presetChartType) || slide.layoutPreset === 'chart' || slide.type === 'chart') {
       let activeChart = slide.chart;
       if (!activeChart) {
         // 기존 텍스트나 항목에서 숫자 쌍 자동 추출 시도 (예: "매출: 120", "Q1 - 45%")
@@ -2764,7 +3474,7 @@ function SlideRendererComponent({
 
         if (parsedLabels.length >= 2) {
           activeChart = {
-            type: (slide.layoutPreset?.includes('line') ? 'line' : 'bar') as 'bar' | 'line',
+            type: slide.chartType || presetChartType || 'bar',
             title: slide.subtitle || slide.title || '지표',
             dataPoints: parsedLabels.map((lbl, idx) => ({
               label: lbl,
@@ -2794,34 +3504,69 @@ function SlideRendererComponent({
             </p>
           )}
           {activeChart ? (
-            <div
-              data-slide-object="chart"
-              onClick={(e) => {
-                if (!editable) return;
-                e.stopPropagation();
-                window.getSelection()?.removeAllRanges();
+            <FreeTransformObjectWrapper
+              objectKey="chart"
+              transform={slide.objectLayouts?.['chart']}
+              selected={Boolean(editable && selectedObject?.kind === 'chart')}
+              editable={editable}
+              dragMode="body"
+              minWidth={360}
+              minHeight={240}
+              className="flex-1 w-full flex flex-col items-center justify-center rounded-[3px]"
+              onSelect={(anchorEl) =>
                 handleSelectObject(
                   {
                     kind: 'chart',
                     label: activeChart?.title || '차트',
                     chartType: activeChart?.type || 'bar',
+                    transformKey: 'chart',
                   },
-                  e.currentTarget
-                );
-              }}
-              title={editable ? '클릭하여 차트 선택 (복사/자르기/붙여넣기/삭제)' : undefined}
-              className={`flex-1 w-full flex flex-col items-center justify-center rounded-[3px] transition-all ${
-                editable ? 'cursor-pointer' : ''
-              } ${
-                editable && selectedObject?.kind === 'chart'
-                  ? 'ring-2 ring-[var(--studio-accent)] p-2'
-                  : editable
-                  ? 'hover:ring-1 hover:ring-[var(--studio-accent)]/40'
-                  : ''
-              }`}
+                  anchorEl
+                )
+              }
+              onCommitTransform={(key, nextTransform) => onUpdateObjectLayout?.(key, nextTransform)}
+              onAnchorUpdated={handleAnchorUpdated}
+              onInteractionEnd={handleObjectInteractionEnd}
+              onSnapGuidesChange={setActiveSnapGuides}
             >
-              <SlideChart chart={activeChart} currentTheme={currentTheme} getFontSize={getFontSize} />
-            </div>
+              {() => (
+                <div
+                  data-slide-object="chart"
+                  onClick={(e) => {
+                    if (!editable) return;
+                    e.stopPropagation();
+                    window.getSelection()?.removeAllRanges();
+                    const anchor =
+                      (e.currentTarget.closest('[data-transform-key="chart"]') as HTMLElement | null) ||
+                      e.currentTarget;
+                    handleSelectObject(
+                      {
+                        kind: 'chart',
+                        label: activeChart?.title || '차트',
+                        chartType: activeChart?.type || 'bar',
+                        transformKey: 'chart',
+                      },
+                      anchor
+                    );
+                  }}
+                  title={editable ? '드래그하여 이동 · 모서리 핸들로 크기 조절' : undefined}
+                  className={`w-full h-full flex flex-col items-center justify-center rounded-[3px] transition-all ${
+                    editable ? 'cursor-move' : ''
+                  } ${
+                    editable && selectedObject?.kind !== 'chart'
+                      ? 'hover:ring-1 hover:ring-[var(--studio-accent)]/40'
+                      : ''
+                  }`}
+                >
+                  <SlideChart
+                    chart={activeChart}
+                    currentTheme={currentTheme}
+                    getFontSize={getFontSize}
+                    onChangeType={editable ? onChangeChartType : undefined}
+                  />
+                </div>
+              )}
+            </FreeTransformObjectWrapper>
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center gap-6">
               <div className="py-10 px-12 border-y border-current/12 max-w-xl text-center">
@@ -3216,10 +3961,18 @@ function SlideRendererComponent({
 
     // 5. 비대칭 연차보고서형 통계/지표 스프레드 (stats / metrics)
     if (slide.type === 'stats' || slide.layoutPreset === 'stats' || slide.layoutPreset === 'stat' || slide.layoutPreset === 'metrics' || slide.layoutPreset === 'metric' || slide.layoutPreset === 'numbers') {
-      const combinedItems = [...slide.items, ...slide.content.filter(p => !p.match(/^!\[(.*?)\]\((.*?)\)$/))];
-      const displayCards = combinedItems.length > 0 ? combinedItems : (slide.subtitle ? [slide.subtitle] : ['100%: 완료']);
+      const statItemEntries = slide.items.map((val) => ({ val, fromItem: true }));
+      const statContentEntries = slide.content
+        .filter((p) => !p.match(/^!\[(.*?)\]\s*\((.*?)\)$/))
+        .map((val) => ({ val, fromItem: false }));
+      const combinedEntries = [...statItemEntries, ...statContentEntries];
+      const displayEntries =
+        combinedEntries.length > 0
+          ? combinedEntries
+          : [{ val: slide.subtitle || '100%: 완료', fromItem: false, isSynthetic: true }];
 
-      const parsedMetrics = displayCards.map((val, idx) => {
+      const parsedMetrics = displayEntries.map((entry: { val: string; fromItem: boolean; isSynthetic?: boolean }, idx) => {
+        const val = entry.val;
         const colonIdx = val.indexOf(':');
         let num = '';
         let label = val;
@@ -3237,7 +3990,12 @@ function SlideRendererComponent({
             label = val.replace(/^[-*]\s*/, '');
           }
         }
-        return { num: num || '01', label };
+        return {
+          num: num || '01',
+          label,
+          raw: entry.isSynthetic ? '' : val,
+          fromItem: entry.fromItem,
+        };
       });
 
       const heroMetric = parsedMetrics[0];
@@ -3272,15 +4030,35 @@ function SlideRendererComponent({
                 <span className="font-mono text-[12px] tracking-[0.16em] opacity-55 tabular-nums block mb-4">
                   01 · 주요 지표
                 </span>
-                <div
-                  className={`font-semibold tabular-nums leading-[0.95] tracking-[-0.03em] mb-4 ${currentTheme.accent}`}
-                  style={{ fontSize: getFontSize(102), fontFamily: headingFontFamily }}
-                >
-                  {heroMetric.num}
-                </div>
-                <div className="text-[24px] opacity-85 leading-[1.6] tracking-[0.01em] max-w-md" style={{ fontFamily: bodyFontFamily }}>
-                  {renderTextWithIcons(heroMetric.label, 22, `${currentTheme.accent} inline-block mr-1`)}
-                </div>
+                {heroMetric.raw
+                  ? wrapEditable(
+                      heroMetric.raw,
+                      <div>
+                        <div
+                          className={`font-semibold tabular-nums leading-[0.95] tracking-[-0.03em] mb-4 ${currentTheme.accent}`}
+                          style={{ fontSize: getFontSize(102), fontFamily: headingFontFamily }}
+                        >
+                          {heroMetric.num}
+                        </div>
+                        <div className="text-[24px] opacity-85 leading-[1.6] tracking-[0.01em] max-w-md" style={{ fontFamily: bodyFontFamily }}>
+                          {renderTextWithIcons(heroMetric.label, 22, `${currentTheme.accent} inline-block mr-1`)}
+                        </div>
+                      </div>,
+                      { fieldHint: heroMetric.fromItem ? 'item' : 'content' }
+                    )
+                  : (
+                    <div>
+                      <div
+                        className={`font-semibold tabular-nums leading-[0.95] tracking-[-0.03em] mb-4 ${currentTheme.accent}`}
+                        style={{ fontSize: getFontSize(102), fontFamily: headingFontFamily }}
+                      >
+                        {heroMetric.num}
+                      </div>
+                      <div className="text-[24px] opacity-85 leading-[1.6] tracking-[0.01em] max-w-md" style={{ fontFamily: bodyFontFamily }}>
+                        {renderTextWithIcons(heroMetric.label, 22, `${currentTheme.accent} inline-block mr-1`)}
+                      </div>
+                    </div>
+                  )}
               </div>
             )}
           </div>
@@ -3296,17 +4074,37 @@ function SlideRendererComponent({
                 {secondaryMetrics.map((m, idx) => (
                   <div
                     key={idx}
-                    className="border-t border-current/12 py-8 first:border-t-0 first:pt-0 grid grid-cols-12 gap-8 items-baseline"
+                    className="border-t border-current/12 py-8 first:border-t-0 first:pt-0"
                   >
-                    <div
-                      className={`col-span-5 text-[54px] font-semibold tabular-nums leading-none tracking-[-0.02em] ${currentTheme.accent}`}
-                      style={{ fontFamily: headingFontFamily }}
-                    >
-                      {m.num}
-                    </div>
-                    <div className="col-span-7 text-[22px] opacity-84 leading-[1.68] tracking-[0.01em]" style={{ fontFamily: bodyFontFamily }}>
-                      {renderTextWithIcons(m.label, 20, `${currentTheme.accent} inline-block mr-1`)}
-                    </div>
+                    {m.raw
+                      ? wrapEditable(
+                          m.raw,
+                          <div className="grid grid-cols-12 gap-8 items-baseline">
+                            <div
+                              className={`col-span-5 text-[54px] font-semibold tabular-nums leading-none tracking-[-0.02em] ${currentTheme.accent}`}
+                              style={{ fontFamily: headingFontFamily }}
+                            >
+                              {m.num}
+                            </div>
+                            <div className="col-span-7 text-[22px] opacity-84 leading-[1.68] tracking-[0.01em]" style={{ fontFamily: bodyFontFamily }}>
+                              {renderTextWithIcons(m.label, 20, `${currentTheme.accent} inline-block mr-1`)}
+                            </div>
+                          </div>,
+                          { fieldHint: m.fromItem ? 'item' : 'content' }
+                        )
+                      : (
+                        <div className="grid grid-cols-12 gap-8 items-baseline">
+                          <div
+                            className={`col-span-5 text-[54px] font-semibold tabular-nums leading-none tracking-[-0.02em] ${currentTheme.accent}`}
+                            style={{ fontFamily: headingFontFamily }}
+                          >
+                            {m.num}
+                          </div>
+                          <div className="col-span-7 text-[22px] opacity-84 leading-[1.68] tracking-[0.01em]" style={{ fontFamily: bodyFontFamily }}>
+                            {renderTextWithIcons(m.label, 20, `${currentTheme.accent} inline-block mr-1`)}
+                          </div>
+                        </div>
+                      )}
                   </div>
                 ))}
               </div>
@@ -3317,15 +4115,35 @@ function SlideRendererComponent({
                     key={idx}
                     className="border-t border-current/12 pt-6 flex flex-col justify-between"
                   >
-                    <div
-                      className={`text-[48px] font-semibold tabular-nums leading-none tracking-[-0.02em] mb-3.5 ${currentTheme.accent}`}
-                      style={{ fontFamily: headingFontFamily }}
-                    >
-                      {m.num}
-                    </div>
-                    <div className="text-[19px] opacity-82 leading-[1.65] tracking-[0.01em]" style={{ fontFamily: bodyFontFamily }}>
-                      {renderTextWithIcons(m.label, 18, `${currentTheme.accent} inline-block mr-1`)}
-                    </div>
+                    {m.raw
+                      ? wrapEditable(
+                          m.raw,
+                          <div>
+                            <div
+                              className={`text-[48px] font-semibold tabular-nums leading-none tracking-[-0.02em] mb-3.5 ${currentTheme.accent}`}
+                              style={{ fontFamily: headingFontFamily }}
+                            >
+                              {m.num}
+                            </div>
+                            <div className="text-[19px] opacity-82 leading-[1.65] tracking-[0.01em]" style={{ fontFamily: bodyFontFamily }}>
+                              {renderTextWithIcons(m.label, 18, `${currentTheme.accent} inline-block mr-1`)}
+                            </div>
+                          </div>,
+                          { fieldHint: m.fromItem ? 'item' : 'content' }
+                        )
+                      : (
+                        <div>
+                          <div
+                            className={`text-[48px] font-semibold tabular-nums leading-none tracking-[-0.02em] mb-3.5 ${currentTheme.accent}`}
+                            style={{ fontFamily: headingFontFamily }}
+                          >
+                            {m.num}
+                          </div>
+                          <div className="text-[19px] opacity-82 leading-[1.65] tracking-[0.01em]" style={{ fontFamily: bodyFontFamily }}>
+                            {renderTextWithIcons(m.label, 18, `${currentTheme.accent} inline-block mr-1`)}
+                          </div>
+                        </div>
+                      )}
                   </div>
                 ))}
               </div>
@@ -3337,8 +4155,10 @@ function SlideRendererComponent({
 
     // 6. 비대칭 에디토리얼 넘버드 리스트 (list) - 박스/배지 제거
     if (slide.type === 'list' || slide.layoutPreset === 'list' || slide.layoutPreset === 'bullets' || slide.layoutPreset === 'bullet') {
-      const listItems = slide.items.length > 0 ? slide.items : slide.content.filter(p => !p.match(/^!\[(.*?)\]\((.*?)\)$/));
-      const remainingContent = slide.items.length > 0 ? slide.content : [];
+      const nonImgItems = slide.items.filter(it => !it.match(/^!\[(.*?)\]\s*\((.*?)\)$/));
+      const nonImgContent = slide.content.filter(p => !p.match(/^!\[(.*?)\]\s*\((.*?)\)$/));
+      const listItems = nonImgItems.length > 0 ? nonImgItems : nonImgContent;
+      const remainingContent = nonImgItems.length > 0 ? nonImgContent : [];
 
       return (
         <div className="w-full h-full grid grid-cols-12 gap-x-16 items-stretch text-left">
@@ -3946,21 +4766,51 @@ function SlideRendererComponent({
   };
 
   const themeColors = currentTheme.previewColors;
+  const activeCanvasElement =
+    selectedObject?.kind === 'element' && selectedObject.elementId
+      ? (slide.canvasObjects || []).find((el) => el.id === selectedObject.elementId) ||
+        selectedObject.element ||
+        null
+      : null;
+
+  const hasCustomTransform = Boolean(
+    selectedObject?.transformKey && slide.objectLayouts?.[selectedObject.transformKey]
+  );
 
   return (
-    <SlideObjectInteractionContext.Provider
+    <SlideCursorContext.Provider
       value={{
-        editable,
-        selectedObject,
-        onSelectObject: handleSelectObject,
+        slideIndex: slideIndex ?? 0,
+        onCursorTargetChange,
       }}
     >
+      <SlideObjectInteractionContext.Provider
+        value={{
+          editable,
+          selectedObject,
+          onSelectObject: handleSelectObject,
+          objectLayouts: slide.objectLayouts,
+          onUpdateObjectLayout,
+          onAnchorUpdated: handleAnchorUpdated,
+          onInteractionEnd: handleObjectInteractionEnd,
+          onSnapGuidesChange: setActiveSnapGuides,
+        }}
+      >
       <div
+        ref={slideRendererRef}
         data-slide-renderer
-        onClick={() => {
-          if (selectedObject) {
-            clearSelectedObject();
+        onClick={(e) => {
+          if (!selectedObject) return;
+          if (performance.now() < suppressNextSlideClickUntilRef.current) return;
+          const target = e.target as HTMLElement | null;
+          if (
+            target?.closest(
+              '[data-inline-slide-editor], [data-slide-object], [data-element-id], [data-transform-key]'
+            )
+          ) {
+            return;
           }
+          clearSelectedObject();
         }}
         className={`w-full h-full px-[96px] py-[82px] md:px-[124px] md:py-[96px] flex flex-col justify-center relative select-text cursor-default break-keep ${currentTheme.bg} ${currentTheme.text} transition-all duration-300 overflow-hidden`}
         style={{ 
@@ -3997,7 +4847,29 @@ function SlideRendererComponent({
           {renderSlideBody()}
         </div>
 
-        {/* Floating Object Bubble Menu for Selected Image / Table / Chart */}
+        {/* Freeform Shapes, Connectors, Callouts & Text Boxes Layer */}
+        {(slide.canvasObjects?.length ?? 0) > 0 && (
+          <CanvasObjectsLayer
+            elements={slide.canvasObjects || []}
+            currentTheme={currentTheme}
+            bodyFontFamily={bodyFontFamily}
+            headingFontFamily={headingFontFamily}
+            editable={editable}
+            selectedElementId={selectedObject?.kind === 'element' ? selectedObject.elementId || null : null}
+            editingElementId={editingElementId}
+            onRequestEditElement={setEditingElementId}
+            onSelectObject={handleSelectObject}
+            onUpdateElement={(id, patch) => onUpdateCanvasElement?.(id, patch)}
+            onAnchorMoved={handleCanvasAnchorMoved}
+            onInteractionEnd={handleObjectInteractionEnd}
+            onSnapGuidesChange={setActiveSnapGuides}
+          />
+        )}
+
+        {/* Magnetic Snap Alignment Guides Overlay */}
+        <SnapGuidesOverlay guides={editable ? activeSnapGuides : null} />
+
+        {/* Floating Object Context Toolbar for Selected Canvas Element / Image / Table / Chart */}
         {editable &&
           selectedObject &&
           typeof document !== 'undefined' &&
@@ -4007,6 +4879,7 @@ function SlideRendererComponent({
               data-inline-slide-editor="true"
               role="toolbar"
               aria-label="선택 객체 편집 도구"
+              onPointerDown={(e) => e.stopPropagation()}
               onMouseDown={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -4026,17 +4899,214 @@ function SlideRendererComponent({
                   <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.5} />
                 ) : selectedObject.kind === 'table' ? (
                   <TableIcon className="w-3.5 h-3.5" strokeWidth={1.5} />
-                ) : (
+                ) : selectedObject.kind === 'chart' ? (
                   <BarChart3 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                ) : (
+                  <Square className="w-3.5 h-3.5" strokeWidth={1.5} />
                 )}
                 <span>
                   {selectedObject.kind === 'image'
                     ? '이미지'
                     : selectedObject.kind === 'table'
                     ? '표'
-                    : '차트'}
+                    : selectedObject.kind === 'chart'
+                    ? '차트'
+                    : activeCanvasElement
+                    ? getElementKindLabel(activeCanvasElement.kind)
+                    : '도형'}
                 </span>
               </span>
+
+              {/* Canvas Element Style Controls (Color, Fill/Stroke, Arrows, Z-order) */}
+              {selectedObject.kind === 'element' && activeCanvasElement && (
+                <>
+                  <span className="w-px h-3.5 bg-[var(--studio-border-strong)] mx-0.5 shrink-0" aria-hidden="true" />
+                  <div className="flex items-center gap-1 px-0.5">
+                    {SHAPE_COLOR_SWATCHES.map((swatch) => {
+                      const dotColor =
+                        swatch.value === 'accent'
+                          ? currentTheme.accentHex || currentTheme.previewColors?.accent || '#B81D24'
+                          : swatch.value === 'ink'
+                          ? currentTheme.previewColors?.text || '#111111'
+                          : swatch.value;
+                      const isActiveColor = (activeCanvasElement.color || 'accent') === swatch.value;
+                      return (
+                        <button
+                          key={swatch.id}
+                          type="button"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => onUpdateCanvasElement?.(activeCanvasElement.id, { color: swatch.value })}
+                          title={swatch.label}
+                          aria-label={swatch.label}
+                          className={`w-4 h-4 rounded-full flex items-center justify-center transition-transform cursor-pointer ${
+                            isActiveColor ? 'ring-2 ring-[var(--studio-accent)] ring-offset-1 scale-110' : 'hover:scale-110'
+                          }`}
+                        >
+                          <span
+                            className="w-3 h-3 rounded-full border border-black/15"
+                            style={{ backgroundColor: dotColor }}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {!isConnectorElementKind(activeCanvasElement.kind) &&
+                  activeCanvasElement.kind !== 'divider' ? (
+                    <>
+                      <span className="w-px h-3.5 bg-[var(--studio-border-strong)] mx-0.5 shrink-0" aria-hidden="true" />
+                      {(['tinted', 'filled', 'outline'] as SlideCanvasElementFillStyle[]).map((fs) => {
+                        const isFs = (activeCanvasElement.fillStyle || 'tinted') === fs;
+                        const label = fs === 'tinted' ? '반투명' : fs === 'filled' ? '채움' : '윤곽선';
+                        return (
+                          <button
+                            key={fs}
+                            type="button"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => onUpdateCanvasElement?.(activeCanvasElement.id, { fillStyle: fs })}
+                            className={`h-6 px-1.5 rounded-[3px] text-[11px] font-medium transition-colors cursor-pointer ${
+                              isFs
+                                ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)]'
+                                : 'text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)]'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                      <button
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => setEditingElementId(activeCanvasElement.id)}
+                        title="도형 텍스트 편집 (더블클릭)"
+                        aria-label="도형 텍스트 편집"
+                        className="w-7 h-6 rounded-[3px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+                      >
+                        <Pencil className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <span className="w-px h-3.5 bg-[var(--studio-border-strong)] mx-0.5 shrink-0" aria-hidden="true" />
+                      <button
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => {
+                          const cur = activeCanvasElement.strokeWidth ?? 3;
+                          const next = cur <= 2 ? 3 : cur <= 4 ? 5 : 1.5;
+                          onUpdateCanvasElement?.(activeCanvasElement.id, { strokeWidth: next });
+                        }}
+                        title="선 굵기 변경"
+                        className="h-6 px-1.5 rounded-[3px] text-[11px] font-mono text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+                      >
+                        {activeCanvasElement.strokeWidth ?? 3}px
+                      </button>
+                      {isConnectorElementKind(activeCanvasElement.kind) && (
+                        <>
+                          <button
+                            type="button"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() =>
+                              onUpdateCanvasElement?.(activeCanvasElement.id, {
+                                dashed: !activeCanvasElement.dashed,
+                              })
+                            }
+                            title="실선/점선 전환"
+                            className={`h-6 px-1.5 rounded-[3px] text-[11px] font-medium transition-colors cursor-pointer ${
+                              activeCanvasElement.dashed
+                                ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)]'
+                                : 'text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)]'
+                            }`}
+                          >
+                            점선
+                          </button>
+                          <button
+                            type="button"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => {
+                              const hasStart = Boolean(activeCanvasElement.arrowStart);
+                              const hasEnd = Boolean(activeCanvasElement.arrowEnd);
+                              if (!hasStart && !hasEnd) {
+                                onUpdateCanvasElement?.(activeCanvasElement.id, {
+                                  arrowStart: false,
+                                  arrowEnd: true,
+                                });
+                              } else if (!hasStart && hasEnd) {
+                                onUpdateCanvasElement?.(activeCanvasElement.id, {
+                                  arrowStart: true,
+                                  arrowEnd: true,
+                                });
+                              } else {
+                                onUpdateCanvasElement?.(activeCanvasElement.id, {
+                                  arrowStart: false,
+                                  arrowEnd: false,
+                                });
+                              }
+                            }}
+                            title="화살표 방향 전환 (없음 → 단방향 → 양방향)"
+                            aria-label="화살표 방향 전환"
+                            className="w-7 h-6 rounded-[3px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+                          >
+                            {activeCanvasElement.arrowStart && activeCanvasElement.arrowEnd ? (
+                              <ArrowLeftRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+                            ) : activeCanvasElement.arrowEnd || activeCanvasElement.arrowStart ? (
+                              <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+                            ) : (
+                              <Minus className="w-3.5 h-3.5" strokeWidth={1.5} />
+                            )}
+                          </button>
+                        </>
+                      )}
+                    </>
+                  )}
+
+                  {(slide.canvasObjects?.length ?? 0) > 1 && (
+                    <>
+                      <span className="w-px h-3.5 bg-[var(--studio-border-strong)] mx-0.5 shrink-0" aria-hidden="true" />
+                      <button
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => onReorderCanvasElement?.(activeCanvasElement.id, 'front')}
+                        title="맨 앞으로 가져오기"
+                        aria-label="맨 앞으로 가져오기"
+                        className="w-7 h-6 rounded-[3px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+                      >
+                        <ArrowUp className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      </button>
+                      <button
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => onReorderCanvasElement?.(activeCanvasElement.id, 'back')}
+                        title="맨 뒤로 보내기"
+                        aria-label="맨 뒤로 보내기"
+                        className="w-7 h-6 rounded-[3px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+                      >
+                        <ArrowDown className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      </button>
+                    </>
+                  )}
+                </>
+              )}
+
+              {/* Reset Position & Size for Free-Transformed Image / Table / Chart */}
+              {hasCustomTransform && selectedObject.transformKey && (
+                <>
+                  <span className="w-px h-3.5 bg-[var(--studio-border-strong)] mx-0.5 shrink-0" aria-hidden="true" />
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      onUpdateObjectLayout?.(selectedObject.transformKey!, null);
+                      requestAnimationFrame(() => updateObjectBarPosition());
+                    }}
+                    title="위치·크기 초기화"
+                    className="h-6 px-1.5 rounded-[3px] inline-flex items-center gap-1 text-[11px] font-medium text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" strokeWidth={1.5} />
+                    <span>초기화</span>
+                  </button>
+                </>
+              )}
 
               <span className="w-px h-3.5 bg-[var(--studio-border-strong)] mx-0.5 shrink-0" aria-hidden="true" />
 
@@ -4119,6 +5189,7 @@ function SlideRendererComponent({
           )}
       </div>
     </SlideObjectInteractionContext.Provider>
+    </SlideCursorContext.Provider>
   );
 }
 
@@ -4127,6 +5198,11 @@ function areSlidePropsEqual(prev: SlideRendererProps, next: SlideRendererProps):
   if (
     prev.slide === next.slide &&
     prev.currentTheme?.id === next.currentTheme?.id &&
+    prev.currentTheme?.accentHex === next.currentTheme?.accentHex &&
+    prev.currentTheme?.previewColors?.bg === next.currentTheme?.previewColors?.bg &&
+    prev.currentTheme?.previewColors?.card === next.currentTheme?.previewColors?.card &&
+    prev.currentTheme?.previewColors?.text === next.currentTheme?.previewColors?.text &&
+    prev.currentTheme?.previewColors?.accent === next.currentTheme?.previewColors?.accent &&
     prev.slideIndex === next.slideIndex &&
     prev.totalSlides === next.totalSlides &&
     prev.transitionType === next.transitionType &&
@@ -4136,10 +5212,21 @@ function areSlidePropsEqual(prev: SlideRendererProps, next: SlideRendererProps):
     prev.editable === next.editable &&
     prev.onInlineEdit === next.onInlineEdit &&
     prev.tableSortable === next.tableSortable &&
-    prev.onSortTable === next.onSortTable &&
-    prev.onEditTableCell === next.onEditTableCell &&
     prev.tableSortState?.colIdx === next.tableSortState?.colIdx &&
     prev.tableSortState?.direction === next.tableSortState?.direction &&
+    prev.onSortTable === next.onSortTable &&
+    prev.onEditTableCell === next.onEditTableCell &&
+    prev.copiedObject === next.copiedObject &&
+    prev.onDuplicateObject === next.onDuplicateObject &&
+    prev.onDeleteObject === next.onDeleteObject &&
+    prev.onUpdateCanvasElement === next.onUpdateCanvasElement &&
+    prev.onReorderCanvasElement === next.onReorderCanvasElement &&
+    prev.onUpdateObjectLayout === next.onUpdateObjectLayout &&
+    prev.onChangeChartType === next.onChangeChartType &&
+    prev.pendingSelectElementToken === next.pendingSelectElementToken &&
+    prev.onConsumePendingSelectElement === next.onConsumePendingSelectElement &&
+    prev.onCursorTargetChange === next.onCursorTargetChange &&
+    prev.onNotify === next.onNotify &&
     prev.allSlides?.length === next.allSlides?.length
   ) {
     return true;
@@ -4154,6 +5241,7 @@ function areSlidePropsEqual(prev: SlideRendererProps, next: SlideRendererProps):
     ps.rawText !== ns.rawText ||
     ps.type !== ns.type ||
     ps.layoutPreset !== ns.layoutPreset ||
+    ps.chartType !== ns.chartType ||
     ps.title !== ns.title ||
     ps.subtitle !== ns.subtitle ||
     ps.align !== ns.align ||
@@ -4211,6 +5299,9 @@ function areSlidePropsEqual(prev: SlideRendererProps, next: SlideRendererProps):
     }
   }
 
+  if (JSON.stringify(ps.canvasObjects || []) !== JSON.stringify(ns.canvasObjects || [])) return false;
+  if (JSON.stringify(ps.objectLayouts || {}) !== JSON.stringify(ns.objectLayouts || {})) return false;
+
   if (prev.currentTheme?.id !== next.currentTheme?.id) return false;
   if (prev.currentTheme?.accentHex !== next.currentTheme?.accentHex) return false;
   if (
@@ -4230,6 +5321,13 @@ function areSlidePropsEqual(prev: SlideRendererProps, next: SlideRendererProps):
   if (prev.onPasteObject !== next.onPasteObject) return false;
   if (prev.onDuplicateObject !== next.onDuplicateObject) return false;
   if (prev.onDeleteObject !== next.onDeleteObject) return false;
+  if (prev.onUpdateCanvasElement !== next.onUpdateCanvasElement) return false;
+  if (prev.onReorderCanvasElement !== next.onReorderCanvasElement) return false;
+  if (prev.onUpdateObjectLayout !== next.onUpdateObjectLayout) return false;
+  if (prev.onChangeChartType !== next.onChangeChartType) return false;
+  if (prev.pendingSelectElementToken !== next.pendingSelectElementToken) return false;
+  if (prev.onConsumePendingSelectElement !== next.onConsumePendingSelectElement) return false;
+  if (prev.onCursorTargetChange !== next.onCursorTargetChange) return false;
   if (prev.onNotify !== next.onNotify) return false;
   if (prev.tableSortable !== next.tableSortable) return false;
   if (prev.onSortTable !== next.onSortTable) return false;

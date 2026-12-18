@@ -1,12 +1,15 @@
 import React from 'react';
 import { Copy, Trash2, Plus } from 'lucide-react';
-import { SlideData, ThemeId, CuratedFontSetId } from '../../types';
+import { SlideData, SlideTheme, ThemeId, CuratedFontSetId } from '../../types';
 import { SlideThumbnail } from '../SlideThumbnail';
+import { getThemeById } from '../../utils/customThemes';
+import { getThemeThumbnailHighlightTokens } from '../../utils/themePalettes';
 
 export interface SlidesDrawerProps {
   slides: SlideData[];
   currentSlideIdx: number;
   currentThemeId: ThemeId;
+  currentTheme?: SlideTheme;
   currentFontSetId: CuratedFontSetId;
   onSelectSlide?: (idx: number) => void;
   onAddSlide?: (templateId?: string) => void;
@@ -24,6 +27,7 @@ export const SlidesDrawer: React.FC<SlidesDrawerProps> = ({
   slides,
   currentSlideIdx,
   currentThemeId,
+  currentTheme,
   currentFontSetId,
   onSelectSlide,
   onAddSlide,
@@ -36,8 +40,23 @@ export const SlidesDrawer: React.FC<SlidesDrawerProps> = ({
   handleDragEnd,
   handleDrop
 }) => {
+  const resolvedTheme = currentTheme || getThemeById(currentThemeId);
+  const thumbTokens = getThemeThumbnailHighlightTokens(resolvedTheme);
+
   return (
-    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 w-full">
+    <div
+      className="grid grid-cols-3 sm:grid-cols-4 gap-3 w-full p-0.5"
+      style={{
+        ['--thumb-accent' as any]: thumbTokens.borderHex,
+        ['--thumb-accent-ring' as any]: thumbTokens.selectedRingRgba,
+        ['--thumb-accent-glow' as any]: thumbTokens.selectedGlowRgba,
+        ['--thumb-accent-soft' as any]: thumbTokens.selectedSoftBgRgba,
+        ['--thumb-accent-hover-border' as any]: thumbTokens.hoverBorderRgba,
+        ['--thumb-accent-hover-ring' as any]: thumbTokens.hoverRingRgba,
+        ['--thumb-accent-hover-glow' as any]: thumbTokens.hoverGlowRgba,
+        ['--thumb-accent-hover-bg' as any]: thumbTokens.hoverBgRgba,
+      }}
+    >
       {slides.map((s, idx) => {
         const isSelected = idx === currentSlideIdx;
         const isDragging = draggedIdx === idx;
@@ -52,28 +71,28 @@ export const SlidesDrawer: React.FC<SlidesDrawerProps> = ({
             onDragEnd={handleDragEnd}
             onDrop={(e) => handleDrop?.(e, idx)}
             onClick={() => onSelectSlide?.(idx)}
+            data-selected={isSelected ? 'true' : 'false'}
             className={`group relative text-left transition-all duration-150 cursor-pointer flex flex-col gap-1.5 select-none ${
               isDragging ? 'opacity-30' : ''
             } ${isOver ? 'scale-[1.02]' : ''}`}
             title={`${idx + 1}번 슬라이드: ${s.title || '제목 없음'}`}
           >
             <div
-              className={`relative w-full aspect-video rounded-[3px] overflow-hidden bg-[var(--studio-bg)] transition-all duration-150 border ${
-                isSelected
-                  ? 'border-[var(--studio-accent)] ring-1 ring-[var(--studio-accent)]'
-                  : 'border-[var(--studio-border)] group-hover:border-[var(--studio-border-strong)]'
-              }`}
+              data-selected={isSelected ? 'true' : 'false'}
+              className="slide-thumb-frame relative w-full aspect-video rounded-[3px] overflow-hidden bg-[var(--studio-bg)]"
             >
               <SlideThumbnail
                 slide={s}
                 themeId={currentThemeId}
+                currentTheme={resolvedTheme}
                 isActive={isSelected}
                 fontSetId={currentFontSetId}
+                className="slide-thumb-inner"
               />
 
               {/* Quick Actions */}
               <div
-                className={`absolute top-1 right-1 flex items-center gap-0.5 transition-opacity duration-150 bg-[var(--studio-surface)] border border-[var(--studio-border-strong)] rounded-[3px] p-0.5 ${
+                className={`absolute top-1 right-1 flex items-center gap-0.5 transition-opacity duration-150 bg-[var(--studio-surface)] border border-[var(--studio-border-strong)] rounded-[3px] p-0.5 shadow-xs ${
                   isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
                 }`}
               >
@@ -107,20 +126,28 @@ export const SlidesDrawer: React.FC<SlidesDrawerProps> = ({
             </div>
 
             <div className="flex items-center gap-1.5 px-0.5 leading-tight">
+              {isSelected && (
+                <span
+                  aria-hidden="true"
+                  className="w-1.5 h-1.5 rounded-[1px] shrink-0"
+                  style={{ backgroundColor: thumbTokens.borderHex }}
+                />
+              )}
               <span
-                className={`text-[11px] font-mono tabular-nums shrink-0 ${
+                className={`text-[11px] font-mono tabular-nums shrink-0 transition-colors ${
                   isSelected
-                    ? 'text-[var(--studio-accent)] font-semibold'
-                    : 'opacity-55'
+                    ? 'font-semibold opacity-100'
+                    : 'opacity-55 group-hover:opacity-95'
                 }`}
+                style={isSelected ? { color: thumbTokens.borderHex } : undefined}
               >
                 {String(idx + 1).padStart(2, '0')}
               </span>
               <span
-                className={`text-[12px] font-medium truncate ${
+                className={`text-[12px] font-medium truncate transition-opacity ${
                   isSelected
-                    ? 'text-[var(--studio-ink)]'
-                    : 'text-[var(--studio-ink)] opacity-75 group-hover:opacity-100'
+                    ? 'text-[var(--studio-ink)] font-semibold opacity-100'
+                    : 'text-[var(--studio-ink)] opacity-70 group-hover:opacity-100'
                 }`}
               >
                 {s.title || '제목 없음'}

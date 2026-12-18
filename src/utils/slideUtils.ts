@@ -1,4 +1,5 @@
-import { SlideData } from '../types';
+import { SlideData, SlideCanvasElement, SlideChartType, SlideObjectTransform } from '../types';
+import { parseSlideChartType } from './chartUtils';
 
 /**
  * 슬라이드의 카테고리/성격 뱃지 텍스트를 반환합니다.
@@ -16,6 +17,10 @@ export function getSlideCategory(slide?: SlideData | null): string {
       return 'COLLECTION';
     case 'split':
       return 'ARCHITECTURE';
+    case 'visual-split':
+      return 'VISUAL STORY';
+    case 'content-focus':
+      return 'ESSAY & READING';
     case 'stats':
       return 'BENCHMARK METRICS';
     case 'chart':
@@ -81,34 +86,97 @@ export function findSlideRangeInMarkdown(markdown: string, targetIdx: number): {
   return { start: 0, end: markdown.length };
 }
 
+function upsertStyleCommentKeysInBlock(
+  block: string,
+  replacements: Record<string, string | null>,
+  stripKeys: string[] = []
+): string {
+  const lineEnding = block.includes('\r\n') ? '\r\n' : '\n';
+  const allComments = Array.from(block.matchAll(/<!--([\s\S]*?)-->/g));
+  const styleComment = allComments.find(
+    (m) => !/^\s*(?:notes?|대본|스크립트|메모|canvas-objects|object-layouts)\s*:/i.test(m[1])
+  );
+
+  const stripSet = new Set(stripKeys.map((k) => k.toLowerCase()));
+  const replacementKeys = new Set(Object.keys(replacements).map((k) => k.toLowerCase()));
+
+  if (styleComment) {
+    const full = styleComment[0];
+    const parts = styleComment[1]
+      .split(/[,;]/)
+      .map((p) => p.trim())
+      .filter(Boolean)
+      .filter((p) => {
+        const colonIdx = p.indexOf(':');
+        if (colonIdx === -1) return false;
+        const key = p.slice(0, colonIdx).trim().toLowerCase();
+        return !stripSet.has(key) && !replacementKeys.has(key);
+      });
+
+    const nextEntries: string[] = [];
+    for (const [k, v] of Object.entries(replacements)) {
+      if (v !== null && v.trim() !== '') {
+        nextEntries.push(`${k}: ${v.trim()}`);
+      }
+    }
+    const merged = [...nextEntries, ...parts].join(', ');
+    if (!merged) {
+      return block.replace(full, '').replace(/^(?:\r?\n)+/, '');
+    }
+    return block.replace(full, `<!-- ${merged} -->`);
+  }
+
+  const nextEntries: string[] = [];
+  for (const [k, v] of Object.entries(replacements)) {
+    if (v !== null && v.trim() !== '') {
+      nextEntries.push(`${k}: ${v.trim()}`);
+    }
+  }
+  if (nextEntries.length === 0) return block;
+  return `<!-- ${nextEntries.join(', ')} -->${lineEnding}${block.trimStart()}`;
+}
+
 /**
- * 특정 마크다운 문자열에서 대상 슬라이드의 <!-- layout: ... --> 디렉티브를
- * 지정한 layoutId로 갱신하거나 삽입합니다.
+ * 특정 마크다운 문자열에서 대상 슬라이드의 <!-- layout: ... --> 또는 <!-- type: ... --> 디렉티브를
+ * 지정한 layoutId로 안전하게 갱신하거나 삽입합니다.
  */
 export function applyLayoutDirectiveToMarkdown(
   markdown: string,
   slideIndex: number,
   layoutId: string
 ): string {
-  const blocks = markdown.split(/(?:\r?\n|^)\\?---(?:\r?\n|$)/).map(b => b.trim());
-  if (slideIndex < 0 || slideIndex >= blocks.length) {
-    return markdown;
-  }
+  const range = findSlideRangeInMarkdown(markdown, slideIndex);
+  const currentBlock = markdown.slice(range.start, range.end);
+  if (!currentBlock.trim()) return markdown;
 
-  let currentBlock = blocks[slideIndex];
-  if (/<!--.*?-->/.test(currentBlock)) {
-    currentBlock = currentBlock.replace(/<!--(.*?)-->/, (_, inner) => {
-      if (/layout:\s*[^,>]+/i.test(inner)) {
-        return `<!--${inner.replace(/layout:\s*[^,>]+/i, `layout: ${layoutId}`)}-->`;
-      }
-      return `<!--${inner.trim()}, layout: ${layoutId}-->`;
-    });
-  } else {
-    currentBlock = `<!-- layout: ${layoutId} -->\n` + currentBlock;
-  }
+  const isDiagramType = layoutId === 'process' || layoutId === 'timeline' || layoutId === 'matrix';
+  const replacements: Record<string, string | null> = isDiagramType
+    ? { type: layoutId }
+    : { layout: layoutId };
+  const stripKeys = ['layout', 'layout-preset', 'preset', 'type', 'style', 'chart', 'charttype', 'chart-type'];
 
-  blocks[slideIndex] = currentBlock;
-  return blocks.join('\n\n---\n\n');
+  const updatedBlock = upsertStyleCommentKeysInBlock(currentBlock, replacements, stripKeys);
+  return markdown.slice(0, range.start) + updatedBlock + markdown.slice(range.end);
+}
+
+/**
+ * 특정 슬라이드의 정렬/배치 방향(left | center | right) 주석 디렉티브를 업데이트합니다.
+ */
+export function updateSlideAlignInMarkdown(
+  fullMarkdown: string,
+  slideIndex: number,
+  align: 'left' | 'center' | 'right'
+): string {
+  const range = findSlideRangeInMarkdown(fullMarkdown, slideIndex);
+  const currentBlock = fullMarkdown.slice(range.start, range.end);
+  if (!currentBlock.trim()) return fullMarkdown;
+
+  const updatedBlock = upsertStyleCommentKeysInBlock(
+    currentBlock,
+    { align },
+    ['align', 'alignment']
+  );
+  return fullMarkdown.slice(0, range.start) + updatedBlock + fullMarkdown.slice(range.end);
 }
 
 /**
@@ -624,14 +692,15 @@ export function updateMarkdownTableCellInSlide(
   return fullMarkdown;
 }
 
-export type SlideCanvasObjectKind = 'image' | 'table' | 'chart';
+export type SlideCanvasObjectKind = 'image' | 'table' | 'chart' | 'element';
 
 export interface SlideCanvasObjectPayload {
   kind: SlideCanvasObjectKind;
   label: string;
   markdown: string;
   image?: { url: string; alt: string };
-  chartType?: 'bar' | 'line';
+  chartType?: SlideChartType;
+  element?: SlideCanvasElement;
   sourceSlideIdx?: number;
 }
 
@@ -640,7 +709,192 @@ export interface SelectedSlideObject {
   label: string;
   image?: { url: string; alt: string };
   imageIndex?: number;
-  chartType?: 'bar' | 'line';
+  chartType?: SlideChartType;
+  elementId?: string;
+  element?: SlideCanvasElement;
+  transformKey?: string;
+}
+
+const CANVAS_OBJECTS_DIRECTIVE_REGEX = /^<!--\s*canvas-objects\s*:\s*(\[[\s\S]*\])\s*-->$/im;
+const OBJECT_LAYOUTS_DIRECTIVE_REGEX = /^<!--\s*object-layouts\s*:\s*(\{[\s\S]*\})\s*-->$/im;
+
+export function parseCanvasObjectsFromBlock(block: string): SlideCanvasElement[] {
+  const match = block.match(CANVAS_OBJECTS_DIRECTIVE_REGEX);
+  if (!match) return [];
+  try {
+    const parsed = JSON.parse(match[1]);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (el): el is SlideCanvasElement =>
+        Boolean(el && typeof el === 'object' && typeof el.id === 'string' && typeof el.kind === 'string')
+    );
+  } catch {
+    return [];
+  }
+}
+
+function upsertSingleLineDirectiveInBlock(
+  block: string,
+  lineRegex: RegExp,
+  nextDirectiveLine: string | null
+): string {
+  const lineEnding = block.includes('\r\n') ? '\r\n' : '\n';
+  const lines = block.split(/\r?\n/).filter((line) => !lineRegex.test(line.trim()));
+  while (lines.length > 0 && lines[lines.length - 1].trim() === '') {
+    lines.pop();
+  }
+  if (nextDirectiveLine) {
+    lines.push(nextDirectiveLine);
+  }
+  return lines.join(lineEnding);
+}
+
+export function upsertCanvasObjectsInSlide(
+  fullMarkdown: string,
+  slideIndex: number,
+  objects: SlideCanvasElement[]
+): string {
+  const range = findSlideRangeInMarkdown(fullMarkdown, slideIndex);
+  const targetBlock = fullMarkdown.slice(range.start, range.end);
+  if (!targetBlock.trim() && objects.length === 0) return fullMarkdown;
+
+  const directiveLine =
+    objects.length > 0 ? `<!-- canvas-objects: ${JSON.stringify(objects)} -->` : null;
+  const updatedBlock = upsertSingleLineDirectiveInBlock(
+    targetBlock,
+    /^<!--\s*canvas-objects\s*:[\s\S]*-->$/i,
+    directiveLine
+  );
+  return fullMarkdown.slice(0, range.start) + updatedBlock + fullMarkdown.slice(range.end);
+}
+
+export function addCanvasElementToSlide(
+  fullMarkdown: string,
+  slideIndex: number,
+  element: SlideCanvasElement
+): string {
+  const range = findSlideRangeInMarkdown(fullMarkdown, slideIndex);
+  const targetBlock = fullMarkdown.slice(range.start, range.end);
+  const existing = parseCanvasObjectsFromBlock(targetBlock);
+  return upsertCanvasObjectsInSlide(fullMarkdown, slideIndex, [...existing, element]);
+}
+
+export function updateCanvasElementInSlide(
+  fullMarkdown: string,
+  slideIndex: number,
+  elementId: string,
+  patch: Partial<SlideCanvasElement>
+): string {
+  const range = findSlideRangeInMarkdown(fullMarkdown, slideIndex);
+  const targetBlock = fullMarkdown.slice(range.start, range.end);
+  const existing = parseCanvasObjectsFromBlock(targetBlock);
+  let changed = false;
+  const updated = existing.map((el) => {
+    if (el.id !== elementId) return el;
+    changed = true;
+    return { ...el, ...patch };
+  });
+  if (!changed) return fullMarkdown;
+  return upsertCanvasObjectsInSlide(fullMarkdown, slideIndex, updated);
+}
+
+export function removeCanvasElementInSlide(
+  fullMarkdown: string,
+  slideIndex: number,
+  elementId: string
+): string {
+  const range = findSlideRangeInMarkdown(fullMarkdown, slideIndex);
+  const targetBlock = fullMarkdown.slice(range.start, range.end);
+  const existing = parseCanvasObjectsFromBlock(targetBlock);
+  const filtered = existing.filter((el) => el.id !== elementId);
+  if (filtered.length === existing.length) return fullMarkdown;
+  return upsertCanvasObjectsInSlide(fullMarkdown, slideIndex, filtered);
+}
+
+export function reorderCanvasElementInSlide(
+  fullMarkdown: string,
+  slideIndex: number,
+  elementId: string,
+  direction: 'front' | 'back'
+): string {
+  const range = findSlideRangeInMarkdown(fullMarkdown, slideIndex);
+  const targetBlock = fullMarkdown.slice(range.start, range.end);
+  const existing = parseCanvasObjectsFromBlock(targetBlock);
+  const idx = existing.findIndex((el) => el.id === elementId);
+  if (idx === -1 || existing.length <= 1) return fullMarkdown;
+  const next = [...existing];
+  const [target] = next.splice(idx, 1);
+  if (direction === 'front') {
+    next.push(target);
+  } else {
+    next.unshift(target);
+  }
+  return upsertCanvasObjectsInSlide(fullMarkdown, slideIndex, next);
+}
+
+export function parseObjectLayoutsFromBlock(block: string): Record<string, SlideObjectTransform> {
+  const match = block.match(OBJECT_LAYOUTS_DIRECTIVE_REGEX);
+  if (!match) return {};
+  try {
+    const parsed = JSON.parse(match[1]);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    return parsed as Record<string, SlideObjectTransform>;
+  } catch {
+    return {};
+  }
+}
+
+export function updateObjectLayoutInSlide(
+  fullMarkdown: string,
+  slideIndex: number,
+  key: string,
+  transform: SlideObjectTransform | null
+): string {
+  if (!key) return fullMarkdown;
+  const range = findSlideRangeInMarkdown(fullMarkdown, slideIndex);
+  const targetBlock = fullMarkdown.slice(range.start, range.end);
+  if (!targetBlock.trim()) return fullMarkdown;
+
+  const current = parseObjectLayoutsFromBlock(targetBlock);
+  const next: Record<string, SlideObjectTransform> = { ...current };
+
+  if (
+    !transform ||
+    (transform.dx === undefined &&
+      transform.dy === undefined &&
+      transform.width === undefined &&
+      transform.height === undefined)
+  ) {
+    delete next[key];
+  } else {
+    const cleaned: SlideObjectTransform = {};
+    if (typeof transform.dx === 'number' && Math.round(transform.dx) !== 0) {
+      cleaned.dx = Math.round(transform.dx);
+    }
+    if (typeof transform.dy === 'number' && Math.round(transform.dy) !== 0) {
+      cleaned.dy = Math.round(transform.dy);
+    }
+    if (typeof transform.width === 'number' && transform.width > 0) {
+      cleaned.width = Math.round(transform.width);
+    }
+    if (typeof transform.height === 'number' && transform.height > 0) {
+      cleaned.height = Math.round(transform.height);
+    }
+    if (Object.keys(cleaned).length === 0) {
+      delete next[key];
+    } else {
+      next[key] = cleaned;
+    }
+  }
+
+  const directiveLine =
+    Object.keys(next).length > 0 ? `<!-- object-layouts: ${JSON.stringify(next)} -->` : null;
+  const updatedBlock = upsertSingleLineDirectiveInBlock(
+    targetBlock,
+    /^<!--\s*object-layouts\s*:[\s\S]*-->$/i,
+    directiveLine
+  );
+  return fullMarkdown.slice(0, range.start) + updatedBlock + fullMarkdown.slice(range.end);
 }
 
 function findTableLineRangeInLines(lines: string[]): { startLine: number; endLine: number } | null {
@@ -764,13 +1018,13 @@ const CHART_DATA_LINE_REGEX = /^[-*]?\s*([^:\n]+?)\s*[:—\-]\s*(\d+(?:\.\d+)?)(
 export function extractMarkdownChartInSlide(
   fullMarkdown: string,
   slideIndex: number
-): { markdown: string; chartType: 'bar' | 'line' } | null {
+): { markdown: string; chartType: SlideChartType } | null {
   const range = findSlideRangeInMarkdown(fullMarkdown, slideIndex);
   const targetBlock = fullMarkdown.slice(range.start, range.end);
   if (!targetBlock.trim()) return null;
 
-  const isLineChart = /chartType\s*:\s*line|layout\s*:\s*line-chart|type\s*:\s*line-chart/i.test(targetBlock);
-  const chartType: 'bar' | 'line' = isLineChart ? 'line' : 'bar';
+  const explicitChartMatch = targetBlock.match(/(?:chartType|chart-type|chart|layout|layout-preset|preset|type)\s*:\s*([a-z0-9-]+)/i);
+  const chartType: SlideChartType = parseSlideChartType(explicitChartMatch?.[1]) || 'bar';
 
   const lines = targetBlock.split(/\r?\n/);
   const dataLines = lines.filter((line) => {
@@ -791,8 +1045,8 @@ export function removeMarkdownChartInSlide(fullMarkdown: string, slideIndex: num
   if (!targetBlock.trim()) return fullMarkdown;
 
   const lineEnding = targetBlock.includes('\r\n') ? '\r\n' : '\n';
-  let updatedBlock = targetBlock.replace(/<!--\s*([\s\S]*?)\s*-->/, (full, body) => {
-    if (/^(?:notes?|대본|스크립트|메모)\s*:/i.test(String(body).trim())) {
+  let updatedBlock = targetBlock.replace(/<!--\s*([\s\S]*?)\s*-->/g, (full, body) => {
+    if (/^(?:notes?|대본|스크립트|메모|canvas-objects|object-layouts)\s*:/i.test(String(body).trim())) {
       return full;
     }
     const keptParts = String(body)
@@ -805,8 +1059,10 @@ export function removeMarkdownChartInSlide(fullMarkdown: string, slideIndex: num
         const key = p.slice(0, colonIdx).trim().toLowerCase();
         const val = p.slice(colonIdx + 1).trim().toLowerCase();
         if (key === 'charttype' || key === 'chart-type' || key === 'chart') return false;
-        if ((key === 'type' || key === 'layout' || key === 'layout-preset' || key === 'preset') &&
-            ['chart', 'bar-chart', 'line-chart', 'bar', 'line'].includes(val)) {
+        if (
+          (key === 'type' || key === 'layout' || key === 'layout-preset' || key === 'preset') &&
+          (val === 'chart' || Boolean(parseSlideChartType(val)))
+        ) {
           return false;
         }
         return true;
@@ -829,10 +1085,28 @@ export function insertMarkdownObjectInSlide(
   fullMarkdown: string,
   slideIndex: number,
   payload: SlideCanvasObjectPayload
-): { updatedMarkdown: string; replacedExisting: boolean } {
+): { updatedMarkdown: string; replacedExisting: boolean; insertedElementId?: string } {
   const range = findSlideRangeInMarkdown(fullMarkdown, slideIndex);
   let targetBlock = fullMarkdown.slice(range.start, range.end);
   const lineEnding = targetBlock.includes('\r\n') ? '\r\n' : '\n';
+
+  if (payload.kind === 'element' && payload.element) {
+    const newId = `el-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const cloned: SlideCanvasElement = {
+      ...payload.element,
+      id: newId,
+      x: Math.round(payload.element.x + 24),
+      y: Math.round(payload.element.y + 24),
+      ...(payload.element.x2 !== undefined ? { x2: Math.round(payload.element.x2 + 24) } : {}),
+      ...(payload.element.y2 !== undefined ? { y2: Math.round(payload.element.y2 + 24) } : {}),
+    };
+    return {
+      updatedMarkdown: addCanvasElementToSlide(fullMarkdown, slideIndex, cloned),
+      replacedExisting: false,
+      insertedElementId: newId,
+    };
+  }
+
   const cleanSnippet = payload.markdown.trim();
   if (!cleanSnippet) {
     return { updatedMarkdown: fullMarkdown, replacedExisting: false };
@@ -883,9 +1157,12 @@ export function insertMarkdownObjectInSlide(
       .join(lineEnding);
   }
 
-  const commentMatch = targetBlock.match(/<!--\s*([\s\S]*?)\s*-->/);
-  if (commentMatch && !/^(?:notes?|대본|스크립트|메모)\s*:/i.test(commentMatch[1].trim())) {
-    const preserved = commentMatch[1]
+  const allComments = Array.from(targetBlock.matchAll(/<!--\s*([\s\S]*?)\s*-->/g));
+  const styleCommentMatch = allComments.find(
+    (m) => !/^(?:notes?|대본|스크립트|메모|canvas-objects|object-layouts)\s*:/i.test(m[1].trim())
+  );
+  if (styleCommentMatch) {
+    const preserved = styleCommentMatch[1]
       .split(/[,;]/)
       .map((p) => p.trim())
       .filter(Boolean)
@@ -894,7 +1171,7 @@ export function insertMarkdownObjectInSlide(
         return !['type', 'style', 'layout', 'layout-preset', 'preset', 'chart', 'charttype', 'chart-type'].includes(key);
       });
     const directive = [`type: chart`, `chartType: ${chartType}`, ...preserved].join('; ');
-    targetBlock = targetBlock.replace(commentMatch[0], `<!-- ${directive} -->`);
+    targetBlock = targetBlock.replace(styleCommentMatch[0], `<!-- ${directive} -->`);
   } else {
     targetBlock = `<!-- type: chart; chartType: ${chartType} -->${lineEnding}${targetBlock.trimStart()}`;
   }
@@ -909,6 +1186,76 @@ export function insertMarkdownObjectInSlide(
     replacedExisting: hadExistingChart,
   };
 }
+
+/**
+ * 특정 슬라이드 텍스트 필드 내 지정 오프셋(start, end)에 심볼/텍스트 토큰을 삽입합니다.
+ */
+export function insertTokenInSlideFieldAtOffset(
+  fullMarkdown: string,
+  slideIndex: number,
+  oldRawText: string,
+  start: number,
+  end: number,
+  token: string,
+  fieldHint?: SlideTextFieldHint
+): { updatedMarkdown: string; nextRawText: string; nextCursorOffset: number } | null {
+  if (!oldRawText || !token) return null;
+  const clampedStart = Math.max(0, Math.min(start, oldRawText.length));
+  const clampedEnd = Math.max(clampedStart, Math.min(end, oldRawText.length));
+  const nextRawText =
+    oldRawText.slice(0, clampedStart) + token + oldRawText.slice(clampedEnd);
+  const updatedMarkdown = updateSlideTextInMarkdown(
+    fullMarkdown,
+    slideIndex,
+    oldRawText,
+    nextRawText,
+    fieldHint
+  );
+  if (updatedMarkdown === fullMarkdown) {
+    return null;
+  }
+  return {
+    updatedMarkdown,
+    nextRawText,
+    nextCursorOffset: clampedStart + token.length,
+  };
+}
+
+/**
+ * 표 데이터 셀의 지정 오프셋에 심볼/텍스트 토큰을 삽입합니다.
+ */
+export function insertTokenInMarkdownTableCell(
+  fullMarkdown: string,
+  slideIndex: number,
+  rowIdx: number,
+  colIdx: number,
+  currentCellRaw: string,
+  start: number,
+  end: number,
+  token: string
+): { updatedMarkdown: string; nextCellRaw: string; nextCursorOffset: number } | null {
+  if (rowIdx < 0 || colIdx < 0 || !token) return null;
+  const clampedStart = Math.max(0, Math.min(start, currentCellRaw.length));
+  const clampedEnd = Math.max(clampedStart, Math.min(end, currentCellRaw.length));
+  const nextCellRaw =
+    currentCellRaw.slice(0, clampedStart) + token + currentCellRaw.slice(clampedEnd);
+  const updatedMarkdown = updateMarkdownTableCellInSlide(
+    fullMarkdown,
+    slideIndex,
+    rowIdx,
+    colIdx,
+    nextCellRaw
+  );
+  if (updatedMarkdown === fullMarkdown) {
+    return null;
+  }
+  return {
+    updatedMarkdown,
+    nextCellRaw,
+    nextCursorOffset: clampedStart + token.length,
+  };
+}
+
 
 
 

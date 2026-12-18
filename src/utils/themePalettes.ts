@@ -317,7 +317,7 @@ export const THEME_COMPLEMENTARY_PALETTES: Record<ThemeId, ComplementaryAccent[]
       id: 'spring-sage',
       name: '세이지 리프 (기본)',
       harmonyType: 'Botanical Primary',
-      hex: '#4F775A',
+      hex: '#3B6B4C',
       description: '따뜻한 크림 지면 위에 산뜻하게 스며드는 봄 세이지 그린'
     },
     {
@@ -578,3 +578,62 @@ export function createThemeWithCustomAccent(baseTheme: SlideTheme, accentHex: st
     }
   };
 }
+
+export interface ThemeThumbnailHighlightTokens {
+  rawAccentHex: string;
+  borderHex: string;
+  selectedRingRgba: string;
+  selectedGlowRgba: string;
+  selectedSoftBgRgba: string;
+  hoverBorderRgba: string;
+  hoverRingRgba: string;
+  hoverGlowRgba: string;
+  hoverBgRgba: string;
+}
+
+function blendHexTowardDark(hex: string, darkWeight: number): string {
+  const rgb = parseHexRgb(hex);
+  if (!rgb) return hex;
+  const target = { r: 17, g: 24, b: 39 }; // #111827 slate anchor
+  const mix = (a: number, b: number) => Math.round(a * (1 - darkWeight) + b * darkWeight);
+  const toHex = (n: number) => Math.max(0, Math.min(255, n)).toString(16).padStart(2, '0');
+  return `#${toHex(mix(rgb.r, target.r))}${toHex(mix(rgb.g, target.g))}${toHex(mix(rgb.b, target.b))}`;
+}
+
+/**
+ * Derives high-contrast, theme-accurate highlight border & glow tokens
+ * for slide thumbnails in both the sidebar outline and bottom dock.
+ */
+export function getThemeThumbnailHighlightTokens(
+  theme?: SlideTheme | null
+): ThemeThumbnailHighlightTokens {
+  const rawAccentHex =
+    theme?.accentHex ||
+    theme?.previewColors?.accent ||
+    '#B81D24';
+
+  const lum = getRelativeLuminance(rawAccentHex);
+  // Keep vivid & dark accents 100% pure; softly anchor very pale/white accents
+  // so borders and indicators stay razor-sharp against light studio panels.
+  let borderHex = rawAccentHex;
+  if (lum !== null) {
+    if (lum > 0.72) {
+      borderHex = blendHexTowardDark(rawAccentHex, 0.42);
+    } else if (lum > 0.52) {
+      borderHex = blendHexTowardDark(rawAccentHex, 0.18);
+    }
+  }
+
+  return {
+    rawAccentHex,
+    borderHex,
+    selectedRingRgba: hexToRgba(borderHex, 0.28),
+    selectedGlowRgba: hexToRgba(borderHex, 0.34),
+    selectedSoftBgRgba: hexToRgba(borderHex, 0.08),
+    hoverBorderRgba: hexToRgba(borderHex, 0.72),
+    hoverRingRgba: hexToRgba(borderHex, 0.20),
+    hoverGlowRgba: hexToRgba(borderHex, 0.22),
+    hoverBgRgba: hexToRgba(borderHex, 0.045),
+  };
+}
+

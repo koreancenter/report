@@ -1,10 +1,19 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { SlideData, InsertImageOptions } from '../types';
+import {
+  SlideData,
+  InsertImageOptions,
+  SlideCanvasElement,
+  SlideObjectTransform,
+  SlideChartType,
+} from '../types';
 import { DEFAULT_MARKDOWN } from '../defaultMarkdown';
 import { parseMarkdownToSlides } from '../parser';
+import { getChartTypeLabel } from '../utils/chartUtils';
 import { optimizeSlideForMissionImage } from '../utils/missionLayoutOptimizer';
-import { reformatSlideMarkdown, PREDEFINED_SLIDE_LAYOUTS } from '../data/slideLayouts';
+import { reformatSlideMarkdown, PREDEFINED_SLIDE_LAYOUTS, resolveCanonicalLayoutId } from '../data/slideLayouts';
 import {
+  findSlideRangeInMarkdown,
+  updateSlideAlignInMarkdown,
   sortMarkdownTableInSlide,
   updateMarkdownTableCellInSlide,
   TableSortDirection,
@@ -17,7 +26,13 @@ import {
   extractMarkdownChartInSlide,
   removeMarkdownChartInSlide,
   insertMarkdownObjectInSlide,
+  addCanvasElementToSlide,
+  updateCanvasElementInSlide,
+  removeCanvasElementInSlide,
+  reorderCanvasElementInSlide,
+  updateObjectLayoutInSlide,
 } from '../utils/slideUtils';
+import { getElementKindLabel } from '../utils/canvasObjectUtils';
 
 export interface TableSortState {
   slideIdx: number;
@@ -354,7 +369,7 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
   );
 
   const handleInsertChartToCurrentSlide = useCallback((
-    chartType: 'bar' | 'line',
+    chartType: SlideChartType,
     rows: Array<{ label: string; value: string }>
   ) => {
     const chartLines = rows
@@ -365,29 +380,26 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
     const blocks = markdown.split(/(?:\r?\n|^)\\?---(?:\r?\n|$)/);
     if (currentSlideIdx >= 0 && currentSlideIdx < blocks.length) {
       let currentBlock = blocks[currentSlideIdx];
-      const commentRegex = /<!--\s*([\s\S]*?)\s*-->/;
-      const match = currentBlock.match(commentRegex);
+      const allComments = Array.from(currentBlock.matchAll(/<!--\s*([\s\S]*?)\s*-->/g));
+      const match = allComments.find(
+        (m) => !/^(?:notes?|대본|스크립트|메모|canvas-objects|object-layouts)\s*:/i.test(m[1].trim())
+      );
 
       if (match) {
         const fullComment = match[0];
         const commentBody = match[1];
-        const isNotesOnly = /^(?:notes?|대본|스크립트|메모)\s*:/i.test(commentBody.trim());
-        if (!isNotesOnly) {
-          const preservedParts = commentBody
-            .split(/[,;]/)
-            .map((p) => p.trim())
-            .filter(Boolean)
-            .filter((p) => {
-              const colonIdx = p.indexOf(':');
-              if (colonIdx === -1) return false;
-              const key = p.slice(0, colonIdx).trim().toLowerCase();
-              return !['type', 'style', 'layout', 'layout-preset', 'preset', 'chart', 'charttype', 'chart-type'].includes(key);
-            });
-          const nextDirective = [`type: chart`, `chartType: ${chartType}`, ...preservedParts].join('; ');
-          currentBlock = currentBlock.replace(fullComment, `<!-- ${nextDirective} -->`);
-        } else {
-          currentBlock = `<!-- type: chart; chartType: ${chartType} -->\n` + currentBlock.trimStart();
-        }
+        const preservedParts = commentBody
+          .split(/[,;]/)
+          .map((p) => p.trim())
+          .filter(Boolean)
+          .filter((p) => {
+            const colonIdx = p.indexOf(':');
+            if (colonIdx === -1) return false;
+            const key = p.slice(0, colonIdx).trim().toLowerCase();
+            return !['type', 'style', 'layout', 'layout-preset', 'preset', 'chart', 'charttype', 'chart-type'].includes(key);
+          });
+        const nextDirective = [`type: chart`, `chartType: ${chartType}`, ...preservedParts].join('; ');
+        currentBlock = currentBlock.replace(fullComment, `<!-- ${nextDirective} -->`);
       } else {
         currentBlock = `<!-- type: chart; chartType: ${chartType} -->\n` + currentBlock.trimStart();
       }
@@ -404,87 +416,103 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
       setMarkdown(blocks.join('\n\n---\n\n'));
       onToast(
         'success',
-        `${chartType === 'line' ? '선형' : '막대'} 차트 데이터(${chartLines.length}개 항목)가 삽입되었습니다.`,
+        `${getChartTypeLabel(chartType)} 데이터(${chartLines.length}개 항목)가 삽입되었습니다.`,
         '차트 삽입'
       );
     }
   }, [markdown, currentSlideIdx, onToast]);
 
-  const handleApplyLayoutToCurrent = useCallback((layoutId: string, sampleMarkdown?: string) => {
-    const blocks = markdown.split(/(?:\r?\n|^)\\?---(?:\r?\n|$)/);
-    if (currentSlideIdx >= 0 && currentSlideIdx < blocks.length) {
+  const handleUpdateChartTypeToCurrentSlide = useCallback((chartType: SlideChartType) => {
+    setMarkdown((prev) => {
+      const blocks = prev.split(/(?:\r?\n|^)\\?---(?:\r?\n|$)/);
+      if (currentSlideIdx < 0 || currentSlideIdx >= blocks.length) return prev;
       let currentBlock = blocks[currentSlideIdx];
-      const trimmed = currentBlock.trim();
-
-      // Find matching predefined layout definition
-      const targetLayout = PREDEFINED_SLIDE_LAYOUTS.find(
-        l => l.id === layoutId || l.layoutPreset === layoutId
+      const allComments = Array.from(currentBlock.matchAll(/<!--\s*([\s\S]*?)\s*-->/g));
+      const match = allComments.find(
+        (m) => !/^(?:notes?|대본|스크립트|메모|canvas-objects|object-layouts)\s*:/i.test(m[1].trim())
       );
 
-      // 1. 슬라이드가 완전히 비어있는 경우
-      const isDiagramType = layoutId === 'process' || layoutId === 'timeline' || layoutId === 'matrix';
-      const directive = isDiagramType ? `type: ${layoutId}` : `layout: ${layoutId}`;
-      const diagramLabelMap: Record<string, string> = {
-        process: '프로세스',
-        timeline: '타임라인',
-        matrix: '2x2 매트릭스',
-      };
-
-      if (!trimmed) {
-        const fallbackSample = targetLayout ? targetLayout.defaultSample : sampleMarkdown;
-        blocks[currentSlideIdx] = fallbackSample
-          ? fallbackSample.trim()
-          : `<!-- ${directive} -->\n# 새로운 슬라이드\n## 부제목\n- 내용 1\n- 내용 2`;
-        setMarkdown(blocks.join('\n\n---\n\n'));
-        const layoutLabel = targetLayout ? targetLayout.nameKo : (diagramLabelMap[layoutId] || layoutId);
-        onToast('success', `'${layoutLabel}' 레이아웃이 적용되었습니다.`, '레이아웃 적용');
-        return;
-      }
-
-      // 2. 사전 정의된 레이아웃 라이브러리(Predefined Layouts)가 선택된 경우:
-      // 기존 텍스트(제목, 부제, 본문, 글머리 기호, 이미지, 메모)를 구조화하여 해당 레이아웃 마크다운으로 깔끔하게 재서식화
-      if (targetLayout) {
-        const activeSlide = slides[currentSlideIdx];
-        const reformatted = reformatSlideMarkdown(activeSlide, targetLayout.id, currentBlock);
-        blocks[currentSlideIdx] = reformatted.trim();
-        setMarkdown(blocks.join('\n\n---\n\n'));
-        onToast('success', `'${targetLayout.nameKo}' (${targetLayout.name}) 레이아웃으로 서식화되었습니다.`, '레이아웃 재서식화');
-        return;
-      }
-
-      // 3. 기존 기타 레이아웃/타입 주석만 변경하는 경우: 기존 텍스트/이미지를 100% 보존하고 주석만 업데이트
-      const allComments = Array.from(currentBlock.matchAll(/<!--\s*([\s\S]*?)\s*-->/g));
-      const styleComment = allComments.find((m) => {
-        const body = m[1].trim();
-        return !/^(?:notes?|대본|스크립트|메모)\s*:/i.test(body);
-      });
-      let updatedBlock = currentBlock;
-
-      if (styleComment) {
-        const fullComment = styleComment[0];
-        const commentBody = styleComment[1];
-
-        if (/layout\s*:\s*[^,>]+/i.test(commentBody)) {
-          const updatedBody = commentBody.replace(/layout\s*:\s*[^,>]+/i, directive);
-          updatedBlock = currentBlock.replace(fullComment, `<!-- ${updatedBody.trim()} -->`);
-        } else if (/type\s*:\s*[^,>]+/i.test(commentBody)) {
-          const updatedBody = commentBody.replace(/type\s*:\s*[^,>]+/i, directive);
-          updatedBlock = currentBlock.replace(fullComment, `<!-- ${updatedBody.trim()} -->`);
-        } else {
-          const updatedBody = `${directive}, ${commentBody.trim()}`;
-          updatedBlock = currentBlock.replace(fullComment, `<!-- ${updatedBody} -->`);
-        }
+      if (match) {
+        const fullComment = match[0];
+        const preservedParts = match[1]
+          .split(/[,;]/)
+          .map((p) => p.trim())
+          .filter(Boolean)
+          .filter((p) => {
+            const colonIdx = p.indexOf(':');
+            if (colonIdx === -1) return false;
+            const key = p.slice(0, colonIdx).trim().toLowerCase();
+            return !['type', 'style', 'layout', 'layout-preset', 'preset', 'chart', 'charttype', 'chart-type'].includes(key);
+          });
+        const nextDirective = [`type: chart`, `chartType: ${chartType}`, ...preservedParts].join('; ');
+        currentBlock = currentBlock.replace(fullComment, `<!-- ${nextDirective} -->`);
       } else {
-        // 스타일 주석이 없는 경우 상단에 주석 추가
-        updatedBlock = `<!-- ${directive} -->\n` + currentBlock.trimStart();
+        currentBlock = `<!-- type: chart; chartType: ${chartType} -->\n` + currentBlock.trimStart();
       }
+      blocks[currentSlideIdx] = currentBlock;
+      return blocks.join('\n\n---\n\n');
+    });
+  }, [currentSlideIdx]);
 
-      blocks[currentSlideIdx] = updatedBlock;
-      setMarkdown(blocks.join('\n\n---\n\n'));
-      const displayLabel = diagramLabelMap[layoutId] || layoutId;
-      onToast('success', `'${displayLabel}' 레이아웃이 적용되었습니다.`, '레이아웃 변경');
+  const handleApplyLayoutToCurrent = useCallback((layoutId: string, sampleMarkdown?: string) => {
+    const canonicalId = resolveCanonicalLayoutId(layoutId);
+    const targetLayout = PREDEFINED_SLIDE_LAYOUTS.find(
+      (l) => l.id === canonicalId || l.layoutPreset === canonicalId
+    );
+    const diagramLabelMap: Record<string, string> = {
+      process: '프로세스',
+      timeline: '타임라인',
+      matrix: '2×2 매트릭스',
+    };
+    const isDiagramType =
+      canonicalId === 'process' || canonicalId === 'timeline' || canonicalId === 'matrix';
+    const directive = isDiagramType ? `type: ${canonicalId}` : `layout: ${canonicalId}`;
+
+    if (!markdown.trim() || slides.length === 0) {
+      const fallbackSample = targetLayout ? targetLayout.defaultSample : sampleMarkdown;
+      setMarkdown(
+        fallbackSample
+          ? fallbackSample.trim()
+          : `<!-- ${directive} -->\n# 새로운 슬라이드\n## 부제목\n- 내용 1\n- 내용 2`
+      );
+      const layoutLabel = targetLayout
+        ? targetLayout.nameKo
+        : diagramLabelMap[canonicalId] || canonicalId;
+      onToast('success', `'${layoutLabel}' 레이아웃이 적용되었습니다.`, '레이아웃 적용');
+      return;
     }
+
+    if (currentSlideIdx < 0 || currentSlideIdx >= slides.length) return;
+    const range = findSlideRangeInMarkdown(markdown, currentSlideIdx);
+    const currentBlock = markdown.slice(range.start, range.end);
+    const trimmed = currentBlock.trim();
+
+    if (!trimmed) {
+      const fallbackSample = targetLayout ? targetLayout.defaultSample : sampleMarkdown;
+      const inserted = fallbackSample
+        ? fallbackSample.trim()
+        : `<!-- ${directive} -->\n# 새로운 슬라이드\n## 부제목\n- 내용 1\n- 내용 2`;
+      setMarkdown(markdown.slice(0, range.start) + inserted + markdown.slice(range.end));
+      const layoutLabel = targetLayout
+        ? targetLayout.nameKo
+        : diagramLabelMap[canonicalId] || canonicalId;
+      onToast('success', `'${layoutLabel}' 레이아웃이 적용되었습니다.`, '레이아웃 적용');
+      return;
+    }
+
+    const activeSlide = slides[currentSlideIdx];
+    const reformatted = reformatSlideMarkdown(activeSlide, canonicalId, currentBlock).trim();
+    setMarkdown(markdown.slice(0, range.start) + reformatted + markdown.slice(range.end));
+
+    const layoutLabel = targetLayout
+      ? targetLayout.nameKo
+      : diagramLabelMap[canonicalId] || canonicalId;
+    onToast('success', `'${layoutLabel}' 레이아웃이 적용되었습니다.`, '레이아웃 전환');
   }, [markdown, currentSlideIdx, slides, onToast]);
+
+  const handleChangeSlideAlign = useCallback((align: 'left' | 'center' | 'right') => {
+    setMarkdown((prev) => updateSlideAlignInMarkdown(prev, currentSlideIdx, align));
+  }, [currentSlideIdx]);
 
   const handleInsertImageToCurrentSlide = useCallback((options: InsertImageOptions) => {
     const token = `\n\n![${options.alt}](${options.url})\n`;
@@ -537,13 +565,16 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
 
       if (options.mode === 'split') {
         let trimmedBlock = currentBlock.trimEnd();
-        if (/<!--.*?-->/.test(trimmedBlock)) {
-          trimmedBlock = trimmedBlock.replace(/<!--(.*?)-->/, (_, inner) => {
-            if (/layout:\s*[^,>]+/i.test(inner)) {
-              return `<!--${inner.replace(/layout:\s*[^,>]+/i, 'layout: split')}-->`;
-            }
-            return `<!--${inner.trim()}, layout: split-->`;
-          });
+        const allComments = Array.from(trimmedBlock.matchAll(/<!--\s*([\s\S]*?)\s*-->/g));
+        const styleComment = allComments.find(
+          (m) => !/^(?:notes?|대본|스크립트|메모|canvas-objects|object-layouts)\s*:/i.test(m[1].trim())
+        );
+        if (styleComment) {
+          const inner = styleComment[1];
+          const updatedComment = /layout:\s*[^,>]+/i.test(inner)
+            ? `<!--${inner.replace(/layout:\s*[^,>]+/i, 'layout: split')}-->`
+            : `<!--${inner.trim()}, layout: split-->`;
+          trimmedBlock = trimmedBlock.replace(styleComment[0], updatedComment);
         } else {
           trimmedBlock = `<!-- layout: split -->\n` + trimmedBlock;
         }
@@ -558,9 +589,68 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
   }, [markdown, currentSlideIdx, changeSlideIdx, onToast]);
 
   const [copiedSlideObject, setCopiedSlideObject] = useState<SlideCanvasObjectPayload | null>(null);
+  const [pendingSelectElementToken, setPendingSelectElementToken] = useState<{
+    id: string;
+    ts: number;
+  } | null>(null);
+
+  const consumePendingSelectElement = useCallback((tokenTs?: number) => {
+    setPendingSelectElementToken((prev) => {
+      if (!prev) return null;
+      if (tokenTs !== undefined && prev.ts !== tokenTs) return prev;
+      return null;
+    });
+  }, []);
+
+  const handleInsertCanvasElement = useCallback(
+    (element: SlideCanvasElement) => {
+      setMarkdown((prev) => addCanvasElementToSlide(prev, currentSlideIdx, element));
+      setPendingSelectElementToken({ id: element.id, ts: Date.now() });
+      onToast(
+        'success',
+        `'${getElementKindLabel(element.kind)}' 객체가 슬라이드에 삽입되었습니다.`,
+        '객체 삽입'
+      );
+    },
+    [currentSlideIdx, onToast]
+  );
+
+  const handleUpdateCanvasElement = useCallback(
+    (elementId: string, patch: Partial<SlideCanvasElement>) => {
+      setMarkdown((prev) => updateCanvasElementInSlide(prev, currentSlideIdx, elementId, patch));
+    },
+    [currentSlideIdx]
+  );
+
+  const handleReorderCanvasElement = useCallback(
+    (elementId: string, direction: 'front' | 'back') => {
+      setMarkdown((prev) => reorderCanvasElementInSlide(prev, currentSlideIdx, elementId, direction));
+    },
+    [currentSlideIdx]
+  );
+
+  const handleUpdateObjectLayout = useCallback(
+    (key: string, transform: SlideObjectTransform | null) => {
+      setMarkdown((prev) => updateObjectLayoutInSlide(prev, currentSlideIdx, key, transform));
+    },
+    [currentSlideIdx]
+  );
 
   const buildSlideObjectPayload = useCallback(
     (target: SelectedSlideObject): SlideCanvasObjectPayload | null => {
+      if (target.kind === 'element' && target.elementId) {
+        const liveEl =
+          (slides[currentSlideIdx]?.canvasObjects || []).find((el) => el.id === target.elementId) ||
+          target.element;
+        if (!liveEl) return null;
+        return {
+          kind: 'element',
+          label: getElementKindLabel(liveEl.kind),
+          markdown: `<!-- canvas-objects: ${JSON.stringify([liveEl])} -->`,
+          element: liveEl,
+          sourceSlideIdx: currentSlideIdx,
+        };
+      }
       if (target.kind === 'image' && target.image?.url) {
         const md = extractMarkdownImageInSlide(
           markdown,
@@ -600,7 +690,7 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
       }
       return null;
     },
-    [markdown, currentSlideIdx]
+    [markdown, currentSlideIdx, slides]
   );
 
   const handleCopySlideObject = useCallback(
@@ -611,7 +701,14 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
       try {
         void navigator.clipboard?.writeText(payload.markdown);
       } catch (_) {}
-      const kindLabel = payload.kind === 'image' ? '이미지' : payload.kind === 'table' ? '표' : '차트';
+      const kindLabel =
+        payload.kind === 'image'
+          ? '이미지'
+          : payload.kind === 'table'
+          ? '표'
+          : payload.kind === 'chart'
+          ? '차트'
+          : payload.label;
       onToast('success', `${kindLabel} 객체가 복사되었습니다. (Cmd/Ctrl+V로 붙여넣기)`, '객체 복사');
       return payload;
     },
@@ -628,6 +725,9 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
       } catch (_) {}
 
       setMarkdown((prev) => {
+        if (target.kind === 'element' && target.elementId) {
+          return removeCanvasElementInSlide(prev, currentSlideIdx, target.elementId);
+        }
         if (target.kind === 'image' && target.image?.url) {
           return removeMarkdownImageInSlide(prev, currentSlideIdx, target.image.url, target.image.alt);
         }
@@ -639,7 +739,14 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
         }
         return prev;
       });
-      const kindLabel = payload.kind === 'image' ? '이미지' : payload.kind === 'table' ? '표' : '차트';
+      const kindLabel =
+        payload.kind === 'image'
+          ? '이미지'
+          : payload.kind === 'table'
+          ? '표'
+          : payload.kind === 'chart'
+          ? '차트'
+          : payload.label;
       onToast('info', `${kindLabel} 객체를 잘라내어 클립보드에 저장했습니다.`, '객체 자르기');
       return true;
     },
@@ -649,6 +756,9 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
   const handleDeleteSlideObject = useCallback(
     (target: SelectedSlideObject) => {
       setMarkdown((prev) => {
+        if (target.kind === 'element' && target.elementId) {
+          return removeCanvasElementInSlide(prev, currentSlideIdx, target.elementId);
+        }
         if (target.kind === 'image' && target.image?.url) {
           return removeMarkdownImageInSlide(prev, currentSlideIdx, target.image.url, target.image.alt);
         }
@@ -660,7 +770,14 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
         }
         return prev;
       });
-      const kindLabel = target.kind === 'image' ? '이미지' : target.kind === 'table' ? '표' : '차트';
+      const kindLabel =
+        target.kind === 'image'
+          ? '이미지'
+          : target.kind === 'table'
+          ? '표'
+          : target.kind === 'chart'
+          ? '차트'
+          : target.label || '도형';
       onToast('info', `${kindLabel} 객체가 슬라이드에서 삭제되었습니다.`, '객체 삭제');
     },
     [currentSlideIdx, onToast]
@@ -672,7 +789,17 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
       if (!payload) return false;
       const result = insertMarkdownObjectInSlide(markdown, currentSlideIdx, payload);
       setMarkdown(result.updatedMarkdown);
-      const kindLabel = payload.kind === 'image' ? '이미지' : payload.kind === 'table' ? '표' : '차트';
+      if (result.insertedElementId) {
+        setPendingSelectElementToken({ id: result.insertedElementId, ts: Date.now() });
+      }
+      const kindLabel =
+        payload.kind === 'image'
+          ? '이미지'
+          : payload.kind === 'table'
+          ? '표'
+          : payload.kind === 'chart'
+          ? '차트'
+          : payload.label;
       onToast(
         'success',
         result.replacedExisting
@@ -689,10 +816,17 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
     (target: SelectedSlideObject) => {
       const payload = buildSlideObjectPayload(target);
       if (!payload) return;
-      if (payload.kind === 'image') {
+      if (payload.kind === 'image' || payload.kind === 'element') {
         const result = insertMarkdownObjectInSlide(markdown, currentSlideIdx, payload);
         setMarkdown(result.updatedMarkdown);
-        onToast('success', '이미지가 현재 슬라이드에 복제되었습니다.', '객체 복제');
+        if (result.insertedElementId) {
+          setPendingSelectElementToken({ id: result.insertedElementId, ts: Date.now() });
+        }
+        onToast(
+          'success',
+          `${payload.kind === 'image' ? '이미지' : payload.label} 객체가 현재 슬라이드에 복제되었습니다.`,
+          '객체 복제'
+        );
         return;
       }
       setCopiedSlideObject(payload);
@@ -736,11 +870,19 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
     handleInsertIconToCurrentSlide,
     handleInsertTableToCurrentSlide,
     handleInsertChartToCurrentSlide,
+    handleUpdateChartTypeToCurrentSlide,
     onSortTable,
     onEditTableCell,
     tableSortState,
     handleApplyLayoutToCurrent,
+    handleChangeSlideAlign,
     handleInsertImageToCurrentSlide,
+    handleInsertCanvasElement,
+    handleUpdateCanvasElement,
+    handleReorderCanvasElement,
+    handleUpdateObjectLayout,
+    pendingSelectElementToken,
+    consumePendingSelectElement,
     copiedSlideObject,
     handleCopySlideObject,
     handleCutSlideObject,

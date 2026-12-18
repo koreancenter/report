@@ -33,6 +33,8 @@ interface RetroTiptapEditorProps {
   onUpdateSlideContent: (updatedSlideMarkdown: string) => void;
   currentThemeId: string;
   onFocusChange?: (focused: boolean) => void;
+  onCursorFocus?: () => void;
+  onRegisterInsertToken?: (fn: ((token: string) => boolean) | null) => void;
 }
 
 const SlideImageNodeView: React.FC<NodeViewProps> = ({ node, selected, deleteNode }) => {
@@ -416,6 +418,8 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
   onUpdateSlideContent,
   currentThemeId: _currentThemeId,
   onFocusChange,
+  onCursorFocus,
+  onRegisterInsertToken,
 }) => {
   const metaRef = useRef<{ metaComment?: string; speakerNotes?: string }>({});
   const isInternalChangeRef = useRef(false);
@@ -461,7 +465,13 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
         return false;
       },
     },
-    onFocus: () => onFocusChange?.(true),
+    onFocus: () => {
+      onFocusChange?.(true);
+      onCursorFocus?.();
+    },
+    onSelectionUpdate: () => {
+      onCursorFocus?.();
+    },
     onBlur: () => onFocusChange?.(false),
     onUpdate: ({ editor }) => {
       isInternalChangeRef.current = true;
@@ -503,6 +513,20 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
       editor.commands.setContent(html);
     }
   }, [activeSlide?.id, activeSlide?.rawText, editor]);
+
+  useEffect(() => {
+    if (!onRegisterInsertToken) return;
+    if (!editor) {
+      onRegisterInsertToken(null);
+      return;
+    }
+    const insertFn = (token: string) => {
+      if (!editor || editor.isDestroyed) return false;
+      return editor.chain().focus().insertContent(token).run();
+    };
+    onRegisterInsertToken(insertFn);
+    return () => onRegisterInsertToken(null);
+  }, [editor, onRegisterInsertToken]);
 
   if (!editor) {
     return (

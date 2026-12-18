@@ -44,7 +44,10 @@ export const SlideImageView = React.memo(function SlideImageView({
 
   if (hasError) {
     return (
-      <div className={`w-full ${maxHeight} min-h-[160px] rounded-lg ${currentTheme.cardBg} flex flex-col items-center justify-center p-8 text-center ${className}`}>
+      <div
+        className={`w-full ${maxHeight} min-h-[160px] rounded-lg ${currentTheme.cardBg} flex flex-col items-center justify-center p-8 text-center ${className}`}
+        style={{ backgroundColor: currentTheme.previewColors?.card }}
+      >
         <ImageIcon className={`w-9 h-9 mb-3 opacity-35 ${currentTheme.accent}`} />
         <p className="text-base font-medium opacity-75 mb-1 leading-relaxed">{image.alt || '이미지를 불러올 수 없습니다'}</p>
         <p className="text-xs opacity-40 truncate max-w-xs">{image.url}</p>
@@ -59,6 +62,7 @@ export const SlideImageView = React.memo(function SlideImageView({
       {/* Borderless Editorial Frame Container */}
       <div 
         className={`w-full h-full ${maxHeight} rounded-md ${currentTheme.cardBg} overflow-hidden flex items-center justify-center relative shadow-[0_18px_48px_rgba(0,0,0,0.45)] transition-all duration-300`}
+        style={{ backgroundColor: currentTheme.previewColors?.card }}
       >
         {/* 1. Loading Skeleton */}
         {isLoading && (

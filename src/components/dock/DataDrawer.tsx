@@ -2,7 +2,12 @@ import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import {
   BarChart3,
-  LineChart,
+  BarChartHorizontal,
+  TrendingUp,
+  AreaChart,
+  PieChart,
+  Donut,
+  Radar,
   Plus,
   Minus,
   Table2,
@@ -17,8 +22,10 @@ import {
   Rows3,
   Columns3,
 } from 'lucide-react';
-import { SlideData } from '../../types';
+import { ChartConfig, SlideChartType, SlideData, SlideTheme } from '../../types';
 import { compareAlphanumericValues, TableSortDirection } from '../../utils/slideUtils';
+import { extractNumberAndUnit, getChartTypeLabel } from '../../utils/chartUtils';
+import { SlideChart } from '../SlideChart';
 import { ToolbarIconButton } from './dockUtils';
 
 export interface ChartInputRow {
@@ -28,12 +35,13 @@ export interface ChartInputRow {
 
 export interface DataDrawerProps {
   activeSlide?: SlideData;
+  currentTheme?: SlideTheme;
   isTableSortable?: boolean;
   onToggleTableSortable?: (sortable: boolean) => void;
   onSortTable?: (colIdx: number, direction?: TableSortDirection) => void;
   tableSortState?: { colIdx: number; direction: TableSortDirection } | null;
   onInsertTable: (tableMarkdown: string) => void;
-  onInsertChart: (chartType: 'bar' | 'line', rows: ChartInputRow[]) => void;
+  onInsertChart: (chartType: SlideChartType, rows: ChartInputRow[]) => void;
 }
 
 type DataTab = 'table' | 'chart';
@@ -66,8 +74,44 @@ const DEFAULT_CHART_ROWS: ChartInputRow[] = [
   { label: '4분기', value: '120' },
 ];
 
+const CHART_TOOL_OPTIONS: Array<{
+  id: SlideChartType;
+  label: string;
+  icon: React.ReactNode;
+}> = [
+  { id: 'bar', label: '세로 막대 차트', icon: <BarChart3 className="w-4 h-4" strokeWidth={1.5} /> },
+  { id: 'horizontal-bar', label: '가로 막대 차트', icon: <BarChartHorizontal className="w-4 h-4" strokeWidth={1.5} /> },
+  { id: 'line', label: '꺾은선 차트', icon: <TrendingUp className="w-4 h-4" strokeWidth={1.5} /> },
+  { id: 'area', label: '영역 차트', icon: <AreaChart className="w-4 h-4" strokeWidth={1.5} /> },
+  { id: 'pie', label: '파이 차트', icon: <PieChart className="w-4 h-4" strokeWidth={1.5} /> },
+  { id: 'donut', label: '도넛 차트', icon: <Donut className="w-4 h-4" strokeWidth={1.5} /> },
+  { id: 'radar', label: '방사형 차트', icon: <Radar className="w-4 h-4" strokeWidth={1.5} /> },
+];
+
+const FALLBACK_PREVIEW_THEME: SlideTheme = {
+  id: 'studio-bw',
+  name: 'Studio Preview',
+  bg: 'bg-[#FFFFFF]',
+  text: 'text-[#0A0A0A]',
+  accent: 'text-[#0A0A0A]',
+  muted: 'text-[#666666]',
+  fontFamily: '',
+  fontClass: '',
+  cardBg: 'bg-[#F3F3F3]',
+  accentBg: 'bg-[#0A0A0A]/6',
+  accentBorder: 'border-[#0A0A0A]/18',
+  categoryBadge: 'PREVIEW',
+  previewColors: {
+    bg: '#FFFFFF',
+    card: '#F3F3F3',
+    text: '#0A0A0A',
+    accent: '#0A0A0A',
+  },
+};
+
 export const DataDrawer: React.FC<DataDrawerProps> = ({
   activeSlide,
+  currentTheme,
   isTableSortable,
   onToggleTableSortable,
   onSortTable,
@@ -97,7 +141,7 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
   const effectiveSortState = previewSort ?? tableSortState ?? null;
 
   // Chart Builder State
-  const [chartType, setChartType] = useState<'bar' | 'line'>('bar');
+  const [chartType, setChartType] = useState<SlideChartType>('bar');
   const [chartRows, setChartRows] = useState<ChartInputRow[]>(DEFAULT_CHART_ROWS);
 
   useEffect(() => {
@@ -239,6 +283,23 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
     (r) => r.label.trim().length > 0 && /[+-]?\d/.test(r.value)
   );
   const canInsertChart = validChartRows.length >= 2;
+
+  const previewTheme = currentTheme || FALLBACK_PREVIEW_THEME;
+  const previewBg = previewTheme.previewColors?.bg || '#FFFFFF';
+  const previewText = previewTheme.previewColors?.text || '#0A0A0A';
+
+  const previewChartConfig: ChartConfig = {
+    type: chartType,
+    dataPoints: validChartRows.map((row) => {
+      const parsed = extractNumberAndUnit(row.value);
+      return {
+        label: row.label.trim(),
+        value: parsed ? parsed.value : 0,
+        formattedValue: parsed?.rawNumStr || row.value.trim(),
+        unit: parsed?.unit,
+      };
+    }),
+  };
 
   const handleInsertChartClick = () => {
     if (!canInsertChart) return;
@@ -453,22 +514,18 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
             />
           </div>
         ) : (
-          <div className="flex items-center gap-1 flex-nowrap ml-auto shrink-0">
+          <div className="flex items-center gap-1 flex-wrap sm:flex-nowrap ml-auto shrink-0">
             <div className="flex items-center gap-0.5 shrink-0">
-              <ToolbarIconButton
-                icon={<BarChart3 className="w-4 h-4" strokeWidth={1.5} />}
-                tooltip="막대 차트"
-                ariaLabel="막대 차트"
-                isActive={chartType === 'bar'}
-                onClick={() => setChartType('bar')}
-              />
-              <ToolbarIconButton
-                icon={<LineChart className="w-4 h-4" strokeWidth={1.5} />}
-                tooltip="선형 차트"
-                ariaLabel="선형 차트"
-                isActive={chartType === 'line'}
-                onClick={() => setChartType('line')}
-              />
+              {CHART_TOOL_OPTIONS.map((opt) => (
+                <ToolbarIconButton
+                  key={opt.id}
+                  icon={opt.icon}
+                  tooltip={opt.label}
+                  ariaLabel={opt.label}
+                  isActive={chartType === opt.id}
+                  onClick={() => setChartType(opt.id)}
+                />
+              ))}
             </div>
 
             <span className="h-3.5 w-[1px] bg-current/15 mx-0.5 shrink-0" aria-hidden="true" />
@@ -637,42 +694,73 @@ export const DataDrawer: React.FC<DataDrawerProps> = ({
             </div>
           </div>
         ) : (
-          <div className="h-full overflow-y-auto custom-scrollbar bg-[var(--studio-bg)] border border-[var(--studio-border)] rounded-[3px] p-2.5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {chartRows.map((row, idx) => (
-                <div
-                  key={idx}
-                  className="grid grid-cols-[24px_1fr_92px_28px] gap-1.5 items-center"
-                >
-                  <span className="font-mono text-[11px] opacity-55 tabular-nums text-center">
-                    {String(idx + 1).padStart(2, '0')}
-                  </span>
-                  <input
-                    type="text"
-                    value={row.label}
-                    onChange={(e) => handleChartRowChange(idx, 'label', e.target.value)}
-                    placeholder="항목명"
-                    className="w-full px-2 py-1 rounded-[3px] bg-[var(--studio-surface)] border border-[var(--studio-border)] focus:border-[var(--studio-accent)] focus:outline-none text-[12px] text-[var(--studio-ink)] placeholder:text-[var(--studio-ink-muted)]"
-                  />
-                  <input
-                    type="text"
-                    value={row.value}
-                    onChange={(e) => handleChartRowChange(idx, 'value', e.target.value)}
-                    placeholder="수치"
-                    className="w-full px-2 py-1 rounded-[3px] bg-[var(--studio-surface)] border border-[var(--studio-border)] focus:border-[var(--studio-accent)] focus:outline-none text-[12px] font-mono tabular-nums text-[var(--studio-ink)] placeholder:text-[var(--studio-ink-muted)]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveChartRow(idx)}
-                    disabled={chartRows.length <= 2}
-                    className="w-7 h-7 rounded-[3px] flex items-center justify-center text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6 disabled:opacity-25 cursor-pointer"
-                    title="행 삭제"
-                    aria-label="차트 항목 삭제"
+          <div className="h-full grid grid-cols-1 md:grid-cols-[1.05fr_1fr] gap-2.5 min-h-0">
+            {/* Left: Editable Data Points */}
+            <div className="h-full min-h-0 overflow-y-auto custom-scrollbar bg-[var(--studio-bg)] border border-[var(--studio-border)] rounded-[3px] p-2.5">
+              <div className="space-y-1.5">
+                {chartRows.map((row, idx) => (
+                  <div
+                    key={idx}
+                    className="grid grid-cols-[24px_1fr_84px_28px] gap-1.5 items-center"
                   >
-                    <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-                  </button>
-                </div>
-              ))}
+                    <span className="font-mono text-[11px] opacity-55 tabular-nums text-center">
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <input
+                      type="text"
+                      value={row.label}
+                      onChange={(e) => handleChartRowChange(idx, 'label', e.target.value)}
+                      placeholder="항목명"
+                      className="w-full px-2 py-1 rounded-[3px] bg-[var(--studio-surface)] border border-[var(--studio-border)] focus:border-[var(--studio-accent)] focus:outline-none text-[12px] text-[var(--studio-ink)] placeholder:text-[var(--studio-ink-muted)]"
+                    />
+                    <input
+                      type="text"
+                      value={row.value}
+                      onChange={(e) => handleChartRowChange(idx, 'value', e.target.value)}
+                      placeholder="수치"
+                      className="w-full px-2 py-1 rounded-[3px] bg-[var(--studio-surface)] border border-[var(--studio-border)] focus:border-[var(--studio-accent)] focus:outline-none text-[12px] font-mono tabular-nums text-[var(--studio-ink)] placeholder:text-[var(--studio-ink-muted)]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveChartRow(idx)}
+                      disabled={chartRows.length <= 2}
+                      className="w-7 h-7 rounded-[3px] flex items-center justify-center text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6 disabled:opacity-25 cursor-pointer"
+                      title="행 삭제"
+                      aria-label="차트 항목 삭제"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Right: Live Theme-Synced Chart Preview */}
+            <div className="h-full min-h-0 flex flex-col bg-[var(--studio-bg)] border border-[var(--studio-border)] rounded-[3px] overflow-hidden">
+              <div className="flex items-center justify-between px-3 py-1.5 border-b border-[var(--studio-border)] bg-[var(--studio-surface-alt)] shrink-0">
+                <span className="text-[11px] font-mono opacity-60">
+                  미리보기 · {getChartTypeLabel(chartType)}
+                </span>
+                <span className="text-[11px] font-mono tabular-nums opacity-50">
+                  {validChartRows.length}개 항목
+                </span>
+              </div>
+              <div
+                className="flex-1 min-h-0 overflow-hidden flex items-center justify-center p-2.5"
+                style={{ backgroundColor: previewBg, color: previewText }}
+              >
+                {canInsertChart ? (
+                  <SlideChart
+                    chart={previewChartConfig}
+                    currentTheme={previewTheme}
+                    compact
+                  />
+                ) : (
+                  <div className="text-center text-[12px] opacity-60 px-4">
+                    최소 2개 이상의 항목과 숫자를 입력하면 미리보기가 표시됩니다.
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         )}

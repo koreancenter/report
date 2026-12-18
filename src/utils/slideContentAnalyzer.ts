@@ -1,4 +1,6 @@
 import { SlideData, SlideType } from '../types';
+import { resolveCanonicalLayoutId } from '../data/slideLayouts';
+import { findSlideRangeInMarkdown } from './slideUtils';
 
 export interface SlideContentMetrics {
   pureTextLength: number;
@@ -7,6 +9,8 @@ export interface SlideContentMetrics {
   imageCount: number;
   hasQuote: boolean;
   hasStats: boolean;
+  hasMultipleSections: boolean;
+  hasTable: boolean;
 }
 
 export interface SlideContentAnalysis {
@@ -28,7 +32,7 @@ export interface SlideContentAnalysis {
  * 슬라이드 텍스트에서 마크다운 이미지 태그 및 공백을 정제하고 순수 텍스트 길이를 계산합니다.
  */
 export function extractSlideMetrics(slide: SlideData): SlideContentMetrics {
-  const imageRegex = /!\[(.*?)\]\((.*?)\)/g;
+  const imageRegex = /!\[(.*?)\]\s*\((.*?)\)/g;
 
   // 1. 이미지 수량 계산 (slide.images 객체 및 인라인 마크다운 이미지 포함)
   let inlineImageCount = 0;
@@ -42,23 +46,25 @@ export function extractSlideMetrics(slide: SlideData): SlideContentMetrics {
   }
   const imageCount = Math.max((slide.images || []).length, inlineImageCount);
 
-  // 2. 순수 본문 문단 추출 (이미지 태그, 헤딩 제외)
+  // 2. 순수 본문 문단 추출 (이미지 태그, 주석 제외)
   const nonImageParagraphs = slide.content.filter(line => {
     const trimmed = line.trim();
     if (!trimmed) return false;
-    if (trimmed.startsWith('![')) return false;
+    if (/^!\[(.*?)\]\s*\((.*?)\)$/.test(trimmed)) return false;
     if (trimmed.startsWith('<!--')) return false;
     return true;
   });
 
   const paragraphCount = nonImageParagraphs.length;
-  const itemCount = slide.items.length;
+  const itemCount = slide.items.filter(it => !/^!\[(.*?)\]\s*\((.*?)\)$/.test(it.trim())).length;
+  const hasMultipleSections = nonImageParagraphs.filter(l => l.trim().startsWith('### ')).length >= 2;
+  const hasTable = Boolean(slide.table && slide.table.headers.length > 0);
 
   // 3. 순수 텍스트 합산 (제목, 부제, 본문, 아이템)
   const cleanTitle = (slide.title || '').replace(imageRegex, '').trim();
   const cleanSubtitle = (slide.subtitle || '').replace(imageRegex, '').trim();
   const cleanParagraphs = nonImageParagraphs.map(p => p.replace(imageRegex, '').replace(/^###?\s+/, '').replace(/^>\s*/, '').trim());
-  const cleanItems = slide.items.map(it => it.replace(imageRegex, '').trim());
+  const cleanItems = slide.items.map(it => it.replace(imageRegex, '').trim()).filter(Boolean);
 
   const fullText = [cleanTitle, cleanSubtitle, ...cleanParagraphs, ...cleanItems].join(' ').trim();
   const pureTextLength = fullText.length;
@@ -73,54 +79,58 @@ export function extractSlideMetrics(slide: SlideData): SlideContentMetrics {
     itemCount,
     imageCount,
     hasQuote,
-    hasStats
+    hasStats,
+    hasMultipleSections,
+    hasTable
   };
 }
 
 /**
  * 슬라이드 컨텐츠를 실시간 정밀 분석하여 최적의 레이아웃을 추천합니다.
- * - 텍스트 양이 많을 경우: '본문 집중 (content-focus)'
- * - 이미지 위주일 경우: '이미지 갤러리 (gallery)'
  */
 export function analyzeSlideContent(
   slide: SlideData,
   slideIndex: number = 0,
-  totalSlides: number = 1
+  _totalSlides: number = 1
 ): SlideContentAnalysis {
   const metrics = extractSlideMetrics(slide);
-  const currentLayout = slide.layoutPreset || slide.type || 'text';
+  const currentLayout = resolveCanonicalLayoutId(slide.layoutPreset || slide.type || 'text');
 
-  // 1. 이미지 중심 판별:
-  // - 이미지가 2개 이상이거나,
-  // - 이미지가 1개이면서 텍스트 분량이 짧은(120자 미만) 시각 자료 중심인 경우
-  const isImageCentric = 
-    metrics.imageCount >= 2 || 
-    (metrics.imageCount === 1 && metrics.pureTextLength < 120 && metrics.paragraphCount <= 1);
+  // 1. 이미지 + 텍스트 균형 분할 vs 순수 갤러리 판별
+  const isVisualSplitCandidate =
+    metrics.imageCount === 1 &&
+    (metrics.itemCount >= 1 || metrics.pureTextLength >= 60 || metrics.hasTable);
 
-  // 2. 텍스트 집중 판별:
-  // - 이미지가 없거나 1개 이하이고
-  // - 텍스트 길이가 140자 이상이거나, 본문 문단이 3개 이상이거나,
-  // - 2개 이상의 장문 문단(100자 이상)으로 구성된 경우
-  const isTextHeavy = 
-    metrics.imageCount <= 1 && 
-    (metrics.pureTextLength >= 140 || metrics.paragraphCount >= 3 || (metrics.paragraphCount >= 2 && metrics.pureTextLength >= 90));
+  const isImageCentric =
+    metrics.imageCount >= 2 ||
+    (metrics.imageCount === 1 && !isVisualSplitCandidate);
+
+  // 2. 텍스트 집중 판별
+  const isTextHeavy =
+    metrics.imageCount === 0 &&
+    !metrics.hasMultipleSections &&
+    (metrics.pureTextLength >= 150 || metrics.paragraphCount >= 3 || (metrics.paragraphCount >= 2 && metrics.pureTextLength >= 100));
 
   let recommendedLayout: SlideType | string = currentLayout;
   let recommendedLayoutName = '기본 레이아웃';
-  let reason = '표준 텍스트 레이아웃';
+  let reason = '표준 구성';
   let confidence: 'high' | 'medium' | 'neutral' = 'neutral';
 
-  // 첫 번째 슬라이드이고 표지인 경우 표지 유지
   if (slideIndex === 0 && (slide.type === 'cover' || currentLayout === 'cover')) {
     recommendedLayout = 'cover';
-    recommendedLayoutName = '타이틀 커버';
+    recommendedLayoutName = '표지';
     reason = '도입부 표지';
+    confidence = 'high';
+  } else if (isVisualSplitCandidate) {
+    recommendedLayout = 'visual-split';
+    recommendedLayoutName = '이미지 분할';
+    reason = '이미지 1장·본문 조합';
     confidence = 'high';
   } else if (isImageCentric) {
     recommendedLayout = 'gallery';
-    recommendedLayoutName = '이미지 갤러리';
-    reason = metrics.imageCount >= 2 
-      ? `이미지 ${metrics.imageCount}장 감지` 
+    recommendedLayoutName = '갤러리';
+    reason = metrics.imageCount >= 2
+      ? `이미지 ${metrics.imageCount}장 감지`
       : '시각 자료 중심';
     confidence = 'high';
   } else if (isTextHeavy) {
@@ -128,32 +138,33 @@ export function analyzeSlideContent(
     recommendedLayoutName = '본문 집중';
     reason = `본문 ${metrics.pureTextLength}자 감지`;
     confidence = 'high';
+  } else if (metrics.hasMultipleSections && (metrics.itemCount >= 2 || metrics.paragraphCount >= 4)) {
+    recommendedLayout = 'two-column';
+    recommendedLayoutName = '2단 분할';
+    reason = '2개 이상 섹션 감지';
+    confidence = 'medium';
   } else if (metrics.hasQuote) {
     recommendedLayout = 'quote';
-    recommendedLayoutName = '인용문 강조';
+    recommendedLayoutName = '인용구';
     reason = '인용 블록 감지';
     confidence = 'medium';
   } else if (metrics.hasStats) {
     recommendedLayout = 'stats';
-    recommendedLayoutName = '핵심 지표 카드';
+    recommendedLayoutName = '핵심 지표';
     reason = '수치 지표 감지';
     confidence = 'medium';
   } else if (metrics.itemCount >= 3) {
     recommendedLayout = 'list';
-    recommendedLayoutName = '넘버드 리스트';
+    recommendedLayoutName = '목록';
     reason = `목록 ${metrics.itemCount}개 감지`;
     confidence = 'medium';
   }
 
-  const isCurrentLayoutMatching = 
-    currentLayout === recommendedLayout ||
-    (recommendedLayout === 'content-focus' && (currentLayout === 'content-focus' || currentLayout === 'text-focus')) ||
-    (recommendedLayout === 'gallery' && currentLayout === 'gallery');
+  const isCurrentLayoutMatching = currentLayout === recommendedLayout;
 
-  const shouldRecommendSwitch = 
-    !isCurrentLayoutMatching && 
-    confidence === 'high' && 
-    (isTextHeavy || isImageCentric);
+  const shouldRecommendSwitch =
+    !isCurrentLayoutMatching &&
+    (confidence === 'high' || (confidence === 'medium' && (currentLayout === 'text' || currentLayout === 'split')));
 
   return {
     slideId: slide.id,
@@ -180,71 +191,75 @@ export function applyLayoutToMarkdownBlock(block: string, layoutId: string): str
     return `<!-- layout: ${layoutId} -->\n# 새로운 슬라이드\n## 부제목\n- 내용 1\n- 내용 2`;
   }
 
-  const layoutCommentRegex = /<!--\s*([\s\S]*?)\s*-->/;
-  const match = block.match(layoutCommentRegex);
+  const allComments = Array.from(block.matchAll(/<!--\s*([\s\S]*?)\s*-->/g));
+  const styleComment = allComments.find(
+    (m) => !/^\s*(?:notes?|대본|스크립트|메모|canvas-objects|object-layouts)\s*:/i.test(m[1])
+  );
 
-  if (match) {
-    const fullComment = match[0];
-    const commentBody = match[1];
-    const isNotesOnly = /^(?:notes?|대본|스크립트|메모)\s*:/i.test(commentBody.trim());
+  const isDiagramType = layoutId === 'process' || layoutId === 'timeline' || layoutId === 'matrix';
+  const directiveKey = isDiagramType ? 'type' : 'layout';
+  const stripSet = new Set(['layout', 'layout-preset', 'preset', 'type', 'style', 'chart', 'charttype', 'chart-type']);
 
-    if (!isNotesOnly) {
-      if (/layout\s*:\s*[^,>]+/i.test(commentBody)) {
-        const updatedBody = commentBody.replace(/layout\s*:\s*[^,>]+/i, `layout: ${layoutId}`);
-        return block.replace(fullComment, `<!-- ${updatedBody.trim()} -->`);
-      } else if (/type\s*:\s*[^,>]+/i.test(commentBody)) {
-        const updatedBody = commentBody.replace(/type\s*:\s*[^,>]+/i, `layout: ${layoutId}`);
-        return block.replace(fullComment, `<!-- ${updatedBody.trim()} -->`);
-      } else {
-        const updatedBody = `layout: ${layoutId}, ${commentBody.trim()}`;
-        return block.replace(fullComment, `<!-- ${updatedBody} -->`);
-      }
-    } else {
-      return `<!-- layout: ${layoutId} -->\n` + block.trimStart();
-    }
-  } else {
-    return `<!-- layout: ${layoutId} -->\n` + block.trimStart();
+  if (styleComment) {
+    const fullComment = styleComment[0];
+    const parts = styleComment[1]
+      .split(/[,;]/)
+      .map((p) => p.trim())
+      .filter(Boolean)
+      .filter((p) => {
+        const idx = p.indexOf(':');
+        if (idx === -1) return false;
+        const key = p.slice(0, idx).trim().toLowerCase();
+        return !stripSet.has(key);
+      });
+
+    const updatedBody = [`${directiveKey}: ${layoutId}`, ...parts].join(', ');
+    return block.replace(fullComment, `<!-- ${updatedBody} -->`);
   }
+
+  return `<!-- ${directiveKey}: ${layoutId} -->\n` + block.trimStart();
 }
 
 /**
- * 전체 슬라이드 덱을 분석하여 텍스트가 많은 슬라이드는 '본문 집중',
- * 이미지가 많은 슬라이드는 '이미지 갤러리'로 일괄 자동 최적화합니다.
+ * 전체 슬라이드 덱을 분석하여 최적화가 필요한 슬라이드의 레이아웃 디렉티브를 안전하게 일괄 최적화합니다.
  */
 export function autoOptimizeAllSlides(
   slides: SlideData[],
   markdown: string
 ): { updatedMarkdown: string; optimizedCount: number; details: string[] } {
-  const blocks = markdown.split(/(?:\r?\n|^)\\?---(?:\r?\n|$)/);
+  let updatedMarkdown = markdown;
   let optimizedCount = 0;
   const details: string[] = [];
 
-  const updatedBlocks = blocks.map((rawBlock, idx) => {
+  for (let idx = 0; idx < slides.length; idx++) {
     const slide = slides[idx];
-    if (!slide) return rawBlock;
-
-    const analysis = analyzeSlideContent(slide, idx, slides.length);
+    if (!slide) continue;
 
     // 표지 슬라이드는 첫 번째일 경우 건너뜀
     if (idx === 0 && (slide.type === 'cover' || slide.layoutPreset === 'cover')) {
-      return rawBlock;
+      continue;
     }
 
+    const analysis = analyzeSlideContent(slide, idx, slides.length);
     if (analysis.shouldRecommendSwitch) {
       const targetLayout = analysis.recommendedLayout as string;
-      const updated = applyLayoutToMarkdownBlock(rawBlock, targetLayout);
+      const range = findSlideRangeInMarkdown(updatedMarkdown, idx);
+      const rawBlock = updatedMarkdown.slice(range.start, range.end);
+      if (!rawBlock.trim()) continue;
+
+      const updatedBlock = applyLayoutToMarkdownBlock(rawBlock, targetLayout);
+      updatedMarkdown =
+        updatedMarkdown.slice(0, range.start) + updatedBlock + updatedMarkdown.slice(range.end);
+
       optimizedCount++;
       details.push(
         `#${idx + 1} "${slide.title || '슬라이드'}" ➔ ${analysis.recommendedLayoutName} (${analysis.reason})`
       );
-      return updated;
     }
-
-    return rawBlock;
-  });
+  }
 
   return {
-    updatedMarkdown: updatedBlocks.join('\n\n---\n\n'),
+    updatedMarkdown,
     optimizedCount,
     details
   };

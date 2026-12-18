@@ -1,5 +1,5 @@
-import { SlideData, SlideType, SlideImage, SlideBodyBlock, SlideTableData } from './types';
-import { extractChartData } from './utils/chartUtils';
+import { SlideData, SlideType, SlideImage, SlideBodyBlock, SlideTableData, SlideCanvasElement, SlideObjectTransform, SlideChartType } from './types';
+import { extractChartData, parseSlideChartType } from './utils/chartUtils';
 import { resolveIconId } from './utils/slideIcons';
 
 // Ultra-fast LRU parse cache
@@ -63,13 +63,15 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
     let backgroundPattern: string | undefined = undefined;
     let layoutPreset: string | undefined = undefined;
     let fontFamily: string | undefined = undefined;
-    let chartType: 'bar' | 'line' | undefined = undefined;
+    let chartType: SlideChartType | undefined = undefined;
     let speakerNotes: string | undefined = undefined;
     let icon: string | undefined = undefined;
     let activeItemIndex: number | undefined = undefined;
     let table: SlideTableData | undefined = undefined;
     let tableSortable: boolean | undefined = undefined;
     const images: SlideImage[] = [];
+    let canvasObjects: SlideCanvasElement[] = [];
+    let objectLayouts: Record<string, SlideObjectTransform> | undefined = undefined;
     
     // 첫 패스로 제목, 부제목, 리스트, 일반 본문 분리 및 스타일 주석 파싱
     for (let i = 0; i < lines.length; i++) {
@@ -79,6 +81,34 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
       const commentMatch = line.match(/^<!--\s*([\s\S]*?)(?:-->|→|$)/);
       if (commentMatch) {
         const commentBody = commentMatch[1];
+        const trimmedComment = commentBody.trim();
+
+        // 자유 캔버스 도형/연결선 객체 파싱 (JSON 내부 콤마 보호)
+        const canvasObjMatch = trimmedComment.match(/^canvas-objects\s*:\s*(\[[\s\S]*\])$/i);
+        if (canvasObjMatch) {
+          try {
+            const parsed = JSON.parse(canvasObjMatch[1]);
+            if (Array.isArray(parsed)) {
+              canvasObjects = parsed.filter(
+                (el): el is SlideCanvasElement =>
+                  Boolean(el && typeof el === 'object' && typeof el.id === 'string' && typeof el.kind === 'string')
+              );
+            }
+          } catch (_) {}
+          continue;
+        }
+
+        // 기존 객체(이미지/표/차트) 자유 위치·크기 변환 맵 파싱
+        const objLayoutMatch = trimmedComment.match(/^object-layouts\s*:\s*(\{[\s\S]*\})$/i);
+        if (objLayoutMatch) {
+          try {
+            const parsed = JSON.parse(objLayoutMatch[1]);
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+              objectLayouts = parsed as Record<string, SlideObjectTransform>;
+            }
+          } catch (_) {}
+          continue;
+        }
 
         // 대본 / 노트 주석 검출
         const noteMatch = commentBody.match(/^(?:notes?|대본|스크립트|메모)\s*:\s*([\s\S]+)$/i);
@@ -114,10 +144,16 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
             } else if (key === 'layout' || key === 'layout-preset' || key === 'preset') {
               layoutPreset = val;
               const valLower = val.toLowerCase();
-              if (valLower.includes('bar')) chartType = 'bar';
-              if (valLower.includes('line')) chartType = 'line';
-              if (valLower.includes('content-focus') || valLower.includes('text-focus') || valLower.includes('reading') || valLower.includes('본문집중') || valLower.includes('본문-집중')) {
+              const detectedPresetChart = parseSlideChartType(valLower);
+              if (detectedPresetChart) {
+                chartType = detectedPresetChart;
+              }
+              if (valLower === 'chart' || Boolean(detectedPresetChart)) {
+                explicitType = 'chart';
+              } else if (valLower.includes('content-focus') || valLower.includes('text-focus') || valLower.includes('reading') || valLower.includes('본문집중') || valLower.includes('본문-집중')) {
                 explicitType = 'content-focus';
+              } else if (valLower.includes('visual-split') || valLower.includes('image-split') || valLower.includes('이미지분할') || valLower.includes('이미지-분할')) {
+                explicitType = 'visual-split';
               } else if (valLower.includes('gallery') || valLower.includes('갤러리')) {
                 explicitType = 'gallery';
               } else if (valLower.includes('terminal') || valLower.includes('dos') || valLower.includes('cli') || valLower.includes('spec')) {
@@ -144,13 +180,13 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
                 explicitType = 'matrix';
               }
             } else if (key === 'chart' || key === 'charttype' || key === 'chart-type') {
-              const lowerVal = val.toLowerCase();
-              if (lowerVal === 'line' || lowerVal === 'bar') {
-                chartType = lowerVal as 'bar' | 'line';
+              const parsedChart = parseSlideChartType(val);
+              if (parsedChart) {
+                chartType = parsedChart;
               }
             } else if (key === 'type' || key === 'style') {
               const lowerVal = val.toLowerCase();
-              if (['cover', 'stats', 'list', 'text', 'content-focus', 'gallery', 'chart', 'two-column', 'terminal', 'quote', 'lookbook', 'split', 'process', 'timeline', 'matrix'].includes(lowerVal)) {
+              if (['cover', 'stats', 'list', 'text', 'content-focus', 'gallery', 'chart', 'two-column', 'terminal', 'quote', 'lookbook', 'split', 'visual-split', 'process', 'timeline', 'matrix'].includes(lowerVal)) {
                 explicitType = lowerVal as SlideType;
               }
             } else if (key === 'icon' || key === '아이콘' || key === 'svg') {
@@ -370,7 +406,9 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
       speakerNotes,
       icon,
       images: images.length > 0 ? images : undefined,
-      activeItemIndex
+      activeItemIndex,
+      canvasObjects: canvasObjects.length > 0 ? canvasObjects : undefined,
+      objectLayouts: objectLayouts && Object.keys(objectLayouts).length > 0 ? objectLayouts : undefined,
     };
 
     const detectedChart = extractChartData(slideObj);
@@ -378,10 +416,7 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
       slideObj.chart = detectedChart;
       if (
         layoutPreset === 'chart' ||
-        layoutPreset === 'bar-chart' ||
-        layoutPreset === 'line-chart' ||
-        layoutPreset === 'bar' ||
-        layoutPreset === 'line' ||
+        Boolean(parseSlideChartType(layoutPreset)) ||
         explicitType === 'chart'
       ) {
         slideObj.type = 'chart';
