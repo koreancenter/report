@@ -37,7 +37,7 @@ export interface SecurityScanResult {
   matches: SecurityScanMatch[];
 }
 
-export const MISSION_SECURITY_STORAGE_KEY = 'slideos_mission_security_config';
+export const MISSION_SECURITY_STORAGE_KEY = 'reportm_mission_security_config';
 
 export const DEFAULT_SECURITY_RULES: SecurityTermRule[] = [
   // Core mission terms (longer compounds first conceptually; engine sorts by length desc anyway)

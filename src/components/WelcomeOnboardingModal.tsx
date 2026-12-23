@@ -280,8 +280,8 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
 
   const markOnboardingSeen = useCallback(() => {
     try {
-      localStorage.setItem('slideos_welcome_completed', 'true');
-      localStorage.setItem('atelier_has_seen_onboarding', 'true');
+      localStorage.setItem('reportm_welcome_completed', 'true');
+      localStorage.setItem('reportm_has_seen_onboarding', 'true');
     } catch (_) {}
   }, []);
 

@@ -13,7 +13,7 @@ export interface CustomThemeData {
   createdAt: number;
 }
 
-const STORAGE_KEY = 'atelier_custom_themes';
+const STORAGE_KEY = 'reportm_custom_themes';
 
 /**
  * 로컬 스토리지에서 사용자가 저장한 커스텀 테마 목록을 로드합니다.

@@ -16,7 +16,7 @@ interface PersistedDetachedState {
   rects: Record<SidebarViewMode, DetachedWindowRect>;
 }
 
-const STORAGE_KEY = 'slideos_detached_panels_v1';
+const STORAGE_KEY = 'reportm_detached_panels_v1';
 const MIN_WIDTH = 300;
 const MAX_WIDTH = 720;
 const MIN_HEIGHT = 240;

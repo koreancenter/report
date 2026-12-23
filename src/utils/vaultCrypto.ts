@@ -6,14 +6,14 @@
  */
 
 export const STORAGE_KEYS = {
-  PIN_HASH: 'atelier_vault_pin_hash',
-  PIN_SALT: 'atelier_vault_pin_salt',
-  IS_LOCKED: 'atelier_vault_is_locked',
-  IS_LOGGED_OUT: 'atelier_vault_logged_out',
-  AUTO_LOCK: 'atelier_vault_auto_lock',
-  VAULT_CIPHERTEXT: 'atelier_vault_ciphertext',
-  VAULT_IV: 'atelier_vault_iv',
-  LOCAL_ACCOUNT_PROFILE: 'atelier_local_account_profile',
+  PIN_HASH: 'reportm_vault_pin_hash',
+  PIN_SALT: 'reportm_vault_pin_salt',
+  IS_LOCKED: 'reportm_vault_is_locked',
+  IS_LOGGED_OUT: 'reportm_vault_logged_out',
+  AUTO_LOCK: 'reportm_vault_auto_lock',
+  VAULT_CIPHERTEXT: 'reportm_vault_ciphertext',
+  VAULT_IV: 'reportm_vault_iv',
+  LOCAL_ACCOUNT_PROFILE: 'reportm_local_account_profile',
 };
 
 export interface LocalAccountProfile {

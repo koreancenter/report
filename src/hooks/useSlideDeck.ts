@@ -94,7 +94,7 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
       return initialLibraryRef.current.activeDeck.markdown;
     }
     try {
-      const saved = localStorage.getItem('atelier_slide_markdown') || localStorage.getItem('retro_slide_markdown');
+      const saved = localStorage.getItem('reportm_slide_markdown') || localStorage.getItem('retro_slide_markdown');
       return saved !== null ? saved : DEFAULT_MARKDOWN;
     } catch {
       return DEFAULT_MARKDOWN;
@@ -122,7 +122,7 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
       return initialLibraryRef.current.activeDeck.title;
     }
     try {
-      return localStorage.getItem('atelier_slide_title') || DEFAULT_DOC_TITLE;
+      return localStorage.getItem('reportm_slide_title') || DEFAULT_DOC_TITLE;
     } catch {
       return DEFAULT_DOC_TITLE;
     }
@@ -234,7 +234,7 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
     docTitleRef.current = newTitle;
     if (!isSandboxRef.current) {
       try {
-        localStorage.setItem('atelier_slide_title', newTitle);
+        localStorage.setItem('reportm_slide_title', newTitle);
         if (activeDeckIdRef.current) {
           const updated = syncDeckInLibrary(activeDeckIdRef.current, newTitle, markdownRef.current);
           setDecks(updated);
@@ -291,8 +291,8 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
     }
     setSaveStatus('saving');
     try {
-      localStorage.setItem('atelier_slide_markdown', markdown);
-      localStorage.setItem('atelier_slide_title', docTitleRef.current);
+      localStorage.setItem('reportm_slide_markdown', markdown);
+      localStorage.setItem('reportm_slide_title', docTitleRef.current);
       localStorage.removeItem('retro_slide_markdown');
       if (activeDeckIdRef.current) {
         setDecks(syncDeckInLibrary(activeDeckIdRef.current, docTitleRef.current, markdown));
@@ -334,8 +334,8 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
     resetHistory(created.markdown);
     lastSavedMarkdownRef.current = created.markdown;
     try {
-      localStorage.setItem('atelier_slide_markdown', created.markdown);
-      localStorage.setItem('atelier_slide_title', created.title);
+      localStorage.setItem('reportm_slide_markdown', created.markdown);
+      localStorage.setItem('reportm_slide_title', created.title);
     } catch (_) {}
     setSaveStatus('saved');
     onToast('success', `'${created.title}' 프로젝트가 생성되었습니다.`, '새 프로젝트');
@@ -362,8 +362,8 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
     resetHistory(target.markdown);
     lastSavedMarkdownRef.current = target.markdown;
     try {
-      localStorage.setItem('atelier_slide_markdown', target.markdown);
-      localStorage.setItem('atelier_slide_title', target.title);
+      localStorage.setItem('reportm_slide_markdown', target.markdown);
+      localStorage.setItem('reportm_slide_title', target.title);
     } catch (_) {}
     setSaveStatus('saved');
     onToast('success', `'${target.title}' 프로젝트를 열었습니다.`, '프로젝트 전환');
@@ -388,7 +388,7 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
       setDocTitle(newTitle.trim());
       docTitleRef.current = newTitle.trim();
       try {
-        localStorage.setItem('atelier_slide_title', newTitle.trim());
+        localStorage.setItem('reportm_slide_title', newTitle.trim());
       } catch (_) {}
     }
     onToast('info', '프로젝트 이름이 변경되었습니다.', '이름 변경');
@@ -409,8 +409,8 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
       resetHistory(nextActiveDeck.markdown);
       lastSavedMarkdownRef.current = nextActiveDeck.markdown;
       try {
-        localStorage.setItem('atelier_slide_markdown', nextActiveDeck.markdown);
-        localStorage.setItem('atelier_slide_title', nextActiveDeck.title);
+        localStorage.setItem('reportm_slide_markdown', nextActiveDeck.markdown);
+        localStorage.setItem('reportm_slide_title', nextActiveDeck.title);
       } catch (_) {}
     }
     onToast('info', '프로젝트가 보관함에서 삭제되었습니다.', '프로젝트 삭제');
@@ -426,7 +426,7 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
     handleUpdateDocTitle(DEFAULT_DOC_TITLE);
     if (!isSandboxRef.current) {
       try {
-        localStorage.setItem('atelier_slide_markdown', templateMarkdown);
+        localStorage.setItem('reportm_slide_markdown', templateMarkdown);
         if (activeDeckIdRef.current) {
           setDecks(syncDeckInLibrary(activeDeckIdRef.current, DEFAULT_DOC_TITLE, templateMarkdown));
         }
@@ -467,8 +467,8 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
     const autoSaveTimer = setTimeout(() => {
       if (isSandboxRef.current) return;
       try {
-        localStorage.setItem('atelier_slide_markdown', markdown);
-        localStorage.setItem('atelier_slide_title', docTitleRef.current);
+        localStorage.setItem('reportm_slide_markdown', markdown);
+        localStorage.setItem('reportm_slide_title', docTitleRef.current);
         localStorage.removeItem('retro_slide_markdown');
         if (activeDeckIdRef.current) {
           setDecks(syncDeckInLibrary(activeDeckIdRef.current, docTitleRef.current, markdown));

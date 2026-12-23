@@ -4,7 +4,9 @@ import App from './App.tsx';
 import './styles/fonts';
 import './index.css';
 import { applyStudioThemeToRoot, loadStudioTheme } from './utils/studioTheme';
+import { migrateLegacyStorageKeys } from './utils/storageKeys';
 
+migrateLegacyStorageKeys();
 applyStudioThemeToRoot(loadStudioTheme());
 
 createRoot(document.getElementById('root')!).render(

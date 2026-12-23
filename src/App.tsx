@@ -140,7 +140,7 @@ export default function App() {
   const [floatingPanelPos, setFloatingPanelPos] = useState<{ x: number; y: number }>(() => {
     if (isSandboxMode) return DEFAULT_FLOATING_POS;
     try {
-      const saved = localStorage.getItem('slideos_floating_panel_pos');
+      const saved = localStorage.getItem('reportm_floating_panel_pos');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (typeof parsed?.x === 'number' && typeof parsed?.y === 'number') {
@@ -154,7 +154,7 @@ export default function App() {
   const [floatingPanelSize, setFloatingPanelSize] = useState<{ width: number; height: number }>(() => {
     if (isSandboxMode) return DEFAULT_FLOATING_SIZE;
     try {
-      const saved = localStorage.getItem('slideos_floating_panel_size');
+      const saved = localStorage.getItem('reportm_floating_panel_size');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (typeof parsed?.width === 'number' && typeof parsed?.height === 'number') {
@@ -171,7 +171,7 @@ export default function App() {
   const [isFloatingPanelMinimized, setIsFloatingPanelMinimized] = useState<boolean>(() => {
     if (isSandboxMode) return false;
     try {
-      return localStorage.getItem('slideos_floating_panel_minimized') === 'true';
+      return localStorage.getItem('reportm_floating_panel_minimized') === 'true';
     } catch (_) {
       return false;
     }
@@ -180,7 +180,7 @@ export default function App() {
   const [isPanelDocked, setIsPanelDocked] = useState<boolean>(() => {
     if (isSandboxMode) return false;
     try {
-      return localStorage.getItem('slideos_panel_dock_mode') === 'docked';
+      return localStorage.getItem('reportm_panel_dock_mode') === 'docked';
     } catch (_) {
       return false;
     }
@@ -278,9 +278,9 @@ export default function App() {
     setIsFloatingPanelMinimized(false);
     if (!isSandboxMode) {
       try {
-        localStorage.removeItem('slideos_floating_panel_pos');
-        localStorage.removeItem('slideos_floating_panel_size');
-        localStorage.removeItem('slideos_floating_panel_minimized');
+        localStorage.removeItem('reportm_floating_panel_pos');
+        localStorage.removeItem('reportm_floating_panel_size');
+        localStorage.removeItem('reportm_floating_panel_minimized');
       } catch (_) {}
     }
   }, [isSandboxMode]);
@@ -290,7 +290,7 @@ export default function App() {
       const next = !prev;
       if (!isSandboxMode) {
         try {
-          localStorage.setItem('slideos_floating_panel_minimized', String(next));
+          localStorage.setItem('reportm_floating_panel_minimized', String(next));
         } catch (_) {}
       }
       return next;
@@ -305,9 +305,9 @@ export default function App() {
       }
       if (!isSandboxMode) {
         try {
-          localStorage.setItem('slideos_panel_dock_mode', next ? 'docked' : 'floating');
+          localStorage.setItem('reportm_panel_dock_mode', next ? 'docked' : 'floating');
           if (next) {
-            localStorage.setItem('slideos_floating_panel_minimized', 'false');
+            localStorage.setItem('reportm_floating_panel_minimized', 'false');
           }
         } catch (_) {}
       }
@@ -351,7 +351,7 @@ export default function App() {
       window.removeEventListener('pointercancel', onUp);
       if (!isSandboxMode) {
         try {
-          localStorage.setItem('slideos_floating_panel_pos', JSON.stringify(latestPos));
+          localStorage.setItem('reportm_floating_panel_pos', JSON.stringify(latestPos));
         } catch (_) {}
       }
     };
@@ -403,7 +403,7 @@ export default function App() {
         window.removeEventListener('pointercancel', onUp);
         if (!isSandboxMode) {
           try {
-            localStorage.setItem('slideos_floating_panel_size', JSON.stringify(latestSize));
+            localStorage.setItem('reportm_floating_panel_size', JSON.stringify(latestSize));
           } catch (_) {}
         }
       };
@@ -511,7 +511,7 @@ export default function App() {
   const [transitionDuration, setTransitionDuration] = useState<number>(() => {
     if (isSandboxMode) return 0.3;
     try {
-      const saved = localStorage.getItem('atelier_slide_transition_duration');
+      const saved = localStorage.getItem('reportm_slide_transition_duration');
       return saved ? parseFloat(saved) : 0.3;
     } catch (_) {
       return 0.3;
@@ -524,7 +524,7 @@ export default function App() {
     setExportConfig(prev => ({ ...prev, transitionDuration: clamped }));
     if (!isSandboxMode) {
       try {
-        localStorage.setItem('atelier_slide_transition_duration', String(clamped));
+        localStorage.setItem('reportm_slide_transition_duration', String(clamped));
       } catch (_) {}
     }
   }, [isSandboxMode]);
@@ -533,7 +533,7 @@ export default function App() {
   const [uiFontScale, setUiFontScale] = useState<number>(() => {
     if (isSandboxMode) return 1;
     try {
-      const saved = localStorage.getItem('slideos_ui_font_scale');
+      const saved = localStorage.getItem('reportm_ui_font_scale');
       if (saved) {
         const parsed = parseFloat(saved);
         if (!Number.isNaN(parsed)) {
@@ -549,7 +549,7 @@ export default function App() {
     setUiFontScale(clamped);
     if (!isSandboxMode) {
       try {
-        localStorage.setItem('slideos_ui_font_scale', String(clamped));
+        localStorage.setItem('reportm_ui_font_scale', String(clamped));
       } catch (_) {}
     }
   }, [isSandboxMode]);
@@ -562,7 +562,7 @@ export default function App() {
   const [customAccentColor, setCustomAccentColor] = useState<string | null>(() => {
     if (isSandboxMode) return null;
     try {
-      return localStorage.getItem('atelier_slide_accent_color') || null;
+      return localStorage.getItem('reportm_slide_accent_color') || null;
     } catch (_) {
       return null;
     }
@@ -596,9 +596,9 @@ export default function App() {
     let savedAccent: string | undefined = undefined;
     let savedDuration = 0.3;
     try {
-      savedTheme = (localStorage.getItem('atelier_slide_theme_id') as ThemeId) || initialStudioTheme.slideThemeId;
-      savedAccent = localStorage.getItem('atelier_slide_accent_color') || undefined;
-      const d = localStorage.getItem('atelier_slide_transition_duration');
+      savedTheme = (localStorage.getItem('reportm_slide_theme_id') as ThemeId) || initialStudioTheme.slideThemeId;
+      savedAccent = localStorage.getItem('reportm_slide_accent_color') || undefined;
+      const d = localStorage.getItem('reportm_slide_transition_duration');
       if (d) savedDuration = parseFloat(d);
     } catch (_) {}
     return {
@@ -618,7 +618,7 @@ export default function App() {
   const [activeFontSetId, setActiveFontSetId] = useState<CuratedFontSetId>(() => {
     if (isSandboxMode) return 'editorial-minimal';
     try {
-      return (localStorage.getItem('atelier_slide_font_set') as CuratedFontSetId) || 'editorial-minimal';
+      return (localStorage.getItem('reportm_slide_font_set') as CuratedFontSetId) || 'editorial-minimal';
     } catch {
       return 'editorial-minimal';
     }
@@ -952,7 +952,7 @@ export default function App() {
   const hydrateWorkspaceFromStorage = useCallback(() => {
     reloadFromStorage();
     try {
-      const savedPos = localStorage.getItem('slideos_floating_panel_pos');
+      const savedPos = localStorage.getItem('reportm_floating_panel_pos');
       if (savedPos) {
         const p = JSON.parse(savedPos);
         setFloatingPanelPos(
@@ -963,7 +963,7 @@ export default function App() {
       } else {
         setFloatingPanelPos(DEFAULT_FLOATING_POS);
       }
-      const savedSize = localStorage.getItem('slideos_floating_panel_size');
+      const savedSize = localStorage.getItem('reportm_floating_panel_size');
       if (savedSize) {
         const s = JSON.parse(savedSize);
         setFloatingPanelSize(
@@ -974,8 +974,8 @@ export default function App() {
       } else {
         setFloatingPanelSize(DEFAULT_FLOATING_SIZE);
       }
-      setIsFloatingPanelMinimized(localStorage.getItem('slideos_floating_panel_minimized') === 'true');
-      setIsPanelDocked(localStorage.getItem('slideos_panel_dock_mode') === 'docked');
+      setIsFloatingPanelMinimized(localStorage.getItem('reportm_floating_panel_minimized') === 'true');
+      setIsPanelDocked(localStorage.getItem('reportm_panel_dock_mode') === 'docked');
     } catch {
       setFloatingPanelPos(DEFAULT_FLOATING_POS);
       setFloatingPanelSize(DEFAULT_FLOATING_SIZE);
@@ -995,12 +995,12 @@ export default function App() {
     let savedFontSet: CuratedFontSetId = 'editorial-minimal';
     let savedFontScale = 1;
     try {
-      savedSlideTheme = (localStorage.getItem('atelier_slide_theme_id') as ThemeId) || studioDef.slideThemeId;
-      savedAccent = localStorage.getItem('atelier_slide_accent_color') || null;
-      const d = localStorage.getItem('atelier_slide_transition_duration');
+      savedSlideTheme = (localStorage.getItem('reportm_slide_theme_id') as ThemeId) || studioDef.slideThemeId;
+      savedAccent = localStorage.getItem('reportm_slide_accent_color') || null;
+      const d = localStorage.getItem('reportm_slide_transition_duration');
       if (d) savedDuration = parseFloat(d);
-      savedFontSet = (localStorage.getItem('atelier_slide_font_set') as CuratedFontSetId) || 'editorial-minimal';
-      const s = localStorage.getItem('slideos_ui_font_scale');
+      savedFontSet = (localStorage.getItem('reportm_slide_font_set') as CuratedFontSetId) || 'editorial-minimal';
+      const s = localStorage.getItem('reportm_ui_font_scale');
       if (s) {
         const parsedScale = parseFloat(s);
         if (!Number.isNaN(parsedScale)) {
@@ -1123,8 +1123,8 @@ export default function App() {
 
     unlockVaultSession();
     try {
-      localStorage.setItem('slideos_welcome_completed', 'true');
-      localStorage.setItem('atelier_has_seen_onboarding', 'true');
+      localStorage.setItem('reportm_welcome_completed', 'true');
+      localStorage.setItem('reportm_has_seen_onboarding', 'true');
     } catch (_) {}
     setIsVaultLockedState(false);
     hydrateWorkspaceFromStorage();
@@ -1149,7 +1149,7 @@ export default function App() {
     applyCuratedTypography(fontSetId);
     if (!isSandboxMode) {
       try {
-        localStorage.setItem('atelier_slide_font_set', fontSetId);
+        localStorage.setItem('reportm_slide_font_set', fontSetId);
       } catch (_) {}
     }
   }, [isSandboxMode]);
@@ -1169,8 +1169,8 @@ export default function App() {
     }));
     if (!isSandboxMode) {
       try {
-        localStorage.setItem('atelier_slide_theme_id', def.slideThemeId);
-        localStorage.removeItem('atelier_slide_accent_color');
+        localStorage.setItem('reportm_slide_theme_id', def.slideThemeId);
+        localStorage.removeItem('reportm_slide_accent_color');
       } catch (_) {}
     }
     addToast('info', `${def.displayName} 테마가 적용되었습니다.`, '스튜디오 테마');
@@ -1185,8 +1185,8 @@ export default function App() {
     }));
     if (!isSandboxMode) {
       try {
-        localStorage.setItem('atelier_slide_theme_id', themeId);
-        localStorage.removeItem('atelier_slide_accent_color');
+        localStorage.setItem('reportm_slide_theme_id', themeId);
+        localStorage.removeItem('reportm_slide_accent_color');
       } catch (_) {}
     }
     const targetTheme = allThemes[themeId] || SLIDE_THEMES[themeId];
@@ -1203,12 +1203,12 @@ export default function App() {
     try {
       if (nextVal) {
         if (!isSandboxMode) {
-          localStorage.setItem('atelier_slide_accent_color', nextVal);
+          localStorage.setItem('reportm_slide_accent_color', nextVal);
         }
         addToast('info', `슬라이드 강조 톤이 '${nextVal}'(으)로 적용되었습니다.`, '컬러 팔레트');
       } else {
         if (!isSandboxMode) {
-          localStorage.removeItem('atelier_slide_accent_color');
+          localStorage.removeItem('reportm_slide_accent_color');
         }
         addToast('info', '테마 고유 기본 악센트 컬러로 복원되었습니다.', '기본 톤 복원');
       }

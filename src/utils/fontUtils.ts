@@ -181,22 +181,16 @@ const loadedFonts = new Set<string>();
 const LOCAL_FONT_LOADERS: Record<string, () => Promise<unknown>> = {
   'noto-sans-kr': () => Promise.all([
     import('@fontsource/noto-sans-kr/400.css'),
-    import('@fontsource/noto-sans-kr/500.css'),
-    import('@fontsource/noto-sans-kr/600.css'),
     import('@fontsource/noto-sans-kr/700.css'),
-    import('@fontsource/noto-sans-kr/800.css'),
-    import('@fontsource/noto-sans-kr/900.css'),
   ]),
   'pretendard': () => import('pretendard/dist/web/static/pretendard-subset.css'),
   'nanum-gothic': () => Promise.all([
     import('@fontsource/nanum-gothic/400.css'),
     import('@fontsource/nanum-gothic/700.css'),
-    import('@fontsource/nanum-gothic/800.css'),
   ]),
   'nanum-myeongjo': () => Promise.all([
     import('@fontsource/nanum-myeongjo/400.css'),
     import('@fontsource/nanum-myeongjo/700.css'),
-    import('@fontsource/nanum-myeongjo/800.css'),
   ]),
   'black-han-sans': () => import('@fontsource/black-han-sans/400.css'),
   'do-hyeon': () => import('@fontsource/do-hyeon/400.css'),
@@ -208,80 +202,61 @@ const LOCAL_FONT_LOADERS: Record<string, () => Promise<unknown>> = {
   'song-myung': () => import('@fontsource/song-myung/400.css'),
   'ibm-plex-sans-kr': () => Promise.all([
     import('@fontsource/ibm-plex-sans-kr/400.css'),
-    import('@fontsource/ibm-plex-sans-kr/500.css'),
-    import('@fontsource/ibm-plex-sans-kr/600.css'),
     import('@fontsource/ibm-plex-sans-kr/700.css'),
   ]),
   'ibm-plex-sans': () => Promise.all([
     import('@fontsource/ibm-plex-sans/400.css'),
-    import('@fontsource/ibm-plex-sans/600.css'),
     import('@fontsource/ibm-plex-sans/700.css'),
   ]),
   'jua': () => import('@fontsource/jua/400.css'),
   'sunflower': () => Promise.all([
-    import('@fontsource/sunflower/300.css'),
     import('@fontsource/sunflower/500.css'),
     import('@fontsource/sunflower/700.css'),
   ]),
   'montserrat': () => Promise.all([
     import('@fontsource/montserrat/400.css'),
-    import('@fontsource/montserrat/600.css'),
     import('@fontsource/montserrat/700.css'),
-    import('@fontsource/montserrat/800.css'),
   ]),
   'poppins': () => Promise.all([
     import('@fontsource/poppins/400.css'),
-    import('@fontsource/poppins/600.css'),
     import('@fontsource/poppins/700.css'),
   ]),
   'roboto': () => Promise.all([
     import('@fontsource/roboto/400.css'),
-    import('@fontsource/roboto/500.css'),
     import('@fontsource/roboto/700.css'),
   ]),
   'playfair-display': () => Promise.all([
     import('@fontsource/playfair-display/400.css'),
-    import('@fontsource/playfair-display/600.css'),
     import('@fontsource/playfair-display/700.css'),
-    import('@fontsource/playfair-display/900.css'),
   ]),
   'oswald': () => Promise.all([
     import('@fontsource/oswald/400.css'),
-    import('@fontsource/oswald/600.css'),
     import('@fontsource/oswald/700.css'),
   ]),
   'quicksand': () => Promise.all([
     import('@fontsource/quicksand/500.css'),
-    import('@fontsource/quicksand/600.css'),
     import('@fontsource/quicksand/700.css'),
   ]),
   'cinzel': () => Promise.all([
     import('@fontsource/cinzel/500.css'),
     import('@fontsource/cinzel/700.css'),
-    import('@fontsource/cinzel/900.css'),
   ]),
   'cormorant-garamond': () => Promise.all([
     import('@fontsource/cormorant-garamond/400.css'),
-    import('@fontsource/cormorant-garamond/600.css'),
     import('@fontsource/cormorant-garamond/700.css'),
     import('@fontsource/cormorant-garamond/400-italic.css'),
   ]),
   'noto-serif-kr': () => Promise.all([
     import('@fontsource/noto-serif-kr/400.css'),
-    import('@fontsource/noto-serif-kr/600.css'),
     import('@fontsource/noto-serif-kr/700.css'),
   ]),
   'inter': () => Promise.all([
     import('@fontsource/inter/400.css'),
-    import('@fontsource/inter/500.css'),
-    import('@fontsource/inter/600.css'),
     import('@fontsource/inter/700.css'),
   ]),
   'plus-jakarta-sans': () => Promise.all([
     import('@fontsource/plus-jakarta-sans/400.css'),
-    import('@fontsource/plus-jakarta-sans/600.css'),
     import('@fontsource/plus-jakarta-sans/700.css'),
-    import('@fontsource/plus-jakarta-sans/800.css'),
   ]),
 };
 

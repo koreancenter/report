@@ -17,7 +17,7 @@ export interface UserGalleryImage {
 const DB_NAME = 'slideos_user_gallery_db';
 const DB_VERSION = 1;
 const STORE_NAME = 'user_images';
-const FALLBACK_KEY = 'slideos_user_gallery_fallback';
+const FALLBACK_KEY = 'reportm_user_gallery_fallback';
 
 /**
  * Open or create the IndexedDB database

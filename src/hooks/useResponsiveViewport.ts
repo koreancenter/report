@@ -21,7 +21,7 @@ export function useResponsiveViewport({
   const [isEdgeToEdge, setIsEdgeToEdge] = useState<boolean>(() => {
     if (isSandbox) return true;
     try {
-      return localStorage.getItem('atelier_edge_to_edge') !== 'false';
+      return localStorage.getItem('reportm_edge_to_edge') !== 'false';
     } catch {
       return true;
     }
@@ -35,7 +35,7 @@ export function useResponsiveViewport({
       return;
     }
     try {
-      setIsEdgeToEdge(localStorage.getItem('atelier_edge_to_edge') !== 'false');
+      setIsEdgeToEdge(localStorage.getItem('reportm_edge_to_edge') !== 'false');
     } catch {
       setIsEdgeToEdge(true);
     }
@@ -46,7 +46,7 @@ export function useResponsiveViewport({
       const next = !prev;
       if (!isSandboxRef.current) {
         try {
-          localStorage.setItem('atelier_edge_to_edge', String(next));
+          localStorage.setItem('reportm_edge_to_edge', String(next));
         } catch (_) {}
       }
       if (onToast) {

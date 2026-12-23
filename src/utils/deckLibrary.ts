@@ -10,8 +10,8 @@ export interface DeckProjectRecord {
   createdAt: number;
 }
 
-const LIBRARY_STORAGE_KEY = 'report_m_deck_library_v1';
-const ACTIVE_DECK_ID_KEY = 'report_m_active_deck_id_v1';
+const LIBRARY_STORAGE_KEY = 'reportm_deck_library_v1';
+const ACTIVE_DECK_ID_KEY = 'reportm_active_deck_id_v1';
 const DEFAULT_DOC_TITLE = '2026 동남아시아 선교 사역 보고';
 
 function generateDeckId(): string {
@@ -89,12 +89,12 @@ export function ensureDeckLibraryInitialized(
   let initialTitle = fallbackTitle ?? DEFAULT_DOC_TITLE;
   try {
     const legacyMd =
-      localStorage.getItem('atelier_slide_markdown') ||
+      localStorage.getItem('reportm_slide_markdown') ||
       localStorage.getItem('retro_slide_markdown');
     if (legacyMd !== null && fallbackMarkdown === undefined) {
       initialMd = legacyMd;
     }
-    const legacyTitle = localStorage.getItem('atelier_slide_title');
+    const legacyTitle = localStorage.getItem('reportm_slide_title');
     if (legacyTitle && fallbackTitle === undefined) {
       initialTitle = legacyTitle;
     }
