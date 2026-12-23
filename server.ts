@@ -75,19 +75,42 @@ const RESERVED_SLUGS = new Set([
 ]);
 
 /**
- * Cryptographic PIN utilities for secure storage without plaintext leakage
+ * Cryptographic PIN utilities using PBKDF2 (100,000 iterations, SHA-256)
+ * aligned with client-side vaultCrypto.ts standards.
  */
+const PIN_PBKDF2_ITERATIONS = 100000;
+const PIN_PBKDF2_PREFIX = `pbkdf2_sha256_${PIN_PBKDF2_ITERATIONS}:`;
+
 function hashPinWithSalt(pin: string, salt: string): string {
+  const derived = crypto
+    .pbkdf2Sync(pin, `reportm_publish_pin:${salt}`, PIN_PBKDF2_ITERATIONS, 32, "sha256")
+    .toString("hex");
+  return `${PIN_PBKDF2_PREFIX}${derived}`;
+}
+
+function hashLegacySha256(pin: string, salt: string): string {
   return crypto.createHash("sha256").update(`${salt}:${pin}`).digest("hex");
+}
+
+function timingSafeHexEqual(hexA: string, hexB: string): boolean {
+  if (!hexA || !hexB || hexA.length !== hexB.length) return false;
+  const bufA = Buffer.from(hexA, "hex");
+  const bufB = Buffer.from(hexB, "hex");
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
 }
 
 function verifyPinSafe(providedPin: string, storedSalt: string, storedHash: string): boolean {
   if (!providedPin || !storedSalt || !storedHash) return false;
-  const computedHash = hashPinWithSalt(providedPin, storedSalt);
-  const bufA = Buffer.from(computedHash, "hex");
-  const bufB = Buffer.from(storedHash, "hex");
-  if (bufA.length !== bufB.length) return false;
-  return crypto.timingSafeEqual(bufA, bufB);
+  if (storedHash.startsWith(PIN_PBKDF2_PREFIX)) {
+    const computedFull = hashPinWithSalt(providedPin, storedSalt);
+    return timingSafeHexEqual(
+      computedFull.slice(PIN_PBKDF2_PREFIX.length),
+      storedHash.slice(PIN_PBKDF2_PREFIX.length)
+    );
+  }
+  // Support migrating previously stored salted SHA-256 hashes (no plaintext)
+  return timingSafeHexEqual(hashLegacySha256(providedPin, storedSalt), storedHash);
 }
 
 /**
@@ -187,37 +210,37 @@ function tryRewrapEncryptedEnvelope(rawHtml: string): string | null {
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
       margin: 0;
-      padding: 0;
+      padding: 24px;
       min-height: 100vh;
-      background: #121213;
-      color: #F2EFE9;
-      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
+      background: #FBF9F5;
+      color: #1C1917;
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
       -webkit-font-smoothing: antialiased;
     }
     .gate-card {
       width: 100%;
       max-width: 440px;
-      background: #1B1B1D;
-      border: 1px solid #303036;
+      background: #FFFFFF;
+      border: 1px solid rgba(28, 25, 23, 0.24);
       border-radius: 2px;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 20px 44px -18px rgba(28, 25, 23, 0.14);
       overflow: hidden;
     }
     .gate-header {
-      padding: 20px 24px 16px;
-      background: #161618;
-      border-bottom: 1px solid #2A2A2F;
+      padding: 22px 24px 18px;
+      background: #F4EFE6;
+      border-bottom: 1px solid rgba(28, 25, 23, 0.14);
     }
     .gate-kicker {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 11px;
+      font-weight: 600;
       letter-spacing: 0.14em;
       text-transform: uppercase;
-      color: #E25B60;
+      color: #6B6258;
       margin-bottom: 8px;
       display: flex;
       align-items: center;
@@ -227,28 +250,28 @@ function tryRewrapEncryptedEnvelope(rawHtml: string): string | null {
       margin: 0;
       font-size: 20px;
       font-weight: 700;
-      letter-spacing: -0.02em;
-      color: #F2EFE9;
+      letter-spacing: -0.025em;
+      color: #1C1917;
     }
-    .gate-body { padding: 22px 24px 24px; }
+    .gate-body { padding: 24px; }
     .gate-desc {
       margin: 0 0 18px;
-      font-size: 13.5px;
+      font-size: 14px;
       line-height: 1.65;
-      color: #B8B3A8;
+      color: #443D37;
     }
     .gate-hint {
       margin: 0 0 16px;
       padding: 10px 12px;
-      background: #141416;
-      border: 1px solid #2C2C32;
+      background: #FBF9F5;
+      border: 1px solid rgba(28, 25, 23, 0.16);
       border-radius: 2px;
-      font-size: 12px;
+      font-size: 12.5px;
       line-height: 1.5;
-      color: #D4CFC4;
+      color: #443D37;
     }
     .gate-hint strong {
-      color: #E25B60;
+      color: #1C1917;
       font-weight: 600;
       margin-right: 6px;
     }
@@ -256,12 +279,12 @@ function tryRewrapEncryptedEnvelope(rawHtml: string): string | null {
       position: relative;
       display: flex;
       align-items: stretch;
-      border: 1px solid #3A3A42;
+      border: 1px solid rgba(28, 25, 23, 0.25);
       border-radius: 2px;
-      background: #101012;
+      background: #FFFFFF;
       margin-bottom: 12px;
     }
-    .input-wrap:focus-within { border-color: #E25B60; }
+    .input-wrap:focus-within { border-color: #1C1917; }
     .pass-input {
       flex: 1;
       min-width: 0;
@@ -270,59 +293,61 @@ function tryRewrapEncryptedEnvelope(rawHtml: string): string | null {
       outline: 0;
       padding: 12px 14px;
       font-size: 15px;
-      color: #F2EFE9;
+      color: #1C1917;
       letter-spacing: 0.08em;
     }
     .pass-input::placeholder {
       letter-spacing: normal;
-      color: #6E6B64;
+      color: #8A8075;
       font-size: 13px;
     }
     .toggle-btn {
       background: transparent;
       border: 0;
-      border-left: 1px solid #2A2A2F;
-      color: #A5A096;
-      padding: 0 12px;
-      font-size: 12px;
+      border-left: 1px solid rgba(28, 25, 23, 0.14);
+      color: #6B6258;
+      padding: 0 14px;
+      font-size: 12.5px;
+      font-weight: 500;
       cursor: pointer;
     }
     .toggle-btn:hover {
-      color: #F2EFE9;
-      background: rgba(255, 255, 255, 0.04);
+      color: #1C1917;
+      background: #F4EFE6;
     }
     .submit-btn {
       width: 100%;
       padding: 12px 16px;
       border: 0;
       border-radius: 2px;
-      background: #B81D24;
-      color: #FFFFFF;
+      background: #1C1917;
+      color: #FBF9F5;
       font-size: 14px;
       font-weight: 600;
-      letter-spacing: 0.02em;
+      letter-spacing: 0.01em;
       cursor: pointer;
       transition: opacity 0.15s ease;
     }
-    .submit-btn:hover:not(:disabled) { opacity: 0.92; }
+    .submit-btn:hover:not(:disabled) { opacity: 0.9; }
     .submit-btn:disabled { opacity: 0.55; cursor: wait; }
     .gate-error {
       display: none;
       margin-top: 12px;
       padding: 10px 12px;
       border-radius: 2px;
-      border: 1px solid rgba(226, 91, 96, 0.45);
-      background: rgba(184, 29, 36, 0.14);
-      color: #F5B5B8;
+      border: 1px solid rgba(154, 52, 18, 0.35);
+      background: rgba(154, 52, 18, 0.06);
+      color: #9A3412;
       font-size: 12.5px;
       line-height: 1.5;
     }
     .gate-footer {
       padding: 12px 24px;
-      background: #161618;
-      border-top: 1px solid #2A2A2F;
+      background: #F4EFE6;
+      border-top: 1px solid rgba(28, 25, 23, 0.12);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 11px;
-      color: #7D7970;
+      color: #6B6258;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -439,101 +464,88 @@ function renderNotFoundHtml(slug: string): string {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>존재하지 않는 선교 보고서입니다 — kwavemission.org</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <title>존재하지 않는 선교 보고서입니다 — Report M · kwavemission.org</title>
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 0;
-      background-color: #0c0d10;
-      color: #f3efe6;
-      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Noto Sans KR", sans-serif;
+      padding: 24px;
+      background-color: #FBF9F5;
+      color: #1C1917;
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Noto Sans KR", sans-serif;
       display: flex;
       align-items: center;
       justify-content: center;
       min-height: 100vh;
-      text-align: center;
     }
     .card {
-      max-width: 500px;
-      margin: 20px;
-      padding: 48px 36px;
-      background: #141519;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 24px;
-      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.85);
+      width: 100%;
+      max-width: 480px;
+      padding: 40px 36px;
+      background: #FFFFFF;
+      border: 1px solid rgba(28, 25, 23, 0.24);
+      border-radius: 2px;
+      box-shadow: 0 20px 44px -18px rgba(28, 25, 23, 0.14);
     }
-    .badge {
-      display: inline-block;
-      font-family: monospace;
+    .kicker {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 11px;
-      letter-spacing: 0.18em;
-      color: #c8a97e;
-      background: rgba(200, 169, 126, 0.12);
-      border: 1px solid rgba(200, 169, 126, 0.25);
-      padding: 5px 14px;
-      border-radius: 9999px;
-      margin-bottom: 24px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      color: #6B6258;
       text-transform: uppercase;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid rgba(28, 25, 23, 0.14);
     }
     h1 {
-      font-size: 26px;
+      font-size: 24px;
       font-weight: 700;
-      margin: 0 0 14px;
-      color: #ffffff;
-      letter-spacing: -0.02em;
+      margin: 0 0 12px;
+      color: #1C1917;
+      letter-spacing: -0.025em;
     }
     p {
-      font-size: 14px;
-      line-height: 1.65;
-      color: #a8a29e;
-      margin: 0 0 32px;
+      font-size: 14.5px;
+      line-height: 1.7;
+      color: #443D37;
+      margin: 0 0 28px;
     }
     code {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      color: #c8a97e;
-      background: rgba(255, 255, 255, 0.06);
-      padding: 3px 8px;
-      border-radius: 6px;
+      color: #1C1917;
+      background: #F4EFE6;
+      padding: 2px 6px;
+      border-radius: 2px;
       font-size: 13px;
-    }
-    .actions {
-      display: flex;
-      gap: 12px;
-      justify-content: center;
     }
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      background: #c8a97e;
-      color: #0e0f12;
+      background: #1C1917;
+      color: #FBF9F5;
       text-decoration: none;
       font-weight: 600;
-      font-size: 13px;
-      padding: 12px 24px;
-      border-radius: 10px;
-      transition: all 0.2s ease;
-      box-shadow: 0 4px 20px rgba(200, 169, 126, 0.25);
+      font-size: 13.5px;
+      padding: 11px 22px;
+      border-radius: 2px;
+      transition: opacity 0.15s ease;
     }
-    .btn:hover {
-      background: #d8bda0;
-      transform: translateY(-1px);
-    }
+    .btn:hover { opacity: 0.88; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <div class="badge">MISSION REPORT · 404 NOT FOUND</div>
+  <main class="card">
+    <div class="kicker">Report M · 404 Not Found</div>
     <h1>존재하지 않는 선교 보고서입니다</h1>
     <p>
-      요청하신 웹 주소(<code>kwavemission.org/${safeSlug}</code>)의 선교 보고서를 찾을 수 없습니다.<br>
-      주소가 올바른지 확인하시거나, 보고서 작성자에게 최신 링크를 문의해 주세요.
+      요청하신 웹 주소(<code>kwavemission.org/${safeSlug}</code>)의 보고서를 찾을 수 없습니다.<br>
+      주소를 다시 확인하시거나 작성자에게 최신 링크를 문의해 주세요.
     </p>
-    <div class="actions">
-      <a href="/" class="btn">스튜디오 홈으로 이동</a>
-    </div>
-  </div>
+    <a href="/" class="btn">Report M 홈으로 이동</a>
+  </main>
 </body>
 </html>`;
 }
@@ -572,10 +584,9 @@ async function startServer() {
 
   app.set("trust proxy", 1);
 
-  // Global security headers
+  // Global security headers (avoid X-Frame-Options globally for preview iframe compatibility)
   app.use((_req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
-    res.setHeader("X-Frame-Options", "SAMEORIGIN");
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
     next();
   });
@@ -587,9 +598,9 @@ async function startServer() {
   app.get("/api/health", (_req, res) => {
     res.json({
       status: "ok",
-      app: "RetroSlide Studio & Mission Cloud",
+      app: "Report M — K-WAVE MISSION",
       timestamp: new Date().toISOString(),
-      engine: "Offline Markdown Core & Cloudflare 1-Click Publisher"
+      engine: "Offline Markdown Core & Single-HTML Publisher"
     });
   });
 
@@ -658,12 +669,6 @@ async function startServer() {
         let isValid = false;
         if (existingEntry.pinSalt && existingEntry.pinHash) {
           isValid = verifyPinSafe(providedPin, existingEntry.pinSalt, existingEntry.pinHash);
-        } else if (existingEntry.pin) {
-          // Backward compatibility: migrate legacy plaintext pin safely
-          const legacyMatch = providedPin === existingEntry.pin.trim();
-          if (legacyMatch) {
-            isValid = true;
-          }
         }
 
         if (!isValid) {
@@ -808,7 +813,7 @@ async function startServer() {
   }
 
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`[RetroSlide] Production-ready server running at http://0.0.0.0:${PORT}`);
+    console.log(`[Report M] Server running at http://0.0.0.0:${PORT}`);
   });
 }
 

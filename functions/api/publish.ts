@@ -98,25 +98,25 @@ function tryRewrapEncryptedEnvelope(rawHtml: string): string | null {
   <title>Protected Document</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; }
-    html, body { margin: 0; padding: 20px; min-height: 100vh; background: #121213; color: #F2EFE9; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif; display: flex; align-items: center; justify-content: center; -webkit-font-smoothing: antialiased; }
-    .gate-card { width: 100%; max-width: 440px; background: #1B1B1D; border: 1px solid #303036; border-radius: 2px; box-shadow: 0 24px 64px rgba(0,0,0,0.55); overflow: hidden; }
-    .gate-header { padding: 20px 24px 16px; background: #161618; border-bottom: 1px solid #2A2A2F; }
-    .gate-kicker { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #E25B60; margin-bottom: 8px; }
-    .gate-title { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: #F2EFE9; }
-    .gate-body { padding: 22px 24px 24px; }
-    .gate-desc { margin: 0 0 18px; font-size: 13.5px; line-height: 1.65; color: #B8B3A8; }
-    .gate-hint { margin: 0 0 16px; padding: 10px 12px; background: #141416; border: 1px solid #2C2C32; border-radius: 2px; font-size: 12px; line-height: 1.5; color: #D4CFC4; }
-    .gate-hint strong { color: #E25B60; font-weight: 600; margin-right: 6px; }
-    .input-wrap { display: flex; align-items: stretch; border: 1px solid #3A3A42; border-radius: 2px; background: #101012; margin-bottom: 12px; }
-    .input-wrap:focus-within { border-color: #E25B60; }
-    .pass-input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; padding: 12px 14px; font-size: 15px; color: #F2EFE9; letter-spacing: 0.08em; }
-    .pass-input::placeholder { letter-spacing: normal; color: #6E6B64; font-size: 13px; }
-    .toggle-btn { background: transparent; border: 0; border-left: 1px solid #2A2A2F; color: #A5A096; padding: 0 12px; font-size: 12px; cursor: pointer; }
-    .toggle-btn:hover { color: #F2EFE9; background: rgba(255,255,255,0.04); }
-    .submit-btn { width: 100%; padding: 12px 16px; border: 0; border-radius: 2px; background: #B81D24; color: #FFFFFF; font-size: 14px; font-weight: 600; cursor: pointer; }
+    html, body { margin: 0; padding: 24px; min-height: 100vh; background: #FBF9F5; color: #1C1917; font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif; display: flex; align-items: center; justify-content: center; -webkit-font-smoothing: antialiased; }
+    .gate-card { width: 100%; max-width: 440px; background: #FFFFFF; border: 1px solid rgba(28,25,23,0.24); border-radius: 2px; box-shadow: 0 20px 44px -18px rgba(28,25,23,0.14); overflow: hidden; }
+    .gate-header { padding: 22px 24px 18px; background: #F4EFE6; border-bottom: 1px solid rgba(28,25,23,0.14); }
+    .gate-kicker { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #6B6258; margin-bottom: 8px; }
+    .gate-title { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.025em; color: #1C1917; }
+    .gate-body { padding: 24px; }
+    .gate-desc { margin: 0 0 18px; font-size: 14px; line-height: 1.65; color: #443D37; }
+    .gate-hint { margin: 0 0 16px; padding: 10px 12px; background: #FBF9F5; border: 1px solid rgba(28,25,23,0.16); border-radius: 2px; font-size: 12.5px; line-height: 1.5; color: #443D37; }
+    .gate-hint strong { color: #1C1917; font-weight: 600; margin-right: 6px; }
+    .input-wrap { display: flex; align-items: stretch; border: 1px solid rgba(28,25,23,0.25); border-radius: 2px; background: #FFFFFF; margin-bottom: 12px; }
+    .input-wrap:focus-within { border-color: #1C1917; }
+    .pass-input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; padding: 12px 14px; font-size: 15px; color: #1C1917; letter-spacing: 0.08em; }
+    .pass-input::placeholder { letter-spacing: normal; color: #8A8075; font-size: 13px; }
+    .toggle-btn { background: transparent; border: 0; border-left: 1px solid rgba(28,25,23,0.14); color: #6B6258; padding: 0 14px; font-size: 12.5px; font-weight: 500; cursor: pointer; }
+    .toggle-btn:hover { color: #1C1917; background: #F4EFE6; }
+    .submit-btn { width: 100%; padding: 12px 16px; border: 0; border-radius: 2px; background: #1C1917; color: #FBF9F5; font-size: 14px; font-weight: 600; cursor: pointer; }
     .submit-btn:disabled { opacity: 0.55; cursor: wait; }
-    .gate-error { display: none; margin-top: 12px; padding: 10px 12px; border-radius: 2px; border: 1px solid rgba(226,91,96,0.45); background: rgba(184,29,36,0.14); color: #F5B5B8; font-size: 12.5px; line-height: 1.5; }
-    .gate-footer { padding: 12px 24px; background: #161618; border-top: 1px solid #2A2A2F; font-size: 11px; color: #7D7970; display: flex; justify-content: space-between; }
+    .gate-error { display: none; margin-top: 12px; padding: 10px 12px; border-radius: 2px; border: 1px solid rgba(154,52,18,0.35); background: rgba(154,52,18,0.06); color: #9A3412; font-size: 12.5px; line-height: 1.5; }
+    .gate-footer { padding: 12px 24px; background: #F4EFE6; border-top: 1px solid rgba(28,25,23,0.12); font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; color: #6B6258; display: flex; justify-content: space-between; }
   </style>
 </head>
 <body>
@@ -205,15 +205,52 @@ function tryRewrapEncryptedEnvelope(rawHtml: string): string | null {
   }
 }
 
+const PIN_PBKDF2_ITERATIONS = 100000;
+const PIN_PBKDF2_PREFIX = `pbkdf2_sha256_${PIN_PBKDF2_ITERATIONS}:`;
+
+function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 /**
- * SHA-256 hash using Web Crypto API
+ * PBKDF2-SHA256 (100,000 iterations) hash using Web Crypto API
  */
 async function hashPinWithSalt(pin: string, salt: string): Promise<string> {
   const enc = new TextEncoder();
-  const data = enc.encode(`${salt}:${pin}`);
-  const hashBuf = await crypto.subtle.digest("SHA-256", data);
-  const hashArr = Array.from(new Uint8Array(hashBuf));
-  return hashArr.map(b => b.toString(16).padStart(2, "0")).join("");
+  const baseKey = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(pin),
+    { name: "PBKDF2" },
+    false,
+    ["deriveBits"]
+  );
+  const derivedBits = await crypto.subtle.deriveBits(
+    {
+      name: "PBKDF2",
+      salt: enc.encode(`reportm_publish_pin:${salt}`),
+      iterations: PIN_PBKDF2_ITERATIONS,
+      hash: "SHA-256",
+    },
+    baseKey,
+    256
+  );
+  const hashHex = Array.from(new Uint8Array(derivedBits))
+    .map(b => b.toString(16).padStart(2, "0"))
+    .join("");
+  return `${PIN_PBKDF2_PREFIX}${hashHex}`;
+}
+
+async function hashLegacySha256(pin: string, salt: string): Promise<string> {
+  const enc = new TextEncoder();
+  const hashBuf = await crypto.subtle.digest("SHA-256", enc.encode(`${salt}:${pin}`));
+  return Array.from(new Uint8Array(hashBuf))
+    .map(b => b.toString(16).padStart(2, "0"))
+    .join("");
 }
 
 export const onRequestPost = async (context: { request: Request; env: Env }) => {
@@ -278,8 +315,10 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
           }
 
           if (meta.pinSalt && meta.pinHash) {
-            const computed = await hashPinWithSalt(providedPin, meta.pinSalt);
-            if (computed !== meta.pinHash) {
+            const isValid = meta.pinHash.startsWith(PIN_PBKDF2_PREFIX)
+              ? constantTimeEqual(await hashPinWithSalt(providedPin, meta.pinSalt), meta.pinHash)
+              : constantTimeEqual(await hashLegacySha256(providedPin, meta.pinSalt), meta.pinHash);
+            if (!isValid) {
               return new Response(JSON.stringify({
                 success: false,
                 error: "슬러그 소유권 확인 실패: PIN 번호가 일치하지 않거나 권한이 없습니다."

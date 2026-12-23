@@ -341,7 +341,7 @@ export function renderContentWithLinks(
           {renderTextWithIcons(linkText, 22, 'inline-block mr-1')}
         </a>
       );
-    } else if (linkUrl.startsWith('http')) {
+    } else if (/^https?:\/\//i.test(linkUrl)) {
       nodes.push(
         <a
           key={`ext-${match.index}`}
@@ -353,7 +353,7 @@ export function renderContentWithLinks(
           {renderTextWithIcons(linkText, 22, 'inline-block mr-1')}
         </a>
       );
-    } else {
+    } else if (/^(?:mailto:|\/(?!\/)|#)/i.test(linkUrl)) {
       nodes.push(
         <a
           key={`link-${match.index}`}
@@ -362,6 +362,12 @@ export function renderContentWithLinks(
         >
           {renderTextWithIcons(linkText, 22, 'inline-block mr-1')}
         </a>
+      );
+    } else {
+      nodes.push(
+        <span key={`text-link-${match.index}`} className="font-medium">
+          {renderTextWithIcons(linkText, 22, 'inline-block mr-1')}
+        </span>
       );
     }
 

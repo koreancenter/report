@@ -328,9 +328,9 @@ function serializeInlineNode(node: globalThis.Node): string {
 
 // Convert Tiptap DOM / HTML back into clean Markdown lines preserving inline marks and images
 function htmlToMarkdown(html: string): string {
-  if (typeof document === 'undefined') return '';
-  const div = document.createElement('div');
-  div.innerHTML = html;
+  if (typeof DOMParser === 'undefined') return '';
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const div = doc.body;
 
   const lines: string[] = [];
 
