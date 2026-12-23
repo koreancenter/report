@@ -20,7 +20,13 @@ import {
   isVaultPinSet,
 } from '../utils/vaultCrypto';
 
-export type LegalTabKey = 'privacy' | 'terms' | 'licenses' | 'community' | 'cookies';
+import {
+  LegalTabKey,
+  LEGAL_MENU_ITEMS,
+  ORGANIZATION_INFO,
+} from '../data/legalNotices';
+
+export type { LegalTabKey };
 
 export interface LegalNoticeModalProps {
   isOpen: boolean;
@@ -33,13 +39,10 @@ export interface LegalNoticeModalProps {
   onOpenLocalAccount?: () => void;
 }
 
-const TABS: { key: LegalTabKey; label: string }[] = [
-  { key: 'privacy', label: '개인정보처리방침' },
-  { key: 'terms', label: '이용약관' },
-  { key: 'licenses', label: '오픈소스 라이선스' },
-  { key: 'community', label: '커뮤니티 이용 규약' },
-  { key: 'cookies', label: '쿠키 정책' },
-];
+const TABS: { key: LegalTabKey; label: string }[] = LEGAL_MENU_ITEMS.map(({ tab, label }) => ({
+  key: tab,
+  label,
+}));
 
 export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({
   isOpen,
@@ -481,10 +484,10 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({
             {/* Modal Footer */}
             <div className="px-5 sm:px-8 py-3.5 sm:py-4 bg-[var(--studio-surface-alt)] border-t border-[var(--studio-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 shrink-0">
               <div className="text-[12.5px] sm:text-[13px] font-medium text-[var(--studio-ink-muted)] flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
-                <span className="whitespace-nowrap">케이웨이브 미션 선교지원실</span>
+                <span className="whitespace-nowrap">{ORGANIZATION_INFO.legalLine}</span>
                 <span aria-hidden="true" className="hidden sm:inline">·</span>
                 <span className="hidden sm:inline font-mono text-[var(--studio-ink-secondary)]">
-                  admin@kwavemission.org
+                  {ORGANIZATION_INFO.email}
                 </span>
               </div>
 

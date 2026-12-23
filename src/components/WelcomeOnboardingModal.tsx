@@ -12,12 +12,10 @@ import {
   Delete,
   LogIn,
   Compass,
-  Copy,
-  Building2,
   Sparkles,
-  FileText,
   ChevronLeft,
   ChevronRight,
+  ArrowDown,
 } from 'lucide-react';
 import { StudioThemeId, isLightHex } from '../utils/studioTheme';
 import { ThemeId, SlideTheme } from '../types';
@@ -29,6 +27,7 @@ import {
   verifyVaultPin,
 } from '../utils/vaultCrypto';
 import { LegalTabKey } from './LegalNoticeModal';
+import { EditorialFooter } from './EditorialFooter';
 
 export interface WelcomeOnboardingModalProps {
   isOpen: boolean;
@@ -51,7 +50,7 @@ export interface WelcomeOnboardingModalProps {
 }
 
 type PrefacePanelTab = 'login' | 'create';
-type FooterModalKind = 'features' | 'org' | null;
+type FooterModalKind = 'features' | null;
 
 const CURATED_PREVIEW_THEME_IDS: ThemeId[] = [
   'sacred-ivory',
@@ -149,24 +148,6 @@ const FEATURE_SUMMARY_ITEMS = [
   },
 ];
 
-const LEGAL_MENU_ITEMS: { tab: LegalTabKey; label: string }[] = [
-  { tab: 'privacy', label: '개인정보처리방침' },
-  { tab: 'terms', label: '이용약관' },
-  { tab: 'licenses', label: '오픈소스 라이선스' },
-  { tab: 'community', label: '커뮤니티 이용 규약' },
-  { tab: 'cookies', label: '쿠키 정책' },
-];
-
-const RELATED_SITES: { name: string; href: string }[] = [
-  { name: '비전트립 플랫폼', href: 'https://visiontrip.kwavemission.org' },
-  { name: '디지털 명함', href: 'https://eerum.goguma.app' },
-  { name: 'AI Podium', href: 'https://aipodium.net' },
-  { name: 'AI 앱 기획', href: 'https://goguma.app' },
-  { name: 'AI 슬라이드', href: 'https://vibeslide.goguma.app' },
-  { name: 'AI 자산관리', href: 'https://vibevault.goguma.app' },
-  { name: 'AI 일정관리', href: 'https://vibecalendar.goguma.app' },
-];
-
 /**
  * Calm, fixed editorial ivory/paper palette so the Welcome Shell
  * never shifts with workspace themes or clashes with the 16:9 slide preview.
@@ -214,7 +195,6 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
 
   const [rightTab, setRightTab] = useState<PrefacePanelTab>(getDefaultTab);
   const [activeFooterModal, setActiveFooterModal] = useState<FooterModalKind>(null);
-  const [copiedKakao, setCopiedKakao] = useState(false);
   const [previewThemeId, setPreviewThemeId] = useState<ThemeId>('sacred-ivory');
   const [previewSlideIdx, setPreviewSlideIdx] = useState<number>(0);
 
@@ -442,21 +422,19 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
     }
   };
 
-  const handleCopyKakao = async () => {
-    try {
-      await navigator.clipboard.writeText('kwavemission');
-      setCopiedKakao(true);
-      onToast?.('success', '카카오톡 ID (kwavemission)가 클립보드에 복사되었습니다.', '복사 완료');
-      setTimeout(() => setCopiedKakao(false), 2000);
-    } catch (_) {}
-  };
-
   const handleOpenLegalFromFooter = (tab: LegalTabKey) => {
     setActiveFooterModal(null);
     if (!isGateMode) {
       handleCloseModalOnly();
     }
     onOpenLegalNotice?.(tab);
+  };
+
+  const handleScrollToFooter = () => {
+    document.getElementById('colophon-footer')?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
   };
 
   useEffect(() => {
@@ -555,7 +533,7 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
           style={WELCOME_IVORY_SHELL_VARS}
           className={`fixed inset-0 ${
             isGateMode ? 'z-30' : 'z-50'
-          } bg-[#FBF9F5] text-[#1C1917] font-[family-name:var(--font-editorial-sans)] overflow-y-auto lg:h-screen lg:overflow-hidden select-none`}
+          } bg-[#FBF9F5] text-[#1C1917] font-[family-name:var(--font-editorial-sans)] overflow-y-auto scroll-smooth`}
           role={isGateMode ? 'region' : 'dialog'}
           aria-modal={isGateMode ? undefined : true}
           aria-labelledby="welcome-masthead-title"
@@ -565,8 +543,9 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 6 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="min-h-screen lg:h-screen w-full max-w-[1400px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-14 flex flex-col justify-between"
+            className="w-full max-w-[1400px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-14 flex flex-col"
           >
+            <div className="min-h-screen flex flex-col justify-between">
             {/* 1. Minimal Single-Row Header */}
             <header className="h-14 flex items-center justify-between gap-4 border-b border-[rgba(28,25,23,0.12)] shrink-0">
               <span className="text-[18px] font-bold tracking-[-0.03em] text-[#1C1917] whitespace-nowrap shrink-0">
@@ -1503,13 +1482,13 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
               </div>
             </main>
 
-            {/* 3. Slim Single-Line Bottom Bar */}
-            <footer
-              aria-label="Report M 하단 안내"
+            {/* 3. Slim Hero Bottom Seam (Quick jump to inline footer) */}
+            <div
+              aria-label="Report M 하단 바로가기"
               className="py-3 lg:h-12 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-6 gap-y-2 border-t border-[rgba(28,25,23,0.12)] shrink-0 text-[13px] font-medium text-[#6B6258]"
             >
               <span className="whitespace-nowrap">
-                Report M · 100% 오프라인 로컬 저장
+                Report M · K-WAVE MISSION · 100% 오프라인 로컬 저장
               </span>
 
               <div className="flex items-center gap-5 shrink-0">
@@ -1525,21 +1504,27 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() =>
-                    setActiveFooterModal((prev) => (prev === 'org' ? null : 'org'))
-                  }
-                  aria-expanded={activeFooterModal === 'org'}
-                  className="hover:text-[#1C1917] hover:underline underline-offset-4 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  onClick={handleScrollToFooter}
+                  className="inline-flex items-center gap-1 hover:text-[#1C1917] hover:underline underline-offset-4 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  단체정보 및 약관
+                  <span>단체정보 · 법적고지 · 관련 사이트</span>
+                  <ArrowDown className="w-3.5 h-3.5 shrink-0" strokeWidth={1.8} />
                 </button>
               </div>
-            </footer>
+            </div>
+            </div>
+
+            {/* 4. Full Editorial Footer (Always visible in DOM for users & Google SEO) */}
+            <EditorialFooter
+              id="colophon-footer"
+              onToast={onToast}
+              onOpenLegalTab={onOpenLegalNotice ? handleOpenLegalFromFooter : undefined}
+            />
           </motion.div>
 
-          {/* Lightweight Modal / Popover for 기능 안내 & 단체정보 및 약관 */}
+          {/* Lightweight Modal for 기능 안내 */}
           <AnimatePresence>
-            {activeFooterModal !== null && (
+            {activeFooterModal === 'features' && (
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
@@ -1555,20 +1540,16 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                   transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
                   role="dialog"
                   aria-modal="true"
-                  aria-label={activeFooterModal === 'features' ? '기능 안내' : '단체정보 및 약관'}
+                  aria-label="기능 안내"
                   className="w-full max-w-xl bg-[#FBF9F5] border border-[rgba(28,25,23,0.18)] rounded-[2px] shadow-[0_24px_56px_-18px_rgba(28,25,23,0.22)] text-[#1C1917] overflow-hidden"
                   onClick={(e) => e.stopPropagation()}
                 >
                   {/* Popover Header */}
                   <div className="px-6 py-4 border-b border-[rgba(28,25,23,0.12)] flex items-center justify-between gap-4 bg-[#F4EFE6]/60">
                     <div className="flex items-center gap-2">
-                      {activeFooterModal === 'features' ? (
-                        <Sparkles className="w-4 h-4 text-[#1C1917]" strokeWidth={1.8} />
-                      ) : (
-                        <Building2 className="w-4 h-4 text-[#1C1917]" strokeWidth={1.8} />
-                      )}
+                      <Sparkles className="w-4 h-4 text-[#1C1917]" strokeWidth={1.8} />
                       <h3 className="text-[16px] font-bold tracking-[-0.015em] text-[#1C1917]">
-                        {activeFooterModal === 'features' ? '기능 안내' : '단체정보 및 약관'}
+                        기능 안내
                       </h3>
                     </div>
 
@@ -1583,119 +1564,28 @@ export const WelcomeOnboardingModal: React.FC<WelcomeOnboardingModalProps> = ({
                   </div>
 
                   {/* Popover Content */}
-                  {activeFooterModal === 'features' ? (
-                    <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
-                      {FEATURE_SUMMARY_ITEMS.map((item) => (
-                        <article
-                          key={item.index}
-                          className="pb-4 last:pb-0 border-b last:border-b-0 border-[rgba(28,25,23,0.1)] space-y-2"
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <span className="font-mono text-[13px] font-semibold tabular-nums text-[#6B6258]">
-                              {item.index}
-                            </span>
-                            <h4 className="text-[15.5px] font-bold tracking-[-0.015em] text-[#1C1917]">
-                              {item.title}
-                            </h4>
-                          </div>
-                          <ul className="space-y-1 pl-6 text-[13.5px] leading-[1.6] text-[#443D37] list-disc marker:text-[#8A8075]">
-                            {item.bullets.map((bullet, bIdx) => (
-                              <li key={bIdx}>{bullet}</li>
-                            ))}
-                          </ul>
-                        </article>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
-                      {/* Organization Info */}
-                      <div className="space-y-2.5 pb-5 border-b border-[rgba(28,25,23,0.12)]">
-                        <p className="text-[12.5px] font-semibold text-[#6B6258]">
-                          단체정보
-                        </p>
-                        <p className="text-[16px] font-bold tracking-[-0.015em] text-[#1C1917]">
-                          케이웨이브 미션 선교지원실
-                        </p>
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13.5px] text-[#443D37]">
-                          <span className="font-mono tabular-nums text-[#6B6258]">
-                            고유번호: 106-82-76139
+                  <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+                    {FEATURE_SUMMARY_ITEMS.map((item) => (
+                      <article
+                        key={item.index}
+                        className="pb-4 last:pb-0 border-b last:border-b-0 border-[rgba(28,25,23,0.1)] space-y-2"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <span className="font-mono text-[13px] font-semibold tabular-nums text-[#6B6258]">
+                            {item.index}
                           </span>
-                          <a
-                            href="mailto:admin@kwavemission.org"
-                            className="font-mono hover:text-[#1C1917] hover:underline underline-offset-4 transition-colors"
-                          >
-                            admin@kwavemission.org
-                          </a>
-                          <button
-                            type="button"
-                            onClick={handleCopyKakao}
-                            className="inline-flex items-center gap-1.5 hover:text-[#1C1917] transition-colors cursor-pointer"
-                            title="클릭하여 카카오톡 ID 복사"
-                          >
-                            <span>
-                              카카오톡:{' '}
-                              <span className="font-mono font-semibold text-[#1C1917]">
-                                kwavemission
-                              </span>
-                            </span>
-                            {copiedKakao ? (
-                              <Check className="w-3.5 h-3.5 text-[#1C1917]" strokeWidth={2} />
-                            ) : (
-                              <Copy className="w-3.5 h-3.5 text-[#6B6258]" strokeWidth={1.7} />
-                            )}
-                          </button>
+                          <h4 className="text-[15.5px] font-bold tracking-[-0.015em] text-[#1C1917]">
+                            {item.title}
+                          </h4>
                         </div>
-                      </div>
-
-                      {/* Legal Notice Triggers (Reusing onOpenLegalNotice) */}
-                      <div className="space-y-2.5 pb-5 border-b border-[rgba(28,25,23,0.12)]">
-                        <p className="text-[12.5px] font-semibold text-[#6B6258]">
-                          약관 및 정책 문서
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          {LEGAL_MENU_ITEMS.map((item) => (
-                            <button
-                              key={item.tab}
-                              type="button"
-                              onClick={() => handleOpenLegalFromFooter(item.tab)}
-                              className="px-3 py-1.5 rounded-[2px] border border-[rgba(28,25,23,0.16)] bg-[#FFFFFF] hover:bg-[#F4EFE6] hover:border-[rgba(28,25,23,0.32)] text-[13px] font-medium text-[#1C1917] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                            >
-                              <FileText className="w-3.5 h-3.5 text-[#6B6258]" strokeWidth={1.7} />
-                              <span>{item.label}</span>
-                            </button>
+                        <ul className="space-y-1 pl-6 text-[13.5px] leading-[1.6] text-[#443D37] list-disc marker:text-[#8A8075]">
+                          {item.bullets.map((bullet, bIdx) => (
+                            <li key={bIdx}>{bullet}</li>
                           ))}
-                        </div>
-                      </div>
-
-                      {/* Related Sites & Movement Link */}
-                      <div className="space-y-2.5">
-                        <p className="text-[12.5px] font-semibold text-[#6B6258]">
-                          관련 사이트
-                        </p>
-                        <div className="flex flex-wrap gap-x-4 gap-y-2 text-[13.5px]">
-                          {RELATED_SITES.map((site) => (
-                            <a
-                              key={site.href}
-                              href={site.href}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-[#443D37] hover:text-[#1C1917] hover:underline underline-offset-4 transition-colors whitespace-nowrap"
-                            >
-                              {site.name} ↗
-                            </a>
-                          ))}
-                          <a
-                            href="https://nettodot.org"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="font-semibold text-[#1C1917] hover:underline underline-offset-4 transition-colors whitespace-nowrap"
-                          >
-                            Net-to-Dot Movement Member ↗
-                          </a>
-                        </div>
-                      </div>
-                    </div>
-                  )}
+                        </ul>
+                      </article>
+                    ))}
+                  </div>
                 </motion.div>
               </motion.div>
             )}
