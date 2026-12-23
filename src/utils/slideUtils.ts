@@ -179,6 +179,89 @@ export function updateSlideAlignInMarkdown(
   return fullMarkdown.slice(0, range.start) + updatedBlock + fullMarkdown.slice(range.end);
 }
 
+export interface SlideBackgroundPatch {
+  background?: string | null;
+  backgroundPattern?: string | null;
+  backgroundOpacity?: number | null;
+  backgroundLegibilityGuard?: boolean | null;
+}
+
+function buildBackgroundDirectiveUpdates(patch: SlideBackgroundPatch): {
+  replacements: Record<string, string | null>;
+  stripKeys: string[];
+} {
+  const replacements: Record<string, string | null> = {};
+  const stripKeys: string[] = [];
+
+  if ('background' in patch) {
+    stripKeys.push('bg', 'background');
+    replacements.bg = patch.background ? patch.background.trim() : null;
+  }
+  if ('backgroundPattern' in patch) {
+    stripKeys.push('pattern', 'background-pattern');
+    replacements.pattern = patch.backgroundPattern ? patch.backgroundPattern.trim() : null;
+  }
+  if ('backgroundOpacity' in patch) {
+    stripKeys.push('bg-opacity', 'background-opacity');
+    if (typeof patch.backgroundOpacity === 'number' && Number.isFinite(patch.backgroundOpacity)) {
+      const clamped = Math.max(10, Math.min(100, Math.round(patch.backgroundOpacity)));
+      replacements['bg-opacity'] = clamped === 70 ? null : String(clamped);
+    } else {
+      replacements['bg-opacity'] = null;
+    }
+  }
+  if ('backgroundLegibilityGuard' in patch) {
+    stripKeys.push('bg-guard', 'background-guard');
+    if (patch.backgroundLegibilityGuard === false) {
+      replacements['bg-guard'] = 'off';
+    } else {
+      replacements['bg-guard'] = null;
+    }
+  }
+
+  return { replacements, stripKeys };
+}
+
+/**
+ * 특정 슬라이드의 배경/패턴/강도/가독성 보호 주석 디렉티브를 업데이트합니다.
+ */
+export function updateSlideBackgroundInMarkdown(
+  fullMarkdown: string,
+  slideIndex: number,
+  patch: SlideBackgroundPatch
+): string {
+  const range = findSlideRangeInMarkdown(fullMarkdown, slideIndex);
+  const currentBlock = fullMarkdown.slice(range.start, range.end);
+  if (!currentBlock.trim()) return fullMarkdown;
+
+  const { replacements, stripKeys } = buildBackgroundDirectiveUpdates(patch);
+  if (stripKeys.length === 0) return fullMarkdown;
+
+  const updatedBlock = upsertStyleCommentKeysInBlock(currentBlock, replacements, stripKeys);
+  return fullMarkdown.slice(0, range.start) + updatedBlock + fullMarkdown.slice(range.end);
+}
+
+/**
+ * 모든 슬라이드에 배경/패턴/강도/가독성 보호 설정을 일괄 적용하거나 초기화합니다.
+ */
+export function updateAllSlidesBackgroundInMarkdown(
+  fullMarkdown: string,
+  patch: SlideBackgroundPatch
+): string {
+  const { replacements, stripKeys } = buildBackgroundDirectiveUpdates(patch);
+  if (stripKeys.length === 0) return fullMarkdown;
+
+  const separatorRegex = /((?:\r?\n|^)\\?---(?:\r?\n|$))/;
+  const segments = fullMarkdown.split(separatorRegex);
+  return segments
+    .map((segment, idx) => {
+      if (idx % 2 === 1) return segment; // preserve separator verbatim
+      if (!segment.trim()) return segment;
+      return upsertStyleCommentKeysInBlock(segment, replacements, stripKeys);
+    })
+    .join('');
+}
+
 /**
  * 16:9 캔버스 종횡비에 맞추어 주어진 컨테이너 너비/높이에 최적화된 스케일 배율을 계산합니다.
  * App.tsx, Viewer.tsx 및 미리보기 전반에서 일관된 뷰포트 맞춤을 보장합니다.
@@ -798,6 +881,27 @@ export function updateCanvasElementInSlide(
   return upsertCanvasObjectsInSlide(fullMarkdown, slideIndex, updated);
 }
 
+export function batchUpdateCanvasElementsInSlide(
+  fullMarkdown: string,
+  slideIndex: number,
+  patchesById: Record<string, Partial<SlideCanvasElement>>
+): string {
+  const ids = Object.keys(patchesById);
+  if (ids.length === 0) return fullMarkdown;
+  const range = findSlideRangeInMarkdown(fullMarkdown, slideIndex);
+  const targetBlock = fullMarkdown.slice(range.start, range.end);
+  const existing = parseCanvasObjectsFromBlock(targetBlock);
+  let changed = false;
+  const updated = existing.map((el) => {
+    const patch = patchesById[el.id];
+    if (!patch) return el;
+    changed = true;
+    return { ...el, ...patch };
+  });
+  if (!changed) return fullMarkdown;
+  return upsertCanvasObjectsInSlide(fullMarkdown, slideIndex, updated);
+}
+
 export function removeCanvasElementInSlide(
   fullMarkdown: string,
   slideIndex: number,
@@ -811,11 +915,26 @@ export function removeCanvasElementInSlide(
   return upsertCanvasObjectsInSlide(fullMarkdown, slideIndex, filtered);
 }
 
+export function removeMultipleCanvasElementsInSlide(
+  fullMarkdown: string,
+  slideIndex: number,
+  elementIds: string[]
+): string {
+  if (elementIds.length === 0) return fullMarkdown;
+  const removeSet = new Set(elementIds);
+  const range = findSlideRangeInMarkdown(fullMarkdown, slideIndex);
+  const targetBlock = fullMarkdown.slice(range.start, range.end);
+  const existing = parseCanvasObjectsFromBlock(targetBlock);
+  const filtered = existing.filter((el) => !removeSet.has(el.id));
+  if (filtered.length === existing.length) return fullMarkdown;
+  return upsertCanvasObjectsInSlide(fullMarkdown, slideIndex, filtered);
+}
+
 export function reorderCanvasElementInSlide(
   fullMarkdown: string,
   slideIndex: number,
   elementId: string,
-  direction: 'front' | 'back'
+  direction: 'front' | 'back' | 'forward' | 'backward'
 ): string {
   const range = findSlideRangeInMarkdown(fullMarkdown, slideIndex);
   const targetBlock = fullMarkdown.slice(range.start, range.end);
@@ -823,11 +942,18 @@ export function reorderCanvasElementInSlide(
   const idx = existing.findIndex((el) => el.id === elementId);
   if (idx === -1 || existing.length <= 1) return fullMarkdown;
   const next = [...existing];
-  const [target] = next.splice(idx, 1);
   if (direction === 'front') {
+    const [target] = next.splice(idx, 1);
     next.push(target);
-  } else {
+  } else if (direction === 'back') {
+    const [target] = next.splice(idx, 1);
     next.unshift(target);
+  } else if (direction === 'forward') {
+    if (idx >= next.length - 1) return fullMarkdown;
+    [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+  } else if (direction === 'backward') {
+    if (idx <= 0) return fullMarkdown;
+    [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
   }
   return upsertCanvasObjectsInSlide(fullMarkdown, slideIndex, next);
 }

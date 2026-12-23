@@ -21,6 +21,7 @@ import {
   SelectedSlideObject,
 } from '../utils/slideUtils';
 import { SlideChart } from './SlideChart';
+import { resolveSlideBackgroundLayers } from '../utils/slideBackgrounds';
 import {
   Image as ImageIcon,
   Bold,
@@ -47,6 +48,17 @@ import {
   Table as TableIcon,
   BarChart3,
   GripHorizontal,
+  Layers,
+  AlignStartVertical,
+  AlignCenterVertical,
+  AlignEndVertical,
+  AlignStartHorizontal,
+  AlignCenterHorizontal,
+  AlignEndHorizontal,
+  AlignHorizontalSpaceAround,
+  AlignVerticalSpaceAround,
+  ChevronsUp,
+  ChevronsDown,
 } from 'lucide-react';
 import { getFontFamilyValue } from '../utils/fontUtils';
 import {
@@ -67,6 +79,9 @@ import {
   SHAPE_COLOR_SWATCHES,
   getElementKindLabel,
   isConnectorElementKind,
+  computeAlignElementsPatches,
+  computeDistributeElementsPatches,
+  CanvasAlignMode,
 } from '../utils/canvasObjectUtils';
 
 let appTextClipboardBuffer = '';
@@ -1684,7 +1699,9 @@ export interface SlideRendererProps {
   onDuplicateObject?: (target: SelectedSlideObject) => void;
   onDeleteObject?: (target: SelectedSlideObject) => void;
   onUpdateCanvasElement?: (elementId: string, patch: Partial<SlideCanvasElement>) => void;
-  onReorderCanvasElement?: (elementId: string, direction: 'front' | 'back') => void;
+  onBatchUpdateCanvasElements?: (patchesById: Record<string, Partial<SlideCanvasElement>>) => void;
+  onDeleteMultipleCanvasElements?: (elementIds: string[]) => void;
+  onReorderCanvasElement?: (elementId: string, direction: 'front' | 'back' | 'forward' | 'backward') => void;
   onUpdateObjectLayout?: (key: string, transform: SlideObjectTransform | null) => void;
   onChangeChartType?: (chartType: SlideChartType) => void;
   pendingSelectElementToken?: { id: string; ts: number } | null;
@@ -1714,6 +1731,8 @@ function SlideRendererComponent({
   onDuplicateObject,
   onDeleteObject,
   onUpdateCanvasElement,
+  onBatchUpdateCanvasElements,
+  onDeleteMultipleCanvasElements,
   onReorderCanvasElement,
   onUpdateObjectLayout,
   onChangeChartType,
@@ -1724,6 +1743,8 @@ function SlideRendererComponent({
 }: SlideRendererProps) {
   const [editingTableCell, setEditingTableCell] = useState<{ rowIdx: number; colIdx: number } | null>(null);
   const [selectedObject, setSelectedObject] = useState<SelectedSlideObject | null>(null);
+  const [selectedElementIds, setSelectedElementIds] = useState<string[]>([]);
+  const [showLayerPanel, setShowLayerPanel] = useState<boolean>(false);
   const [editingElementId, setEditingElementId] = useState<string | null>(null);
   const [activeSnapGuides, setActiveSnapGuides] = useState<SnapGuidesState | null>(null);
   const slideRendererRef = useRef<HTMLDivElement>(null);
@@ -1859,11 +1880,48 @@ function SlideRendererComponent({
     selectedObjectRef.current = obj;
     selectedAnchorRef.current = anchorEl;
     setSelectedObject(obj);
+    if (obj.kind === 'element' && obj.elementId) {
+      setSelectedElementIds([obj.elementId]);
+    } else {
+      setSelectedElementIds([]);
+      setShowLayerPanel(false);
+    }
+  }, []);
+
+  const handleToggleSelectElement = useCallback((el: SlideCanvasElement, anchorEl: HTMLElement | null) => {
+    setEditingTableCell(null);
+    setEditingElementId(null);
+    setSelectedElementIds((prev) => {
+      const exists = prev.includes(el.id);
+      const next = exists ? prev.filter((id) => id !== el.id) : [...prev, el.id];
+      if (next.length === 0) {
+        selectedObjectRef.current = null;
+        selectedAnchorRef.current = null;
+        setSelectedObject(null);
+        setObjectBarPos(null);
+        setShowLayerPanel(false);
+      } else {
+        const primaryId = exists ? next[next.length - 1] : el.id;
+        const primaryEl = (canvasObjectsRef.current || []).find((item) => item.id === primaryId) || el;
+        const nextObj: SelectedSlideObject = {
+          kind: 'element',
+          label: getElementKindLabel(primaryEl.kind),
+          elementId: primaryEl.id,
+          element: primaryEl,
+        };
+        selectedObjectRef.current = nextObj;
+        if (anchorEl && !exists) selectedAnchorRef.current = anchorEl;
+        setSelectedObject(nextObj);
+      }
+      return next;
+    });
   }, []);
 
   const clearSelectedObject = useCallback(() => {
     selectedObjectRef.current = null;
     setSelectedObject(null);
+    setSelectedElementIds([]);
+    setShowLayerPanel(false);
     setEditingElementId(null);
     selectedAnchorRef.current = null;
     setObjectBarPos(null);
@@ -1981,7 +2039,11 @@ function SlideRendererComponent({
       if (e.key === 'Delete' || e.key === 'Backspace') {
         e.preventDefault();
         e.stopPropagation();
-        onDeleteObject?.(selectedObject);
+        if (selectedObject.kind === 'element' && selectedElementIds.length > 1 && onDeleteMultipleCanvasElements) {
+          onDeleteMultipleCanvasElements(selectedElementIds);
+        } else {
+          onDeleteObject?.(selectedObject);
+        }
         clearSelectedObject();
         return;
       }
@@ -1998,6 +2060,26 @@ function SlideRendererComponent({
         const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
 
         if (selectedObject.kind === 'element' && selectedObject.elementId) {
+          if (selectedElementIds.length > 1 && onBatchUpdateCanvasElements) {
+            const group = (slide.canvasObjects || []).filter((el) => selectedElementIds.includes(el.id));
+            if (group.length > 0) {
+              e.preventDefault();
+              e.stopPropagation();
+              const patches: Record<string, Partial<SlideCanvasElement>> = {};
+              for (const el of group) {
+                const patch: Partial<SlideCanvasElement> = {
+                  x: Math.round(el.x + dx),
+                  y: Math.round(el.y + dy),
+                };
+                if (el.x2 !== undefined) patch.x2 = Math.round(el.x2 + dx);
+                if (el.y2 !== undefined) patch.y2 = Math.round(el.y2 + dy);
+                patches[el.id] = patch;
+              }
+              onBatchUpdateCanvasElements(patches);
+              requestAnimationFrame(() => updateObjectBarPosition());
+              return;
+            }
+          }
           const liveEl = (slide.canvasObjects || []).find((el) => el.id === selectedObject.elementId);
           if (liveEl) {
             e.preventDefault();
@@ -2053,6 +2135,7 @@ function SlideRendererComponent({
   }, [
     editable,
     selectedObject,
+    selectedElementIds,
     copiedObject,
     slide.canvasObjects,
     slide.objectLayouts,
@@ -2061,7 +2144,9 @@ function SlideRendererComponent({
     onPasteObject,
     onDuplicateObject,
     onDeleteObject,
+    onDeleteMultipleCanvasElements,
     onUpdateCanvasElement,
+    onBatchUpdateCanvasElements,
     onUpdateObjectLayout,
     updateObjectBarPosition,
     clearSelectedObject,
@@ -4777,6 +4862,16 @@ function SlideRendererComponent({
     selectedObject?.transformKey && slide.objectLayouts?.[selectedObject.transformKey]
   );
 
+  const backgroundLayers = resolveSlideBackgroundLayers({
+    background: slide.background,
+    backgroundPattern: slide.backgroundPattern,
+    backgroundOpacity: slide.backgroundOpacity,
+    backgroundLegibilityGuard: slide.backgroundLegibilityGuard,
+    bgHex: themeColors?.bg || currentTheme.previewColors?.bg || '#FFFFFF',
+    accentHex: themeColors?.accent || currentTheme.previewColors?.accent || currentTheme.accentHex || '#B81D24',
+    textHex: themeColors?.text || currentTheme.previewColors?.text || '#111111',
+  });
+
   return (
     <SlideCursorContext.Provider
       value={{
@@ -4831,6 +4926,32 @@ function SlideRendererComponent({
           } : {})
         }}
       >
+        {/* Slide Background Layers (Gradient/Mesh + Pattern/Texture + Auto Legibility Scrim) */}
+        {backgroundLayers.gradientStyle && (
+          <div
+            aria-hidden="true"
+            data-slide-bg-layer="gradient"
+            className="absolute inset-0 pointer-events-none z-0 transition-opacity duration-200"
+            style={backgroundLayers.gradientStyle}
+          />
+        )}
+        {backgroundLayers.patternStyle && (
+          <div
+            aria-hidden="true"
+            data-slide-bg-layer="pattern"
+            className="absolute inset-0 pointer-events-none z-0 transition-opacity duration-200"
+            style={backgroundLayers.patternStyle}
+          />
+        )}
+        {backgroundLayers.scrimStyle && (
+          <div
+            aria-hidden="true"
+            data-slide-bg-layer="scrim"
+            className="absolute inset-0 pointer-events-none z-[1] transition-opacity duration-200"
+            style={backgroundLayers.scrimStyle}
+          />
+        )}
+
         {/* Master Layout Elements Overlay (Logo, Page Number, Header/Footer) */}
         {masterConfig && typeof slideIndex === 'number' && (
           <SlideMasterOverlay
@@ -4856,10 +4977,13 @@ function SlideRendererComponent({
             headingFontFamily={headingFontFamily}
             editable={editable}
             selectedElementId={selectedObject?.kind === 'element' ? selectedObject.elementId || null : null}
+            selectedElementIds={selectedElementIds}
             editingElementId={editingElementId}
             onRequestEditElement={setEditingElementId}
             onSelectObject={handleSelectObject}
+            onToggleSelectElement={handleToggleSelectElement}
             onUpdateElement={(id, patch) => onUpdateCanvasElement?.(id, patch)}
+            onBatchUpdateElements={onBatchUpdateCanvasElements}
             onAnchorMoved={handleCanvasAnchorMoved}
             onInteractionEnd={handleObjectInteractionEnd}
             onSnapGuidesChange={setActiveSnapGuides}
@@ -4911,11 +5035,91 @@ function SlideRendererComponent({
                     ? '표'
                     : selectedObject.kind === 'chart'
                     ? '차트'
+                    : selectedElementIds.length > 1
+                    ? `${selectedElementIds.length}개 선택`
                     : activeCanvasElement
                     ? getElementKindLabel(activeCanvasElement.kind)
                     : '도형'}
                 </span>
               </span>
+
+              {/* Multi-Select Align & Even Distribute Controls (2+ Elements) */}
+              {selectedObject.kind === 'element' && selectedElementIds.length >= 2 && (
+                <>
+                  <span className="w-px h-3.5 bg-[var(--studio-border-strong)] mx-0.5 shrink-0" aria-hidden="true" />
+                  {(
+                    [
+                      { mode: 'left', title: '좌측 정렬', icon: <AlignStartVertical className="w-3.5 h-3.5" strokeWidth={1.5} /> },
+                      { mode: 'center-x', title: '가로 중앙 정렬', icon: <AlignCenterVertical className="w-3.5 h-3.5" strokeWidth={1.5} /> },
+                      { mode: 'right', title: '우측 정렬', icon: <AlignEndVertical className="w-3.5 h-3.5" strokeWidth={1.5} /> },
+                      { mode: 'top', title: '상단 정렬', icon: <AlignStartHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} /> },
+                      { mode: 'center-y', title: '세로 중앙 정렬', icon: <AlignCenterHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} /> },
+                      { mode: 'bottom', title: '하단 정렬', icon: <AlignEndHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} /> },
+                    ] as Array<{ mode: CanvasAlignMode; title: string; icon: React.ReactNode }>
+                  ).map((item) => (
+                    <button
+                      key={item.mode}
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        const group = (slide.canvasObjects || []).filter((el) =>
+                          selectedElementIds.includes(el.id)
+                        );
+                        const patches = computeAlignElementsPatches(group, item.mode);
+                        if (Object.keys(patches).length > 0) {
+                          onBatchUpdateCanvasElements?.(patches);
+                        }
+                      }}
+                      title={item.title}
+                      aria-label={item.title}
+                      className="w-7 h-6 rounded-[3px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+                    >
+                      {item.icon}
+                    </button>
+                  ))}
+                  {selectedElementIds.length >= 3 && (
+                    <>
+                      <span className="w-px h-3.5 bg-[var(--studio-border-strong)] mx-0.5 shrink-0" aria-hidden="true" />
+                      <button
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => {
+                          const group = (slide.canvasObjects || []).filter((el) =>
+                            selectedElementIds.includes(el.id)
+                          );
+                          const patches = computeDistributeElementsPatches(group, 'horizontal');
+                          if (Object.keys(patches).length > 0) {
+                            onBatchUpdateCanvasElements?.(patches);
+                          }
+                        }}
+                        title="가로 균등 분배"
+                        aria-label="가로 균등 분배"
+                        className="w-7 h-6 rounded-[3px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+                      >
+                        <AlignHorizontalSpaceAround className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      </button>
+                      <button
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => {
+                          const group = (slide.canvasObjects || []).filter((el) =>
+                            selectedElementIds.includes(el.id)
+                          );
+                          const patches = computeDistributeElementsPatches(group, 'vertical');
+                          if (Object.keys(patches).length > 0) {
+                            onBatchUpdateCanvasElements?.(patches);
+                          }
+                        }}
+                        title="세로 균등 분배"
+                        aria-label="세로 균등 분배"
+                        className="w-7 h-6 rounded-[3px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+                      >
+                        <AlignVerticalSpaceAround className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      </button>
+                    </>
+                  )}
+                </>
+              )}
 
               {/* Canvas Element Style Controls (Color, Fill/Stroke, Arrows, Z-order) */}
               {selectedObject.kind === 'element' && activeCanvasElement && (
@@ -5061,29 +5265,122 @@ function SlideRendererComponent({
                   )}
 
                   {(slide.canvasObjects?.length ?? 0) > 1 && (
-                    <>
+                    <div className="relative flex items-center gap-0.5">
                       <span className="w-px h-3.5 bg-[var(--studio-border-strong)] mx-0.5 shrink-0" aria-hidden="true" />
                       <button
                         type="button"
                         onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => onReorderCanvasElement?.(activeCanvasElement.id, 'front')}
-                        title="맨 앞으로 가져오기"
-                        aria-label="맨 앞으로 가져오기"
-                        className="w-7 h-6 rounded-[3px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+                        onClick={() => onReorderCanvasElement?.(activeCanvasElement.id, 'forward')}
+                        title="한 단계 앞으로"
+                        aria-label="한 단계 앞으로"
+                        className="w-6 h-6 rounded-[3px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
                       >
                         <ArrowUp className="w-3.5 h-3.5" strokeWidth={1.5} />
                       </button>
                       <button
                         type="button"
                         onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => onReorderCanvasElement?.(activeCanvasElement.id, 'back')}
-                        title="맨 뒤로 보내기"
-                        aria-label="맨 뒤로 보내기"
-                        className="w-7 h-6 rounded-[3px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
+                        onClick={() => onReorderCanvasElement?.(activeCanvasElement.id, 'backward')}
+                        title="한 단계 뒤로"
+                        aria-label="한 단계 뒤로"
+                        className="w-6 h-6 rounded-[3px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer"
                       >
                         <ArrowDown className="w-3.5 h-3.5" strokeWidth={1.5} />
                       </button>
-                    </>
+                      <button
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => setShowLayerPanel((prev) => !prev)}
+                        title="레이어 순서 패널"
+                        aria-label="레이어 순서 패널 열기"
+                        aria-expanded={showLayerPanel}
+                        className={`w-7 h-6 rounded-[3px] flex items-center justify-center transition-colors cursor-pointer ${
+                          showLayerPanel
+                            ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)]'
+                            : 'text-[var(--studio-ink-secondary)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)]'
+                        }`}
+                      >
+                        <Layers className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      </button>
+
+                      {showLayerPanel && (
+                        <div className="absolute top-full right-0 mt-2 w-60 rounded-[3px] bg-[var(--studio-surface-elevated)] border border-[var(--studio-border-strong)] shadow-[0_12px_28px_-8px_rgba(0,0,0,0.3)] p-1.5 z-50 text-[var(--studio-ink)]">
+                          <div className="px-2 py-1 border-b border-[var(--studio-border)] flex items-center justify-between text-[11px] font-medium text-[var(--studio-ink-muted)] mb-1">
+                            <span>레이어 순서 (위 → 아래)</span>
+                            <span className="font-mono tabular-nums">{slide.canvasObjects?.length || 0}</span>
+                          </div>
+                          <div className="max-h-52 overflow-y-auto space-y-0.5 custom-scrollbar">
+                            {[...(slide.canvasObjects || [])].reverse().map((layerEl, revIdx, arr) => {
+                              const isCurrent = selectedElementIds.includes(layerEl.id);
+                              const isTop = revIdx === 0;
+                              const isBottom = revIdx === arr.length - 1;
+                              const displayLabel =
+                                (layerEl.text || '').trim().slice(0, 14) ||
+                                getElementKindLabel(layerEl.kind);
+                              return (
+                                <div
+                                  key={layerEl.id}
+                                  className={`flex items-center justify-between gap-1 px-1.5 py-1 rounded-[3px] text-[12px] ${
+                                    isCurrent
+                                      ? 'bg-current/10 text-[var(--studio-accent)] font-medium'
+                                      : 'hover:bg-current/6'
+                                  }`}
+                                >
+                                  <button
+                                    type="button"
+                                    onMouseDown={(e) => e.preventDefault()}
+                                    onClick={(e) => {
+                                      const anchor = document.querySelector(
+                                        `[data-element-id="${layerEl.id}"]`
+                                      ) as HTMLElement | null;
+                                      if (e.shiftKey) {
+                                        handleToggleSelectElement(layerEl, anchor);
+                                      } else {
+                                        handleSelectObject(
+                                          {
+                                            kind: 'element',
+                                            label: getElementKindLabel(layerEl.kind),
+                                            elementId: layerEl.id,
+                                            element: layerEl,
+                                          },
+                                          anchor
+                                        );
+                                      }
+                                    }}
+                                    className="flex-1 min-w-0 text-left truncate cursor-pointer"
+                                    title="클릭하여 선택 (Shift+클릭으로 다중 선택)"
+                                  >
+                                    {displayLabel}
+                                  </button>
+                                  <div className="flex items-center gap-0.5 shrink-0">
+                                    <button
+                                      type="button"
+                                      disabled={isTop}
+                                      onMouseDown={(e) => e.preventDefault()}
+                                      onClick={() => onReorderCanvasElement?.(layerEl.id, 'front')}
+                                      title="맨 앞으로"
+                                      className="w-5 h-5 rounded-[2px] flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-current/8 disabled:opacity-20 cursor-pointer"
+                                    >
+                                      <ChevronsUp className="w-3 h-3" strokeWidth={1.6} />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={isBottom}
+                                      onMouseDown={(e) => e.preventDefault()}
+                                      onClick={() => onReorderCanvasElement?.(layerEl.id, 'back')}
+                                      title="맨 뒤로"
+                                      className="w-5 h-5 rounded-[2px] flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-current/8 disabled:opacity-20 cursor-pointer"
+                                    >
+                                      <ChevronsDown className="w-3 h-3" strokeWidth={1.6} />
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   )}
                 </>
               )}
@@ -5165,7 +5462,11 @@ function SlideRendererComponent({
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
-                  onDeleteObject?.(selectedObject);
+                  if (selectedObject.kind === 'element' && selectedElementIds.length > 1 && onDeleteMultipleCanvasElements) {
+                    onDeleteMultipleCanvasElements(selectedElementIds);
+                  } else {
+                    onDeleteObject?.(selectedObject);
+                  }
                   clearSelectedObject();
                 }}
                 title="삭제 (Delete)"

@@ -6,6 +6,7 @@ import { getCuratedFontSet } from './utils/typography';
 import { buildConnectorGeometry, isConnectorElementKind, resolveCanvasElementColors } from './utils/canvasObjectUtils';
 import { extractChartData, getChartSeriesColors, parseSlideChartType } from './utils/chartUtils';
 import { isLightHex } from './utils/studioTheme';
+import { renderExportedSlideBackgroundHtml } from './utils/slideBackgrounds';
 
 const formatHtmlText = (raw: string): string =>
   convertExplicitLineBreaksToHtml(convertInlineMarkdownToHtml(replaceIconTokensWithSvg(raw)));
@@ -1750,13 +1751,32 @@ export function generateSingleHtmlCode(
       resolvedBodyFont
     );
 
+    const slideBackgroundHtml = renderExportedSlideBackgroundHtml({
+      background: slide.background,
+      backgroundPattern: slide.backgroundPattern,
+      backgroundOpacity: slide.backgroundOpacity,
+      backgroundLegibilityGuard: slide.backgroundLegibilityGuard,
+      bgHex: currentTheme.previewColors?.bg || '#FFFFFF',
+      accentHex: currentTheme.previewColors?.accent || currentTheme.accentHex || '#B81D24',
+      textHex: currentTheme.previewColors?.text || '#111111',
+    });
+
+    const slideInnerHtml = slideBackgroundHtml
+      ? `<div class="slide-interior" style="overflow:hidden;">
+          ${slideBackgroundHtml}
+          <div style="position:relative;z-index:2;width:100%;height:100%;display:flex;flex-direction:column;justify-content:inherit;align-items:inherit;text-align:inherit;">
+            ${contentHtml}
+          </div>
+        </div>`
+      : `<div class="slide-interior">
+          ${contentHtml}
+        </div>`;
+
     return `
       <!-- Slide ${idx + 1} -->
       <div class="slide ${isActive} ${layoutClass} align-${slide.align || 'left'} size-${slide.fontSize || 'normal'}" data-slide-index="${idx}">
         ${masterOverlayHtml}
-        <div class="slide-interior">
-          ${contentHtml}
-        </div>
+        ${slideInnerHtml}
         ${canvasObjectsHtml}
         <!-- 숨겨진 메모 홀더 및 다음페이지 스펙 -->
         <div class="raw-next-title" style="display: none;">

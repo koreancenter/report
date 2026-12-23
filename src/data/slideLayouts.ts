@@ -353,6 +353,12 @@ export function reformatSlideMarkdown(
   if (category) commentParts.push(`category: ${category}`);
   if (slide?.background) commentParts.push(`bg: ${slide.background}`);
   if (slide?.backgroundPattern) commentParts.push(`pattern: ${slide.backgroundPattern}`);
+  if (typeof slide?.backgroundOpacity === 'number' && slide.backgroundOpacity !== 70) {
+    commentParts.push(`bg-opacity: ${slide.backgroundOpacity}`);
+  }
+  if (slide?.backgroundLegibilityGuard === false) {
+    commentParts.push(`bg-guard: off`);
+  }
   if (slide?.fontFamily) commentParts.push(`font: ${slide.fontFamily}`);
   if (slide?.icon) commentParts.push(`icon: ${slide.icon}`);
   if (slide?.tableSortable) commentParts.push(`sortable: true`);

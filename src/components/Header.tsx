@@ -21,7 +21,9 @@ import {
   Play,
   UserPlus,
   UserCheck,
-  LogOut
+  LogOut,
+  Undo2,
+  Redo2
 } from 'lucide-react';
 import { DEFAULT_MARKDOWN } from '../defaultMarkdown';
 import { SlideData } from '../types';
@@ -76,6 +78,12 @@ export interface HeaderProps {
   onPreviewStudioTheme?: (themeId: StudioThemeId | null) => void;
   uiFontScale?: number;
   onChangeUiFontScale?: (scale: number) => void;
+  canUndo?: boolean;
+  canRedo?: boolean;
+  onUndo?: () => void;
+  onRedo?: () => void;
+  onOpenProjectLibrary?: () => void;
+  decksCount?: number;
 }
 
 export const Header = React.memo(function Header({
@@ -125,7 +133,13 @@ export const Header = React.memo(function Header({
   onChangeStudioTheme,
   onPreviewStudioTheme,
   uiFontScale: _uiFontScale = 1,
-  onChangeUiFontScale: _onChangeUiFontScale
+  onChangeUiFontScale: _onChangeUiFontScale,
+  canUndo = false,
+  canRedo = false,
+  onUndo,
+  onRedo,
+  onOpenProjectLibrary,
+  decksCount = 1,
 }: HeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
@@ -198,6 +212,52 @@ export const Header = React.memo(function Header({
         <span className="font-sans text-[18px] font-bold tracking-[-0.03em] text-[var(--studio-ink)] whitespace-nowrap shrink-0 leading-none">
           Report M
         </span>
+
+        {onOpenProjectLibrary && (
+          <>
+            <span className="hidden sm:inline-block h-3.5 w-[1px] bg-current/15 shrink-0" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={onOpenProjectLibrary}
+              className="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[3px] text-[13px] font-medium opacity-70 hover:opacity-100 hover:bg-current/6 transition-all cursor-pointer whitespace-nowrap shrink-0 max-w-[200px]"
+              title="프로젝트 보관함 열기"
+              aria-label="프로젝트 보관함 열기"
+            >
+              <FolderOpen className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
+              <span className="truncate">{_docTitle || '보관함'}</span>
+              {decksCount > 1 && (
+                <span className="text-[11px] font-mono opacity-55 tabular-nums shrink-0">
+                  {decksCount}
+                </span>
+              )}
+            </button>
+          </>
+        )}
+
+        {(onUndo || onRedo) && (
+          <div className="hidden md:flex items-center gap-0.5 shrink-0 ml-0.5">
+            <button
+              type="button"
+              onClick={onUndo}
+              disabled={!canUndo}
+              title="실행 취소 (Ctrl+Z)"
+              aria-label="실행 취소"
+              className="w-7 h-7 rounded-[3px] flex items-center justify-center opacity-65 hover:opacity-100 hover:bg-current/6 disabled:opacity-25 disabled:pointer-events-none transition-all cursor-pointer"
+            >
+              <Undo2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+            </button>
+            <button
+              type="button"
+              onClick={onRedo}
+              disabled={!canRedo}
+              title="다시 실행 (Ctrl+Shift+Z)"
+              aria-label="다시 실행"
+              className="w-7 h-7 rounded-[3px] flex items-center justify-center opacity-65 hover:opacity-100 hover:bg-current/6 disabled:opacity-25 disabled:pointer-events-none transition-all cursor-pointer"
+            >
+              <Redo2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Zone 3 (Right): Quiet Save Status or Guest Badge, Minimal Theme Swatches, Menu & Primary CTA */}
@@ -387,6 +447,23 @@ export const Header = React.memo(function Header({
                   <FilePlus className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
                   <span>새 프로젝트</span>
                 </button>
+
+                {onOpenProjectLibrary && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onOpenProjectLibrary();
+                      setIsMenuOpen(false);
+                    }}
+                    className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-current/6 flex items-center justify-between gap-2.5 cursor-pointer transition-colors"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <FolderOpen className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
+                      <span>프로젝트 보관함</span>
+                    </div>
+                    <span className="text-[11px] font-mono opacity-55 tabular-nums">{decksCount}</span>
+                  </button>
+                )}
 
                 <button
                   type="button"
@@ -707,6 +784,7 @@ export const Header = React.memo(function Header({
                 ['발표자 프롬프터 모드', 'P'],
                 ['슬라이드 배포 및 내보내기 모달', 'E'],
                 ['사이드바 접기 / 열기', 'Ctrl + B'],
+                ['실행 취소 / 다시 실행', 'Ctrl + Z / Ctrl + Shift + Z'],
                 ['대본 즉시 저장', 'Ctrl + S'],
                 ['고선명 벡터 PDF 인쇄', 'Ctrl + P']
               ].map(([label, keys]) => (

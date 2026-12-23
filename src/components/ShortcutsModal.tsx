@@ -49,8 +49,9 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
     ],
   },
   {
-    category: '문서 저장 & 인쇄',
+    category: '편집, 저장 & 인쇄',
     items: [
+      { desc: '실행 취소 / 다시 실행', keys: ['Ctrl + Z', 'Ctrl + Shift + Z'] },
       { desc: '슬라이드 대본 수동 저장', keys: ['Ctrl + S'] },
       { desc: '고선명 벡터 PDF / 인쇄 출력', keys: ['Ctrl + P'] },
     ],

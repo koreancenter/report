@@ -14,6 +14,9 @@ import { reformatSlideMarkdown, PREDEFINED_SLIDE_LAYOUTS, resolveCanonicalLayout
 import {
   findSlideRangeInMarkdown,
   updateSlideAlignInMarkdown,
+  SlideBackgroundPatch,
+  updateSlideBackgroundInMarkdown,
+  updateAllSlidesBackgroundInMarkdown,
   sortMarkdownTableInSlide,
   updateMarkdownTableCellInSlide,
   TableSortDirection,
@@ -28,11 +31,25 @@ import {
   insertMarkdownObjectInSlide,
   addCanvasElementToSlide,
   updateCanvasElementInSlide,
+  batchUpdateCanvasElementsInSlide,
   removeCanvasElementInSlide,
+  removeMultipleCanvasElementsInSlide,
   reorderCanvasElementInSlide,
   updateObjectLayoutInSlide,
 } from '../utils/slideUtils';
 import { getElementKindLabel } from '../utils/canvasObjectUtils';
+import {
+  DeckProjectRecord,
+  ensureDeckLibraryInitialized,
+  syncDeckInLibrary,
+  createDeckRecord,
+  duplicateDeckRecord,
+  renameDeckRecord,
+  deleteDeckRecord,
+  setActiveDeckId as persistActiveDeckId,
+} from '../utils/deckLibrary';
+
+const MAX_HISTORY_SIZE = 60;
 
 export interface TableSortState {
   slideIdx: number;
@@ -51,9 +68,31 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
   const isSandboxRef = useRef<boolean>(isSandbox);
   isSandboxRef.current = isSandbox;
 
+  // 0. Multi-Project Library Initialization
+  const initialLibraryRef = useRef<{ decks: DeckProjectRecord[]; activeDeck: DeckProjectRecord } | null>(null);
+  if (initialLibraryRef.current === null && !isSandbox) {
+    initialLibraryRef.current = ensureDeckLibraryInitialized();
+  }
+
+  const [decks, setDecks] = useState<DeckProjectRecord[]>(() =>
+    isSandbox
+      ? []
+      : initialLibraryRef.current?.decks || []
+  );
+  const [activeDeckId, setActiveDeckIdState] = useState<string | null>(() =>
+    isSandbox
+      ? null
+      : initialLibraryRef.current?.activeDeck.id || null
+  );
+  const activeDeckIdRef = useRef<string | null>(activeDeckId);
+  activeDeckIdRef.current = activeDeckId;
+
   // 1. Markdown Source State
   const [markdown, setMarkdown] = useState<string>(() => {
     if (isSandbox) return DEFAULT_MARKDOWN;
+    if (initialLibraryRef.current?.activeDeck) {
+      return initialLibraryRef.current.activeDeck.markdown;
+    }
     try {
       const saved = localStorage.getItem('atelier_slide_markdown') || localStorage.getItem('retro_slide_markdown');
       return saved !== null ? saved : DEFAULT_MARKDOWN;
@@ -79,18 +118,127 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
   // 3. Document Title
   const [docTitle, setDocTitle] = useState<string>(() => {
     if (isSandbox) return DEFAULT_DOC_TITLE;
+    if (initialLibraryRef.current?.activeDeck) {
+      return initialLibraryRef.current.activeDeck.title;
+    }
     try {
       return localStorage.getItem('atelier_slide_title') || DEFAULT_DOC_TITLE;
     } catch {
       return DEFAULT_DOC_TITLE;
     }
   });
+  const docTitleRef = useRef<string>(docTitle);
+  docTitleRef.current = docTitle;
+  const markdownRef = useRef<string>(markdown);
+  markdownRef.current = markdown;
+
+  // 3-B. Deck-Wide Undo / Redo History
+  const [historyMeta, setHistoryMeta] = useState<{ canUndo: boolean; canRedo: boolean }>({
+    canUndo: false,
+    canRedo: false,
+  });
+  const pastStackRef = useRef<string[]>([]);
+  const futureStackRef = useRef<string[]>([]);
+  const lastCommittedMarkdownRef = useRef<string>(markdown);
+  const isApplyingHistoryRef = useRef<boolean>(false);
+  const historyDebounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const syncHistoryMeta = useCallback(() => {
+    setHistoryMeta({
+      canUndo: pastStackRef.current.length > 0,
+      canRedo: futureStackRef.current.length > 0,
+    });
+  }, []);
+
+  const resetHistory = useCallback((baselineMarkdown: string) => {
+    if (historyDebounceTimerRef.current) {
+      clearTimeout(historyDebounceTimerRef.current);
+      historyDebounceTimerRef.current = null;
+    }
+    pastStackRef.current = [];
+    futureStackRef.current = [];
+    lastCommittedMarkdownRef.current = baselineMarkdown;
+    syncHistoryMeta();
+  }, [syncHistoryMeta]);
+
+  useEffect(() => {
+    if (isApplyingHistoryRef.current) {
+      isApplyingHistoryRef.current = false;
+      lastCommittedMarkdownRef.current = markdown;
+      return;
+    }
+    if (markdown === lastCommittedMarkdownRef.current) return;
+
+    if (historyDebounceTimerRef.current) {
+      clearTimeout(historyDebounceTimerRef.current);
+    }
+    historyDebounceTimerRef.current = setTimeout(() => {
+      const prevSnapshot = lastCommittedMarkdownRef.current;
+      if (markdown !== prevSnapshot) {
+        pastStackRef.current = [...pastStackRef.current.slice(-(MAX_HISTORY_SIZE - 1)), prevSnapshot];
+        futureStackRef.current = [];
+        lastCommittedMarkdownRef.current = markdown;
+        syncHistoryMeta();
+      }
+      historyDebounceTimerRef.current = null;
+    }, 350);
+
+    return () => {
+      if (historyDebounceTimerRef.current) {
+        clearTimeout(historyDebounceTimerRef.current);
+      }
+    };
+  }, [markdown, syncHistoryMeta]);
+
+  const handleUndo = useCallback(() => {
+    if (historyDebounceTimerRef.current) {
+      clearTimeout(historyDebounceTimerRef.current);
+      historyDebounceTimerRef.current = null;
+    }
+    const current = markdownRef.current;
+    if (current !== lastCommittedMarkdownRef.current) {
+      futureStackRef.current = [current, ...futureStackRef.current.slice(0, MAX_HISTORY_SIZE - 1)];
+      isApplyingHistoryRef.current = true;
+      setMarkdown(lastCommittedMarkdownRef.current);
+      syncHistoryMeta();
+      onToast('info', '직전 변경 사항을 되돌렸습니다.', '실행 취소');
+      return true;
+    }
+    if (pastStackRef.current.length === 0) return false;
+    const prev = pastStackRef.current[pastStackRef.current.length - 1];
+    pastStackRef.current = pastStackRef.current.slice(0, -1);
+    futureStackRef.current = [current, ...futureStackRef.current.slice(0, MAX_HISTORY_SIZE - 1)];
+    isApplyingHistoryRef.current = true;
+    lastCommittedMarkdownRef.current = prev;
+    setMarkdown(prev);
+    syncHistoryMeta();
+    onToast('info', '이전 상태로 되돌렸습니다.', '실행 취소');
+    return true;
+  }, [syncHistoryMeta, onToast]);
+
+  const handleRedo = useCallback(() => {
+    if (futureStackRef.current.length === 0) return false;
+    const next = futureStackRef.current[0];
+    futureStackRef.current = futureStackRef.current.slice(1);
+    pastStackRef.current = [...pastStackRef.current.slice(-(MAX_HISTORY_SIZE - 1)), markdownRef.current];
+    isApplyingHistoryRef.current = true;
+    lastCommittedMarkdownRef.current = next;
+    setMarkdown(next);
+    syncHistoryMeta();
+    onToast('info', '취소했던 변경 사항을 다시 적용했습니다.', '다시 실행');
+    return true;
+  }, [syncHistoryMeta, onToast]);
 
   const handleUpdateDocTitle = useCallback((newTitle: string) => {
     setDocTitle(newTitle);
+    docTitleRef.current = newTitle;
     if (!isSandboxRef.current) {
       try {
         localStorage.setItem('atelier_slide_title', newTitle);
+        if (activeDeckIdRef.current) {
+          const updated = syncDeckInLibrary(activeDeckIdRef.current, newTitle, markdownRef.current);
+          setDecks(updated);
+        }
       } catch (_) {}
     }
   }, []);
@@ -103,27 +251,32 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
   const enterGuestSandbox = useCallback(() => {
     setMarkdown(DEFAULT_MARKDOWN);
     setDocTitle(DEFAULT_DOC_TITLE);
+    docTitleRef.current = DEFAULT_DOC_TITLE;
     setCurrentSlideIdx(0);
     setSlideDirection(1);
     lastSavedMarkdownRef.current = DEFAULT_MARKDOWN;
+    resetHistory(DEFAULT_MARKDOWN);
     setSaveStatus('saved');
-  }, []);
+  }, [resetHistory]);
 
   const reloadFromStorage = useCallback(() => {
     try {
-      const saved = localStorage.getItem('atelier_slide_markdown') || localStorage.getItem('retro_slide_markdown');
-      const nextMd = saved !== null ? saved : DEFAULT_MARKDOWN;
-      const nextTitle = localStorage.getItem('atelier_slide_title') || DEFAULT_DOC_TITLE;
-      setMarkdown(nextMd);
-      setDocTitle(nextTitle);
+      const { decks: nextDecks, activeDeck } = ensureDeckLibraryInitialized();
+      setDecks(nextDecks);
+      setActiveDeckIdState(activeDeck.id);
+      activeDeckIdRef.current = activeDeck.id;
+      setMarkdown(activeDeck.markdown);
+      setDocTitle(activeDeck.title);
+      docTitleRef.current = activeDeck.title;
       setCurrentSlideIdx(0);
       setSlideDirection(1);
-      lastSavedMarkdownRef.current = nextMd;
+      lastSavedMarkdownRef.current = activeDeck.markdown;
+      resetHistory(activeDeck.markdown);
       setSaveStatus('saved');
     } catch {
       enterGuestSandbox();
     }
-  }, [enterGuestSandbox]);
+  }, [enterGuestSandbox, resetHistory]);
 
   const handleManualSave = useCallback(() => {
     if (isSandboxRef.current) {
@@ -139,7 +292,11 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
     setSaveStatus('saving');
     try {
       localStorage.setItem('atelier_slide_markdown', markdown);
+      localStorage.setItem('atelier_slide_title', docTitleRef.current);
       localStorage.removeItem('retro_slide_markdown');
+      if (activeDeckIdRef.current) {
+        setDecks(syncDeckInLibrary(activeDeckIdRef.current, docTitleRef.current, markdown));
+      }
     } catch (_) {}
     lastSavedMarkdownRef.current = markdown;
     setTimeout(() => {
@@ -148,19 +305,120 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
     }, 150);
   }, [markdown, onToast]);
 
-  const handleNewProject = useCallback(() => {
-    setMarkdown(DEFAULT_MARKDOWN);
+  const handleCreateDeck = useCallback((customTitle?: string) => {
+    const title = (customTitle || '').trim() || `새 프로젝트 ${decks.length + 1}`;
+    const starterMd = `<!-- layout: cover, align: center -->\n# ${title}\n## 부제목을 입력하세요\n\n- 핵심 목표 1\n- 핵심 목표 2`;
+    if (isSandboxRef.current) {
+      setMarkdown(starterMd);
+      setDocTitle(title);
+      docTitleRef.current = title;
+      changeSlideIdx(0);
+      resetHistory(starterMd);
+      lastSavedMarkdownRef.current = starterMd;
+      setSaveStatus('saved');
+      onToast('info', '게스트 체험 모드에서 새 문서를 열었습니다. (저장되지 않음)', '새 프로젝트');
+      return;
+    }
+    // Persist current deck before switching
+    if (activeDeckIdRef.current) {
+      syncDeckInLibrary(activeDeckIdRef.current, docTitleRef.current, markdownRef.current);
+    }
+    const { created, decks: nextDecks } = createDeckRecord(title, starterMd);
+    setDecks(nextDecks);
+    setActiveDeckIdState(created.id);
+    activeDeckIdRef.current = created.id;
+    setMarkdown(created.markdown);
+    setDocTitle(created.title);
+    docTitleRef.current = created.title;
     changeSlideIdx(0);
-    handleUpdateDocTitle(DEFAULT_DOC_TITLE);
-    if (!isSandboxRef.current) {
+    resetHistory(created.markdown);
+    lastSavedMarkdownRef.current = created.markdown;
+    try {
+      localStorage.setItem('atelier_slide_markdown', created.markdown);
+      localStorage.setItem('atelier_slide_title', created.title);
+    } catch (_) {}
+    setSaveStatus('saved');
+    onToast('success', `'${created.title}' 프로젝트가 생성되었습니다.`, '새 프로젝트');
+  }, [decks.length, changeSlideIdx, resetHistory, onToast]);
+
+  const handleSelectDeck = useCallback((deckId: string) => {
+    if (isSandboxRef.current) return;
+    if (deckId === activeDeckIdRef.current) return;
+    // Save current active deck first
+    const currentId = activeDeckIdRef.current;
+    const updatedDecks = currentId
+      ? syncDeckInLibrary(currentId, docTitleRef.current, markdownRef.current)
+      : decks;
+    const target = updatedDecks.find((d) => d.id === deckId);
+    if (!target) return;
+    persistActiveDeckId(target.id);
+    setDecks(updatedDecks);
+    setActiveDeckIdState(target.id);
+    activeDeckIdRef.current = target.id;
+    setMarkdown(target.markdown);
+    setDocTitle(target.title);
+    docTitleRef.current = target.title;
+    changeSlideIdx(0);
+    resetHistory(target.markdown);
+    lastSavedMarkdownRef.current = target.markdown;
+    try {
+      localStorage.setItem('atelier_slide_markdown', target.markdown);
+      localStorage.setItem('atelier_slide_title', target.title);
+    } catch (_) {}
+    setSaveStatus('saved');
+    onToast('success', `'${target.title}' 프로젝트를 열었습니다.`, '프로젝트 전환');
+  }, [decks, changeSlideIdx, resetHistory, onToast]);
+
+  const handleDuplicateDeck = useCallback((deckId: string) => {
+    if (isSandboxRef.current) return;
+    if (activeDeckIdRef.current === deckId) {
+      syncDeckInLibrary(deckId, docTitleRef.current, markdownRef.current);
+    }
+    const { created, decks: nextDecks } = duplicateDeckRecord(deckId);
+    if (!created) return;
+    setDecks(nextDecks);
+    onToast('success', `'${created.title}' 사본이 생성되었습니다.`, '프로젝트 복제');
+  }, [onToast]);
+
+  const handleRenameDeck = useCallback((deckId: string, newTitle: string) => {
+    if (isSandboxRef.current) return;
+    const nextDecks = renameDeckRecord(deckId, newTitle);
+    setDecks(nextDecks);
+    if (deckId === activeDeckIdRef.current) {
+      setDocTitle(newTitle.trim());
+      docTitleRef.current = newTitle.trim();
       try {
-        localStorage.setItem('atelier_slide_markdown', DEFAULT_MARKDOWN);
+        localStorage.setItem('atelier_slide_title', newTitle.trim());
       } catch (_) {}
     }
-    lastSavedMarkdownRef.current = DEFAULT_MARKDOWN;
-    setSaveStatus('saved');
-    onToast('success', '새로운 선교 보고서 프로젝트가 생성되었습니다.', '새 프로젝트');
-  }, [changeSlideIdx, handleUpdateDocTitle, onToast]);
+    onToast('info', '프로젝트 이름이 변경되었습니다.', '이름 변경');
+  }, [onToast]);
+
+  const handleDeleteDeck = useCallback((deckId: string) => {
+    if (isSandboxRef.current) return;
+    const wasActive = deckId === activeDeckIdRef.current;
+    const { decks: nextDecks, nextActiveDeck } = deleteDeckRecord(deckId);
+    setDecks(nextDecks);
+    if (wasActive && nextActiveDeck) {
+      setActiveDeckIdState(nextActiveDeck.id);
+      activeDeckIdRef.current = nextActiveDeck.id;
+      setMarkdown(nextActiveDeck.markdown);
+      setDocTitle(nextActiveDeck.title);
+      docTitleRef.current = nextActiveDeck.title;
+      changeSlideIdx(0);
+      resetHistory(nextActiveDeck.markdown);
+      lastSavedMarkdownRef.current = nextActiveDeck.markdown;
+      try {
+        localStorage.setItem('atelier_slide_markdown', nextActiveDeck.markdown);
+        localStorage.setItem('atelier_slide_title', nextActiveDeck.title);
+      } catch (_) {}
+    }
+    onToast('info', '프로젝트가 보관함에서 삭제되었습니다.', '프로젝트 삭제');
+  }, [changeSlideIdx, resetHistory, onToast]);
+
+  const handleNewProject = useCallback(() => {
+    handleCreateDeck(DEFAULT_DOC_TITLE);
+  }, [handleCreateDeck]);
 
   const handleResetTemplate = useCallback((templateMarkdown: string) => {
     setMarkdown(templateMarkdown);
@@ -169,12 +427,16 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
     if (!isSandboxRef.current) {
       try {
         localStorage.setItem('atelier_slide_markdown', templateMarkdown);
+        if (activeDeckIdRef.current) {
+          setDecks(syncDeckInLibrary(activeDeckIdRef.current, DEFAULT_DOC_TITLE, templateMarkdown));
+        }
       } catch (_) {}
     }
     lastSavedMarkdownRef.current = templateMarkdown;
+    resetHistory(templateMarkdown);
     setSaveStatus('saved');
     onToast('success', '선교 사역 보고서 템플릿으로 복원되었습니다.');
-  }, [changeSlideIdx, handleUpdateDocTitle, onToast]);
+  }, [changeSlideIdx, handleUpdateDocTitle, resetHistory, onToast]);
 
   // Fast live parser for instant canvas & layout preview
   useEffect(() => {
@@ -206,7 +468,11 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
       if (isSandboxRef.current) return;
       try {
         localStorage.setItem('atelier_slide_markdown', markdown);
+        localStorage.setItem('atelier_slide_title', docTitleRef.current);
         localStorage.removeItem('retro_slide_markdown');
+        if (activeDeckIdRef.current) {
+          setDecks(syncDeckInLibrary(activeDeckIdRef.current, docTitleRef.current, markdown));
+        }
       } catch (_) {}
       lastSavedMarkdownRef.current = markdown;
       setSaveStatus('saved');
@@ -514,6 +780,27 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
     setMarkdown((prev) => updateSlideAlignInMarkdown(prev, currentSlideIdx, align));
   }, [currentSlideIdx]);
 
+  const handleUpdateSlideBackground = useCallback((patch: SlideBackgroundPatch) => {
+    setMarkdown((prev) => updateSlideBackgroundInMarkdown(prev, currentSlideIdx, patch));
+  }, [currentSlideIdx]);
+
+  const handleApplyBackgroundToAllSlides = useCallback((patch: SlideBackgroundPatch) => {
+    setMarkdown((prev) => updateAllSlidesBackgroundInMarkdown(prev, patch));
+    onToast('success', `총 ${slides.length}개 슬라이드 전체에 배경 스타일이 적용되었습니다.`, '전체 배경 적용');
+  }, [slides.length, onToast]);
+
+  const handleResetAllBackgrounds = useCallback(() => {
+    setMarkdown((prev) =>
+      updateAllSlidesBackgroundInMarkdown(prev, {
+        background: null,
+        backgroundPattern: null,
+        backgroundOpacity: null,
+        backgroundLegibilityGuard: null,
+      })
+    );
+    onToast('info', '모든 슬라이드의 배경이 테마 기본 단색으로 초기화되었습니다.', '전체 배경 초기화');
+  }, [onToast]);
+
   const handleInsertImageToCurrentSlide = useCallback((options: InsertImageOptions) => {
     const token = `\n\n![${options.alt}](${options.url})\n`;
     const blocks = markdown.split(/(?:\r?\n|^)\\?---(?:\r?\n|$)/);
@@ -622,8 +909,24 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
     [currentSlideIdx]
   );
 
+  const handleBatchUpdateCanvasElements = useCallback(
+    (patchesById: Record<string, Partial<SlideCanvasElement>>) => {
+      setMarkdown((prev) => batchUpdateCanvasElementsInSlide(prev, currentSlideIdx, patchesById));
+    },
+    [currentSlideIdx]
+  );
+
+  const handleRemoveMultipleCanvasElements = useCallback(
+    (elementIds: string[]) => {
+      if (elementIds.length === 0) return;
+      setMarkdown((prev) => removeMultipleCanvasElementsInSlide(prev, currentSlideIdx, elementIds));
+      onToast('info', `${elementIds.length}개 객체가 슬라이드에서 삭제되었습니다.`, '객체 삭제');
+    },
+    [currentSlideIdx, onToast]
+  );
+
   const handleReorderCanvasElement = useCallback(
-    (elementId: string, direction: 'front' | 'back') => {
+    (elementId: string, direction: 'front' | 'back' | 'forward' | 'backward') => {
       setMarkdown((prev) => reorderCanvasElementInSlide(prev, currentSlideIdx, elementId, direction));
     },
     [currentSlideIdx]
@@ -848,6 +1151,17 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
     slideDirection,
     docTitle,
     handleUpdateDocTitle,
+    decks,
+    activeDeckId,
+    handleCreateDeck,
+    handleSelectDeck,
+    handleDuplicateDeck,
+    handleRenameDeck,
+    handleDeleteDeck,
+    canUndo: historyMeta.canUndo,
+    canRedo: historyMeta.canRedo,
+    handleUndo,
+    handleRedo,
     saveStatus,
     handleManualSave,
     handleNewProject,
@@ -876,9 +1190,14 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
     tableSortState,
     handleApplyLayoutToCurrent,
     handleChangeSlideAlign,
+    handleUpdateSlideBackground,
+    handleApplyBackgroundToAllSlides,
+    handleResetAllBackgrounds,
     handleInsertImageToCurrentSlide,
     handleInsertCanvasElement,
     handleUpdateCanvasElement,
+    handleBatchUpdateCanvasElements,
+    handleRemoveMultipleCanvasElements,
     handleReorderCanvasElement,
     handleUpdateObjectLayout,
     pendingSelectElementToken,

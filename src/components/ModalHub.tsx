@@ -49,6 +49,9 @@ export interface ModalHubProps {
   onExportPdf: () => void;
   isExportingPdf: boolean;
   pdfProgress: string;
+  onExportPngZip?: () => void;
+  isExportingPng?: boolean;
+  pngProgress?: string;
   onPrintVectorPdf: () => void;
   onDownloadMarkdown: () => void;
   docTitle: string;
@@ -229,6 +232,9 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
         onExportPdf={props.onExportPdf}
         isExportingPdf={props.isExportingPdf}
         pdfProgress={props.pdfProgress}
+        onExportPngZip={props.onExportPngZip}
+        isExportingPng={props.isExportingPng}
+        pngProgress={props.pngProgress}
         onPrintVectorPdf={props.onPrintVectorPdf}
         onDownloadMarkdown={props.onDownloadMarkdown}
         htmlSizeKb={htmlSizeKb}

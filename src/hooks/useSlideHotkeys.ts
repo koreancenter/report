@@ -20,6 +20,8 @@ interface UseSlideHotkeysOptions {
   isFocusReadMode?: boolean;
   toggleFocusReadMode?: () => void;
   onPasteCopiedObject?: () => boolean;
+  onUndo?: () => boolean;
+  onRedo?: () => boolean;
 }
 
 export function useSlideHotkeys({
@@ -41,6 +43,8 @@ export function useSlideHotkeys({
   isFocusReadMode = false,
   toggleFocusReadMode,
   onPasteCopiedObject,
+  onUndo,
+  onRedo,
 }: UseSlideHotkeysOptions) {
   // 1. Keyboard Shortcuts Listener
   useEffect(() => {
@@ -120,6 +124,20 @@ export function useSlideHotkeys({
 
       if (isInput) return;
 
+      if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+        const lower = e.key.toLowerCase();
+        if (lower === 'z' && !e.shiftKey && onUndo) {
+          e.preventDefault();
+          onUndo();
+          return;
+        }
+        if (((lower === 'z' && e.shiftKey) || lower === 'y') && onRedo) {
+          e.preventDefault();
+          onRedo();
+          return;
+        }
+      }
+
       if ((e.ctrlKey || e.metaKey) && (e.key === 'v' || e.key === 'V')) {
         const domSel = window.getSelection();
         const hasTextSel = Boolean(domSel && !domSel.isCollapsed && domSel.toString().trim().length > 0);
@@ -193,6 +211,8 @@ export function useSlideHotkeys({
     isFocusReadMode,
     toggleFocusReadMode,
     onPasteCopiedObject,
+    onUndo,
+    onRedo,
   ]);
 
   // 2. Mouse Wheel Navigation

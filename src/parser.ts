@@ -61,6 +61,8 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
     let explicitType: SlideType | undefined = undefined;
     let background: string | undefined = undefined;
     let backgroundPattern: string | undefined = undefined;
+    let backgroundOpacity: number | undefined = undefined;
+    let backgroundLegibilityGuard: boolean | undefined = undefined;
     let layoutPreset: string | undefined = undefined;
     let fontFamily: string | undefined = undefined;
     let chartType: SlideChartType | undefined = undefined;
@@ -139,6 +141,18 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
               background = val;
             } else if (key === 'pattern' || key === 'background-pattern') {
               backgroundPattern = val;
+            } else if (key === 'bg-opacity' || key === 'background-opacity') {
+              const parsedOpacity = parseInt(val, 10);
+              if (!Number.isNaN(parsedOpacity)) {
+                backgroundOpacity = Math.max(10, Math.min(100, parsedOpacity));
+              }
+            } else if (key === 'bg-guard' || key === 'background-guard') {
+              const lowerVal = val.toLowerCase();
+              if (lowerVal === 'off' || lowerVal === 'false' || lowerVal === '0') {
+                backgroundLegibilityGuard = false;
+              } else if (lowerVal === 'on' || lowerVal === 'true' || lowerVal === '1') {
+                backgroundLegibilityGuard = true;
+              }
             } else if (key === 'font' || key === 'font-family') {
               fontFamily = val;
             } else if (key === 'layout' || key === 'layout-preset' || key === 'preset') {
@@ -398,6 +412,8 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
       category,
       background,
       backgroundPattern,
+      backgroundOpacity,
+      backgroundLegibilityGuard,
       layoutPreset,
       fontFamily,
       chartType,

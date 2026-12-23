@@ -128,6 +128,7 @@ export type DrawerType =
   | 'typography'
   | 'theme'
   | 'palette'
+  | 'background'
   | 'layout'
   | 'transition'
   | 'data'

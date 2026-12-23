@@ -201,6 +201,8 @@ export interface SlideData {
   category?: string;
   background?: string;
   backgroundPattern?: string;
+  backgroundOpacity?: number;
+  backgroundLegibilityGuard?: boolean;
   layoutPreset?: string;
   fontFamily?: string;
   chart?: ChartConfig;

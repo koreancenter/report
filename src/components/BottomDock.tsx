@@ -21,7 +21,8 @@ import {
   Copy,
   Table2,
   Zap,
-  Spline
+  Spline,
+  Blend
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ThemeId, SlideData, SlideTheme, CuratedFontSetId, TransitionType, InsertImageOptions, SlideCanvasElement, SlideChartType } from '../types';
@@ -59,6 +60,13 @@ import { IconDrawer } from './dock/IconDrawer';
 import { ImageDrawer } from './dock/ImageDrawer';
 import { DataDrawer, ChartInputRow } from './dock/DataDrawer';
 import { ShapeDrawer, ShapeCategoryFilter } from './dock/ShapeDrawer';
+import { BackgroundDrawer } from './dock/BackgroundDrawer';
+import {
+  BackgroundFilter,
+  BACKGROUND_CATEGORY_TABS,
+  getBackgroundPresetById,
+} from '../utils/slideBackgrounds';
+import { SlideBackgroundPatch } from '../utils/slideUtils';
 
 export type { TransitionType };
 export { TransitionVisualIcon };
@@ -96,6 +104,9 @@ export interface BottomDockProps {
   activeSlide?: SlideData;
   onApplyLayoutToCurrent: (layoutId: string, sampleMarkdown?: string) => void;
   onChangeSlideAlign?: (align: 'left' | 'center' | 'right') => void;
+  onUpdateSlideBackground?: (patch: SlideBackgroundPatch) => void;
+  onApplyBackgroundToAllSlides?: (patch: SlideBackgroundPatch) => void;
+  onResetAllBackgrounds?: () => void;
   onAutoOptimizeAll?: () => void;
   onInsertIcon: (iconId: string) => void;
   onInsertCanvasElement?: (element: SlideCanvasElement) => void;
@@ -304,6 +315,9 @@ export function BottomDock({
   activeSlide,
   onApplyLayoutToCurrent,
   onChangeSlideAlign,
+  onUpdateSlideBackground,
+  onApplyBackgroundToAllSlides,
+  onResetAllBackgrounds,
   onAutoOptimizeAll,
   onInsertIcon,
   onInsertCanvasElement,
@@ -343,6 +357,7 @@ export function BottomDock({
   const [layoutFilter, setLayoutFilter] = useState<LayoutFilter>('all');
   const [fontFilter, setFontFilter] = useState<TypographyFilter>('all');
   const [shapeFilter, setShapeFilter] = useState<ShapeCategoryFilter>('all');
+  const [backgroundFilter, setBackgroundFilter] = useState<BackgroundFilter>('all');
 
   const [iconSearchTerm, setIconSearchTerm] = useState('');
   const [selectedIconCategory, setSelectedIconCategory] = useState<IconCategory>('faith');
@@ -647,6 +662,7 @@ export function BottomDock({
                     {activeDrawer === 'typography' && <Type className="w-3.5 h-3.5" strokeWidth={1.5} />}
                     {activeDrawer === 'theme' && <Palette className="w-3.5 h-3.5" strokeWidth={1.5} />}
                     {activeDrawer === 'palette' && <Pipette className="w-3.5 h-3.5" strokeWidth={1.5} />}
+                    {activeDrawer === 'background' && <Blend className="w-3.5 h-3.5" strokeWidth={1.5} />}
                     {activeDrawer === 'layout' && <Columns className="w-3.5 h-3.5" strokeWidth={1.5} />}
                     {activeDrawer === 'transition' && (
                       <TransitionVisualIcon
@@ -665,6 +681,7 @@ export function BottomDock({
                     {activeDrawer === 'typography' && '서체'}
                     {activeDrawer === 'theme' && '테마'}
                     {activeDrawer === 'palette' && '강조 색조'}
+                    {activeDrawer === 'background' && '배경'}
                     {activeDrawer === 'layout' && '레이아웃'}
                     {activeDrawer === 'transition' && '장면 전환'}
                     {activeDrawer === 'icon' && '심볼'}
@@ -675,6 +692,16 @@ export function BottomDock({
                   {activeDrawer === 'slides' && (
                     <span className="hidden sm:inline-block text-[11px] font-mono opacity-55 tabular-nums whitespace-nowrap">
                       {String(currentSlideIdx + 1).padStart(2, '0')}번
+                    </span>
+                  )}
+                  {activeDrawer === 'background' && (activeSlide?.background || activeSlide?.backgroundPattern) && (
+                    <span className="hidden sm:inline-block text-[12px] font-medium text-[var(--studio-accent)] whitespace-nowrap truncate max-w-[180px]">
+                      · {[
+                        getBackgroundPresetById(activeSlide?.background)?.label,
+                        getBackgroundPresetById(activeSlide?.backgroundPattern)?.label,
+                      ]
+                        .filter(Boolean)
+                        .join(' + ')}
                     </span>
                   )}
                   {activeDrawer === 'layout' && (
@@ -700,6 +727,25 @@ export function BottomDock({
                 </div>
 
                 {/* Center: Minimal Inline Category Filter Tabs */}
+                {activeDrawer === 'background' && (
+                  <div className="flex items-center gap-0.5 overflow-x-auto luxury-stealth-scroll">
+                    {BACKGROUND_CATEGORY_TABS.map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setBackgroundFilter(tab.id)}
+                        className={`h-6 px-2 rounded-[3px] text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                          backgroundFilter === tab.id
+                            ? 'bg-current/8 text-[var(--studio-ink)] opacity-100'
+                            : 'text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
                 {activeDrawer === 'theme' && (
                   <div className="flex items-center gap-0.5 overflow-x-auto luxury-stealth-scroll">
                     {(
@@ -926,6 +972,8 @@ export function BottomDock({
                     ? 'h-[380px] overflow-hidden'
                     : activeDrawer === 'icon' || activeDrawer === 'image'
                     ? 'h-[260px] overflow-hidden'
+                    : activeDrawer === 'background'
+                    ? 'max-h-[360px] overflow-hidden'
                     : activeDrawer === 'layout'
                     ? 'max-h-[340px] overflow-y-auto custom-scrollbar'
                     : 'max-h-[260px] overflow-y-auto custom-scrollbar'
@@ -975,6 +1023,19 @@ export function BottomDock({
                     complementaryAccents={complementaryAccents}
                     activeAccentHex={activeAccentHex}
                     onChangeAccentColor={onChangeAccentColor}
+                  />
+                )}
+
+                {activeDrawer === 'background' && onUpdateSlideBackground && (
+                  <BackgroundDrawer
+                    activeSlide={activeSlide}
+                    currentTheme={currentTheme}
+                    customAccentColor={customAccentColor}
+                    filter={backgroundFilter}
+                    slidesCount={slidesCount}
+                    onUpdateBackground={onUpdateSlideBackground}
+                    onApplyToAllSlides={(patch) => onApplyBackgroundToAllSlides?.(patch)}
+                    onResetAllBackgrounds={() => onResetAllBackgrounds?.()}
                   />
                 )}
 
@@ -1147,6 +1208,24 @@ export function BottomDock({
             ariaLabel="보완 악센트 컬러 선택기"
             isActive={activeDrawer === 'palette'}
             onClick={() => handleToggleDrawer('palette')}
+          />
+
+          <DockButton
+            icon={<Blend className="w-4 h-4" strokeWidth={1.5} />}
+            label="배경"
+            tooltip={
+              activeSlide?.background || activeSlide?.backgroundPattern
+                ? `배경 · ${[
+                    getBackgroundPresetById(activeSlide?.background)?.label,
+                    getBackgroundPresetById(activeSlide?.backgroundPattern)?.label,
+                  ]
+                    .filter(Boolean)
+                    .join(' + ')}`
+                : '슬라이드 배경 (그라데이션 · 패턴 · 텍스처)'
+            }
+            ariaLabel="슬라이드 배경 설정"
+            isActive={activeDrawer === 'background'}
+            onClick={() => handleToggleDrawer('background')}
           />
 
           <span className="h-3.5 w-[1px] bg-current/15 mx-1.5 shrink-0" aria-hidden="true" />

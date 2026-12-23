@@ -13,10 +13,17 @@ import {
 } from 'lucide-react';
 import { Header } from './components/Header';
 import { LeftSidebar, SidebarViewMode } from './components/LeftSidebar';
+import { DetachedSubPanelWindow } from './components/DetachedSubPanelWindow';
+import {
+  ALL_SIDEBAR_MODES,
+  clampDetachedRect,
+  useDetachedSubPanels,
+} from './hooks/useDetachedSubPanels';
 import { SlideRenderer } from './components/SlideRenderer';
 import { Viewer } from './components/Viewer';
 import { BottomDock, TransitionVisualIcon } from './components/BottomDock';
 import { ModalHub } from './components/ModalHub';
+import { ProjectLibraryModal } from './components/ProjectLibraryModal';
 import { ToastMessage, ToastContainer } from './components/Toast';
 import { WelcomeOnboardingModal } from './components/WelcomeOnboardingModal';
 import { LegalNoticeModal, LegalTabKey } from './components/LegalNoticeModal';
@@ -170,6 +177,15 @@ export default function App() {
     }
   });
 
+  const [isPanelDocked, setIsPanelDocked] = useState<boolean>(() => {
+    if (isSandboxMode) return false;
+    try {
+      return localStorage.getItem('slideos_panel_dock_mode') === 'docked';
+    } catch (_) {
+      return false;
+    }
+  });
+
   const [isInteractingFloatingPanel, setIsInteractingFloatingPanel] = useState<boolean>(false);
 
   const clampedFloatingPanel = useMemo(() => {
@@ -188,11 +204,73 @@ export default function App() {
     return { x, y, width, height };
   }, [mainWorkspaceBounds, floatingPanelSize, floatingPanelPos, isFloatingPanelMinimized]);
 
-  const handleSelectSidebarMode = useCallback((mode: SidebarViewMode) => {
+  const {
+    detachedModes,
+    rects: detachedRects,
+    interactingMode: interactingDetachedMode,
+    highlightedMode: highlightedDetachedMode,
+    bringToFront: bringFloatingPanelToFront,
+    getZIndex: getFloatingPanelZIndex,
+    detachPanel,
+    redockPanel,
+    redockAllPanels,
+    focusDetachedPanel,
+    toggleMinimizeDetached,
+    resetDetachedRect,
+    startDragDetached,
+    startResizeDetached,
+    reloadDetachedFromStorage,
+    resetDetachedToSandbox,
+  } = useDetachedSubPanels({
+    isSandbox: isSandboxMode,
+    bounds: mainWorkspaceBounds,
+    workspaceRef: mainWorkspaceRef,
+    onToast: addToast,
+  });
+
+  const attachedModes = useMemo(
+    () => ALL_SIDEBAR_MODES.filter((m) => !detachedModes.includes(m)),
+    [detachedModes]
+  );
+
+  // Keep active main-panel tab pointing at an attached mode when another mode is detached
+  useEffect(() => {
+    if (detachedModes.includes(sidebarMode) && attachedModes.length > 0) {
+      setSidebarMode(attachedModes[0]);
+    }
+  }, [detachedModes, sidebarMode, attachedModes]);
+
+  const handleSelectSidebarMode = useCallback(
+    (mode: SidebarViewMode) => {
+      if (detachedModes.includes(mode)) {
+        focusDetachedPanel(mode);
+        return;
+      }
+      setIsSidebarOpen(true);
+      setIsFloatingPanelMinimized(false);
+      setSidebarMode(mode);
+      bringFloatingPanelToFront('main');
+    },
+    [detachedModes, focusDetachedPanel, bringFloatingPanelToFront]
+  );
+
+  const handleRedockSubPanel = useCallback(
+    (mode: SidebarViewMode) => {
+      redockPanel(mode);
+      setSidebarMode(mode);
+      setIsSidebarOpen(true);
+      setIsFloatingPanelMinimized(false);
+      bringFloatingPanelToFront('main');
+    },
+    [redockPanel, bringFloatingPanelToFront]
+  );
+
+  const handleRedockAllSubPanels = useCallback(() => {
+    redockAllPanels();
     setIsSidebarOpen(true);
     setIsFloatingPanelMinimized(false);
-    setSidebarMode(mode);
-  }, []);
+    bringFloatingPanelToFront('main');
+  }, [redockAllPanels, bringFloatingPanelToFront]);
 
   const handleResetFloatingPanel = useCallback(() => {
     setFloatingPanelPos(DEFAULT_FLOATING_POS);
@@ -219,9 +297,28 @@ export default function App() {
     });
   }, [isSandboxMode]);
 
+  const handleTogglePanelDockMode = useCallback(() => {
+    setIsPanelDocked((prev) => {
+      const next = !prev;
+      if (next) {
+        setIsFloatingPanelMinimized(false);
+      }
+      if (!isSandboxMode) {
+        try {
+          localStorage.setItem('slideos_panel_dock_mode', next ? 'docked' : 'floating');
+          if (next) {
+            localStorage.setItem('slideos_floating_panel_minimized', 'false');
+          }
+        } catch (_) {}
+      }
+      return next;
+    });
+  }, [isSandboxMode]);
+
   const handleStartFloatingDrag = useCallback((e: React.PointerEvent<HTMLElement>) => {
     if (e.button !== 0) return;
     e.preventDefault();
+    bringFloatingPanelToFront('main');
     const startX = e.clientX;
     const startY = e.clientY;
     const originX = clampedFloatingPanel.x;
@@ -371,9 +468,14 @@ export default function App() {
     tableSortState,
     handleApplyLayoutToCurrent,
     handleChangeSlideAlign,
+    handleUpdateSlideBackground,
+    handleApplyBackgroundToAllSlides,
+    handleResetAllBackgrounds,
     handleInsertImageToCurrentSlide,
     handleInsertCanvasElement,
     handleUpdateCanvasElement,
+    handleBatchUpdateCanvasElements,
+    handleRemoveMultipleCanvasElements,
     handleReorderCanvasElement,
     handleUpdateObjectLayout,
     pendingSelectElementToken,
@@ -384,12 +486,26 @@ export default function App() {
     handlePasteSlideObject,
     handleDuplicateSlideObject,
     handleDeleteSlideObject,
+    decks,
+    activeDeckId,
+    handleCreateDeck,
+    handleSelectDeck,
+    handleDuplicateDeck,
+    handleRenameDeck,
+    handleDeleteDeck,
+    canUndo,
+    canRedo,
+    handleUndo,
+    handleRedo,
   } = useSlideDeck({ onToast: addToast, isSandbox: isSandboxMode });
 
   const [isTableSortable, setIsTableSortable] = useState<boolean>(false);
+  const [isProjectLibraryOpen, setIsProjectLibraryOpen] = useState<boolean>(false);
 
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [pdfProgress, setPdfProgress] = useState<string>('');
+  const [isExportingPng, setIsExportingPng] = useState(false);
+  const [pngProgress, setPngProgress] = useState<string>('');
 
   // Transition Animation Duration state (seconds)
   const [transitionDuration, setTransitionDuration] = useState<number>(() => {
@@ -566,7 +682,7 @@ export default function App() {
     toggleFullscreen,
     resizeSlides
   } = useResponsiveViewport({
-    isSidebarOpen: isSidebarOpen && !isFocusReadMode,
+    isSidebarOpen: isSidebarOpen && isPanelDocked && attachedModes.length > 0 && !isFocusReadMode,
     isSandbox: isSandboxMode,
     onToast: addToast
   });
@@ -590,7 +706,7 @@ export default function App() {
     return () => window.removeEventListener('resize', updateBounds);
   }, [isAuthenticated, isFullscreen, isFocusReadMode]);
 
-  // Re-scale canvas when Focus Read Mode or UI Font Scale changes
+  // Re-scale canvas when Focus Read Mode, Dock Mode, or UI Font Scale changes
   useEffect(() => {
     resizeSlides();
     const t1 = setTimeout(resizeSlides, 60);
@@ -601,7 +717,7 @@ export default function App() {
       clearTimeout(t2);
       clearTimeout(t3);
     };
-  }, [isFocusReadMode, uiFontScale, resizeSlides]);
+  }, [isFocusReadMode, isPanelDocked, uiFontScale, resizeSlides]);
 
   // 6. Presentation Transition Indicator
   const [showTransitionIndicator, setShowTransitionIndicator] = useState<boolean>(false);
@@ -808,6 +924,8 @@ export default function App() {
     setFloatingPanelPos(DEFAULT_FLOATING_POS);
     setFloatingPanelSize(DEFAULT_FLOATING_SIZE);
     setIsFloatingPanelMinimized(false);
+    setIsPanelDocked(false);
+    resetDetachedToSandbox();
     setTransitionDuration(0.3);
     setUiFontScale(1);
     setCustomAccentColor(null);
@@ -857,11 +975,14 @@ export default function App() {
         setFloatingPanelSize(DEFAULT_FLOATING_SIZE);
       }
       setIsFloatingPanelMinimized(localStorage.getItem('slideos_floating_panel_minimized') === 'true');
+      setIsPanelDocked(localStorage.getItem('slideos_panel_dock_mode') === 'docked');
     } catch {
       setFloatingPanelPos(DEFAULT_FLOATING_POS);
       setFloatingPanelSize(DEFAULT_FLOATING_SIZE);
       setIsFloatingPanelMinimized(false);
+      setIsPanelDocked(false);
     }
+    reloadDetachedFromStorage();
 
     const loadedStudioTheme = loadStudioTheme();
     const studioDef = STUDIO_THEMES[loadedStudioTheme] || STUDIO_THEMES.bw;
@@ -1114,6 +1235,8 @@ export default function App() {
     setIsShortcutsOpen,
     isFocusReadMode,
     toggleFocusReadMode,
+    onUndo: handleUndo,
+    onRedo: handleRedo,
     onPasteCopiedObject:
       copiedSlideObject && !isFullscreen && !isPlaying && !securityConfig.enabled
         ? () => handlePasteSlideObject()
@@ -1481,6 +1604,77 @@ export default function App() {
     }
   }, [displaySlides, addToast]);
 
+  const handleExportPngZip = useCallback(async () => {
+    if (displaySlides.length === 0) return;
+    try {
+      setIsExportingPng(true);
+      setPngProgress('PNG 변환 엔진 로딩 중...');
+      await new Promise(r => setTimeout(r, 600));
+
+      const JSZipModule = await import('jszip');
+      const JSZip = (JSZipModule.default || JSZipModule) as unknown as new () => import('jszip');
+      const html2canvasModule = await import('html2canvas');
+      const html2canvas = (html2canvasModule.default || html2canvasModule) as any;
+
+      const zip = new JSZip();
+      const folder = zip.folder('slides');
+
+      for (let i = 0; i < displaySlides.length; i++) {
+        setPngProgress(`슬라이드 PNG 변환 중... (${i + 1}/${displaySlides.length})`);
+        const slideEl = document.getElementById(`pdf-slide-page-${i}`);
+        if (!slideEl) continue;
+
+        const canvas = await html2canvas(slideEl, {
+          scale: 1.5,
+          useCORS: true,
+          logging: false,
+        });
+        const blob: Blob | null = await new Promise((resolve) =>
+          canvas.toBlob((b: Blob | null) => resolve(b), 'image/png')
+        );
+        if (!blob) continue;
+
+        const rawTitle = (displaySlides[i]?.title || `slide_${i + 1}`)
+          .replace(/[\s\/:*?"<>|]+/g, '_')
+          .replace(/^_+|_+$/g, '')
+          .slice(0, 40) || `slide_${i + 1}`;
+        const fileName = `${String(i + 1).padStart(2, '0')}_${rawTitle}.png`;
+        if (folder) {
+          folder.file(fileName, blob);
+        } else {
+          zip.file(fileName, blob);
+        }
+      }
+
+      setPngProgress('ZIP 파일 압축 중...');
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      const cleanTitle = (displayDocTitle || displaySlides[0]?.title || 'Report_M_Slides')
+        .replace(/[\s\/:*?"<>|]+/g, '_')
+        .replace(/^_+|_+$/g, '') || 'Report_M_Slides';
+
+      const url = URL.createObjectURL(zipBlob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${cleanTitle}_PNG.zip`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+      setPngProgress('완료되었습니다!');
+      addToast('success', `총 ${displaySlides.length}장의 슬라이드가 PNG ZIP으로 저장되었습니다.`, 'PNG 일괄 내보내기');
+      setTimeout(() => {
+        setPngProgress('');
+        setIsExportingPng(false);
+      }, 1000);
+    } catch (err) {
+      console.error(err);
+      setIsExportingPng(false);
+      setPngProgress('');
+      addToast('error', 'PNG 일괄 내보내기 중 오류가 발생했습니다.');
+    }
+  }, [displaySlides, displayDocTitle, addToast]);
+
   const handlePrintVectorPdf = useCallback(() => {
     window.print();
   }, []);
@@ -1595,6 +1789,12 @@ export default function App() {
                 onPreviewStudioTheme={setPreviewStudioThemeId}
                 uiFontScale={uiFontScale}
                 onChangeUiFontScale={handleChangeUiFontScale}
+                canUndo={canUndo}
+                canRedo={canRedo}
+                onUndo={() => { handleUndo(); }}
+                onRedo={() => { handleRedo(); }}
+                onOpenProjectLibrary={() => setIsProjectLibraryOpen(true)}
+                decksCount={decks.length || 1}
               />
             )}
 
@@ -1604,22 +1804,188 @@ export default function App() {
               className="flex flex-1 overflow-hidden relative bg-[var(--studio-bg)] select-none"
             >
 
-          {/* Draggable & Resizable Floating Outline/Editor Window */}
-          {isSidebarOpen && !isFocusReadMode && !isFullscreen && (
-            <div
-              role="dialog"
-              aria-label="탐색 및 원고 편집 플로팅 패널"
-              style={{
-                left: `${clampedFloatingPanel.x}px`,
-                top: `${clampedFloatingPanel.y}px`,
-                width: `${clampedFloatingPanel.width}px`,
-                height: isFloatingPanelMinimized ? 'auto' : `${clampedFloatingPanel.height}px`,
-              }}
-              className={`no-print absolute z-30 flex flex-col rounded-[4px] bg-[var(--studio-surface)] border border-[var(--studio-border-strong)] shadow-[0_18px_48px_-12px_rgba(0,0,0,0.28)] overflow-hidden ${
-                isInteractingFloatingPanel ? '' : 'transition-[box-shadow] duration-150'
-              }`}
-            >
-              <LeftSidebar
+          {/* Docked or Draggable Floating Outline/Editor Panel */}
+          {isSidebarOpen && attachedModes.length > 0 && !isFocusReadMode && !isFullscreen && (
+            isPanelDocked ? (
+              <aside
+                aria-label="탐색 및 원고 편집 좌측 고정 패널"
+                style={{ width: `${clampedFloatingPanel.width}px` }}
+                className="no-print relative h-full shrink-0 flex flex-col bg-[var(--studio-surface)] border-r border-[var(--studio-border)] z-20"
+              >
+                <LeftSidebar
+                  markdown={markdown}
+                  setMarkdown={setMarkdown}
+                  slides={slides}
+                  previewSlides={displaySlides}
+                  currentSlideIdx={currentSlideIdx}
+                  setCurrentSlideIdx={changeSlideIdx}
+                  currentThemeId={activeCanvasThemeId}
+                  currentTheme={currentTheme}
+                  currentFontSetId={activeFontSetId}
+                  viewMode={sidebarMode}
+                  onChangeViewMode={setSidebarMode}
+                  onAddSlide={() => handleAddSlide()}
+                  onDuplicateSlide={(idx) => handleDuplicateSlide(idx)}
+                  onDeleteSlide={(idx) => handleDeleteSlide(idx)}
+                  onEditingFocusChange={setIsEditingText}
+                  onCursorTargetChange={handleCursorTargetChange}
+                  onRegisterTiptapInsert={handleRegisterTiptapInsert}
+                  detachedModes={detachedModes}
+                  onDetachMode={detachPanel}
+                  onRedockMode={handleRedockSubPanel}
+                  onRedockAll={handleRedockAllSubPanels}
+                  onFocusDetachedMode={focusDetachedPanel}
+                  onRequestEditSlide={(idx) => {
+                    changeSlideIdx(idx);
+                    if (detachedModes.includes('tiptap')) {
+                      focusDetachedPanel('tiptap');
+                    } else {
+                      setIsSidebarOpen(true);
+                      setIsFloatingPanelMinimized(false);
+                      setSidebarMode('tiptap');
+                    }
+                  }}
+                  floatingControls={{
+                    isDocked: true,
+                    onToggleDockMode: handleTogglePanelDockMode,
+                    isMinimized: false,
+                    onToggleMinimize: handleToggleFloatingMinimize,
+                    onResetPosition: handleResetFloatingPanel,
+                    onClose: () => setIsSidebarOpen(false),
+                    onStartDrag: handleStartFloatingDrag,
+                  }}
+                />
+                <div
+                  role="separator"
+                  aria-orientation="vertical"
+                  aria-label="고정 패널 가로 크기 조절"
+                  onPointerDown={handleStartFloatingResize('right')}
+                  onDoubleClick={handleResetFloatingPanel}
+                  title="드래그하여 패널 너비 조절 · 더블클릭 시 초기화"
+                  className="absolute top-0 right-0 bottom-0 w-1.5 z-20 cursor-ew-resize hover:bg-[var(--studio-accent)]/35 transition-colors"
+                />
+              </aside>
+            ) : (
+              <div
+                role="dialog"
+                aria-label="탐색 및 원고 편집 플로팅 패널"
+                onPointerDown={() => bringFloatingPanelToFront('main')}
+                style={{
+                  left: `${clampedFloatingPanel.x}px`,
+                  top: `${clampedFloatingPanel.y}px`,
+                  width: `${clampedFloatingPanel.width}px`,
+                  height: isFloatingPanelMinimized ? 'auto' : `${clampedFloatingPanel.height}px`,
+                  zIndex: getFloatingPanelZIndex('main'),
+                }}
+                className={`no-print absolute flex flex-col rounded-[4px] bg-[var(--studio-surface)] border border-[var(--studio-border-strong)] shadow-[0_18px_48px_-12px_rgba(0,0,0,0.28)] overflow-hidden ${
+                  isInteractingFloatingPanel ? '' : 'transition-[box-shadow] duration-150'
+                }`}
+              >
+                <LeftSidebar
+                  markdown={markdown}
+                  setMarkdown={setMarkdown}
+                  slides={slides}
+                  previewSlides={displaySlides}
+                  currentSlideIdx={currentSlideIdx}
+                  setCurrentSlideIdx={changeSlideIdx}
+                  currentThemeId={activeCanvasThemeId}
+                  currentTheme={currentTheme}
+                  currentFontSetId={activeFontSetId}
+                  viewMode={sidebarMode}
+                  onChangeViewMode={setSidebarMode}
+                  onAddSlide={() => handleAddSlide()}
+                  onDuplicateSlide={(idx) => handleDuplicateSlide(idx)}
+                  onDeleteSlide={(idx) => handleDeleteSlide(idx)}
+                  onEditingFocusChange={setIsEditingText}
+                  onCursorTargetChange={handleCursorTargetChange}
+                  onRegisterTiptapInsert={handleRegisterTiptapInsert}
+                  detachedModes={detachedModes}
+                  onDetachMode={detachPanel}
+                  onRedockMode={handleRedockSubPanel}
+                  onRedockAll={handleRedockAllSubPanels}
+                  onFocusDetachedMode={focusDetachedPanel}
+                  onRequestEditSlide={(idx) => {
+                    changeSlideIdx(idx);
+                    if (detachedModes.includes('tiptap')) {
+                      focusDetachedPanel('tiptap');
+                    } else {
+                      setIsSidebarOpen(true);
+                      setIsFloatingPanelMinimized(false);
+                      setSidebarMode('tiptap');
+                      bringFloatingPanelToFront('main');
+                    }
+                  }}
+                  floatingControls={{
+                    isDocked: false,
+                    onToggleDockMode: handleTogglePanelDockMode,
+                    isMinimized: isFloatingPanelMinimized,
+                    onToggleMinimize: handleToggleFloatingMinimize,
+                    onResetPosition: handleResetFloatingPanel,
+                    onClose: () => setIsSidebarOpen(false),
+                    onStartDrag: handleStartFloatingDrag,
+                  }}
+                />
+
+                {/* Interactive Edge & Corner Resize Handles */}
+                {!isFloatingPanelMinimized && (
+                  <>
+                    <div
+                      role="separator"
+                      aria-orientation="vertical"
+                      aria-label="패널 가로 크기 조절"
+                      onPointerDown={handleStartFloatingResize('right')}
+                      onDoubleClick={handleResetFloatingPanel}
+                      title="드래그하여 패널 너비 조절 · 더블클릭 시 초기화"
+                      className="absolute top-8 right-0 bottom-3 w-1.5 z-20 cursor-ew-resize hover:bg-[var(--studio-accent)]/35 transition-colors"
+                    />
+                    <div
+                      role="separator"
+                      aria-orientation="horizontal"
+                      aria-label="패널 세로 크기 조절"
+                      onPointerDown={handleStartFloatingResize('bottom')}
+                      onDoubleClick={handleResetFloatingPanel}
+                      title="드래그하여 패널 높이 조절 · 더블클릭 시 초기화"
+                      className="absolute left-0 right-3 bottom-0 h-1.5 z-20 cursor-ns-resize hover:bg-[var(--studio-accent)]/35 transition-colors"
+                    />
+                    <div
+                      onPointerDown={handleStartFloatingResize('corner')}
+                      onDoubleClick={handleResetFloatingPanel}
+                      title="드래그하여 패널 크기 조절 · 더블클릭 시 초기화"
+                      aria-label="패널 크기 조절 핸들"
+                      className="absolute right-0 bottom-0 w-3.5 h-3.5 z-30 cursor-nwse-resize flex items-end justify-end p-0.5 text-[var(--studio-ink-muted)] hover:text-[var(--studio-accent)] transition-colors"
+                    >
+                      <svg viewBox="0 0 10 10" className="w-2.5 h-2.5" aria-hidden="true">
+                        <path
+                          d="M2 9L9 2M5.5 9L9 5.5"
+                          stroke="currentColor"
+                          strokeWidth="1.25"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </div>
+                  </>
+                )}
+              </div>
+            )
+          )}
+
+          {/* Detached Independent Floating Sub-Panel Windows (목차 / 원고 편집 / 마크다운) */}
+          {!isFocusReadMode && !isFullscreen && detachedModes.map((mode) => {
+            const clampedRect = clampDetachedRect(detachedRects[mode], mainWorkspaceBounds);
+            return (
+              <DetachedSubPanelWindow
+                key={mode}
+                mode={mode}
+                rect={clampedRect}
+                zIndex={getFloatingPanelZIndex(mode)}
+                isInteracting={interactingDetachedMode === mode}
+                isHighlighted={highlightedDetachedMode === mode}
+                onBringToFront={() => bringFloatingPanelToFront(mode)}
+                onRedock={() => handleRedockSubPanel(mode)}
+                onToggleMinimize={() => toggleMinimizeDetached(mode)}
+                onResetPosition={() => resetDetachedRect(mode)}
+                onStartDrag={startDragDetached(mode)}
+                onStartResize={(edge) => startResizeDetached(mode, edge)}
                 markdown={markdown}
                 setMarkdown={setMarkdown}
                 slides={slides}
@@ -1629,76 +1995,49 @@ export default function App() {
                 currentThemeId={activeCanvasThemeId}
                 currentTheme={currentTheme}
                 currentFontSetId={activeFontSetId}
-                viewMode={sidebarMode}
-                onChangeViewMode={setSidebarMode}
                 onAddSlide={() => handleAddSlide()}
                 onDuplicateSlide={(idx) => handleDuplicateSlide(idx)}
                 onDeleteSlide={(idx) => handleDeleteSlide(idx)}
                 onEditingFocusChange={setIsEditingText}
                 onCursorTargetChange={handleCursorTargetChange}
                 onRegisterTiptapInsert={handleRegisterTiptapInsert}
-                floatingControls={{
-                  isMinimized: isFloatingPanelMinimized,
-                  onToggleMinimize: handleToggleFloatingMinimize,
-                  onResetPosition: handleResetFloatingPanel,
-                  onClose: () => setIsSidebarOpen(false),
-                  onStartDrag: handleStartFloatingDrag,
+                onRequestEditSlide={(idx) => {
+                  changeSlideIdx(idx);
+                  if (detachedModes.includes('tiptap')) {
+                    focusDetachedPanel('tiptap');
+                  } else {
+                    setIsSidebarOpen(true);
+                    setIsFloatingPanelMinimized(false);
+                    setSidebarMode('tiptap');
+                    bringFloatingPanelToFront('main');
+                  }
                 }}
               />
+            );
+          })}
 
-              {/* Interactive Edge & Corner Resize Handles */}
-              {!isFloatingPanelMinimized && (
-                <>
-                  <div
-                    role="separator"
-                    aria-orientation="vertical"
-                    aria-label="패널 가로 크기 조절"
-                    onPointerDown={handleStartFloatingResize('right')}
-                    onDoubleClick={handleResetFloatingPanel}
-                    title="드래그하여 패널 너비 조절 · 더블클릭 시 초기화"
-                    className="absolute top-8 right-0 bottom-3 w-1.5 z-20 cursor-ew-resize hover:bg-[var(--studio-accent)]/35 transition-colors"
-                  />
-                  <div
-                    role="separator"
-                    aria-orientation="horizontal"
-                    aria-label="패널 세로 크기 조절"
-                    onPointerDown={handleStartFloatingResize('bottom')}
-                    onDoubleClick={handleResetFloatingPanel}
-                    title="드래그하여 패널 높이 조절 · 더블클릭 시 초기화"
-                    className="absolute left-0 right-3 bottom-0 h-1.5 z-20 cursor-ns-resize hover:bg-[var(--studio-accent)]/35 transition-colors"
-                  />
-                  <div
-                    onPointerDown={handleStartFloatingResize('corner')}
-                    onDoubleClick={handleResetFloatingPanel}
-                    title="드래그하여 패널 크기 조절 · 더블클릭 시 초기화"
-                    aria-label="패널 크기 조절 핸들"
-                    className="absolute right-0 bottom-0 w-3.5 h-3.5 z-30 cursor-nwse-resize flex items-end justify-end p-0.5 text-[var(--studio-ink-muted)] hover:text-[var(--studio-accent)] transition-colors"
-                  >
-                    <svg viewBox="0 0 10 10" className="w-2.5 h-2.5" aria-hidden="true">
-                      <path
-                        d="M2 9L9 2M5.5 9L9 5.5"
-                        stroke="currentColor"
-                        strokeWidth="1.25"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                  </div>
-                </>
-              )}
-            </div>
-          )}
-
-          {/* Subtle Floating Reopen Trigger when Panel is Closed */}
-          {!isSidebarOpen && !isFullscreen && !isFocusReadMode && (
+          {/* Subtle Floating Reopen / Merge-All Trigger when Main Panel is Closed or All Tabs Detached */}
+          {!isFullscreen && !isFocusReadMode && (!isSidebarOpen || attachedModes.length === 0) && (
             <button
               type="button"
-              onClick={() => setIsSidebarOpen(true)}
-              className="no-print absolute top-[54px] left-3 z-30 h-8 px-2.5 rounded-[3px] bg-[var(--studio-surface)]/95 backdrop-blur-sm border border-[var(--studio-border-strong)] text-[var(--studio-ink)] hover:border-[var(--studio-accent)] flex items-center gap-1.5 text-[12px] font-medium shadow-[0_6px_18px_rgba(0,0,0,0.14)] cursor-pointer transition-colors"
-              title="목차 · 원고 패널 열기 (Ctrl+\\ / Ctrl+B)"
-              aria-label="목차 패널 열기"
+              onClick={() => {
+                if (attachedModes.length === 0) {
+                  handleRedockAllSubPanels();
+                } else {
+                  setIsSidebarOpen(true);
+                  bringFloatingPanelToFront('main');
+                }
+              }}
+              className="no-print absolute top-[54px] left-3 z-40 h-8 px-2.5 rounded-[3px] bg-[var(--studio-surface)]/95 backdrop-blur-sm border border-[var(--studio-border-strong)] text-[var(--studio-ink)] hover:border-[var(--studio-accent)] flex items-center gap-1.5 text-[12px] font-medium shadow-[0_6px_18px_rgba(0,0,0,0.14)] cursor-pointer transition-colors"
+              title={
+                attachedModes.length === 0
+                  ? '분리된 패널을 모두 왼쪽 패널로 합체'
+                  : '목차 · 원고 패널 열기 (Ctrl+\\ / Ctrl+B)'
+              }
+              aria-label={attachedModes.length === 0 ? '패널 모두 합체' : '목차 패널 열기'}
             >
               <PanelLeft className="w-3.5 h-3.5 text-[var(--studio-accent)]" strokeWidth={1.6} />
-              <span>목차 패널</span>
+              <span>{attachedModes.length === 0 ? '패널 모두 합체' : '목차 패널'}</span>
             </button>
           )}
 
@@ -1905,6 +2244,8 @@ export default function App() {
                           onDuplicateObject={handleDuplicateSlideObject}
                           onDeleteObject={handleDeleteSlideObject}
                           onUpdateCanvasElement={handleUpdateCanvasElement}
+                          onBatchUpdateCanvasElements={handleBatchUpdateCanvasElements}
+                          onDeleteMultipleCanvasElements={handleRemoveMultipleCanvasElements}
                           onReorderCanvasElement={handleReorderCanvasElement}
                           onUpdateObjectLayout={handleUpdateObjectLayout}
                           onChangeChartType={handleUpdateChartTypeToCurrentSlide}
@@ -1993,6 +2334,8 @@ export default function App() {
                             onDuplicateObject={handleDuplicateSlideObject}
                             onDeleteObject={handleDeleteSlideObject}
                             onUpdateCanvasElement={handleUpdateCanvasElement}
+                            onBatchUpdateCanvasElements={handleBatchUpdateCanvasElements}
+                            onDeleteMultipleCanvasElements={handleRemoveMultipleCanvasElements}
                             onReorderCanvasElement={handleReorderCanvasElement}
                             onUpdateObjectLayout={handleUpdateObjectLayout}
                             onChangeChartType={handleUpdateChartTypeToCurrentSlide}
@@ -2143,6 +2486,9 @@ export default function App() {
                 activeSlide={activeSlide}
                 onApplyLayoutToCurrent={handleApplyLayoutToCurrent}
                 onChangeSlideAlign={handleChangeSlideAlign}
+                onUpdateSlideBackground={handleUpdateSlideBackground}
+                onApplyBackgroundToAllSlides={handleApplyBackgroundToAllSlides}
+                onResetAllBackgrounds={handleResetAllBackgrounds}
                 onAutoOptimizeAll={handleAutoOptimizeAllSlides}
                 onInsertIcon={handleInsertIconAtCursor}
                 onInsertCanvasElement={handleInsertCanvasElement}
@@ -2209,6 +2555,9 @@ export default function App() {
           onExportPdf={handleExportToPdf}
           isExportingPdf={isExportingPdf}
           pdfProgress={pdfProgress}
+          onExportPngZip={handleExportPngZip}
+          isExportingPng={isExportingPng}
+          pngProgress={pngProgress}
           onPrintVectorPdf={handlePrintVectorPdf}
           onDownloadMarkdown={handleDownloadRawMarkdown}
           docTitle={displayDocTitle}
@@ -2261,13 +2610,27 @@ export default function App() {
               currentFontSetId={activeFontSetId}
               onChangeFontSet={handleChangeFontSet}
             />
+
+            {/* Multi-Project Deck Library Modal */}
+            <ProjectLibraryModal
+              isOpen={isProjectLibraryOpen}
+              onClose={() => setIsProjectLibraryOpen(false)}
+              decks={decks}
+              activeDeckId={activeDeckId}
+              isGuestSession={isGuestSession}
+              onSelectDeck={handleSelectDeck}
+              onCreateDeck={handleCreateDeck}
+              onDuplicateDeck={handleDuplicateDeck}
+              onRenameDeck={handleRenameDeck}
+              onDeleteDeck={handleDeleteDeck}
+            />
           </>
         )}
 
       </div>
 
-      {/* PDF Offscreen Render Canvas */}
-      {isAuthenticated && isExportingPdf && (
+      {/* PDF & PNG Offscreen Render Canvas */}
+      {isAuthenticated && (isExportingPdf || isExportingPng) && (
         <div 
           id="pdf-offscreen-stage" 
           style={{

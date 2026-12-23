@@ -47,6 +47,9 @@ export interface ExportModalProps {
   onExportPdf: () => void;
   isExportingPdf: boolean;
   pdfProgress?: string;
+  onExportPngZip?: () => void;
+  isExportingPng?: boolean;
+  pngProgress?: string;
   onPrintVectorPdf?: () => void;
   onDownloadMarkdown: () => void;
   htmlSizeKb?: number;
@@ -108,6 +111,9 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
   onExportPdf,
   isExportingPdf,
   pdfProgress = '',
+  onExportPngZip,
+  isExportingPng = false,
+  pngProgress = '',
   onPrintVectorPdf,
   onDownloadMarkdown,
   htmlSizeKb = 0,
@@ -915,7 +921,7 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                       <button
                         type="button"
                         onClick={onExportPdf}
-                        disabled={isExportingPdf}
+                        disabled={isExportingPdf || isExportingPng}
                         className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] text-[14px] text-[var(--studio-ink)] transition-colors disabled:opacity-40 cursor-pointer font-medium whitespace-nowrap ${
                           !onPrintVectorPdf ? 'col-span-2' : ''
                         }`}
@@ -924,6 +930,25 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                         <span>{isExportingPdf ? (pdfProgress || '생성 중...') : '발표용 PDF 추출'}</span>
                       </button>
                     </div>
+
+                    {onExportPngZip && (
+                      <button
+                        type="button"
+                        onClick={onExportPngZip}
+                        disabled={isExportingPng || isExportingPdf}
+                        className="w-full flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] text-[14px] text-[var(--studio-ink)] transition-colors disabled:opacity-40 cursor-pointer font-medium whitespace-nowrap"
+                        title="모든 슬라이드를 고화질 16:9 PNG 파일로 묶어 ZIP으로 다운로드"
+                      >
+                        {isExportingPng ? (
+                          <Loader2 className="w-4 h-4 text-[var(--studio-accent)] animate-spin shrink-0" />
+                        ) : (
+                          <ImageIcon className="w-4 h-4 text-[var(--studio-accent)] shrink-0" />
+                        )}
+                        <span className="truncate">
+                          {isExportingPng ? (pngProgress || 'PNG 생성 중...') : '슬라이드별 PNG 일괄 다운로드 (.zip)'}
+                        </span>
+                      </button>
+                    )}
                   </section>
 
                   {/* Group 3: Markdown Script */}

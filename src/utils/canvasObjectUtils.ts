@@ -448,3 +448,154 @@ export function buildConnectorGeometry(el: SlideCanvasElement): ConnectorSvgGeom
     endHeadPoints,
   };
 }
+
+export interface ElementBoundingBox {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  width: number;
+  height: number;
+  centerX: number;
+  centerY: number;
+}
+
+export function getElementBoundingBox(el: SlideCanvasElement): ElementBoundingBox {
+  if (isConnectorElementKind(el.kind)) {
+    const x1 = el.x;
+    const y1 = el.y;
+    const x2 = el.x2 ?? el.x + el.width;
+    const y2 = el.y2 ?? el.y + el.height;
+    const left = Math.min(x1, x2);
+    const top = Math.min(y1, y2);
+    const right = Math.max(x1, x2);
+    const bottom = Math.max(y1, y2);
+    return {
+      left,
+      top,
+      right,
+      bottom,
+      width: right - left,
+      height: bottom - top,
+      centerX: (left + right) / 2,
+      centerY: (top + bottom) / 2,
+    };
+  }
+  const left = el.x;
+  const top = el.y;
+  const right = el.x + el.width;
+  const bottom = el.y + el.height;
+  return {
+    left,
+    top,
+    right,
+    bottom,
+    width: el.width,
+    height: el.height,
+    centerX: left + el.width / 2,
+    centerY: top + el.height / 2,
+  };
+}
+
+function buildTranslatePatch(
+  el: SlideCanvasElement,
+  dx: number,
+  dy: number
+): Partial<SlideCanvasElement> {
+  const rdx = Math.round(dx);
+  const rdy = Math.round(dy);
+  if (isConnectorElementKind(el.kind)) {
+    const x2 = el.x2 ?? el.x + el.width;
+    const y2 = el.y2 ?? el.y + el.height;
+    return {
+      x: el.x + rdx,
+      y: el.y + rdy,
+      x2: x2 + rdx,
+      y2: y2 + rdy,
+    };
+  }
+  return {
+    x: el.x + rdx,
+    y: el.y + rdy,
+  };
+}
+
+export type CanvasAlignMode = 'left' | 'center-x' | 'right' | 'top' | 'center-y' | 'bottom';
+
+export function computeAlignElementsPatches(
+  elements: SlideCanvasElement[],
+  mode: CanvasAlignMode
+): Record<string, Partial<SlideCanvasElement>> {
+  if (elements.length < 2) return {};
+  const boxes = elements.map((el) => ({ el, box: getElementBoundingBox(el) }));
+  const groupLeft = Math.min(...boxes.map((b) => b.box.left));
+  const groupRight = Math.max(...boxes.map((b) => b.box.right));
+  const groupTop = Math.min(...boxes.map((b) => b.box.top));
+  const groupBottom = Math.max(...boxes.map((b) => b.box.bottom));
+  const groupCenterX = (groupLeft + groupRight) / 2;
+  const groupCenterY = (groupTop + groupBottom) / 2;
+
+  const patches: Record<string, Partial<SlideCanvasElement>> = {};
+  for (const { el, box } of boxes) {
+    let dx = 0;
+    let dy = 0;
+    if (mode === 'left') dx = groupLeft - box.left;
+    else if (mode === 'center-x') dx = groupCenterX - box.centerX;
+    else if (mode === 'right') dx = groupRight - box.right;
+    else if (mode === 'top') dy = groupTop - box.top;
+    else if (mode === 'center-y') dy = groupCenterY - box.centerY;
+    else if (mode === 'bottom') dy = groupBottom - box.bottom;
+    if (Math.abs(dx) >= 0.5 || Math.abs(dy) >= 0.5) {
+      patches[el.id] = buildTranslatePatch(el, dx, dy);
+    }
+  }
+  return patches;
+}
+
+export function computeDistributeElementsPatches(
+  elements: SlideCanvasElement[],
+  axis: 'horizontal' | 'vertical'
+): Record<string, Partial<SlideCanvasElement>> {
+  if (elements.length < 3) return {};
+  const items = elements.map((el) => ({ el, box: getElementBoundingBox(el) }));
+  const patches: Record<string, Partial<SlideCanvasElement>> = {};
+
+  if (axis === 'horizontal') {
+    items.sort((a, b) => a.box.left - b.box.left);
+    const minLeft = items[0].box.left;
+    const maxRight = items[items.length - 1].box.right;
+    const totalWidths = items.reduce((sum, item) => sum + item.box.width, 0);
+    const gap = (maxRight - minLeft - totalWidths) / (items.length - 1);
+    let cursor = minLeft;
+    for (let i = 0; i < items.length; i++) {
+      const { el, box } = items[i];
+      if (i > 0 && i < items.length - 1) {
+        const dx = cursor - box.left;
+        if (Math.abs(dx) >= 0.5) {
+          patches[el.id] = buildTranslatePatch(el, dx, 0);
+        }
+      }
+      cursor += box.width + gap;
+    }
+  } else {
+    items.sort((a, b) => a.box.top - b.box.top);
+    const minTop = items[0].box.top;
+    const maxBottom = items[items.length - 1].box.bottom;
+    const totalHeights = items.reduce((sum, item) => sum + item.box.height, 0);
+    const gap = (maxBottom - minTop - totalHeights) / (items.length - 1);
+    let cursor = minTop;
+    for (let i = 0; i < items.length; i++) {
+      const { el, box } = items[i];
+      if (i > 0 && i < items.length - 1) {
+        const dy = cursor - box.top;
+        if (Math.abs(dy) >= 0.5) {
+          patches[el.id] = buildTranslatePatch(el, 0, dy);
+        }
+      }
+      cursor += box.height + gap;
+    }
+  }
+
+  return patches;
+}
+

@@ -17,6 +17,10 @@ import {
   Maximize2,
   RotateCcw,
   X,
+  PanelLeft,
+  PictureInPicture2,
+  ExternalLink,
+  ArrowDownToLine,
 } from 'lucide-react';
 import { SlideData, SlideTheme, ThemeId, CuratedFontSetId, ActiveTextCursorTarget } from '../types';
 import { findSlideRangeInMarkdown } from '../utils/slideUtils';
@@ -29,6 +33,8 @@ import { SlideThumbnail } from './SlideThumbnail';
 export type SidebarViewMode = 'outline' | 'tiptap' | 'markdown';
 
 export interface FloatingPanelControls {
+  isDocked?: boolean;
+  onToggleDockMode?: () => void;
   isMinimized: boolean;
   onToggleMinimize: () => void;
   onResetPosition: () => void;
@@ -55,6 +61,13 @@ export interface LeftSidebarProps {
   onCursorTargetChange?: (target: ActiveTextCursorTarget | null) => void;
   onRegisterTiptapInsert?: (fn: ((token: string) => boolean) | null) => void;
   floatingControls?: FloatingPanelControls;
+  standaloneMode?: SidebarViewMode;
+  detachedModes?: SidebarViewMode[];
+  onDetachMode?: (mode: SidebarViewMode) => void;
+  onRedockMode?: (mode: SidebarViewMode) => void;
+  onRedockAll?: () => void;
+  onFocusDetachedMode?: (mode: SidebarViewMode) => void;
+  onRequestEditSlide?: (idx: number) => void;
 }
 
 const SLIDE_TYPE_LABEL_MAP: Record<string, string> = {
@@ -95,13 +108,21 @@ export function LeftSidebar({
   onCursorTargetChange,
   onRegisterTiptapInsert,
   floatingControls,
+  standaloneMode,
+  detachedModes = [],
+  onDetachMode,
+  onRedockMode,
+  onRedockAll,
+  onFocusDetachedMode,
+  onRequestEditSlide,
 }: LeftSidebarProps) {
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const [internalMode, setInternalMode] = useState<SidebarViewMode>('outline');
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
-  const editorMode = viewMode ?? internalMode;
+  const editorMode = standaloneMode ?? viewMode ?? internalMode;
   const setEditorMode = (next: SidebarViewMode | ((prev: SidebarViewMode) => SidebarViewMode)) => {
+    if (standaloneMode) return;
     const resolved = typeof next === 'function' ? next(editorMode) : next;
     setInternalMode(resolved);
     onChangeViewMode?.(resolved);
@@ -236,7 +257,9 @@ export function LeftSidebar({
     { id: 'markdown', label: '마크다운', title: '마크다운 원문 에디터', icon: <Code2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} /> },
   ];
 
-  const isMinimized = Boolean(floatingControls?.isMinimized);
+  const standaloneMeta = standaloneMode ? modeTabs.find((t) => t.id === standaloneMode) : null;
+  const isActiveModeDetached = !standaloneMode && detachedModes.includes(editorMode);
+  const isMinimized = Boolean(floatingControls?.isMinimized) && !floatingControls?.isDocked;
 
   return (
     <div
@@ -255,17 +278,27 @@ export function LeftSidebar({
       {/* Draggable Floating Window Title Bar */}
       {floatingControls && (
         <div
-          onPointerDown={floatingControls.onStartDrag}
-          onDoubleClick={floatingControls.onResetPosition}
-          title="드래그하여 창 이동 · 더블클릭 시 기본 위치 복원"
-          className={`h-8 px-2.5 bg-[var(--studio-surface-alt)] flex items-center justify-between gap-2 shrink-0 cursor-grab active:cursor-grabbing select-none ${
-            isMinimized ? '' : 'border-b border-[var(--studio-border)]'
-          }`}
+          onPointerDown={floatingControls.isDocked ? undefined : floatingControls.onStartDrag}
+          onDoubleClick={floatingControls.isDocked ? undefined : floatingControls.onResetPosition}
+          title={
+            floatingControls.isDocked
+              ? '좌측 고정 패널 (우측 경계 드래그로 너비 조절)'
+              : '드래그하여 창 이동 · 더블클릭 시 기본 위치 복원'
+          }
+          className={`h-8 px-2.5 bg-[var(--studio-surface-alt)] flex items-center justify-between gap-2 shrink-0 select-none ${
+            floatingControls.isDocked ? '' : 'cursor-grab active:cursor-grabbing'
+          } ${isMinimized && !floatingControls.isDocked ? '' : 'border-b border-[var(--studio-border)]'}`}
         >
           <div className="flex items-center gap-1.5 min-w-0">
-            <GripHorizontal className="w-3.5 h-3.5 opacity-55 shrink-0" strokeWidth={1.5} />
+            {standaloneMeta ? (
+              <span className="text-[var(--studio-accent)] shrink-0">{standaloneMeta.icon}</span>
+            ) : floatingControls.isDocked ? (
+              <PanelLeft className="w-3.5 h-3.5 opacity-55 shrink-0" strokeWidth={1.5} />
+            ) : (
+              <GripHorizontal className="w-3.5 h-3.5 opacity-55 shrink-0" strokeWidth={1.5} />
+            )}
             <span className="text-[12px] font-medium text-[var(--studio-ink)] truncate">
-              탐색 · 원고 패널
+              {standaloneMeta ? standaloneMeta.label : '탐색 · 원고 패널'}
             </span>
             <span className="text-[11px] font-mono opacity-50 tabular-nums shrink-0">
               {String(currentSlideIdx + 1).padStart(2, '0')}/{String(slides.length).padStart(2, '0')}
@@ -276,33 +309,76 @@ export function LeftSidebar({
             className="flex items-center gap-0.5 shrink-0"
             onPointerDown={(e) => e.stopPropagation()}
           >
-            <button
-              type="button"
-              onClick={floatingControls.onResetPosition}
-              title="창 위치·크기 초기화"
-              aria-label="플로팅 패널 위치 초기화"
-              className="w-6 h-6 rounded-[3px] flex items-center justify-center opacity-55 hover:opacity-100 hover:bg-current/8 transition-colors cursor-pointer"
-            >
-              <RotateCcw className="w-3 h-3" strokeWidth={1.6} />
-            </button>
-            <button
-              type="button"
-              onClick={floatingControls.onToggleMinimize}
-              title={isMinimized ? '패널 펼치기' : '패널 최소화'}
-              aria-label={isMinimized ? '플로팅 패널 펼치기' : '플로팅 패널 최소화'}
-              className="w-6 h-6 rounded-[3px] flex items-center justify-center opacity-55 hover:opacity-100 hover:bg-current/8 transition-colors cursor-pointer"
-            >
-              {isMinimized ? (
-                <Maximize2 className="w-3 h-3" strokeWidth={1.6} />
-              ) : (
-                <Minus className="w-3 h-3" strokeWidth={1.6} />
-              )}
-            </button>
+            {standaloneMode && onRedockMode && (
+              <button
+                type="button"
+                onClick={() => onRedockMode(standaloneMode)}
+                title="왼쪽 패널에 합체"
+                aria-label={`${standaloneMeta?.label || ''} 패널 합체`}
+                className="h-6 px-1.5 rounded-[3px] flex items-center gap-1 text-[11px] font-medium text-[var(--studio-ink)] opacity-75 hover:opacity-100 hover:bg-current/8 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <ArrowDownToLine className="w-3 h-3 text-[var(--studio-accent)]" strokeWidth={1.7} />
+                <span>합체</span>
+              </button>
+            )}
+            {!standaloneMode && detachedModes.length > 0 && onRedockAll && (
+              <button
+                type="button"
+                onClick={onRedockAll}
+                title="분리된 패널 모두 합체"
+                aria-label="분리된 패널 모두 합체"
+                className="h-6 px-1.5 rounded-[3px] flex items-center gap-1 text-[11px] font-medium text-[var(--studio-ink)] opacity-75 hover:opacity-100 hover:bg-current/8 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <ArrowDownToLine className="w-3 h-3 text-[var(--studio-accent)]" strokeWidth={1.7} />
+                <span>모두 합체</span>
+              </button>
+            )}
+            {!standaloneMode && floatingControls.onToggleDockMode && (
+              <button
+                type="button"
+                onClick={floatingControls.onToggleDockMode}
+                title={floatingControls.isDocked ? '플로팅 윈도우로 전환' : '좌측에 고정하기'}
+                aria-label={floatingControls.isDocked ? '플로팅 윈도우로 전환' : '좌측에 고정하기'}
+                className="w-6 h-6 rounded-[3px] flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-current/8 transition-colors cursor-pointer"
+              >
+                {floatingControls.isDocked ? (
+                  <PictureInPicture2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                ) : (
+                  <PanelLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+                )}
+              </button>
+            )}
+            {!floatingControls.isDocked && (
+              <>
+                <button
+                  type="button"
+                  onClick={floatingControls.onResetPosition}
+                  title="창 위치·크기 초기화"
+                  aria-label="플로팅 패널 위치 초기화"
+                  className="w-6 h-6 rounded-[3px] flex items-center justify-center opacity-55 hover:opacity-100 hover:bg-current/8 transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" strokeWidth={1.6} />
+                </button>
+                <button
+                  type="button"
+                  onClick={floatingControls.onToggleMinimize}
+                  title={isMinimized ? '패널 펼치기' : '패널 최소화'}
+                  aria-label={isMinimized ? '플로팅 패널 펼치기' : '플로팅 패널 최소화'}
+                  className="w-6 h-6 rounded-[3px] flex items-center justify-center opacity-55 hover:opacity-100 hover:bg-current/8 transition-colors cursor-pointer"
+                >
+                  {isMinimized ? (
+                    <Maximize2 className="w-3 h-3" strokeWidth={1.6} />
+                  ) : (
+                    <Minus className="w-3 h-3" strokeWidth={1.6} />
+                  )}
+                </button>
+              </>
+            )}
             <button
               type="button"
               onClick={floatingControls.onClose}
-              title="패널 닫기 (Ctrl+\\ / Ctrl+B)"
-              aria-label="플로팅 패널 닫기"
+              title={standaloneMode ? '창 닫고 왼쪽 패널에 합체' : '패널 닫기 (Ctrl+\\ / Ctrl+B)'}
+              aria-label={standaloneMode ? `${standaloneMeta?.label || ''} 창 닫고 합체` : '목차 패널 닫기'}
               className="w-6 h-6 rounded-[3px] flex items-center justify-center opacity-55 hover:opacity-100 hover:bg-current/8 transition-colors cursor-pointer"
             >
               <X className="w-3.5 h-3.5" strokeWidth={1.6} />
@@ -311,50 +387,130 @@ export function LeftSidebar({
         </div>
       )}
 
-      {/* Equal 3-Column Navigation Header Rail */}
+      {/* Equal 3-Column Navigation Header Rail (hidden in standalone detached windows) */}
       {!isMinimized && (
         <>
-          <nav
-            className="grid grid-cols-3 divide-x divide-[var(--studio-border)] border-b border-[var(--studio-border)] bg-[var(--studio-surface-alt)] shrink-0"
-            aria-label="사이드바 보기 전환"
-          >
-            {modeTabs.map((tab) => {
-              const isActive = editorMode === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => {
-                    setEditorMode(tab.id);
-                    if (tab.id === 'outline') {
-                      onEditingFocusChange?.(false);
-                    }
-                  }}
-                  title={tab.title}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={`relative flex items-center justify-center gap-1.5 py-2.5 px-2 text-[13px] font-medium whitespace-nowrap transition-all duration-150 cursor-pointer focus-visible:outline-1 focus-visible:outline-inset focus-visible:outline-[var(--studio-accent)] ${
-                    isActive
-                      ? 'bg-[var(--studio-surface)] text-[var(--studio-ink)] opacity-100'
-                      : 'text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6'
-                  }`}
-                >
-                  <span className={isActive ? 'text-[var(--studio-accent)]' : ''}>
-                    {tab.icon}
-                  </span>
-                  <span>{tab.label}</span>
-                  <span
-                    aria-hidden="true"
-                    className={`absolute left-0 right-0 bottom-0 h-[2px] bg-[var(--studio-accent)] transition-opacity duration-150 ${
-                      isActive ? 'opacity-100' : 'opacity-0'
+          {!standaloneMode && (
+            <nav
+              className="grid grid-cols-3 divide-x divide-[var(--studio-border)] border-b border-[var(--studio-border)] bg-[var(--studio-surface-alt)] shrink-0"
+              aria-label="사이드바 보기 전환"
+            >
+              {modeTabs.map((tab) => {
+                const isDetached = detachedModes.includes(tab.id);
+                const isActive = !isDetached && editorMode === tab.id;
+                return (
+                  <div
+                    key={tab.id}
+                    className={`group/tab relative flex items-center transition-all duration-150 ${
+                      isActive
+                        ? 'bg-[var(--studio-surface)] text-[var(--studio-ink)]'
+                        : isDetached
+                        ? 'bg-[var(--studio-surface-alt)] text-[var(--studio-ink-muted)]'
+                        : 'text-[var(--studio-ink)] opacity-70 hover:opacity-100 hover:bg-current/6'
                     }`}
-                  />
-                </button>
-              );
-            })}
-          </nav>
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (isDetached) {
+                          onFocusDetachedMode?.(tab.id);
+                          return;
+                        }
+                        setEditorMode(tab.id);
+                        if (tab.id === 'outline') {
+                          onEditingFocusChange?.(false);
+                        }
+                      }}
+                      title={isDetached ? `${tab.label} (분리됨 · 클릭하여 앞으로 가져오기)` : tab.title}
+                      aria-current={isActive ? 'page' : undefined}
+                      className="flex-1 min-w-0 flex items-center justify-center gap-1 py-2.5 pl-2 pr-1 text-[12.5px] font-medium whitespace-nowrap cursor-pointer focus-visible:outline-1 focus-visible:outline-inset focus-visible:outline-[var(--studio-accent)]"
+                    >
+                      <span className={isActive ? 'text-[var(--studio-accent)]' : isDetached ? 'opacity-50' : ''}>
+                        {tab.icon}
+                      </span>
+                      <span className={`truncate ${isDetached ? 'opacity-65' : ''}`}>{tab.label}</span>
+                      {isDetached && (
+                        <span
+                          aria-label="분리됨"
+                          className="w-1.5 h-1.5 rounded-full bg-[var(--studio-accent)] shrink-0 ml-0.5"
+                        />
+                      )}
+                    </button>
+
+                    {isDetached && onRedockMode && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onRedockMode(tab.id);
+                        }}
+                        title={`${tab.label} 왼쪽 패널로 합체`}
+                        aria-label={`${tab.label} 합체`}
+                        className="w-5 h-5 mr-1 rounded-[2px] flex items-center justify-center text-[var(--studio-accent)] opacity-75 hover:opacity-100 hover:bg-[var(--studio-surface-hover)] transition-all cursor-pointer shrink-0"
+                      >
+                        <ArrowDownToLine className="w-3 h-3" strokeWidth={1.7} />
+                      </button>
+                    )}
+
+                    {!isDetached && onDetachMode && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDetachMode(tab.id);
+                        }}
+                        title={`${tab.label} 별도 플로팅 창으로 분리`}
+                        aria-label={`${tab.label} 분리`}
+                        className={`w-5 h-5 mr-1 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-muted)] hover:text-[var(--studio-accent)] hover:bg-[var(--studio-surface-hover)] transition-all cursor-pointer shrink-0 ${
+                          isActive ? 'opacity-65 hover:opacity-100' : 'opacity-0 group-hover/tab:opacity-75 focus-visible:opacity-100'
+                        }`}
+                      >
+                        <ExternalLink className="w-3 h-3" strokeWidth={1.6} />
+                      </button>
+                    )}
+
+                    <span
+                      aria-hidden="true"
+                      className={`absolute left-0 right-0 bottom-0 h-[2px] bg-[var(--studio-accent)] transition-opacity duration-150 ${
+                        isActive ? 'opacity-100' : 'opacity-0'
+                      }`}
+                    />
+                  </div>
+                );
+              })}
+            </nav>
+          )}
 
           {/* Workspace Content */}
           <div className="flex-1 flex flex-col min-h-0 px-4 pt-3 pb-4 gap-3 overflow-hidden">
+        {isActiveModeDetached ? (
+          <div className="flex-1 flex flex-col items-center justify-center text-center gap-3 px-4">
+            <p className="text-[13px] font-medium text-[var(--studio-ink-muted)]">
+              이 패널은 현재 별도 플로팅 창으로 분리되어 있습니다.
+            </p>
+            <div className="flex items-center gap-2">
+              {onFocusDetachedMode && (
+                <button
+                  type="button"
+                  onClick={() => onFocusDetachedMode(editorMode)}
+                  className="h-8 px-3 rounded-[3px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)] hover:bg-[var(--studio-surface-hover)] text-[12px] font-medium text-[var(--studio-ink)] cursor-pointer transition-colors whitespace-nowrap"
+                >
+                  창 앞으로
+                </button>
+              )}
+              {onRedockMode && (
+                <button
+                  type="button"
+                  onClick={() => onRedockMode(editorMode)}
+                  className="h-8 px-3 rounded-[3px] border border-[var(--studio-accent)] text-[12px] font-medium text-[var(--studio-accent)] hover:bg-[var(--studio-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+                >
+                  다시 합체
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+        <>
         {/* View 0: Sejong Editorial Program Index */}
         {editorMode === 'outline' && (
           <div className="flex-1 flex flex-col min-h-0 overflow-y-auto custom-scrollbar pr-1">
@@ -399,7 +555,11 @@ export function LeftSidebar({
                       onClick={() => setCurrentSlideIdx(idx)}
                       onDoubleClick={() => {
                         setCurrentSlideIdx(idx);
-                        setEditorMode('tiptap');
+                        if (onRequestEditSlide) {
+                          onRequestEditSlide(idx);
+                        } else {
+                          setEditorMode('tiptap');
+                        }
                       }}
                       className="w-full text-left pl-2.5 pr-2 py-2 flex items-center gap-3 cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] rounded-[4px]"
                     >
@@ -478,7 +638,11 @@ export function LeftSidebar({
                         onClick={(e) => {
                           e.stopPropagation();
                           setCurrentSlideIdx(idx);
-                          setEditorMode('tiptap');
+                          if (onRequestEditSlide) {
+                            onRequestEditSlide(idx);
+                          } else {
+                            setEditorMode('tiptap');
+                          }
                         }}
                         title="편집"
                         aria-label="슬라이드 편집"
@@ -643,6 +807,8 @@ export function LeftSidebar({
               spellCheck={false}
             />
           </div>
+        )}
+        </>
         )}
           </div>
         </>

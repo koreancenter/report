@@ -25,10 +25,13 @@ interface CanvasObjectsLayerProps {
   headingFontFamily: string;
   editable: boolean;
   selectedElementId: string | null;
+  selectedElementIds?: string[];
   editingElementId: string | null;
   onRequestEditElement: (id: string | null) => void;
   onSelectObject: (obj: SelectedSlideObject, anchorEl: HTMLElement | null) => void;
+  onToggleSelectElement?: (el: SlideCanvasElement, anchorEl: HTMLElement | null) => void;
   onUpdateElement: (elementId: string, patch: Partial<SlideCanvasElement>) => void;
+  onBatchUpdateElements?: (patchesById: Record<string, Partial<SlideCanvasElement>>) => void;
   onAnchorMoved?: (elementId: string, anchorEl: HTMLElement | null) => void;
   onInteractionEnd?: () => void;
   onSnapGuidesChange?: (guides: SnapGuidesState | null) => void;
@@ -64,10 +67,13 @@ export const CanvasObjectsLayer: React.FC<CanvasObjectsLayerProps> = ({
   headingFontFamily,
   editable,
   selectedElementId,
+  selectedElementIds = [],
   editingElementId,
   onRequestEditElement,
   onSelectObject,
+  onToggleSelectElement,
   onUpdateElement,
+  onBatchUpdateElements,
   onAnchorMoved,
   onInteractionEnd,
   onSnapGuidesChange,
@@ -133,14 +139,30 @@ export const CanvasObjectsLayer: React.FC<CanvasObjectsLayerProps> = ({
       if (e.button !== 0) return;
       e.stopPropagation();
       window.getSelection()?.removeAllRanges();
-      selectElement(el);
+
+      if (e.shiftKey && onToggleSelectElement) {
+        onToggleSelectElement(el, elementRefs.current[el.id] || null);
+        return;
+      }
+
+      const isAlreadyInMulti = selectedElementIds.length > 1 && selectedElementIds.includes(el.id);
+      if (!isAlreadyInMulti) {
+        selectElement(el);
+      }
+
+      const groupIds = isAlreadyInMulti ? selectedElementIds : [el.id];
+      const groupElements = elements.filter((item) => groupIds.includes(item.id));
+      const initialPositions = new Map<string, SlideCanvasElement>();
+      for (const item of groupElements) {
+        initialPositions.set(item.id, item);
+      }
 
       const startClientX = e.clientX;
       const startClientY = e.clientY;
       const { slideEl, scaleX, scaleY } = getSlideCanvasScale(layerRef.current);
-      const targets = collectSlideSnapTargets(slideEl, { elementId: el.id });
+      const targets = !isAlreadyInMulti ? collectSlideSnapTargets(slideEl, { elementId: el.id }) : null;
       let hasMoved = false;
-      let latestPatch: Partial<SlideCanvasElement> = { x: el.x, y: el.y };
+      let latestPatches: Record<string, Partial<SlideCanvasElement>> = {};
 
       activeInteractionRef.current = true;
 
@@ -152,23 +174,45 @@ export const CanvasObjectsLayer: React.FC<CanvasObjectsLayerProps> = ({
         }
         hasMoved = true;
 
-        let nextX = clampCanvasX(el.x + rawDx);
-        let nextY = clampCanvasY(el.y + rawDy);
+        let dx = rawDx;
+        let dy = rawDy;
 
-        if (!moveEvt.altKey) {
+        if (targets && !moveEvt.altKey) {
+          const proposedX = clampCanvasX(el.x + rawDx);
+          const proposedY = clampCanvasY(el.y + rawDy);
           const snap = solveBoxMoveSnap(
-            { x: nextX, y: nextY, width: el.width, height: el.height },
+            { x: proposedX, y: proposedY, width: el.width, height: el.height },
             targets
           );
-          nextX = clampCanvasX(nextX + snap.dx);
-          nextY = clampCanvasY(nextY + snap.dy);
+          dx = proposedX + snap.dx - el.x;
+          dy = proposedY + snap.dy - el.y;
           onSnapGuidesChange?.(snap.guides);
         } else {
           onSnapGuidesChange?.(null);
         }
 
-        latestPatch = { x: nextX, y: nextY };
-        setLiveOverrides((prev) => ({ ...prev, [el.id]: latestPatch }));
+        const nextPatches: Record<string, Partial<SlideCanvasElement>> = {};
+        for (const item of groupElements) {
+          const orig = initialPositions.get(item.id) || item;
+          if (isConnectorElementKind(orig.kind)) {
+            const x2Orig = orig.x2 ?? orig.x + orig.width;
+            const y2Orig = orig.y2 ?? orig.y + orig.height;
+            nextPatches[item.id] = {
+              x: clampCanvasX(orig.x + dx),
+              y: clampCanvasY(orig.y + dy),
+              x2: clampCanvasX(x2Orig + dx),
+              y2: clampCanvasY(y2Orig + dy),
+            };
+          } else {
+            nextPatches[item.id] = {
+              x: clampCanvasX(orig.x + dx),
+              y: clampCanvasY(orig.y + dy),
+            };
+          }
+        }
+
+        latestPatches = nextPatches;
+        setLiveOverrides((prev) => ({ ...prev, ...nextPatches }));
       };
 
       const onPointerUp = () => {
@@ -179,12 +223,16 @@ export const CanvasObjectsLayer: React.FC<CanvasObjectsLayerProps> = ({
         onSnapGuidesChange?.(null);
         setLiveOverrides((prev) => {
           const next = { ...prev };
-          delete next[el.id];
+          for (const id of groupIds) delete next[id];
           return next;
         });
         if (hasMoved) {
           onInteractionEnd?.();
-          onUpdateElement(el.id, latestPatch);
+          if (isAlreadyInMulti && onBatchUpdateElements) {
+            onBatchUpdateElements(latestPatches);
+          } else if (latestPatches[el.id]) {
+            onUpdateElement(el.id, latestPatches[el.id]);
+          }
         }
       };
 
@@ -192,7 +240,18 @@ export const CanvasObjectsLayer: React.FC<CanvasObjectsLayerProps> = ({
       window.addEventListener('pointerup', onPointerUp);
       window.addEventListener('pointercancel', onPointerUp);
     },
-    [editable, editingElementId, selectElement, onUpdateElement, onInteractionEnd, onSnapGuidesChange]
+    [
+      editable,
+      editingElementId,
+      selectedElementIds,
+      elements,
+      onToggleSelectElement,
+      selectElement,
+      onUpdateElement,
+      onBatchUpdateElements,
+      onInteractionEnd,
+      onSnapGuidesChange,
+    ]
   );
 
   const startBoxResize = useCallback(
@@ -390,6 +449,10 @@ export const CanvasObjectsLayer: React.FC<CanvasObjectsLayerProps> = ({
       if (e.button !== 0) return;
       e.stopPropagation();
       window.getSelection()?.removeAllRanges();
+      if (e.shiftKey && onToggleSelectElement) {
+        onToggleSelectElement(el, elementRefs.current[el.id] || null);
+        return;
+      }
       selectElement(el);
 
       const x1Orig = el.x;
@@ -463,7 +526,7 @@ export const CanvasObjectsLayer: React.FC<CanvasObjectsLayerProps> = ({
       window.addEventListener('pointerup', onPointerUp);
       window.addEventListener('pointercancel', onPointerUp);
     },
-    [editable, selectElement, onUpdateElement, onInteractionEnd, onSnapGuidesChange]
+    [editable, selectElement, onToggleSelectElement, onUpdateElement, onInteractionEnd, onSnapGuidesChange]
   );
 
   const startConnectorEndpoint = useCallback(
@@ -571,7 +634,9 @@ export const CanvasObjectsLayer: React.FC<CanvasObjectsLayerProps> = ({
         const el: SlideCanvasElement = liveOverrides[rawEl.id]
           ? { ...rawEl, ...liveOverrides[rawEl.id] }
           : rawEl;
-        const isSelected = editable && selectedElementId === el.id;
+        const isPrimarySelected = editable && selectedElementId === el.id;
+        const isMultiSelected = editable && selectedElementIds.includes(el.id);
+        const isSelected = isPrimarySelected || isMultiSelected;
         const isEditingText = editable && editingElementId === el.id;
         const colors = resolveCanvasElementColors(el.color, el.fillStyle, themePalette);
 
@@ -654,7 +719,7 @@ export const CanvasObjectsLayer: React.FC<CanvasObjectsLayerProps> = ({
                 )}
               </svg>
 
-              {isSelected && (
+              {isPrimarySelected && selectedElementIds.length <= 1 && (
                 <>
                   <button
                     type="button"
@@ -855,37 +920,45 @@ export const CanvasObjectsLayer: React.FC<CanvasObjectsLayerProps> = ({
               </div>
             )}
 
-            {/* Selection Bounding Chrome: 8 Resize Handles + Top Rotation Handle */}
+            {/* Selection Bounding Chrome: Multi-Select Ring or 8 Resize Handles + Top Rotation Handle */}
             {isSelected && !isEditingText && (
               <div
                 aria-hidden="true"
-                className="absolute inset-0 pointer-events-none border-2 border-[var(--studio-accent)] rounded-[1px]"
+                className={`absolute inset-0 pointer-events-none rounded-[1px] ${
+                  selectedElementIds.length > 1
+                    ? 'border-2 border-dashed border-[var(--studio-accent)]'
+                    : 'border-2 border-[var(--studio-accent)]'
+                }`}
               >
-                {/* Rotation Handle */}
-                <div
-                  className="absolute left-1/2 -translate-x-1/2 flex flex-col items-center pointer-events-none"
-                  style={{ top: '-32px' }}
-                >
-                  <button
-                    type="button"
-                    aria-label="회전"
-                    onPointerDown={(e) => startBoxRotate(e, el)}
-                    onClick={(e) => e.stopPropagation()}
-                    className="w-3.5 h-3.5 rounded-full bg-white border-2 border-[var(--studio-accent)] shadow-sm pointer-events-auto cursor-grab active:cursor-grabbing hover:scale-125 transition-transform"
-                  />
-                  <div className="w-px h-4 bg-[var(--studio-accent)]" />
-                </div>
+                {selectedElementIds.length <= 1 && (
+                  <>
+                    {/* Rotation Handle */}
+                    <div
+                      className="absolute left-1/2 -translate-x-1/2 flex flex-col items-center pointer-events-none"
+                      style={{ top: '-32px' }}
+                    >
+                      <button
+                        type="button"
+                        aria-label="회전"
+                        onPointerDown={(e) => startBoxRotate(e, el)}
+                        onClick={(e) => e.stopPropagation()}
+                        className="w-3.5 h-3.5 rounded-full bg-white border-2 border-[var(--studio-accent)] shadow-sm pointer-events-auto cursor-grab active:cursor-grabbing hover:scale-125 transition-transform"
+                      />
+                      <div className="w-px h-4 bg-[var(--studio-accent)]" />
+                    </div>
 
-                {/* 8 Corner & Edge Resize Handles */}
-                {RESIZE_HANDLES.map((h) => (
-                  <div
-                    key={h.dir}
-                    onPointerDown={(e) => startBoxResize(e, el, h.dir)}
-                    onClick={(e) => e.stopPropagation()}
-                    style={{ ...h.style, cursor: h.cursor }}
-                    className="absolute w-2.5 h-2.5 bg-white border-[1.5px] border-[var(--studio-accent)] rounded-[1px] pointer-events-auto shadow-xs hover:scale-125 transition-transform"
-                  />
-                ))}
+                    {/* 8 Corner & Edge Resize Handles */}
+                    {RESIZE_HANDLES.map((h) => (
+                      <div
+                        key={h.dir}
+                        onPointerDown={(e) => startBoxResize(e, el, h.dir)}
+                        onClick={(e) => e.stopPropagation()}
+                        style={{ ...h.style, cursor: h.cursor }}
+                        className="absolute w-2.5 h-2.5 bg-white border-[1.5px] border-[var(--studio-accent)] rounded-[1px] pointer-events-auto shadow-xs hover:scale-125 transition-transform"
+                      />
+                    ))}
+                  </>
+                )}
               </div>
             )}
           </div>
