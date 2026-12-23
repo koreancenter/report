@@ -766,8 +766,6 @@ export default function App() {
     closeAllModals
   } = useStudioModals();
 
-  const [isSlidesDrawerOpen, setIsSlidesDrawerOpen] = useState(false);
-
   useEffect(() => {
     const handleOpenImageDrawer = () => {
       setIsImageGalleryOpen(true);
@@ -2454,22 +2452,10 @@ export default function App() {
             {/* Anchored Bottom Control Dock */}
             {!isFullscreen && !isFocusReadMode && (
               <BottomDock
-                slides={displaySlides}
-                onSelectSlide={changeSlideIdx}
                 onAddSlide={handleAddSlide}
                 onAddSlideAfter={handleAddSlideAfter}
                 onDuplicateSlide={handleDuplicateSlide}
                 onDeleteSlide={handleDeleteSlide}
-                onMoveSlideUp={handleMoveSlideUp}
-                onMoveSlideDown={handleMoveSlideDown}
-                draggedIdx={draggedIdx}
-                dragOverIdx={dragOverIdx}
-                handleDragStart={handleDragStart}
-                handleDragOver={handleDragOver}
-                handleDragEnd={handleDragEnd}
-                handleDrop={handleDrop}
-                isSlidesDrawerOpen={isSlidesDrawerOpen}
-                onToggleSlidesDrawer={setIsSlidesDrawerOpen}
                 currentFontSetId={activeFontSetId}
                 onChangeFontSet={handleChangeFontSet}
                 studioThemeId={studioThemeId}

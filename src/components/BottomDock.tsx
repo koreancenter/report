@@ -16,7 +16,6 @@ import {
   Trash2,
   Plus,
   Minus,
-  Layers,
   Gauge,
   Copy,
   Table2,
@@ -50,7 +49,6 @@ import {
   TRANSITION_LABEL_MAP,
   TransitionVisualIcon
 } from './dock/dockUtils';
-import { SlidesDrawer } from './dock/SlidesDrawer';
 import { TypographyDrawer, TypographyFilter } from './dock/TypographyDrawer';
 import { ThemeDrawer, ThemeFilter } from './dock/ThemeDrawer';
 import { PaletteDrawer } from './dock/PaletteDrawer';
@@ -72,22 +70,10 @@ export type { TransitionType };
 export { TransitionVisualIcon };
 
 export interface BottomDockProps {
-  slides?: SlideData[];
-  onSelectSlide?: (idx: number) => void;
   onAddSlide?: (templateId?: string) => void;
   onAddSlideAfter?: (idx?: number) => void;
   onDuplicateSlide?: (idx?: number, e?: React.MouseEvent) => void;
   onDeleteSlide?: (idx?: number, e?: React.MouseEvent) => void;
-  onMoveSlideUp?: (idx?: number, e?: React.MouseEvent) => void;
-  onMoveSlideDown?: (idx?: number, e?: React.MouseEvent) => void;
-  draggedIdx?: number | null;
-  dragOverIdx?: number | null;
-  handleDragStart?: (e: React.DragEvent, idx: number) => void;
-  handleDragOver?: (e: React.DragEvent, idx: number) => void;
-  handleDragEnd?: () => void;
-  handleDrop?: (e: React.DragEvent, idx: number) => void;
-  isSlidesDrawerOpen?: boolean;
-  onToggleSlidesDrawer?: (open: boolean) => void;
   currentFontSetId?: CuratedFontSetId;
   onChangeFontSet?: (fontSetId: CuratedFontSetId) => void;
   studioThemeId?: StudioThemeId;
@@ -283,22 +269,10 @@ function DockButton({
 }
 
 export function BottomDock({
-  slides = [],
-  onSelectSlide,
   onAddSlide,
   onAddSlideAfter,
   onDuplicateSlide,
   onDeleteSlide,
-  onMoveSlideUp: _onMoveSlideUp,
-  onMoveSlideDown: _onMoveSlideDown,
-  draggedIdx,
-  dragOverIdx,
-  handleDragStart,
-  handleDragOver,
-  handleDragEnd,
-  handleDrop,
-  isSlidesDrawerOpen,
-  onToggleSlidesDrawer,
   currentFontSetId = 'editorial-minimal',
   onChangeFontSet,
   studioThemeId = 'bw',
@@ -369,16 +343,6 @@ export function BottomDock({
   const [isImageCropping, setIsImageCropping] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const userImageInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (isSlidesDrawerOpen !== undefined) {
-      if (isSlidesDrawerOpen) {
-        setActiveDrawer('slides');
-      } else {
-        setActiveDrawer((prev) => (prev === 'slides' ? null : prev));
-      }
-    }
-  }, [isSlidesDrawerOpen]);
 
   useEffect(() => {
     if (isGuestSession) {
@@ -545,9 +509,6 @@ export function BottomDock({
     if (isImageDrawerOpen) {
       onToggleImageDrawer?.(false);
     }
-    if (isSlidesDrawerOpen) {
-      onToggleSlidesDrawer?.(false);
-    }
   };
 
   useEffect(() => {
@@ -563,7 +524,7 @@ export function BottomDock({
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [activeDrawer, isImageDrawerOpen, isSlidesDrawerOpen, isPinned]);
+  }, [activeDrawer, isImageDrawerOpen, isPinned]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -576,7 +537,7 @@ export function BottomDock({
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [activeDrawer, isImageDrawerOpen, isSlidesDrawerOpen]);
+  }, [activeDrawer, isImageDrawerOpen]);
 
   const handleToggleDrawer = (type: NonNullable<DrawerType>) => {
     const next = activeDrawer === type ? null : type;
@@ -588,11 +549,6 @@ export function BottomDock({
       if (!isImageDrawerOpen) onToggleImageDrawer?.(true);
     } else if (isImageDrawerOpen) {
       onToggleImageDrawer?.(false);
-    }
-    if (type === 'slides') {
-      onToggleSlidesDrawer?.(next === 'slides');
-    } else if (isSlidesDrawerOpen) {
-      onToggleSlidesDrawer?.(false);
     }
   };
 
@@ -658,7 +614,6 @@ export function BottomDock({
               <div className="h-9 px-3.5 border-b border-[var(--studio-border)] flex items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center gap-2 min-w-0 shrink-0">
                   <span className="flex items-center justify-center text-[var(--studio-accent)] shrink-0">
-                    {activeDrawer === 'slides' && <Layers className="w-3.5 h-3.5" strokeWidth={1.5} />}
                     {activeDrawer === 'typography' && <Type className="w-3.5 h-3.5" strokeWidth={1.5} />}
                     {activeDrawer === 'theme' && <Palette className="w-3.5 h-3.5" strokeWidth={1.5} />}
                     {activeDrawer === 'palette' && <Pipette className="w-3.5 h-3.5" strokeWidth={1.5} />}
@@ -677,7 +632,6 @@ export function BottomDock({
                     {activeDrawer === 'image' && <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.5} />}
                   </span>
                   <span className="font-sans text-[13px] font-medium text-[var(--studio-ink)] tracking-[-0.01em] whitespace-nowrap">
-                    {activeDrawer === 'slides' && `슬라이드 · ${slidesCount}장`}
                     {activeDrawer === 'typography' && '서체'}
                     {activeDrawer === 'theme' && '테마'}
                     {activeDrawer === 'palette' && '강조 색조'}
@@ -689,11 +643,6 @@ export function BottomDock({
                     {activeDrawer === 'data' && '데이터 삽입'}
                     {activeDrawer === 'image' && '이미지'}
                   </span>
-                  {activeDrawer === 'slides' && (
-                    <span className="hidden sm:inline-block text-[11px] font-mono opacity-55 tabular-nums whitespace-nowrap">
-                      {String(currentSlideIdx + 1).padStart(2, '0')}번
-                    </span>
-                  )}
                   {activeDrawer === 'background' && (activeSlide?.background || activeSlide?.backgroundPattern) && (
                     <span className="hidden sm:inline-block text-[12px] font-medium text-[var(--studio-accent)] whitespace-nowrap truncate max-w-[180px]">
                       · {[
@@ -851,18 +800,6 @@ export function BottomDock({
 
                 {/* Right Controls */}
                 <div className="flex items-center gap-1 shrink-0">
-                  {activeDrawer === 'slides' && onAddSlide && (
-                    <button
-                      type="button"
-                      onClick={() => onAddSlide()}
-                      className="w-6 h-6 rounded-[3px] flex items-center justify-center transition-colors cursor-pointer opacity-60 hover:opacity-100 hover:bg-current/6 text-[var(--studio-ink)]"
-                      title="슬라이드 추가"
-                      aria-label="슬라이드 추가"
-                    >
-                      <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
-                    </button>
-                  )}
-
                   {activeDrawer === 'layout' && onAutoOptimizeAll && (
                     <button
                       type="button"
@@ -979,26 +916,6 @@ export function BottomDock({
                     : 'max-h-[260px] overflow-y-auto custom-scrollbar'
                 }`}
               >
-                {activeDrawer === 'slides' && (
-                  <SlidesDrawer
-                    slides={slides}
-                    currentSlideIdx={currentSlideIdx}
-                    currentThemeId={currentThemeId}
-                    currentTheme={currentTheme}
-                    currentFontSetId={currentFontSetId}
-                    onSelectSlide={onSelectSlide}
-                    onAddSlide={onAddSlide}
-                    onDuplicateSlide={onDuplicateSlide}
-                    onDeleteSlide={onDeleteSlide}
-                    draggedIdx={draggedIdx}
-                    dragOverIdx={dragOverIdx}
-                    handleDragStart={handleDragStart}
-                    handleDragOver={handleDragOver}
-                    handleDragEnd={handleDragEnd}
-                    handleDrop={handleDrop}
-                  />
-                )}
-
                 {activeDrawer === 'typography' && (
                   <TypographyDrawer
                     currentFontSetId={currentFontSetId}
@@ -1158,21 +1075,6 @@ export function BottomDock({
               onClick={(e) => onDeleteSlide(currentSlideIdx, e)}
             />
           )}
-
-          <span className="h-3.5 w-[1px] bg-current/15 mx-1.5 shrink-0" aria-hidden="true" />
-
-          <DockButton
-            icon={<Layers className="w-4 h-4" strokeWidth={1.5} />}
-            tooltip={`슬라이드 목록 (총 ${slidesCount}장)`}
-            ariaLabel="슬라이드 썸네일"
-            isActive={activeDrawer === 'slides'}
-            showActiveLabel={false}
-            onClick={() => handleToggleDrawer('slides')}
-          >
-            <span className="pl-1.5 text-[12px] font-medium font-mono tabular-nums">
-              {slidesCount}
-            </span>
-          </DockButton>
         </div>
 
         {/* Center: 3 Semantic Tool Groups (Style | Structure | Insert) */}
@@ -1306,19 +1208,16 @@ export function BottomDock({
               onClick={onPrevSlide}
             />
 
-            <button
-              type="button"
-              onClick={() => handleToggleDrawer('slides')}
-              className="h-8 px-2 rounded-[3px] text-[11px] font-mono tabular-nums opacity-55 hover:opacity-100 hover:bg-current/6 transition-colors cursor-pointer select-none whitespace-nowrap focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)]"
-              title="클릭하여 전체 슬라이드 목록 열기"
-              aria-label="전체 슬라이드 목록 열기"
+            <span
+              className="h-8 px-2 inline-flex items-center text-[11px] font-mono tabular-nums opacity-55 select-none whitespace-nowrap"
+              aria-label={`현재 슬라이드 ${currentSlideIdx + 1} / 전체 ${slidesCount}`}
             >
               <span className="font-semibold">
                 {String(currentSlideIdx + 1).padStart(2, '0')}
               </span>
               <span className="mx-1 opacity-60">/</span>
               <span>{String(slidesCount).padStart(2, '0')}</span>
-            </button>
+            </span>
 
             <DockButton
               icon={<ChevronRight className="w-4 h-4" strokeWidth={1.5} />}

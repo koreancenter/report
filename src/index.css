@@ -11,6 +11,7 @@
 
 :root {
   --ui-font-scale: 1;
+  --studio-danger: #9A3412;
   --font-editorial-sans: "Pretendard", "Plus Jakarta Sans", "IBM Plex Sans KR", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", ui-sans-serif, system-ui, sans-serif;
 }
 

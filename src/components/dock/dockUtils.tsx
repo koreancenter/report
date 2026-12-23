@@ -124,7 +124,6 @@ export const ToolbarIconButton: React.FC<ToolbarIconButtonProps> = ({
 };
 
 export type DrawerType =
-  | 'slides'
   | 'typography'
   | 'theme'
   | 'palette'
