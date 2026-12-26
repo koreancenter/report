@@ -21,6 +21,7 @@ import {
   PictureInPicture2,
   ExternalLink,
   ArrowDownToLine,
+  Grid2x2,
 } from 'lucide-react';
 import { SlideData, SlideTheme, ThemeId, CuratedFontSetId, ActiveTextCursorTarget } from '../types';
 import { findSlideRangeInMarkdown } from '../utils/slideUtils';
@@ -68,6 +69,8 @@ export interface LeftSidebarProps {
   onRedockAll?: () => void;
   onFocusDetachedMode?: (mode: SidebarViewMode) => void;
   onRequestEditSlide?: (idx: number) => void;
+  onOpenSlideSorter?: () => void;
+  onMoveSlide?: (fromIdx: number, toIdx: number) => void;
 }
 
 const SLIDE_TYPE_LABEL_MAP: Record<string, string> = {
@@ -115,9 +118,13 @@ export function LeftSidebar({
   onRedockAll,
   onFocusDetachedMode,
   onRequestEditSlide,
+  onOpenSlideSorter,
+  onMoveSlide,
 }: LeftSidebarProps) {
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const [internalMode, setInternalMode] = useState<SidebarViewMode>('outline');
+  const [dragSlideIdx, setDragSlideIdx] = useState<number | null>(null);
+  const [dropTargetIdx, setDropTargetIdx] = useState<number | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const editorMode = standaloneMode ?? viewMode ?? internalMode;
@@ -514,9 +521,24 @@ export function LeftSidebar({
         {/* View 0: Sejong Editorial Program Index */}
         {editorMode === 'outline' && (
           <div className="flex-1 flex flex-col min-h-0 overflow-y-auto custom-scrollbar pr-1">
-            <div className="flex items-center justify-between px-2.5 pb-2 mb-1 border-b border-[var(--studio-border)] text-[11px] font-mono opacity-55 tracking-[0.03em] shrink-0">
-              <span>프로그램 목차</span>
-              <span className="tabular-nums">총 {String(slides.length).padStart(2, '0')}장</span>
+            <div className="flex items-center justify-between gap-2 px-2 pb-2 mb-1 border-b border-[var(--studio-border)] text-[11px] font-mono tracking-[0.03em] shrink-0">
+              <div className="flex items-center gap-2 min-w-0 opacity-60">
+                <span className="whitespace-nowrap">프로그램 목차</span>
+                <span aria-hidden="true" className="opacity-40">·</span>
+                <span className="tabular-nums whitespace-nowrap">{String(slides.length).padStart(2, '0')}장</span>
+              </div>
+              {onOpenSlideSorter && (
+                <button
+                  type="button"
+                  onClick={onOpenSlideSorter}
+                  title="전체 슬라이드 정렬 개요 열기 (G)"
+                  aria-label="전체 슬라이드 정렬 개요 열기"
+                  className="h-6 px-2 rounded-[2px] border border-[var(--studio-border)] hover:border-[var(--studio-accent)] bg-transparent hover:bg-current/6 text-[11px] font-sans font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Grid2x2 className="w-3 h-3 text-[var(--studio-accent)] shrink-0" strokeWidth={1.6} />
+                  <span>정렬 개요</span>
+                </button>
+              )}
             </div>
 
             <div
@@ -539,11 +561,52 @@ export function LeftSidebar({
                 const cleanSub = thumbSlide.subtitle?.trim() || undefined;
                 const typeLabel = SLIDE_TYPE_LABEL_MAP[thumbSlide.type] || '장면';
 
+                const isDragging = dragSlideIdx === idx;
+                const isDropTarget =
+                  dropTargetIdx === idx && dragSlideIdx !== null && dragSlideIdx !== idx;
+
                 return (
                   <div
                     key={s.id || idx}
                     data-selected={isActive ? 'true' : 'false'}
-                    className="group relative rounded-[4px] sidebar-slide-card"
+                    draggable={Boolean(onMoveSlide)}
+                    onDragStart={(e) => {
+                      if (!onMoveSlide) return;
+                      setDragSlideIdx(idx);
+                      e.dataTransfer.effectAllowed = 'move';
+                      try {
+                        e.dataTransfer.setData('text/plain', String(idx));
+                      } catch (_) {}
+                    }}
+                    onDragOver={(e) => {
+                      if (!onMoveSlide || dragSlideIdx === null) return;
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = 'move';
+                      if (dropTargetIdx !== idx) setDropTargetIdx(idx);
+                    }}
+                    onDragLeave={() => {
+                      if (dropTargetIdx === idx) setDropTargetIdx(null);
+                    }}
+                    onDrop={(e) => {
+                      if (!onMoveSlide) return;
+                      e.preventDefault();
+                      if (dragSlideIdx !== null && dragSlideIdx !== idx) {
+                        onMoveSlide(dragSlideIdx, idx);
+                      }
+                      setDragSlideIdx(null);
+                      setDropTargetIdx(null);
+                    }}
+                    onDragEnd={() => {
+                      setDragSlideIdx(null);
+                      setDropTargetIdx(null);
+                    }}
+                    className={`group relative rounded-[4px] sidebar-slide-card transition-all ${
+                      isDragging ? 'opacity-45' : ''
+                    } ${
+                      isDropTarget
+                        ? 'ring-1 ring-[var(--studio-accent)] bg-[var(--studio-surface-hover)]'
+                        : ''
+                    }`}
                   >
                     <span
                       aria-hidden="true"

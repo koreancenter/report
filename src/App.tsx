@@ -1733,7 +1733,6 @@ export default function App() {
                 onOpenProjectLibrary={() => setIsProjectLibraryOpen(true)}
                 decksCount={decks.length || 1}
                 onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
-                onOpenSlideSorter={() => setIsSlideSorterOpen(true)}
               />
             )}
 
@@ -1766,6 +1765,8 @@ export default function App() {
                   onAddSlide={() => handleAddSlide()}
                   onDuplicateSlide={(idx) => handleDuplicateSlide(idx)}
                   onDeleteSlide={(idx) => handleDeleteSlide(idx)}
+                  onOpenSlideSorter={() => setIsSlideSorterOpen(true)}
+                  onMoveSlide={moveSlide}
                   onEditingFocusChange={setIsEditingText}
                   onCursorTargetChange={handleCursorTargetChange}
                   onRegisterTiptapInsert={handleRegisterTiptapInsert}
@@ -1835,6 +1836,8 @@ export default function App() {
                   onAddSlide={() => handleAddSlide()}
                   onDuplicateSlide={(idx) => handleDuplicateSlide(idx)}
                   onDeleteSlide={(idx) => handleDeleteSlide(idx)}
+                  onOpenSlideSorter={() => setIsSlideSorterOpen(true)}
+                  onMoveSlide={moveSlide}
                   onEditingFocusChange={setIsEditingText}
                   onCursorTargetChange={handleCursorTargetChange}
                   onRegisterTiptapInsert={handleRegisterTiptapInsert}
@@ -1937,6 +1940,8 @@ export default function App() {
                 onAddSlide={() => handleAddSlide()}
                 onDuplicateSlide={(idx) => handleDuplicateSlide(idx)}
                 onDeleteSlide={(idx) => handleDeleteSlide(idx)}
+                onOpenSlideSorter={() => setIsSlideSorterOpen(true)}
+                onMoveSlide={moveSlide}
                 onEditingFocusChange={setIsEditingText}
                 onCursorTargetChange={handleCursorTargetChange}
                 onRegisterTiptapInsert={handleRegisterTiptapInsert}
