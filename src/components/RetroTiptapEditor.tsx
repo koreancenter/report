@@ -9,6 +9,7 @@ import {
   NodeViewProps,
 } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
+import { DOMSerializer } from '@tiptap/pm/model';
 import {
   Bold,
   Italic,
@@ -24,14 +25,23 @@ import {
   Redo,
   Image as ImageIcon,
   X,
+  SeparatorHorizontal,
+  Minus,
+  Plus,
 } from 'lucide-react';
-import { SlideData } from '../types';
+import { CuratedFontSetId, SlideData } from '../types';
 import { resizeImageFile } from '../utils/imageUtils';
+import { CURATED_FONT_SETS, getCuratedFontSet } from '../utils/typography';
 
 interface RetroTiptapEditorProps {
   activeSlide?: SlideData;
   onUpdateSlideContent: (updatedSlideMarkdown: string) => void;
   currentThemeId: string;
+  currentFontSetId?: CuratedFontSetId;
+  onChangeFontSet?: (fontSetId: CuratedFontSetId) => void;
+  slideFontScale?: number;
+  onChangeSlideFontScale?: (scale: number) => void;
+  onSplitSlide?: (beforeSlideMarkdown: string, afterSlideMarkdown: string) => void;
   onFocusChange?: (focused: boolean) => void;
   onCursorFocus?: () => void;
   onRegisterInsertToken?: (fn: ((token: string) => boolean) | null) => void;
@@ -417,6 +427,11 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
   activeSlide,
   onUpdateSlideContent,
   currentThemeId: _currentThemeId,
+  currentFontSetId,
+  onChangeFontSet,
+  slideFontScale = 1,
+  onChangeSlideFontScale,
+  onSplitSlide,
   onFocusChange,
   onCursorFocus,
   onRegisterInsertToken,
@@ -424,6 +439,19 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
   const metaRef = useRef<{ metaComment?: string; speakerNotes?: string }>({});
   const isInternalChangeRef = useRef(false);
   const prevSlideIdRef = useRef<number | undefined>(activeSlide?.id);
+  const [sizeDraft, setSizeDraft] = React.useState<string>(() =>
+    String(Math.round((slideFontScale || 1) * 100))
+  );
+
+  useEffect(() => {
+    setSizeDraft(String(Math.round((slideFontScale || 1) * 100)));
+  }, [slideFontScale]);
+
+  const activeFontSet = getCuratedFontSet(currentFontSetId);
+  const fontScalePercent = Math.round((slideFontScale || 1) * 100);
+  const editorPreviewPx = Math.round(
+    15 * Math.min(1.25, Math.max(0.85, slideFontScale || 1))
+  );
 
   const editor = useEditor({
     extensions: [
@@ -538,11 +566,66 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
 
   const isButtonActive = (name: string, opts?: Record<string, unknown>) => editor.isActive(name, opts);
 
+  const commitFontSizePercent = (rawValue: string | number) => {
+    if (!onChangeSlideFontScale) return;
+    const numeric = typeof rawValue === 'number' ? rawValue : parseFloat(rawValue);
+    if (!Number.isFinite(numeric)) {
+      setSizeDraft(String(fontScalePercent));
+      return;
+    }
+    const clampedPct = Math.round(Math.min(150, Math.max(75, numeric)));
+    setSizeDraft(String(clampedPct));
+    onChangeSlideFontScale(clampedPct / 100);
+  };
+
+  const handleSplitAtCursor = () => {
+    if (!onSplitSlide || !editor) return;
+    const { doc, selection, schema } = editor.state;
+    const serializer = DOMSerializer.fromSchema(schema);
+
+    const serializeRangeToMd = (from: number, to: number): string => {
+      if (to <= from) return '';
+      const sliceDoc = doc.cut(from, to);
+      const wrap = document.createElement('div');
+      wrap.appendChild(serializer.serializeFragment(sliceDoc.content));
+      return htmlToMarkdown(wrap.innerHTML).trim();
+    };
+
+    let splitPos = selection.from;
+    let beforeMd = '';
+    let afterMd = '';
+    try {
+      beforeMd = serializeRangeToMd(0, splitPos);
+      afterMd = serializeRangeToMd(splitPos, doc.content.size);
+    } catch {
+      const $from = selection.$from;
+      const safeBoundary = $from.depth >= 1 ? $from.end(1) : doc.content.size;
+      beforeMd = serializeRangeToMd(0, safeBoundary);
+      afterMd = serializeRangeToMd(safeBoundary, doc.content.size);
+    }
+
+    const parts: string[] = [];
+    if (metaRef.current.metaComment) {
+      parts.push(metaRef.current.metaComment);
+    }
+    parts.push(beforeMd || '# 새로운 슬라이드');
+    if (metaRef.current.speakerNotes) {
+      parts.push(`\n<!-- note: ${metaRef.current.speakerNotes} -->`);
+    }
+
+    const finalBefore = parts.join('\n').trim();
+    const finalAfter =
+      afterMd || '# 새로운 슬라이드\n\n## 부제목\n\n- 핵심 내용을 입력하세요';
+
+    onSplitSlide(finalBefore, finalAfter);
+  };
+
   return (
     <div className="relative flex flex-col h-full bg-transparent overflow-hidden font-sans">
-      {/* Stationary Minimal Formatting Toolbar (Wraps cleanly, zero horizontal scrollbar) */}
-      <div className="mb-1.5 px-2 py-1.5 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] select-none shrink-0">
-        <div className="flex flex-wrap items-center gap-0.5 w-full">
+      {/* Stationary Minimal Formatting + Typography Toolbar */}
+      <div className="mb-1.5 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] select-none shrink-0 divide-y divide-[var(--studio-border)]">
+        {/* Row 1: Formatting & Slide Split */}
+        <div className="px-2 py-1.5 flex flex-wrap items-center gap-0.5 w-full">
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleBold().run()}
@@ -698,11 +781,106 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
           >
             <Redo className="w-3.5 h-3.5" strokeWidth={1.6} />
           </button>
+
+          {onSplitSlide && (
+            <>
+              <span className="w-px h-4 bg-[var(--studio-border-strong)] mx-1 shrink-0" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={handleSplitAtCursor}
+                className="h-7 px-2 ml-auto rounded-[2px] border border-[var(--studio-border)] hover:border-[var(--studio-accent)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] text-[11.5px] font-medium text-[var(--studio-ink)] inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                title="현재 커서 위치에서 슬라이드를 두 장으로 분할합니다"
+              >
+                <SeparatorHorizontal className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.7} />
+                <span>원고 분할</span>
+              </button>
+            </>
+          )}
         </div>
+
+        {/* Row 2: Direct Font Family & Font Size Controls */}
+        {(onChangeFontSet || onChangeSlideFontScale) && (
+          <div className="px-2 py-1.5 flex items-center gap-2 w-full">
+            {onChangeFontSet && (
+              <label className="flex items-center gap-1.5 flex-1 min-w-0">
+                <span className="text-[11px] font-medium text-[var(--studio-ink-muted)] shrink-0">
+                  폰트
+                </span>
+                <select
+                  aria-label="폰트 종류 직접 선택"
+                  value={activeFontSet.id}
+                  onChange={(e) => onChangeFontSet(e.target.value as CuratedFontSetId)}
+                  className="flex-1 min-w-0 h-7 px-1.5 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] hover:border-[var(--studio-border-strong)] focus:outline-none focus:border-[var(--studio-accent)] text-[12px] font-medium text-[var(--studio-ink)] cursor-pointer truncate"
+                >
+                  {Object.values(CURATED_FONT_SETS).map((font) => (
+                    <option key={font.id} value={font.id}>
+                      {font.shortName}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+
+            {onChangeSlideFontScale && (
+              <div className="flex items-center gap-1 shrink-0" role="group" aria-label="폰트 크기 직접 조절">
+                <span className="text-[11px] font-medium text-[var(--studio-ink-muted)] mr-0.5 shrink-0">
+                  크기
+                </span>
+                <button
+                  type="button"
+                  onClick={() => commitFontSizePercent(fontScalePercent - 5)}
+                  disabled={fontScalePercent <= 75}
+                  aria-label="글자 크기 축소"
+                  title="글자 크기 -5%"
+                  className="w-6 h-7 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] disabled:opacity-35 flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] cursor-pointer transition-colors"
+                >
+                  <Minus className="w-3 h-3" strokeWidth={1.7} />
+                </button>
+                <div className="relative flex items-center">
+                  <input
+                    type="number"
+                    min={75}
+                    max={150}
+                    step={5}
+                    aria-label="폰트 크기 퍼센트 직접 입력"
+                    value={sizeDraft}
+                    onChange={(e) => setSizeDraft(e.target.value)}
+                    onBlur={() => commitFontSizePercent(sizeDraft)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.currentTarget.blur();
+                      }
+                    }}
+                    className="w-12 h-7 pl-1.5 pr-3.5 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] focus:outline-none focus:border-[var(--studio-accent)] text-[12px] font-mono tabular-nums text-right text-[var(--studio-ink)] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  />
+                  <span className="pointer-events-none absolute right-1 text-[10px] font-mono text-[var(--studio-ink-muted)]">
+                    %
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => commitFontSizePercent(fontScalePercent + 5)}
+                  disabled={fontScalePercent >= 150}
+                  aria-label="글자 크기 확대"
+                  title="글자 크기 +5%"
+                  className="w-6 h-7 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] disabled:opacity-35 flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] cursor-pointer transition-colors"
+                >
+                  <Plus className="w-3 h-3" strokeWidth={1.7} />
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Manuscript Content Area */}
-      <div className="flex-1 overflow-y-auto px-1 py-2 custom-scrollbar text-[var(--studio-ink)]">
+      <div
+        className="flex-1 overflow-y-auto px-1 py-2 custom-scrollbar text-[var(--studio-ink)]"
+        style={{
+          fontFamily: activeFontSet.bodyFont,
+          fontSize: `${editorPreviewPx}px`,
+        }}
+      >
         <EditorContent editor={editor} />
       </div>
 

@@ -23,25 +23,22 @@ const MIN_HEIGHT = 240;
 const MAX_HEIGHT = 960;
 const MINIMIZED_HEIGHT = 34;
 
-export const ALL_SIDEBAR_MODES: SidebarViewMode[] = ['outline', 'tiptap', 'markdown'];
+export const ALL_SIDEBAR_MODES: SidebarViewMode[] = ['outline', 'tiptap'];
 
 export function getDefaultDetachedRect(
   mode: SidebarViewMode,
   bounds: { width: number; height: number }
 ): DetachedWindowRect {
   const safeH = Math.max(360, Math.min(620, bounds.height - 40));
-  const w =
-    mode === 'outline' ? 320 : mode === 'tiptap' ? 430 : 470;
+  const w = mode === 'outline' ? 320 : 430;
   const maxW = Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, bounds.width - 24));
   const width = Math.min(maxW, w);
 
   const rawX =
     mode === 'outline'
       ? 24
-      : mode === 'tiptap'
-      ? Math.max(24, bounds.width - width - 28)
-      : Math.max(24, Math.round((bounds.width - width) / 2));
-  const rawY = mode === 'outline' ? 20 : mode === 'tiptap' ? 20 : 48;
+      : Math.max(24, bounds.width - width - 28);
+  const rawY = 20;
 
   const x = Math.max(8, Math.min(Math.max(8, bounds.width - width - 8), rawX));
   const y = Math.max(8, Math.min(Math.max(8, bounds.height - safeH - 8), rawY));
@@ -53,7 +50,6 @@ function createInitialRects(bounds: { width: number; height: number }): Record<S
   return {
     outline: getDefaultDetachedRect('outline', bounds),
     tiptap: getDefaultDetachedRect('tiptap', bounds),
-    markdown: getDefaultDetachedRect('markdown', bounds),
   };
 }
 
@@ -72,7 +68,7 @@ function loadPersistedState(
     const parsed = JSON.parse(raw);
     const detachedModes: SidebarViewMode[] = Array.isArray(parsed?.detachedModes)
       ? parsed.detachedModes.filter((m: unknown): m is SidebarViewMode =>
-          m === 'outline' || m === 'tiptap' || m === 'markdown'
+          m === 'outline' || m === 'tiptap'
         )
       : [];
     const rects = createInitialRects(bounds);
@@ -123,7 +119,6 @@ interface UseDetachedSubPanelsOptions {
 const MODE_LABELS: Record<SidebarViewMode, string> = {
   outline: '목차',
   tiptap: '원고 편집',
-  markdown: '마크다운',
 };
 
 export function useDetachedSubPanels({
@@ -138,7 +133,7 @@ export function useDetachedSubPanels({
   const [rects, setRects] = useState<Record<SidebarViewMode, DetachedWindowRect>>(
     () => loadPersistedState(isSandbox, bounds).rects
   );
-  const [zOrder, setZOrder] = useState<FloatingPanelId[]>(['main', 'outline', 'tiptap', 'markdown']);
+  const [zOrder, setZOrder] = useState<FloatingPanelId[]>(['main', 'outline', 'tiptap']);
   const [interactingMode, setInteractingMode] = useState<SidebarViewMode | null>(null);
   const [highlightedMode, setHighlightedMode] = useState<SidebarViewMode | null>(null);
 
@@ -172,7 +167,7 @@ export function useDetachedSubPanels({
   const resetDetachedToSandbox = useCallback(() => {
     setDetachedModes([]);
     setRects(createInitialRects(bounds));
-    setZOrder(['main', 'outline', 'tiptap', 'markdown']);
+    setZOrder(['main', 'outline', 'tiptap']);
   }, [bounds]);
 
   const bringToFront = useCallback((id: FloatingPanelId) => {

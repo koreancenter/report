@@ -1760,6 +1760,9 @@ export default function App() {
                   currentThemeId={activeCanvasThemeId}
                   currentTheme={currentTheme}
                   currentFontSetId={activeFontSetId}
+                  onChangeFontSet={handleChangeFontSet}
+                  slideFontScale={slideFontScale}
+                  onChangeSlideFontScale={handleChangeSlideFontScale}
                   viewMode={sidebarMode}
                   onChangeViewMode={setSidebarMode}
                   onAddSlide={() => handleAddSlide()}
@@ -1831,6 +1834,9 @@ export default function App() {
                   currentThemeId={activeCanvasThemeId}
                   currentTheme={currentTheme}
                   currentFontSetId={activeFontSetId}
+                  onChangeFontSet={handleChangeFontSet}
+                  slideFontScale={slideFontScale}
+                  onChangeSlideFontScale={handleChangeSlideFontScale}
                   viewMode={sidebarMode}
                   onChangeViewMode={setSidebarMode}
                   onAddSlide={() => handleAddSlide()}
@@ -1937,6 +1943,9 @@ export default function App() {
                 currentThemeId={activeCanvasThemeId}
                 currentTheme={currentTheme}
                 currentFontSetId={activeFontSetId}
+                onChangeFontSet={handleChangeFontSet}
+                slideFontScale={slideFontScale}
+                onChangeSlideFontScale={handleChangeSlideFontScale}
                 onAddSlide={() => handleAddSlide()}
                 onDuplicateSlide={(idx) => handleDuplicateSlide(idx)}
                 onDeleteSlide={(idx) => handleDeleteSlide(idx)}

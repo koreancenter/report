@@ -1,14 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   CheckCircle2,
-  Bold,
-  Italic,
-  Heading1,
-  Heading2,
   List,
   Plus,
   PenLine,
-  Code2,
   Pencil,
   Copy,
   Trash2,
@@ -25,13 +20,12 @@ import {
 } from 'lucide-react';
 import { SlideData, SlideTheme, ThemeId, CuratedFontSetId, ActiveTextCursorTarget } from '../types';
 import { findSlideRangeInMarkdown } from '../utils/slideUtils';
-import { resizeImageFile } from '../utils/imageUtils';
 import { getThemeById } from '../utils/customThemes';
 import { getThemeThumbnailHighlightTokens } from '../utils/themePalettes';
 import { RetroTiptapEditor } from './RetroTiptapEditor';
 import { SlideThumbnail } from './SlideThumbnail';
 
-export type SidebarViewMode = 'outline' | 'tiptap' | 'markdown';
+export type SidebarViewMode = 'outline' | 'tiptap';
 
 export interface FloatingPanelControls {
   isDocked?: boolean;
@@ -53,6 +47,9 @@ export interface LeftSidebarProps {
   currentThemeId?: ThemeId;
   currentTheme?: SlideTheme;
   currentFontSetId?: CuratedFontSetId;
+  onChangeFontSet?: (fontSetId: CuratedFontSetId) => void;
+  slideFontScale?: number;
+  onChangeSlideFontScale?: (scale: number) => void;
   viewMode?: SidebarViewMode;
   onChangeViewMode?: (mode: SidebarViewMode) => void;
   onAddSlide?: () => void;
@@ -102,6 +99,9 @@ export function LeftSidebar({
   currentThemeId = 'sejong-editorial',
   currentTheme,
   currentFontSetId,
+  onChangeFontSet,
+  slideFontScale,
+  onChangeSlideFontScale,
   viewMode,
   onChangeViewMode,
   onAddSlide,
@@ -121,7 +121,6 @@ export function LeftSidebar({
   onOpenSlideSorter,
   onMoveSlide,
 }: LeftSidebarProps) {
-  const editorRef = useRef<HTMLTextAreaElement>(null);
   const [internalMode, setInternalMode] = useState<SidebarViewMode>('outline');
   const [dragSlideIdx, setDragSlideIdx] = useState<number | null>(null);
   const [dropTargetIdx, setDropTargetIdx] = useState<number | null>(null);
@@ -153,115 +152,20 @@ export function LeftSidebar({
     setMarkdown(updated);
   };
 
-  // Cursor tracking in raw markdown editor
-  const handleEditorCursorMove = () => {
-    const el = editorRef.current;
-    if (!el) return;
-    const start = el.selectionStart ?? 0;
-    const end = el.selectionEnd ?? start;
-    const textBeforeCursor = el.value.substring(0, start);
-    const numSlidesBefore = textBeforeCursor.split(/(?:\r?\n|^)\\?---(?:\r?\n|$)/).length - 1;
-    const targetSlideIdx = Math.max(0, Math.min(slides.length - 1, numSlidesBefore));
-    setCurrentSlideIdx(targetSlideIdx);
-    onCursorTargetChange?.({
-      source: 'markdown',
-      slideIdx: targetSlideIdx,
-      start,
-      end,
-    });
-  };
-
-  const handleEditorCursorMoveRef = useRef(handleEditorCursorMove);
-  handleEditorCursorMoveRef.current = handleEditorCursorMove;
-
-  // Insert :icon: token directly at the active Markdown textarea cursor when focused
-  useEffect(() => {
-    if (editorMode !== 'markdown') return;
-    const handleInsertSymbolEvent = (ev: Event) => {
-      const customEv = ev as CustomEvent<{ token?: string }>;
-      const token = customEv.detail?.token;
-      const textarea = editorRef.current;
-      if (!token || !textarea || document.activeElement !== textarea) return;
-      ev.preventDefault();
-      const start = textarea.selectionStart ?? 0;
-      const end = textarea.selectionEnd ?? start;
-      const currentText = textarea.value;
-      const nextText = currentText.slice(0, start) + token + currentText.slice(end);
-      const nextCursor = start + token.length;
-      setMarkdown(nextText);
-      setTimeout(() => {
-        textarea.focus();
-        try {
-          textarea.setSelectionRange(nextCursor, nextCursor);
-        } catch (_) {}
-        handleEditorCursorMoveRef.current();
-      }, 0);
-    };
-    window.addEventListener('atelier-insert-symbol', handleInsertSymbolEvent);
-    return () => window.removeEventListener('atelier-insert-symbol', handleInsertSymbolEvent);
-  }, [editorMode, setMarkdown]);
-
-  // Format insertion in raw markdown
-  const applyMarkdownFormat = (prefix: string, suffix: string = '', defaultText: string = '') => {
-    const textarea = editorRef.current;
-    if (!textarea) return;
-
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const currentText = textarea.value;
-    const selectedText = currentText.substring(start, end);
-    const textToInsert = selectedText || defaultText;
-
-    const newText =
-      currentText.substring(0, start) + prefix + textToInsert + suffix + currentText.substring(end);
-    setMarkdown(newText);
-
-    setTimeout(() => {
-      textarea.focus();
-      const newCursorStart = start + prefix.length;
-      const newCursorEnd = newCursorStart + textToInsert.length;
-      textarea.setSelectionRange(selectedText ? newCursorStart : newCursorEnd, newCursorEnd);
-      handleEditorCursorMove();
-    }, 0);
-  };
-
-  // Paste image upload in markdown
-  const handleImageFile = async (file: File) => {
-    if (!file.type.startsWith('image/')) return;
-    const tempText = '\n![이미지 처리 중...]()\n';
-    applyMarkdownFormat(tempText, '', '');
-    try {
-      const dataUrl = await resizeImageFile(file, 1200);
-      const textarea = editorRef.current;
-      if (!textarea) return;
-      const currentText = textarea.value;
-      const newText = currentText.replace(tempText, `\n![업로드된 이미지](${dataUrl})\n`);
-      setMarkdown(newText);
-      showToast('이미지가 마크다운에 삽입되었습니다.');
-    } catch (error) {
-      console.error('Image processing failed:', error);
-    }
-  };
-
-  const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-    const items = e.clipboardData?.items;
-    if (!items) return;
-    for (let i = 0; i < items.length; i++) {
-      if (items[i].type.indexOf('image') !== -1) {
-        const file = items[i].getAsFile();
-        if (file) {
-          e.preventDefault();
-          handleImageFile(file);
-          break;
-        }
-      }
-    }
+  // Split the active slide into two slides right at the editor cursor position
+  const handleSplitActiveSlide = (beforeBlock: string, afterBlock: string) => {
+    const range = findSlideRangeInMarkdown(markdown, currentSlideIdx);
+    const before = markdown.substring(0, range.start);
+    const after = markdown.substring(range.end);
+    const combined = `${beforeBlock.trim()}\n\n---\n\n${afterBlock.trim()}`;
+    setMarkdown(before + combined + after);
+    setCurrentSlideIdx(currentSlideIdx + 1);
+    showToast('원고가 두 개의 슬라이드로 분할되었습니다.');
   };
 
   const modeTabs: { id: SidebarViewMode; label: string; title: string; icon: React.ReactNode }[] = [
     { id: 'outline', label: '목차', title: '타이포그래피 중심 프로그램 목차', icon: <List className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} /> },
-    { id: 'tiptap', label: '원고 편집', title: '비주얼 위지윅 에디터', icon: <PenLine className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} /> },
-    { id: 'markdown', label: '마크다운', title: '마크다운 원문 에디터', icon: <Code2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} /> },
+    { id: 'tiptap', label: '원고 편집', title: '통합 비주얼 원고 편집기', icon: <PenLine className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} /> },
   ];
 
   const standaloneMeta = standaloneMode ? modeTabs.find((t) => t.id === standaloneMode) : null;
@@ -399,7 +303,7 @@ export function LeftSidebar({
         <>
           {!standaloneMode && (
             <nav
-              className="grid grid-cols-3 divide-x divide-[var(--studio-border)] border-b border-[var(--studio-border)] bg-[var(--studio-surface-alt)] shrink-0"
+              className="grid grid-cols-2 divide-x divide-[var(--studio-border)] border-b border-[var(--studio-border)] bg-[var(--studio-surface-alt)] shrink-0"
               aria-label="사이드바 보기 전환"
             >
               {modeTabs.map((tab) => {
@@ -762,112 +666,23 @@ export function LeftSidebar({
           </div>
         )}
 
-        {/* View 1: Tiptap Visual Editor */}
+        {/* View 1: Unified Manuscript Visual Editor (Markdown code hidden) */}
         {editorMode === 'tiptap' && (
           <div className="flex flex-col min-h-0 flex-1">
             <RetroTiptapEditor
               activeSlide={activeSlide}
               onUpdateSlideContent={handleUpdateActiveSlideMarkdown}
               currentThemeId={currentThemeId}
+              currentFontSetId={currentFontSetId}
+              onChangeFontSet={onChangeFontSet}
+              slideFontScale={slideFontScale}
+              onChangeSlideFontScale={onChangeSlideFontScale}
+              onSplitSlide={handleSplitActiveSlide}
               onFocusChange={onEditingFocusChange}
               onCursorFocus={() =>
                 onCursorTargetChange?.({ source: 'tiptap', slideIdx: currentSlideIdx })
               }
               onRegisterInsertToken={onRegisterTiptapInsert}
-            />
-          </div>
-        )}
-
-        {/* View 2: Stationary-Toolbar Markdown Raw Editor */}
-        {editorMode === 'markdown' && (
-          <div className="flex flex-col min-h-0 flex-1 bg-transparent overflow-hidden">
-            {/* Stationary Clean Formatting Bar */}
-            <div className="mb-1 px-2 py-1 rounded-[3px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] flex flex-wrap items-center justify-between gap-1 select-none shrink-0">
-              <div className="flex flex-wrap items-center gap-0.5">
-                <button
-                  type="button"
-                  onClick={() => applyMarkdownFormat('**', '**', '강조')}
-                  className="w-7 h-7 flex items-center justify-center rounded-[3px] opacity-60 hover:opacity-100 hover:bg-current/6 cursor-pointer transition-all"
-                  title="Bold (**)"
-                >
-                  <Bold className="w-3.5 h-3.5" strokeWidth={1.5} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => applyMarkdownFormat('*', '*', '기울임')}
-                  className="w-7 h-7 flex items-center justify-center rounded-[3px] opacity-60 hover:opacity-100 hover:bg-current/6 cursor-pointer transition-all"
-                  title="Italic (*)"
-                >
-                  <Italic className="w-3.5 h-3.5" strokeWidth={1.5} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => applyMarkdownFormat('# ', '', '제목')}
-                  className="w-7 h-7 flex items-center justify-center rounded-[3px] opacity-60 hover:opacity-100 hover:bg-current/6 cursor-pointer transition-all"
-                  title="H1 Title"
-                >
-                  <Heading1 className="w-3.5 h-3.5" strokeWidth={1.5} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => applyMarkdownFormat('## ', '', '부제목')}
-                  className="w-7 h-7 flex items-center justify-center rounded-[3px] opacity-60 hover:opacity-100 hover:bg-current/6 cursor-pointer transition-all"
-                  title="H2 Subtitle"
-                >
-                  <Heading2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => applyMarkdownFormat('- ', '', '리스트 항목')}
-                  className="w-7 h-7 flex items-center justify-center rounded-[3px] opacity-60 hover:opacity-100 hover:bg-current/6 cursor-pointer transition-all"
-                  title="List (-)"
-                >
-                  <List className="w-3.5 h-3.5" strokeWidth={1.5} />
-                </button>
-
-                <span className="h-3.5 w-[1px] bg-current/15 mx-1 shrink-0" aria-hidden="true" />
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    applyMarkdownFormat('\n---\n# 새로운 슬라이드\n## 부제목\n- 내용 1\n- 내용 2\n', '')
-                  }
-                  className="h-7 px-2 rounded-[3px] opacity-65 hover:opacity-100 hover:bg-current/6 text-[12px] font-medium font-sans flex items-center gap-1 cursor-pointer transition-all"
-                  title="새 슬라이드 분할 구분자 (---)"
-                >
-                  <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
-                  <span>장면 분할</span>
-                </button>
-              </div>
-
-              <span className="text-[11px] font-mono opacity-55 tabular-nums shrink-0 pr-0.5">
-                {markdown.length}자
-              </span>
-            </div>
-
-            {/* Textarea */}
-            <textarea
-              ref={editorRef}
-              value={markdown}
-              onFocus={() => {
-                onEditingFocusChange?.(true);
-                handleEditorCursorMove();
-              }}
-              onBlur={() => {
-                handleEditorCursorMove();
-                onEditingFocusChange?.(false);
-              }}
-              onChange={(e) => {
-                setMarkdown(e.target.value);
-                handleEditorCursorMove();
-              }}
-              onSelect={handleEditorCursorMove}
-              onKeyUp={handleEditorCursorMove}
-              onClick={handleEditorCursorMove}
-              onPaste={handlePaste}
-              placeholder="마크다운 대본을 작성하세요. '---' 로 슬라이드가 분할됩니다."
-              className="flex-1 w-full bg-transparent text-[var(--studio-ink)] px-1.5 py-2.5 font-mono text-[13px] leading-[1.8] tracking-[0.005em] resize-none focus:outline-none custom-scrollbar select-text selection:bg-[var(--studio-accent)]/25 selection:text-[var(--studio-ink)] placeholder:text-[var(--studio-ink-muted)]"
-              spellCheck={false}
             />
           </div>
         )}

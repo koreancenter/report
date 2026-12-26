@@ -5,7 +5,6 @@ import { DetachedWindowRect } from '../hooks/useDetachedSubPanels';
 const ARIA_LABELS: Record<SidebarViewMode, string> = {
   outline: '목차 플로팅 창',
   tiptap: '원고 편집 플로팅 창',
-  markdown: '마크다운 플로팅 창',
 };
 
 export interface DetachedSubPanelWindowProps

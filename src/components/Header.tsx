@@ -73,8 +73,8 @@ export interface HeaderProps {
   isFocusReadMode?: boolean;
   onToggleFocusReadMode?: () => void;
   isDimmed?: boolean;
-  sidebarMode?: 'outline' | 'tiptap' | 'markdown';
-  onSelectSidebarMode?: (mode: 'outline' | 'tiptap' | 'markdown') => void;
+  sidebarMode?: 'outline' | 'tiptap';
+  onSelectSidebarMode?: (mode: 'outline' | 'tiptap') => void;
   onOpenMissionSecurity?: () => void;
   isMissionSecurityEnabled?: boolean;
   studioThemeId?: StudioThemeId;
