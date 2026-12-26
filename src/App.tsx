@@ -5,7 +5,10 @@ import {
   Minimize2,
   BookOpen,
   ClipboardPaste,
-  PanelLeft
+  PanelLeft,
+  Monitor,
+  Smartphone,
+  MessageCircle
 } from 'lucide-react';
 import { Header } from './components/Header';
 import { LeftSidebar, SidebarViewMode } from './components/LeftSidebar';
@@ -16,6 +19,7 @@ import {
   useDetachedSubPanels,
 } from './hooks/useDetachedSubPanels';
 import { SlideRenderer } from './components/SlideRenderer';
+import { MobileCardRenderer } from './components/MobileCardRenderer';
 import { Viewer } from './components/Viewer';
 import { BottomDock, TransitionVisualIcon } from './components/BottomDock';
 import { ModalHub } from './components/ModalHub';
@@ -697,6 +701,7 @@ export default function App() {
   const {
     previewContainerRef,
     scaleFactor,
+    verticalScaleFactor,
     isFullscreen,
     isEdgeToEdge,
     toggleEdgeToEdge,
@@ -788,6 +793,26 @@ export default function App() {
     closeAllModals
   } = useStudioModals();
   const [exportModalInitialTab, setExportModalInitialTab] = useState<'standard' | 'kakao'>('standard');
+  const [viewerOrientation, setViewerOrientation] = useState<'16:9' | '9:16'>(() => {
+    try {
+      const saved = localStorage.getItem('reportm_viewer_orientation');
+      return saved === '9:16' ? '9:16' : '16:9';
+    } catch {
+      return '16:9';
+    }
+  });
+  const handleChangeViewerOrientation = useCallback(
+    (next: '16:9' | '9:16') => {
+      setViewerOrientation(next);
+      if (!isSandboxMode) {
+        try {
+          localStorage.setItem('reportm_viewer_orientation', next);
+        } catch (_) {}
+      }
+      requestAnimationFrame(() => resizeSlides());
+    },
+    [isSandboxMode, resizeSlides]
+  );
 
   useEffect(() => {
     const handleOpenImageDrawer = () => {
@@ -1580,7 +1605,13 @@ export default function App() {
 
   const isViewerMode = window.location.pathname.startsWith('/view');
   if (isViewerMode) {
-    return <Viewer markdown={markdown} themeId={exportConfig.themeId} exportConfig={exportConfig} />;
+    return (
+      <Viewer
+        markdown={markdown}
+        themeId={exportConfig.themeId}
+        exportConfig={{ ...exportConfig, fontSetId: activeFontSetId }}
+      />
+    );
   }
 
   return (
@@ -1952,9 +1983,9 @@ export default function App() {
           {/* Center / Right Editorial Slide Stage */}
           <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden relative bg-[var(--studio-bg)]">
 
-            {/* Exhibition Folio Context Strip (Unobstructed Stage Metadata & Controls) */}
+            {/* Exhibition Folio Context Strip (Unobstructed Stage Metadata & 16:9 ↔ 9:16 Toggle) */}
             {!isFullscreen && !isFocusReadMode && (
-              <div className="min-h-11 py-1.5 px-4 sm:px-6 bg-[var(--studio-surface)] border-b border-[var(--studio-border)] flex items-center justify-between gap-4 shrink-0 text-[14px] select-none">
+              <div className="min-h-11 py-1.5 px-4 sm:px-6 bg-[var(--studio-surface)] border-b border-[var(--studio-border)] flex items-center justify-between gap-3 shrink-0 text-[14px] select-none">
                 <div className="flex items-center gap-2.5 min-w-0 text-[var(--studio-ink-secondary)]">
                   <span className="font-mono tabular-nums text-[var(--studio-ink)] font-semibold shrink-0">
                     {String(currentSlideIdx + 1).padStart(2, '0')}
@@ -1965,6 +1996,61 @@ export default function App() {
                   <span className="truncate font-semibold text-[var(--studio-ink)]">
                     {activeSlide?.title?.trim() || '제목 없는 장면'}
                   </span>
+                </div>
+
+                {/* Live Single-Source Layout Orientation Switcher */}
+                <div className="flex items-center gap-2 shrink-0">
+                  {viewerOrientation === '9:16' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setExportModalInitialTab('kakao');
+                        setIsExportModalOpen(true);
+                      }}
+                      className="hidden sm:inline-flex items-center gap-1.5 h-7 px-2.5 rounded-[2px] border border-[var(--studio-border)] hover:border-[var(--studio-accent)] text-[12px] font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] transition-colors cursor-pointer whitespace-nowrap"
+                      title="카카오톡 모바일 배포 패널 열기"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5 text-[var(--studio-accent)]" strokeWidth={1.6} />
+                      <span>카톡 배포</span>
+                    </button>
+                  )}
+
+                  <div
+                    role="group"
+                    aria-label="예배 가로형 · 카카오톡 세로형 자동 재배치 전환"
+                    className="inline-flex items-center rounded-[2px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)] p-0.5"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleChangeViewerOrientation('16:9')}
+                      aria-pressed={viewerOrientation === '16:9'}
+                      title="예배용 16:9 가로 슬라이드 보기"
+                      className={`h-7 px-2 sm:px-2.5 rounded-[1px] inline-flex items-center gap-1.5 text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                        viewerOrientation === '16:9'
+                          ? 'bg-[var(--studio-ink)] text-[var(--studio-bg)]'
+                          : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)]'
+                      }`}
+                    >
+                      <Monitor className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+                      <span className="hidden md:inline">예배 16:9</span>
+                      <span className="md:hidden">16:9</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleChangeViewerOrientation('9:16')}
+                      aria-pressed={viewerOrientation === '9:16'}
+                      title="카카오톡 공유용 9:16 세로 카드뉴스 자동 재배치 보기"
+                      className={`h-7 px-2 sm:px-2.5 rounded-[1px] inline-flex items-center gap-1.5 text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                        viewerOrientation === '9:16'
+                          ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)]'
+                          : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)]'
+                      }`}
+                    >
+                      <Smartphone className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+                      <span className="hidden md:inline">카톡 9:16</span>
+                      <span className="md:hidden">9:16</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
@@ -2017,8 +2103,73 @@ export default function App() {
                 onExitFullscreen={toggleFullscreen}
               />
 
-              {/* Slide Viewport: Dynamic 16:9 Editorial Poster Canvas */}
+              {/* Slide Viewport: Live Auto-Reflow between 16:9 Worship Horizontal & 9:16 KakaoTalk Vertical */}
               {activeSlide ? (
+                viewerOrientation === '9:16' ? (
+                  <div className="flex flex-col items-center justify-center gap-2.5">
+                    <div
+                      id="slide-presentation-canvas"
+                      className={`relative flex items-center justify-center pointer-events-auto select-text overflow-hidden transition-[border-radius,box-shadow] duration-200 ${
+                        isFullscreen
+                          ? (isEdgeToEdge ? 'rounded-none shadow-none' : 'rounded-[4px] ring-1 ring-white/15')
+                          : 'rounded-[4px] ring-1 ring-[var(--studio-border-strong)]'
+                      }`}
+                      style={{
+                        width: isFullscreen
+                          ? 'min(100vw, calc(100vh * (9 / 16)))'
+                          : `${1080 * verticalScaleFactor}px`,
+                        height: isFullscreen
+                          ? 'min(100vh, calc(100vw * (16 / 9)))'
+                          : `${1920 * verticalScaleFactor}px`,
+                        boxShadow: isFullscreen && isEdgeToEdge ? 'none' : 'var(--studio-canvas-shadow)',
+                        backgroundColor: currentTheme.previewColors?.bg,
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: '1080px',
+                          height: '1920px',
+                          transform: `scale(${verticalScaleFactor})`,
+                          transformOrigin: 'center center',
+                          position: 'absolute',
+                          top: '50%',
+                          left: '50%',
+                          marginLeft: '-540px',
+                          marginTop: '-960px',
+                        }}
+                      >
+                        <AnimatePresence mode="wait" initial={false}>
+                          <motion.div
+                            key={`mobile-card-${currentSlideIdx}`}
+                            initial={{ opacity: 0, y: 12 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -12 }}
+                            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                            className="w-full h-full"
+                          >
+                            <MobileCardRenderer
+                              slide={activeSlide}
+                              currentTheme={currentTheme}
+                              cardIndex={currentSlideIdx}
+                              totalCards={displaySlides.length}
+                              ratio="9:16"
+                              masterConfig={displayMasterConfig}
+                              fontSetId={activeFontSetId}
+                              activeAccentHex={activeAccentHex}
+                            />
+                          </motion.div>
+                        </AnimatePresence>
+                      </div>
+                    </div>
+                    {!isFullscreen && !isFocusReadMode && (
+                      <div className="text-[11.5px] text-[var(--studio-ink-muted)] font-mono tabular-nums flex items-center gap-2 select-none">
+                        <span>9:16 (1080×1920)</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-sans">원고 1벌 실시간 자동 재배치</span>
+                      </div>
+                    )}
+                  </div>
+                ) : (
                 <div 
                   id="slide-presentation-canvas"
                   className={`relative flex items-center justify-center pointer-events-auto select-text overflow-hidden transition-[border-radius,box-shadow] duration-200 ${
@@ -2221,6 +2372,7 @@ export default function App() {
                     </AnimatePresence>
                   </div>
                 </div>
+                )
               ) : (
                 <div className="text-center text-[var(--studio-ink-muted)] text-[15px] font-medium font-sans">
                   슬라이드가 없습니다. 새 슬라이드를 추가해 주세요.
@@ -2228,7 +2380,7 @@ export default function App() {
               )}
 
               {/* Subtle Floating Clipboard Paste Button when a Canvas Object is Copied */}
-              {copiedSlideObject && !isFullscreen && !isPlaying && !isFocusReadMode && !securityConfig.enabled && (
+              {viewerOrientation === '16:9' && copiedSlideObject && !isFullscreen && !isPlaying && !isFocusReadMode && !securityConfig.enabled && (
                 <button
                   type="button"
                   onClick={() => handlePasteSlideObject()}
@@ -2284,6 +2436,28 @@ export default function App() {
                       <ChevronRight className="w-4 h-4" strokeWidth={1.7} />
                     </button>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleChangeViewerOrientation(
+                        viewerOrientation === '16:9' ? '9:16' : '16:9'
+                      )
+                    }
+                    className="px-2.5 py-1.5 rounded-[2px] bg-[var(--studio-surface-alt)] hover:bg-[var(--studio-surface-hover)] border border-[var(--studio-border)] text-[12px] font-medium text-[var(--studio-ink)] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    title="16:9 가로형 ↔ 9:16 세로형 전환"
+                  >
+                    {viewerOrientation === '16:9' ? (
+                      <>
+                        <Smartphone className="w-3.5 h-3.5 text-[var(--studio-accent)]" strokeWidth={1.6} />
+                        <span>9:16</span>
+                      </>
+                    ) : (
+                      <>
+                        <Monitor className="w-3.5 h-3.5 text-[var(--studio-accent)]" strokeWidth={1.6} />
+                        <span>16:9</span>
+                      </>
+                    )}
+                  </button>
                   <button
                     type="button"
                     onClick={toggleFocusReadMode}

@@ -2,9 +2,11 @@ import React, { useState, useEffect, useRef } from 'react';
 import { SlideData, ThemeId, ExporterConfig } from '../types';
 import { SLIDE_THEMES } from '../exporter';
 import { SlideRenderer } from './SlideRenderer';
+import { MobileCardRenderer } from './MobileCardRenderer';
 import { parseMarkdownToSlides } from '../parser';
-import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Loader2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Loader2, Monitor, Smartphone } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { calculateSlide16x9Scale, calculateSlide9x16Scale } from '../utils/slideUtils';
 
 import { 
   createSlideVariants, 
@@ -26,6 +28,23 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
   const [direction, setDirection] = useState(1); // 1 for forward, -1 for backward
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [scaleFactor, setScaleFactor] = useState<number>(0.5);
+  const [verticalScaleFactor, setVerticalScaleFactor] = useState<number>(0.35);
+  const [viewerOrientation, setViewerOrientation] = useState<'16:9' | '9:16'>(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const mode = (params.get('mode') || params.get('ratio') || params.get('view') || '').toLowerCase();
+      if (mode === 'vertical' || mode === '9:16' || mode === 'mobile' || mode === 'portrait') {
+        return '9:16';
+      }
+      if (mode === 'horizontal' || mode === '16:9' || mode === 'desktop' || mode === 'landscape') {
+        return '16:9';
+      }
+      if (window.innerWidth < 640 && window.innerHeight > window.innerWidth) {
+        return '9:16';
+      }
+    } catch (_) {}
+    return '16:9';
+  });
   const containerRef = useRef<HTMLDivElement>(null);
 
   const studioThemeId = loadStudioTheme();
@@ -56,20 +75,11 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
     if (!containerRef.current) return;
     const container = containerRef.current;
 
-    const containerWidth = container.clientWidth - (isFullscreen ? 0 : 32);
-    const containerHeight = container.clientHeight - (isFullscreen ? 0 : 32);
+    const containerWidth = Math.max(200, container.clientWidth - (isFullscreen ? 0 : 32));
+    const containerHeight = Math.max(200, container.clientHeight - (isFullscreen ? 0 : 32));
 
-    const targetRatio = 1920 / 1080;
-    const containerRatio = containerWidth / containerHeight;
-
-    let bestScale = 1;
-    if (containerRatio > targetRatio) {
-      bestScale = containerHeight / 1080;
-    } else {
-      bestScale = containerWidth / 1920;
-    }
-
-    setScaleFactor(bestScale > 0 ? bestScale : 0.5);
+    setScaleFactor(calculateSlide16x9Scale(containerWidth, containerHeight));
+    setVerticalScaleFactor(calculateSlide9x16Scale(containerWidth, containerHeight));
   };
 
   useEffect(() => {
@@ -186,12 +196,14 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
       >
         <div
           className={`absolute pointer-events-auto select-none overflow-hidden transition-all duration-200 ${
-            isFullscreen ? 'rounded-none' : 'rounded-[2px] ring-1 ring-[var(--studio-border-strong)]'
+            isFullscreen ? 'rounded-none' : viewerOrientation === '9:16' ? 'rounded-[4px] ring-1 ring-[var(--studio-border-strong)]' : 'rounded-[2px] ring-1 ring-[var(--studio-border-strong)]'
           }`}
           style={{
-            width: '1920px',
-            height: '1080px',
-            transform: `translate(-50%, -50%) scale(${scaleFactor})`,
+            width: viewerOrientation === '9:16' ? '1080px' : '1920px',
+            height: viewerOrientation === '9:16' ? '1920px' : '1080px',
+            transform: `translate(-50%, -50%) scale(${
+              viewerOrientation === '9:16' ? verticalScaleFactor : scaleFactor
+            })`,
             left: '50%',
             top: '50%',
             transformOrigin: 'center center',
@@ -200,7 +212,7 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
         >
           <AnimatePresence mode={transitionMode} custom={direction} initial={false}>
             <motion.div
-              key={currentSlideIdx}
+              key={`${viewerOrientation}-${currentSlideIdx}`}
               custom={direction}
               variants={createSlideVariants(transitionType)}
               initial="enter"
@@ -214,16 +226,28 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
                 transformStyle: 'preserve-3d'
               }}
             >
-              <SlideRenderer
-                slide={activeSlide}
-                currentTheme={currentTheme}
-                slideIndex={currentSlideIdx}
-                totalSlides={slides.length}
-                masterConfig={exportConfig?.masterConfig}
-                onNavigateToSlide={changeSlide}
-                allSlides={slides}
-                fontSetId={exportConfig?.fontSetId}
-              />
+              {viewerOrientation === '9:16' ? (
+                <MobileCardRenderer
+                  slide={activeSlide}
+                  currentTheme={currentTheme}
+                  cardIndex={currentSlideIdx}
+                  totalCards={slides.length}
+                  ratio="9:16"
+                  masterConfig={exportConfig?.masterConfig}
+                  fontSetId={exportConfig?.fontSetId}
+                />
+              ) : (
+                <SlideRenderer
+                  slide={activeSlide}
+                  currentTheme={currentTheme}
+                  slideIndex={currentSlideIdx}
+                  totalSlides={slides.length}
+                  masterConfig={exportConfig?.masterConfig}
+                  onNavigateToSlide={changeSlide}
+                  allSlides={slides}
+                  fontSetId={exportConfig?.fontSetId}
+                />
+              )}
             </motion.div>
           </AnimatePresence>
         </div>
@@ -246,11 +270,45 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
           </span>
         </div>
 
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          <span className="hidden md:inline text-[13px] font-mono font-medium text-[var(--studio-ink-muted)] mr-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div
+            role="group"
+            aria-label="16:9 가로형 · 9:16 세로형 전환"
+            className="inline-flex items-center rounded-[2px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)] p-0.5 mr-0.5"
+          >
+            <button
+              type="button"
+              onClick={() => setViewerOrientation('16:9')}
+              aria-pressed={viewerOrientation === '16:9'}
+              title="예배용 16:9 가로 슬라이드"
+              className={`min-h-[36px] sm:min-h-0 sm:h-7 px-2 rounded-[1px] inline-flex items-center gap-1 text-[11.5px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                viewerOrientation === '16:9'
+                  ? 'bg-[var(--studio-ink)] text-[var(--studio-bg)]'
+                  : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)]'
+              }`}
+            >
+              <Monitor className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+              <span className="hidden sm:inline">16:9</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewerOrientation('9:16')}
+              aria-pressed={viewerOrientation === '9:16'}
+              title="카카오톡 공유용 9:16 세로 카드뉴스"
+              className={`min-h-[36px] sm:min-h-0 sm:h-7 px-2 rounded-[1px] inline-flex items-center gap-1 text-[11.5px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                viewerOrientation === '9:16'
+                  ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)]'
+                  : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)]'
+              }`}
+            >
+              <Smartphone className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+              <span className="hidden sm:inline">9:16</span>
+            </button>
+          </div>
+          <span className="hidden lg:inline text-[12px] font-mono font-medium text-[var(--studio-ink-muted)] mr-1">
             ← / → · F
           </span>
-          <div className="px-1.5 sm:px-2 text-[13px] sm:text-[14px] text-[var(--studio-ink-muted)] font-mono tabular-nums">
+          <div className="px-1 sm:px-1.5 text-[13px] sm:text-[14px] text-[var(--studio-ink-muted)] font-mono tabular-nums">
             <span className="text-[var(--studio-ink)] font-semibold">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
             <span className="mx-1">/</span>
             <span>{String(slides.length).padStart(2, '0')}</span>

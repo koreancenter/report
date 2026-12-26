@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { calculateSlide16x9Scale } from '../utils/slideUtils';
+import { calculateSlide16x9Scale, calculateSlide9x16Scale } from '../utils/slideUtils';
 
 export interface UseResponsiveViewportOptions {
   isSidebarOpen: boolean;
@@ -17,6 +17,7 @@ export function useResponsiveViewport({
 
   const previewContainerRef = useRef<HTMLDivElement>(null);
   const [scaleFactor, setScaleFactor] = useState<number>(0.5);
+  const [verticalScaleFactor, setVerticalScaleFactor] = useState<number>(0.35);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [isEdgeToEdge, setIsEdgeToEdge] = useState<boolean>(() => {
     if (isSandbox) return true;
@@ -79,7 +80,9 @@ export function useResponsiveViewport({
     }
 
     const bestScale = calculateSlide16x9Scale(containerWidth, containerHeight);
+    const bestVerticalScale = calculateSlide9x16Scale(containerWidth, containerHeight);
     setScaleFactor(bestScale);
+    setVerticalScaleFactor(bestVerticalScale);
   }, [isFullscreen]);
 
   // Synchronize canvas scale during sidebar width transitions
@@ -161,6 +164,7 @@ export function useResponsiveViewport({
   return {
     previewContainerRef,
     scaleFactor,
+    verticalScaleFactor,
     isFullscreen,
     isEdgeToEdge,
     toggleEdgeToEdge,

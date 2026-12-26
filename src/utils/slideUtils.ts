@@ -278,6 +278,19 @@ export function calculateSlide16x9Scale(
   return scale > minScale ? scale : minScale;
 }
 
+export function calculateSlide9x16Scale(
+  containerWidth: number,
+  containerHeight: number,
+  designWidth: number = 1080,
+  designHeight: number = 1920,
+  minScale: number = 0.1
+): number {
+  if (containerWidth <= 0 || containerHeight <= 0) return 0.35;
+  const fitHeight = Math.min(containerHeight, containerWidth * (designHeight / designWidth));
+  const scale = fitHeight / designHeight;
+  return scale > minScale ? scale : minScale;
+}
+
 export type SlideTextFieldHint = 'title' | 'subtitle' | 'heading' | 'quote' | 'item' | 'content';
 
 interface ParsedMarkdownLine {
