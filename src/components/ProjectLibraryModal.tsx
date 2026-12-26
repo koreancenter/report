@@ -12,7 +12,11 @@ import {
   FileText,
 } from 'lucide-react';
 import { DeckProjectRecord } from '../utils/deckLibrary';
-import { MISSION_DECK_TEMPLATES } from '../data/missionDeckTemplates';
+import {
+  MISSION_DECK_TEMPLATES,
+  MISSION_TEMPLATE_GROUPS,
+  MissionTemplateGroup,
+} from '../data/missionDeckTemplates';
 
 export interface ProjectLibraryModalProps {
   isOpen: boolean;
@@ -59,6 +63,8 @@ export const ProjectLibraryModal: React.FC<ProjectLibraryModalProps> = ({
   const [newTitle, setNewTitle] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'decks' | 'templates'>('decks');
+  const [templateFilter, setTemplateFilter] = useState<'all' | MissionTemplateGroup>('all');
+  const [templateQuery, setTemplateQuery] = useState('');
 
   useEffect(() => {
     if (!isOpen) {
@@ -67,6 +73,8 @@ export const ProjectLibraryModal: React.FC<ProjectLibraryModalProps> = ({
       setConfirmDeleteId(null);
       setNewTitle('');
       setActiveTab('decks');
+      setTemplateFilter('all');
+      setTemplateQuery('');
       return;
     }
     const handleEsc = (e: KeyboardEvent) => {
@@ -89,6 +97,23 @@ export const ProjectLibraryModal: React.FC<ProjectLibraryModalProps> = ({
         d.markdown.toLowerCase().includes(q)
     );
   }, [decks, query]);
+
+  const filteredTemplates = useMemo(() => {
+    const q = templateQuery.trim().toLowerCase();
+    return MISSION_DECK_TEMPLATES.filter((tpl) => {
+      if (templateFilter !== 'all' && tpl.categoryGroup !== templateFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        tpl.title.toLowerCase().includes(q) ||
+        tpl.category.toLowerCase().includes(q) ||
+        tpl.description.toLowerCase().includes(q) ||
+        tpl.featuredLayouts.some((l) => l.toLowerCase().includes(q)) ||
+        tpl.markdown.toLowerCase().includes(q)
+      );
+    });
+  }, [templateFilter, templateQuery]);
 
   const commitRename = (deckId: string) => {
     const trimmed = draftTitle.trim();
@@ -177,6 +202,9 @@ export const ProjectLibraryModal: React.FC<ProjectLibraryModalProps> = ({
                 }`}
               >
                 선교 · 사역 템플릿
+                <span className="ml-1.5 text-[11px] font-mono text-[var(--studio-ink-muted)] tabular-nums">
+                  {MISSION_DECK_TEMPLATES.length}
+                </span>
               </button>
             </div>
 
@@ -362,38 +390,96 @@ export const ProjectLibraryModal: React.FC<ProjectLibraryModalProps> = ({
             )}
 
             {activeTab === 'templates' && (
-              <div className="flex-1 overflow-y-auto divide-y divide-[var(--studio-border)] custom-scrollbar">
-                {MISSION_DECK_TEMPLATES.map((tpl) => (
-                  <div
-                    key={tpl.id}
-                    className="px-6 py-4 flex items-center justify-between gap-6 hover:bg-current/[0.025] transition-colors"
-                  >
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-center gap-2 text-[11px] font-mono text-[var(--studio-ink-muted)] tabular-nums">
-                        <span>{tpl.category}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>슬라이드 {tpl.slideCount}장</span>
-                      </div>
-                      <div className="text-[15px] font-semibold text-[var(--studio-ink)] tracking-[-0.01em]">
-                        {tpl.title}
-                      </div>
-                      <p className="text-[13px] text-[var(--studio-ink-secondary)] leading-relaxed break-keep">
-                        {tpl.description}
-                      </p>
+              <>
+                {/* Template Category Filter & Search Bar */}
+                <div className="px-6 py-3 border-b border-[var(--studio-border)] bg-[var(--studio-surface-alt)] flex flex-col gap-2.5 shrink-0">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-3.5 overflow-x-auto">
+                      {MISSION_TEMPLATE_GROUPS.map((group) => {
+                        const isSelected = templateFilter === group.id;
+                        const count =
+                          group.id === 'all'
+                            ? MISSION_DECK_TEMPLATES.length
+                            : MISSION_DECK_TEMPLATES.filter((t) => t.categoryGroup === group.id).length;
+                        return (
+                          <button
+                            key={group.id}
+                            type="button"
+                            onClick={() => setTemplateFilter(group.id)}
+                            className={`text-[12px] whitespace-nowrap shrink-0 pb-1 border-b transition-colors cursor-pointer ${
+                              isSelected
+                                ? 'border-[var(--studio-accent)] text-[var(--studio-ink)] font-semibold'
+                                : 'border-transparent text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
+                            }`}
+                          >
+                            {group.label}
+                            <span className="ml-1 font-mono text-[10px] opacity-70 tabular-nums">
+                              {count}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onCreateDeck(tpl.title, tpl.markdown);
-                        onClose();
-                      }}
-                      className="h-8 px-3.5 rounded-[3px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)] hover:bg-[var(--studio-accent)] hover:text-[var(--studio-accent-ink)] hover:border-[var(--studio-accent)] text-[12px] font-medium text-[var(--studio-ink)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                    >
-                      템플릿 사용
-                    </button>
+
+                    <div className="relative sm:w-48 shrink-0">
+                      <Search
+                        className="w-3.5 h-3.5 text-[var(--studio-ink-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        strokeWidth={1.5}
+                      />
+                      <input
+                        type="text"
+                        value={templateQuery}
+                        onChange={(e) => setTemplateQuery(e.target.value)}
+                        placeholder="템플릿 검색..."
+                        className="w-full h-8 pl-8 pr-3 rounded-[3px] border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[12px] text-[var(--studio-ink)] placeholder:text-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)]"
+                      />
+                    </div>
                   </div>
-                ))}
-              </div>
+                </div>
+
+                {/* Template Rows */}
+                <div className="flex-1 overflow-y-auto divide-y divide-[var(--studio-border)] custom-scrollbar">
+                  {filteredTemplates.length === 0 ? (
+                    <div className="py-14 px-6 text-center text-[13px] text-[var(--studio-ink-muted)]">
+                      조건에 맞는 선교 · 사역 템플릿이 없습니다.
+                    </div>
+                  ) : (
+                    filteredTemplates.map((tpl) => (
+                      <div
+                        key={tpl.id}
+                        className="px-6 py-4 flex items-center justify-between gap-6 hover:bg-current/[0.025] transition-colors"
+                      >
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-mono text-[var(--studio-ink-muted)] tabular-nums">
+                            <span>{tpl.category}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>슬라이드 {tpl.slideCount}장</span>
+                          </div>
+                          <div className="text-[15px] font-semibold text-[var(--studio-ink)] tracking-[-0.01em]">
+                            {tpl.title}
+                          </div>
+                          <p className="text-[13px] text-[var(--studio-ink-secondary)] leading-relaxed break-keep">
+                            {tpl.description}
+                          </p>
+                          <div className="text-[11px] text-[var(--studio-ink-muted)] pt-0.5">
+                            {tpl.featuredLayouts.join(' · ')}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onCreateDeck(tpl.title, tpl.markdown);
+                            onClose();
+                          }}
+                          className="h-8 px-3.5 rounded-[3px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)] hover:bg-[var(--studio-accent)] hover:text-[var(--studio-accent-ink)] hover:border-[var(--studio-accent)] text-[12px] font-medium text-[var(--studio-ink)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                        >
+                          템플릿 사용
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </>
             )}
 
             {/* Footer */}

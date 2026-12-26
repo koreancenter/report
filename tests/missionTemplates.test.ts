@@ -1,10 +1,15 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { parseMarkdownToSlides } from '../src/parser.ts';
 import { generateSingleHtmlCode } from '../src/exporter.ts';
 import { EDITORIAL_LAYOUTS } from '../src/constants/layouts.ts';
 import { PREDEFINED_SLIDE_LAYOUTS, reformatSlideMarkdown } from '../src/data/slideLayouts.ts';
-import { MISSION_DECK_TEMPLATES } from '../src/data/missionDeckTemplates.ts';
+import {
+  MISSION_DECK_TEMPLATES,
+  MISSION_TEMPLATE_GROUPS,
+} from '../src/data/missionDeckTemplates.ts';
 import { analyzeSlideContent } from '../src/utils/slideContentAnalyzer.ts';
 
 const MISSION_LAYOUT_IDS = [
@@ -61,20 +66,46 @@ describe('mission and ministry layouts & deck templates', () => {
     }
   });
 
-  it('validates all four complete mission deck templates parse accurately and use local images', () => {
-    assert.equal(MISSION_DECK_TEMPLATES.length, 4);
+  it('validates all ten complete mission deck templates parse accurately and use local images', () => {
+    assert.equal(MISSION_DECK_TEMPLATES.length, 10);
+
+    const validGroupIds = new Set(
+      MISSION_TEMPLATE_GROUPS.filter((g) => g.id !== 'all').map((g) => g.id)
+    );
+    const seenIds = new Set<string>();
+    const imagePattern = /!\[[^\]]*]\((\/assets\/mission\/[^)]+)\)/g;
 
     for (const tpl of MISSION_DECK_TEMPLATES) {
+      assert.ok(!seenIds.has(tpl.id), `Duplicate template id: ${tpl.id}`);
+      seenIds.add(tpl.id);
+      assert.ok(
+        validGroupIds.has(tpl.categoryGroup),
+        `Invalid categoryGroup "${tpl.categoryGroup}" in ${tpl.id}`
+      );
+      assert.ok(
+        tpl.featuredLayouts.length > 0,
+        `Template ${tpl.id} should list featuredLayouts`
+      );
+
       const slides = parseMarkdownToSlides(tpl.markdown);
       assert.equal(
         slides.length,
         tpl.slideCount,
-        `Template ${tpl.id} slideCount mismatch`
+        `Template ${tpl.id} slideCount mismatch (got ${slides.length})`
       );
       assert.ok(
         !tpl.markdown.includes('images.unsplash.com'),
         `Template ${tpl.id} should not rely on external Unsplash URLs`
       );
+
+      const imageMatches = [...tpl.markdown.matchAll(imagePattern)];
+      for (const match of imageMatches) {
+        const assetPath = path.join(process.cwd(), 'public', match[1]);
+        assert.ok(
+          fs.existsSync(assetPath),
+          `Missing local asset "${match[1]}" referenced in template ${tpl.id}`
+        );
+      }
 
       const html = generateSingleHtmlCode(
         slides,
