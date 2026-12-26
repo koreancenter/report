@@ -25,7 +25,10 @@ import { WelcomeOnboardingModal } from './components/WelcomeOnboardingModal';
 import { LegalNoticeModal, LegalTabKey } from './components/LegalNoticeModal';
 import { FullscreenPresenterHUD } from './components/FullscreenPresenterHUD';
 import { CommandPaletteModal } from './components/CommandPaletteModal';
+import { SlideSorterModal } from './components/SlideSorterModal';
 import { OfflineBanner } from './components/OfflineBanner';
+import { useExportHandlers } from './hooks/useExportHandlers';
+import { useSwipeNavigation } from './hooks/useSwipeNavigation';
 import {
   isVaultPinSet,
   isLocalSessionLoggedOut,
@@ -77,7 +80,6 @@ import {
   applyMissionSecurityToMasterConfig,
   scanSecurityMatches,
   scrubEmbeddedImagesExifInMarkdown,
-  generateNeutralSlug,
   ExportPasscodeConfig,
   encryptHtmlForPasscode,
 } from './utils/missionSecurity';
@@ -117,6 +119,7 @@ export default function App() {
   const [gateRequestedTab, setGateRequestedTab] = useState<'login' | 'create' | null>(null);
   const [legalInitialTab, setLegalInitialTab] = useState<LegalTabKey>('privacy');
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState<boolean>(false);
+  const [isSlideSorterOpen, setIsSlideSorterOpen] = useState<boolean>(false);
 
   const hasAccountOrPin = Boolean(localAccountState) || isPinSetState;
   const isAuthenticated = (hasAccountOrPin && !isVaultLockedState) || isGuestSession;
@@ -503,11 +506,6 @@ export default function App() {
   const [isTableSortable, setIsTableSortable] = useState<boolean>(false);
   const [isProjectLibraryOpen, setIsProjectLibraryOpen] = useState<boolean>(false);
 
-  const [isExportingPdf, setIsExportingPdf] = useState(false);
-  const [pdfProgress, setPdfProgress] = useState<string>('');
-  const [isExportingPng, setIsExportingPng] = useState(false);
-  const [pngProgress, setPngProgress] = useState<string>('');
-
   // Transition Animation Duration state (seconds)
   const [transitionDuration, setTransitionDuration] = useState<number>(() => {
     if (isSandboxMode) return 0.3;
@@ -769,8 +767,6 @@ export default function App() {
 
   // 7. Modals & UI States (Streamlined via useStudioModals Hook)
   const {
-    copied,
-    setCopied,
     showHtmlPreview,
     setShowHtmlPreview,
     isExportModalOpen,
@@ -1256,6 +1252,30 @@ export default function App() {
         : undefined,
   });
 
+  // Quick 'G' hotkey to toggle visual Slide Sorter overview outside fullscreen
+  useEffect(() => {
+    if (!isAuthenticated || isFullscreen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        target?.isContentEditable ||
+        target?.closest('[role="dialog"]')
+      ) {
+        return;
+      }
+      if (e.key.toLowerCase() === 'g') {
+        e.preventDefault();
+        setIsSlideSorterOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isAuthenticated, isFullscreen]);
+
   // File import
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -1505,190 +1525,57 @@ export default function App() {
   const effectiveExportHtml =
     isPasscodeEncryptionActive && encryptedHtml ? encryptedHtml : generatedHtml;
 
-  const handleCopyCode = useCallback(async () => {
-    if (exportPasscodeConfig.enabled && (!isPasscodeEncryptionActive || isEncryptingHtml || !encryptedHtml)) {
-      addToast('error', '열람 비밀번호(4자 이상) 암호화가 완료된 뒤 복사할 수 있습니다.');
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(effectiveExportHtml);
-      setCopied(true);
-      addToast(
-        'success',
-        isPasscodeEncryptionActive
-          ? 'AES-256-GCM 암호화가 적용된 HTML 코드가 복사되었습니다.'
-          : '단일 배포용 HTML 코드가 클립보드에 복사되었습니다.',
-        '코드 복사'
-      );
-      setTimeout(() => setCopied(false), 2400);
-    } catch (_) {
-      addToast('error', '클립보드 복사 중 오류가 발생했습니다.');
-    }
-  }, [effectiveExportHtml, exportPasscodeConfig.enabled, isPasscodeEncryptionActive, isEncryptingHtml, encryptedHtml, addToast]);
-
-  const handleDownloadFile = useCallback(() => {
-    if (exportPasscodeConfig.enabled && (!isPasscodeEncryptionActive || isEncryptingHtml || !encryptedHtml)) {
-      addToast('error', '열람 비밀번호(4자 이상) 암호화가 완료된 뒤 다운로드할 수 있습니다.');
-      return;
-    }
-    try {
-      const blob = new Blob([effectiveExportHtml], { type: 'text/html;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      const downloadFilename =
-        securityConfig.enabled || isPasscodeEncryptionActive
-          ? `${generateNeutralSlug(displayDocTitle)}.html`
-          : 'index.html';
-      link.href = url;
-      link.download = downloadFilename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-      addToast(
-        'success',
-        isPasscodeEncryptionActive
-          ? `${downloadFilename} (AES-256-GCM 암호화 적용) 다운로드가 시작되었습니다.`
-          : `${downloadFilename} 다운로드가 시작되었습니다.`,
-        '배포 파일 생성'
-      );
-    } catch (_) {
-      addToast('error', '다운로드 생성 중 오류가 발생했습니다.');
-    }
-  }, [
+  const {
+    copied,
+    isExportingPdf,
+    pdfProgress,
+    isExportingPng,
+    pngProgress,
+    isExportingPptx,
+    pptxProgress,
+    handleCopyCode,
+    handleDownloadFile,
+    handleExportToPdf,
+    handleExportPngZip,
+    handleExportPptx,
+    handlePrintVectorPdf,
+  } = useExportHandlers({
+    displaySlides,
+    displayDocTitle,
+    currentTheme,
+    activeAccentHex,
+    slideFontScale,
     effectiveExportHtml,
-    exportPasscodeConfig.enabled,
+    isPasscodeEnabled: exportPasscodeConfig.enabled,
     isPasscodeEncryptionActive,
     isEncryptingHtml,
     encryptedHtml,
-    securityConfig.enabled,
-    displayDocTitle,
+    isSecurityEnabled: securityConfig.enabled,
     addToast,
-  ]);
+  });
 
-  const handleExportToPdf = useCallback(async () => {
-    if (displaySlides.length === 0) return;
-    try {
-      setIsExportingPdf(true);
-      setPdfProgress('PDF 엔진 로딩 중...');
-      await new Promise(r => setTimeout(r, 600));
-
-      const { jsPDF } = await import('jspdf');
-      const html2canvasModule = await import('html2canvas');
-      const html2canvas = (html2canvasModule.default || html2canvasModule) as any;
-
-      const pdf = new jsPDF({
-        orientation: 'landscape',
-        unit: 'mm',
-        format: [297, 167.06]
-      });
-
-      for (let i = 0; i < displaySlides.length; i++) {
-        setPdfProgress(`슬라이드 캡처 렌더링 중... (${i + 1}/${displaySlides.length})`);
-        const slideEl = document.getElementById(`pdf-slide-page-${i}`);
-        if (!slideEl) continue;
-
-        const canvas = await html2canvas(slideEl, {
-          scale: 1.5,
-          useCORS: true,
-          logging: false
-        });
-        const imgData = canvas.toDataURL('image/jpeg', 0.9);
-        if (i > 0) pdf.addPage();
-        pdf.addImage(imgData, 'JPEG', 0, 0, 297, 167.06, undefined, 'FAST');
-      }
-
-      setPdfProgress('PDF 파일 패키징 중...');
-      const cleanTitle = (displaySlides[0]?.title || 'Report_M_Presentation').replace(/[\s\/:*?"<>|]/g, '_');
-      pdf.save(`${cleanTitle}.pdf`);
-
-      setPdfProgress('✨ PDF 문서 저장이 완료되었습니다!');
-      setTimeout(() => {
-        setPdfProgress('');
-        setIsExportingPdf(false);
-      }, 1200);
-    } catch (err) {
-      console.error(err);
-      setIsExportingPdf(false);
-      setPdfProgress('');
-      addToast('error', 'PDF 추출 중 오류가 발생했습니다.');
-    }
-  }, [displaySlides, addToast]);
-
-  const handleExportPngZip = useCallback(async () => {
-    if (displaySlides.length === 0) return;
-    try {
-      setIsExportingPng(true);
-      setPngProgress('PNG 변환 엔진 로딩 중...');
-      await new Promise(r => setTimeout(r, 600));
-
-      const JSZipModule = await import('jszip');
-      const JSZip = (JSZipModule.default || JSZipModule) as unknown as new () => import('jszip');
-      const html2canvasModule = await import('html2canvas');
-      const html2canvas = (html2canvasModule.default || html2canvasModule) as any;
-
-      const zip = new JSZip();
-      const folder = zip.folder('slides');
-
-      for (let i = 0; i < displaySlides.length; i++) {
-        setPngProgress(`슬라이드 PNG 변환 중... (${i + 1}/${displaySlides.length})`);
-        const slideEl = document.getElementById(`pdf-slide-page-${i}`);
-        if (!slideEl) continue;
-
-        const canvas = await html2canvas(slideEl, {
-          scale: 1.5,
-          useCORS: true,
-          logging: false,
-        });
-        const blob: Blob | null = await new Promise((resolve) =>
-          canvas.toBlob((b: Blob | null) => resolve(b), 'image/png')
-        );
-        if (!blob) continue;
-
-        const rawTitle = (displaySlides[i]?.title || `slide_${i + 1}`)
-          .replace(/[\s\/:*?"<>|]+/g, '_')
-          .replace(/^_+|_+$/g, '')
-          .slice(0, 40) || `slide_${i + 1}`;
-        const fileName = `${String(i + 1).padStart(2, '0')}_${rawTitle}.png`;
-        if (folder) {
-          folder.file(fileName, blob);
-        } else {
-          zip.file(fileName, blob);
-        }
-      }
-
-      setPngProgress('ZIP 파일 압축 중...');
-      const zipBlob = await zip.generateAsync({ type: 'blob' });
-      const cleanTitle = (displayDocTitle || displaySlides[0]?.title || 'Report_M_Slides')
-        .replace(/[\s\/:*?"<>|]+/g, '_')
-        .replace(/^_+|_+$/g, '') || 'Report_M_Slides';
-
-      const url = URL.createObjectURL(zipBlob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${cleanTitle}_PNG.zip`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
-
-      setPngProgress('완료되었습니다!');
-      addToast('success', `총 ${displaySlides.length}장의 슬라이드가 PNG ZIP으로 저장되었습니다.`, 'PNG 일괄 내보내기');
-      setTimeout(() => {
-        setPngProgress('');
-        setIsExportingPng(false);
-      }, 1000);
-    } catch (err) {
-      console.error(err);
-      setIsExportingPng(false);
-      setPngProgress('');
-      addToast('error', 'PNG 일괄 내보내기 중 오류가 발생했습니다.');
-    }
-  }, [displaySlides, displayDocTitle, addToast]);
-
-  const handlePrintVectorPdf = useCallback(() => {
-    window.print();
-  }, []);
+  // Mobile/Tablet swipe & edge-tap navigation during fullscreen presentation
+  const fullscreenSwipeHandlers = useSwipeNavigation({
+    enabled: isFullscreen && displaySlides.length > 0,
+    onSwipeLeft: () => {
+      changeSlideIdx((prev) => Math.min(displaySlides.length - 1, prev + 1));
+      handleStageMouseMove();
+    },
+    onSwipeRight: () => {
+      changeSlideIdx((prev) => Math.max(0, prev - 1));
+      handleStageMouseMove();
+    },
+    onTapLeftEdge: () => {
+      changeSlideIdx((prev) => Math.max(0, prev - 1));
+      handleStageMouseMove();
+    },
+    onTapRightEdge: () => {
+      changeSlideIdx((prev) => Math.min(displaySlides.length - 1, prev + 1));
+      handleStageMouseMove();
+    },
+    onTapCenter: () => handleStageMouseMove(),
+    onSwipeDown: () => toggleFullscreen(),
+  });
 
   const isViewerMode = window.location.pathname.startsWith('/view');
   if (isViewerMode) {
@@ -1807,6 +1694,7 @@ export default function App() {
                 onOpenProjectLibrary={() => setIsProjectLibraryOpen(true)}
                 decksCount={decks.length || 1}
                 onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+                onOpenSlideSorter={() => setIsSlideSorterOpen(true)}
               />
             )}
 
@@ -2084,10 +1972,12 @@ export default function App() {
                   : 'bg-[var(--studio-stage-bg)] p-4 sm:p-6 lg:p-8'
               }`}
               style={{
-                backgroundImage: isFullscreen ? undefined : 'var(--studio-stage-vignette)'
+                backgroundImage: isFullscreen ? undefined : 'var(--studio-stage-vignette)',
+                touchAction: isFullscreen ? 'pan-y' : undefined,
               }}
               id="slide-stage-preview"
               onMouseMove={handleStageMouseMove}
+              {...fullscreenSwipeHandlers}
             >
               {/* Focus Mode Subtle Top-Right Exit Affordance */}
               {isFocusReadMode && !isFullscreen && (
@@ -2496,6 +2386,9 @@ export default function App() {
           onExportPngZip={handleExportPngZip}
           isExportingPng={isExportingPng}
           pngProgress={pngProgress}
+          onExportPptx={handleExportPptx}
+          isExportingPptx={isExportingPptx}
+          pptxProgress={pptxProgress}
           onPrintVectorPdf={handlePrintVectorPdf}
           onDownloadMarkdown={handleDownloadRawMarkdown}
           docTitle={displayDocTitle}
@@ -2578,6 +2471,7 @@ export default function App() {
               onOpenPrompter={() => setShowPrompterModal(true)}
               onOpenExporter={() => setIsExportModalOpen(true)}
               onOpenProjectLibrary={() => setIsProjectLibraryOpen(true)}
+              onOpenSlideSorter={() => setIsSlideSorterOpen(true)}
               onOpenImageGallery={() => setIsImageGalleryOpen(true)}
               onToggleFocusReadMode={toggleFocusReadMode}
               onOpenShortcuts={() => setIsShortcutsOpen(true)}
@@ -2586,6 +2480,24 @@ export default function App() {
               canUndo={canUndo}
               canRedo={canRedo}
               onToast={addToast}
+            />
+
+            {/* Visual Drag-and-Drop Slide Sorter Overview Modal */}
+            <SlideSorterModal
+              isOpen={isSlideSorterOpen}
+              onClose={() => setIsSlideSorterOpen(false)}
+              slides={displaySlides}
+              currentSlideIdx={currentSlideIdx}
+              currentTheme={currentTheme}
+              masterConfig={displayMasterConfig}
+              fontSetId={activeFontSetId}
+              slideFontScale={slideFontScale}
+              activeAccentHex={activeAccentHex}
+              onSelectSlide={changeSlideIdx}
+              onMoveSlide={moveSlide}
+              onDuplicateSlide={handleDuplicateSlide}
+              onDeleteSlide={handleDeleteSlide}
+              onAddSlide={() => handleAddSlide()}
             />
           </>
         )}

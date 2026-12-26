@@ -16,6 +16,7 @@ import {
   Undo2,
   Redo2,
   Image as ImageIcon,
+  Grid2x2,
 } from 'lucide-react';
 import { SlideData } from '../types';
 import { findMatchesInDeck, findAndReplaceInDeck } from '../utils/deckSearchUtils';
@@ -43,6 +44,7 @@ export interface CommandPaletteModalProps {
   onOpenPrompter: () => void;
   onOpenExporter: () => void;
   onOpenProjectLibrary: () => void;
+  onOpenSlideSorter?: () => void;
   onOpenImageGallery: () => void;
   onToggleFocusReadMode: () => void;
   onOpenShortcuts: () => void;
@@ -69,6 +71,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   onOpenPrompter,
   onOpenExporter,
   onOpenProjectLibrary,
+  onOpenSlideSorter,
   onOpenImageGallery,
   onToggleFocusReadMode,
   onOpenShortcuts,
@@ -158,6 +161,18 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         icon: <FolderOpen className="w-3.5 h-3.5" strokeWidth={1.6} />,
         run: onOpenProjectLibrary,
       },
+      ...(onOpenSlideSorter
+        ? [
+            {
+              id: 'slide-sorter',
+              label: '슬라이드 정렬 개요 열기',
+              group: '문서',
+              shortcut: 'G',
+              icon: <Grid2x2 className="w-3.5 h-3.5" strokeWidth={1.6} />,
+              run: onOpenSlideSorter,
+            },
+          ]
+        : []),
       {
         id: 'shortcuts',
         label: '키보드 단축키 가이드',

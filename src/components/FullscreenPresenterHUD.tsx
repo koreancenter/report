@@ -303,13 +303,13 @@ export const FullscreenPresenterHUD: React.FC<FullscreenPresenterHUDProps> = ({
 
       {/* Fullscreen Projection Console HUD */}
       <div
-        className={`absolute bottom-8 left-1/2 -translate-x-1/2 z-[56] transition-all duration-300 pointer-events-auto ${
+        className={`absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[56] max-w-[calc(100vw-1rem)] transition-all duration-300 pointer-events-auto ${
           showHud || showOverview ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'
         }`}
       >
-        <div className="flex items-center gap-3 px-4 py-2.5 bg-[#0e0e10]/95 border border-white/20 rounded-[2px] shadow-[0_14px_36px_rgba(0,0,0,0.65)] text-[#F5F2EC] font-sans">
+        <div className="flex items-center gap-2 sm:gap-3 px-2.5 sm:px-4 py-2 sm:py-2.5 bg-[#0e0e10]/95 border border-white/20 rounded-[2px] shadow-[0_14px_36px_rgba(0,0,0,0.65)] text-[#F5F2EC] font-sans overflow-x-auto">
           {/* Slide Counter (Click to Jump) + Timer */}
-          <div className="flex items-center gap-2.5 pr-3 border-r border-white/20 text-[13px] font-mono tabular-nums tracking-wider text-[#D6D1C7]">
+          <div className="flex items-center gap-2 pr-2 sm:pr-3 border-r border-white/20 text-[12px] sm:text-[13px] font-mono tabular-nums tracking-wider text-[#D6D1C7] shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -327,20 +327,20 @@ export const FullscreenPresenterHUD: React.FC<FullscreenPresenterHUDProps> = ({
               <span>/</span>
               <span>{String(slides.length).padStart(2, '0')}</span>
             </button>
-            <span className="mx-0.5 opacity-45">·</span>
-            <span className="text-[13px] font-medium flex items-center gap-1.5 whitespace-nowrap">
+            <span className="hidden sm:inline mx-0.5 opacity-45">·</span>
+            <span className="hidden sm:flex text-[13px] font-medium items-center gap-1.5 whitespace-nowrap">
               <Clock className="w-3.5 h-3.5 text-[#e25b60]" strokeWidth={1.6} />
               {formatTimer(timerSeconds)}
             </span>
           </div>
 
           {/* Playback Controls */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => onChangeSlideIdx((prev) => Math.max(0, prev - 1))}
               disabled={currentSlideIdx === 0}
-              className="w-9 h-9 rounded-[2px] border border-white/15 bg-white/[0.06] hover:bg-white/[0.14] disabled:opacity-35 flex items-center justify-center cursor-pointer transition-colors"
+              className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-9 sm:h-9 rounded-[2px] border border-white/15 bg-white/[0.06] hover:bg-white/[0.14] disabled:opacity-35 flex items-center justify-center cursor-pointer transition-colors"
               title="이전 슬라이드 (←)"
               aria-label="이전 슬라이드"
             >
@@ -350,21 +350,21 @@ export const FullscreenPresenterHUD: React.FC<FullscreenPresenterHUDProps> = ({
             <button
               type="button"
               onClick={onTogglePlay}
-              className={`flex items-center gap-1.5 px-3.5 h-9 rounded-[2px] border text-[13px] font-medium cursor-pointer transition-colors whitespace-nowrap ${
+              className={`flex items-center gap-1.5 px-3 sm:px-3.5 min-h-[44px] sm:min-h-0 sm:h-9 rounded-[2px] border text-[13px] font-medium cursor-pointer transition-colors whitespace-nowrap ${
                 isPlaying
                   ? 'bg-[#b81d24] text-white border-[#b81d24] hover:opacity-90'
                   : 'bg-white/[0.08] hover:bg-white/[0.16] text-[#FFFFFF] border-white/20'
               }`}
             >
               {isPlaying ? <Square className="w-3.5 h-3.5" strokeWidth={1.6} /> : <Play className="w-3.5 h-3.5" strokeWidth={1.6} />}
-              <span>{isPlaying ? '정지' : '재생'}</span>
+              <span className="hidden sm:inline">{isPlaying ? '정지' : '재생'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => onChangeSlideIdx((prev) => Math.min(slides.length - 1, prev + 1))}
               disabled={currentSlideIdx === slides.length - 1}
-              className="w-9 h-9 rounded-[2px] border border-white/15 bg-white/[0.06] hover:bg-white/[0.14] disabled:opacity-35 flex items-center justify-center cursor-pointer transition-colors"
+              className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-9 sm:h-9 rounded-[2px] border border-white/15 bg-white/[0.06] hover:bg-white/[0.14] disabled:opacity-35 flex items-center justify-center cursor-pointer transition-colors"
               title="다음 슬라이드 (→)"
               aria-label="다음 슬라이드"
             >

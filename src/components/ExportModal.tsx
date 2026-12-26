@@ -50,6 +50,9 @@ export interface ExportModalProps {
   onExportPngZip?: () => void;
   isExportingPng?: boolean;
   pngProgress?: string;
+  onExportPptx?: () => void;
+  isExportingPptx?: boolean;
+  pptxProgress?: string;
   onPrintVectorPdf?: () => void;
   onDownloadMarkdown: () => void;
   htmlSizeKb?: number;
@@ -114,6 +117,9 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
   onExportPngZip,
   isExportingPng = false,
   pngProgress = '',
+  onExportPptx,
+  isExportingPptx = false,
+  pptxProgress = '',
   onPrintVectorPdf,
   onDownloadMarkdown,
   htmlSizeKb = 0,
@@ -893,14 +899,33 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                     </button>
                   </section>
 
-                  {/* Group 2: 16:9 Widescreen PDF */}
+                  {/* Group 2: 16:9 Widescreen PDF, PowerPoint & PNG */}
                   <section className="py-5 space-y-3">
                     <div className="flex items-center gap-2">
                       <FileSpreadsheet className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.75} />
                       <h3 className="text-[15px] font-bold tracking-[-0.015em] text-[var(--studio-ink)]">
-                        16:9 와이드 PDF
+                        PDF · PowerPoint · 이미지
                       </h3>
                     </div>
+
+                    {onExportPptx && (
+                      <button
+                        type="button"
+                        onClick={onExportPptx}
+                        disabled={isExportingPptx || isExportingPdf || isExportingPng}
+                        className="w-full flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-[2px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)] hover:bg-[var(--studio-accent)] hover:text-[var(--studio-accent-ink)] hover:border-[var(--studio-accent)] text-[14px] text-[var(--studio-ink)] transition-colors disabled:opacity-40 cursor-pointer font-semibold whitespace-nowrap"
+                        title="PowerPoint에서 텍스트·표·발표자 노트를 바로 편집할 수 있는 .pptx 파일로 내보내기"
+                      >
+                        {isExportingPptx ? (
+                          <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                        ) : (
+                          <Download className="w-4 h-4 shrink-0" />
+                        )}
+                        <span className="truncate">
+                          {isExportingPptx ? (pptxProgress || 'PPTX 생성 중...') : '편집 가능한 PowerPoint 내보내기 (.pptx)'}
+                        </span>
+                      </button>
+                    )}
 
                     <div className="grid grid-cols-2 gap-2.5">
                       {onPrintVectorPdf && (
@@ -921,7 +946,7 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                       <button
                         type="button"
                         onClick={onExportPdf}
-                        disabled={isExportingPdf || isExportingPng}
+                        disabled={isExportingPdf || isExportingPng || isExportingPptx}
                         className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] text-[14px] text-[var(--studio-ink)] transition-colors disabled:opacity-40 cursor-pointer font-medium whitespace-nowrap ${
                           !onPrintVectorPdf ? 'col-span-2' : ''
                         }`}
@@ -935,7 +960,7 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                       <button
                         type="button"
                         onClick={onExportPngZip}
-                        disabled={isExportingPng || isExportingPdf}
+                        disabled={isExportingPng || isExportingPdf || isExportingPptx}
                         className="w-full flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] text-[14px] text-[var(--studio-ink)] transition-colors disabled:opacity-40 cursor-pointer font-medium whitespace-nowrap"
                         title="모든 슬라이드를 고화질 16:9 PNG 파일로 묶어 ZIP으로 다운로드"
                       >

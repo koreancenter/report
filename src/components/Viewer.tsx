@@ -12,6 +12,7 @@ import {
 } from '../utils/transitionVariants';
 
 import { getStudioToneFromTheme, loadStudioTheme, STUDIO_THEMES } from '../utils/studioTheme';
+import { useSwipeNavigation } from '../hooks/useSwipeNavigation';
 
 interface ViewerProps {
   markdown: string;
@@ -139,6 +140,17 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
     return () => window.removeEventListener('wheel', handleWheel);
   }, [slides.length]);
 
+  const swipeHandlers = useSwipeNavigation({
+    enabled: slides.length > 0,
+    onSwipeLeft: () => changeSlide((prev) => Math.min(slides.length - 1, prev + 1)),
+    onSwipeRight: () => changeSlide((prev) => Math.max(0, prev - 1)),
+    onTapLeftEdge: () => changeSlide((prev) => Math.max(0, prev - 1)),
+    onTapRightEdge: () => changeSlide((prev) => Math.min(slides.length - 1, prev + 1)),
+    onSwipeDown: () => {
+      if (isFullscreen) toggleFullscreen();
+    },
+  });
+
   if (slides.length === 0) {
     return (
       <div
@@ -163,7 +175,11 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
     >
       <div
         ref={containerRef}
-        style={{ backgroundImage: isFullscreen ? undefined : 'var(--studio-stage-vignette)' }}
+        {...swipeHandlers}
+        style={{
+          backgroundImage: isFullscreen ? undefined : 'var(--studio-stage-vignette)',
+          touchAction: 'pan-y',
+        }}
         className={`flex-1 flex items-center justify-center relative p-0 md:p-6 overflow-hidden transition-colors duration-200 ${
           isFullscreen ? 'bg-[#050506]' : 'bg-[var(--studio-stage-bg)]'
         }`}
@@ -214,14 +230,14 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
       </div>
 
       {/* Anchored Sejong Exhibition Viewer Footer Bar */}
-      <div className="relative min-h-[52px] py-2 px-4 sm:px-6 bg-[var(--studio-surface)] border-t border-[var(--studio-border)] flex items-center justify-between text-[13px] select-none shrink-0">
+      <div className="relative min-h-[56px] pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-3 sm:px-6 bg-[var(--studio-surface)] border-t border-[var(--studio-border)] flex items-center justify-between text-[13px] select-none shrink-0">
         <div
           className="absolute top-0 left-0 h-[2px] bg-[var(--studio-accent)] transition-all duration-300 ease-out"
           style={{ width: `${progressPercent}%` }}
         />
 
-        <div className="flex items-center gap-2.5 min-w-0 max-w-[55%]">
-          <span className="font-sans text-[15px] font-semibold tracking-[-0.015em] text-[var(--studio-ink)] truncate">
+        <div className="flex items-center gap-2.5 min-w-0 max-w-[48%] sm:max-w-[55%]">
+          <span className="font-sans text-[14px] sm:text-[15px] font-semibold tracking-[-0.015em] text-[var(--studio-ink)] truncate">
             {activeSlide?.title || currentTheme.name}
           </span>
           <span className="hidden sm:inline text-[var(--studio-ink-muted)]" aria-hidden="true">·</span>
@@ -230,11 +246,11 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           <span className="hidden md:inline text-[13px] font-mono font-medium text-[var(--studio-ink-muted)] mr-2">
             ← / → · F
           </span>
-          <div className="px-2 text-[14px] text-[var(--studio-ink-muted)] font-mono tabular-nums">
+          <div className="px-1.5 sm:px-2 text-[13px] sm:text-[14px] text-[var(--studio-ink-muted)] font-mono tabular-nums">
             <span className="text-[var(--studio-ink)] font-semibold">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
             <span className="mx-1">/</span>
             <span>{String(slides.length).padStart(2, '0')}</span>
@@ -244,7 +260,7 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
             type="button"
             onClick={() => changeSlide((prev) => Math.max(0, prev - 1))}
             disabled={currentSlideIdx === 0}
-            className="w-9 h-9 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] disabled:opacity-35 transition-colors cursor-pointer"
+            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-9 sm:h-9 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] disabled:opacity-35 transition-colors cursor-pointer"
             title="이전 슬라이드 (←)"
             aria-label="이전 슬라이드"
           >
@@ -255,7 +271,7 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
             type="button"
             onClick={() => changeSlide((prev) => Math.min(slides.length - 1, prev + 1))}
             disabled={currentSlideIdx === slides.length - 1}
-            className="w-9 h-9 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] disabled:opacity-35 transition-colors cursor-pointer"
+            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-9 sm:h-9 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] disabled:opacity-35 transition-colors cursor-pointer"
             title="다음 슬라이드 (→)"
             aria-label="다음 슬라이드"
           >
@@ -265,7 +281,7 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
           <button
             type="button"
             onClick={toggleFullscreen}
-            className="w-9 h-9 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer"
+            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-9 sm:h-9 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer"
             title={isFullscreen ? '전체화면 종료 (F)' : '전체화면 (F)'}
             aria-label={isFullscreen ? '전체화면 종료' : '전체화면'}
           >

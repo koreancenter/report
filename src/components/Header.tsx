@@ -14,6 +14,7 @@ import {
   X,
   Scan,
   ShieldCheck,
+  Grid2x2,
   Image as ImageIcon,
   Check,
   Loader2,
@@ -87,6 +88,7 @@ export interface HeaderProps {
   onOpenProjectLibrary?: () => void;
   decksCount?: number;
   onOpenCommandPalette?: () => void;
+  onOpenSlideSorter?: () => void;
 }
 
 export const Header = React.memo(function Header({
@@ -144,6 +146,7 @@ export const Header = React.memo(function Header({
   onOpenProjectLibrary,
   decksCount = 1,
   onOpenCommandPalette,
+  onOpenSlideSorter,
 }: HeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
@@ -274,6 +277,18 @@ export const Header = React.memo(function Header({
             <Search className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
             <span className="hidden lg:inline">검색 · 명령</span>
             <kbd className="font-mono text-[10.5px] opacity-65 tracking-tight">⌘K</kbd>
+          </button>
+        )}
+
+        {onOpenSlideSorter && (
+          <button
+            type="button"
+            onClick={onOpenSlideSorter}
+            title="슬라이드 정렬 개요 (G)"
+            aria-label="슬라이드 정렬 개요 열기"
+            className="inline-flex items-center justify-center w-8 h-8 rounded-[3px] border border-[var(--studio-border)] bg-transparent hover:bg-current/6 opacity-70 hover:opacity-100 transition-all cursor-pointer shrink-0 ml-0.5"
+          >
+            <Grid2x2 className="w-3.5 h-3.5" strokeWidth={1.6} />
           </button>
         )}
       </div>
