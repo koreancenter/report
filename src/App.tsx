@@ -787,6 +787,7 @@ export default function App() {
     setIsOnboardingOpen,
     closeAllModals
   } = useStudioModals();
+  const [exportModalInitialTab, setExportModalInitialTab] = useState<'standard' | 'kakao'>('standard');
 
   useEffect(() => {
     const handleOpenImageDrawer = () => {
@@ -1660,7 +1661,14 @@ export default function App() {
                 isPlaying={isPlaying}
                 onTogglePlay={togglePlay}
                 onToggleFullscreen={toggleFullscreen}
-                onOpenExporter={() => setIsExportModalOpen(true)}
+                onOpenExporter={() => {
+                  setExportModalInitialTab('standard');
+                  setIsExportModalOpen(true);
+                }}
+                onOpenKakaoShare={() => {
+                  setExportModalInitialTab('kakao');
+                  setIsExportModalOpen(true);
+                }}
                 onOpenPrompter={() => setShowPrompterModal(true)}
                 onManualSave={handleManualSave}
                 onOpenShortcuts={() => setIsShortcutsOpen(true)}
@@ -2376,7 +2384,10 @@ export default function App() {
           onResetTimer={resetTimer}
           formatTimer={formatTimer}
           isExportModalOpen={isExportModalOpen}
-          onCloseExportModal={() => setIsExportModalOpen(false)}
+          onCloseExportModal={() => {
+            setIsExportModalOpen(false);
+            setExportModalInitialTab('standard');
+          }}
           onCopyHtml={handleCopyCode}
           isCopiedHtml={copied}
           onOpenSimulator={() => setShowHtmlPreview(true)}
@@ -2392,6 +2403,12 @@ export default function App() {
           onPrintVectorPdf={handlePrintVectorPdf}
           onDownloadMarkdown={handleDownloadRawMarkdown}
           docTitle={displayDocTitle}
+          exportInitialTab={exportModalInitialTab}
+          currentTheme={currentTheme}
+          exportConfig={displayExportConfig}
+          masterConfig={displayMasterConfig}
+          fontSetId={activeFontSetId}
+          activeAccentHex={activeAccentHex}
           isMissionSecurityOpen={isMissionSecurityOpen}
           onCloseMissionSecurity={() => setIsMissionSecurityOpen(false)}
           securityConfig={securityConfig}
@@ -2469,7 +2486,10 @@ export default function App() {
               onDuplicateSlide={() => handleDuplicateSlide(currentSlideIdx)}
               onToggleFullscreen={toggleFullscreen}
               onOpenPrompter={() => setShowPrompterModal(true)}
-              onOpenExporter={() => setIsExportModalOpen(true)}
+              onOpenExporter={() => {
+                setExportModalInitialTab('standard');
+                setIsExportModalOpen(true);
+              }}
               onOpenProjectLibrary={() => setIsProjectLibraryOpen(true)}
               onOpenSlideSorter={() => setIsSlideSorterOpen(true)}
               onOpenImageGallery={() => setIsImageGalleryOpen(true)}

@@ -140,11 +140,113 @@ function escapeServerHtmlText(text: string): string {
     .replace(/'/g, "&#39;");
 }
 
+interface PublicOgInput {
+  title: string;
+  description: string;
+  siteName: string;
+}
+
+function sanitizePublicOg(raw: unknown): PublicOgInput | null {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw as Record<string, unknown>;
+  const title = typeof obj.title === "string" ? obj.title.trim().slice(0, 80) : "";
+  const description = typeof obj.description === "string" ? obj.description.trim().slice(0, 180) : "";
+  const siteName = typeof obj.siteName === "string" ? obj.siteName.trim().slice(0, 40) : "Report M";
+  if (!title && !description) return null;
+  return {
+    title: title || "현장 소식 브리핑",
+    description,
+    siteName: siteName || "Report M",
+  };
+}
+
+function buildOgMetaTagsHtml(og: PublicOgInput | null, ogImageUrl?: string): string {
+  if (!og && !ogImageUrl) return "";
+  const tags: string[] = [
+    `<meta property="og:type" content="article" />`,
+    `<meta property="og:locale" content="ko_KR" />`,
+  ];
+  if (og) {
+    const safeTitle = escapeServerHtmlText(og.title);
+    const safeDesc = escapeServerHtmlText(og.description);
+    const safeSite = escapeServerHtmlText(og.siteName);
+    tags.push(`<meta property="og:site_name" content="${safeSite}" />`);
+    tags.push(`<meta property="og:title" content="${safeTitle}" />`);
+    tags.push(`<meta name="twitter:title" content="${safeTitle}" />`);
+    if (safeDesc) {
+      tags.push(`<meta property="og:description" content="${safeDesc}" />`);
+      tags.push(`<meta name="description" content="${safeDesc}" />`);
+      tags.push(`<meta name="twitter:description" content="${safeDesc}" />`);
+    }
+  }
+  if (ogImageUrl) {
+    const safeImg = escapeServerHtmlText(ogImageUrl);
+    tags.push(`<meta property="og:image" content="${safeImg}" />`);
+    tags.push(`<meta property="og:image:width" content="1200" />`);
+    tags.push(`<meta property="og:image:height" content="630" />`);
+    tags.push(`<meta name="twitter:card" content="summary_large_image" />`);
+    tags.push(`<meta name="twitter:image" content="${safeImg}" />`);
+  } else {
+    tags.push(`<meta name="twitter:card" content="summary" />`);
+  }
+  return tags.join("\n  ");
+}
+
+function injectOgMetaIntoHtml(html: string, og: PublicOgInput | null, ogImageUrl?: string): string {
+  const ogTags = buildOgMetaTagsHtml(og, ogImageUrl);
+  if (!ogTags) return html;
+  let cleaned = html
+    .replace(/<meta\s+property=["']og:[^"']+["'][^>]*>/gi, "")
+    .replace(/<meta\s+name=["']twitter:[^"']+["'][^>]*>/gi, "");
+  if (og?.title) {
+    cleaned = cleaned.replace(
+      /<title>[\s\S]*?<\/title>/i,
+      `<title>${escapeServerHtmlText(og.title)}</title>`
+    );
+  }
+  if (/<\/head>/i.test(cleaned)) {
+    return cleaned.replace(/<\/head>/i, `  ${ogTags}\n</head>`);
+  }
+  return cleaned;
+}
+
+function parseValidatedOgImage(rawDataUrl: unknown): { ext: "jpg" | "png"; buffer: Buffer } | null {
+  if (typeof rawDataUrl !== "string") return null;
+  const match = rawDataUrl.match(/^data:image\/(jpeg|jpg|png);base64,([A-Za-z0-9+/=]+)$/);
+  if (!match) return null;
+  const ext: "jpg" | "png" = match[1] === "png" ? "png" : "jpg";
+  const b64 = match[2];
+  // Max ~1.5MB decoded
+  if (b64.length > 2_200_000) return null;
+  const buffer = Buffer.from(b64, "base64");
+  if (buffer.length < 32 || buffer.length > 1_572_864) return null;
+  // Verify image magic bytes
+  if (ext === "jpg") {
+    if (buffer[0] !== 0xff || buffer[1] !== 0xd8 || buffer[2] !== 0xff) return null;
+  } else {
+    if (
+      buffer[0] !== 0x89 ||
+      buffer[1] !== 0x50 ||
+      buffer[2] !== 0x4e ||
+      buffer[3] !== 0x47
+    ) {
+      return null;
+    }
+  }
+  return { ext, buffer };
+}
+
 /**
  * Validates a client-encrypted Report M envelope and re-wraps it inside a
  * server-controlled decryption HTML shell so arbitrary scripts are never stored.
+ * Supports optional PUBLIC OpenGraph metadata so KakaoTalk displays a safe preview
+ * while the entire report body stays AES-256-GCM encrypted.
  */
-function tryRewrapEncryptedEnvelope(rawHtml: string): string | null {
+function tryRewrapEncryptedEnvelope(
+  rawHtml: string,
+  publicOg: PublicOgInput | null = null,
+  ogImageUrl?: string
+): string | null {
   if (!rawHtml || typeof rawHtml !== "string") return null;
   const match = rawHtml.match(
     /<script\s+type=["']application\/json["']\s+id=["']rm-encrypted-payload["']>([\s\S]*?)<\/script>/i
@@ -199,13 +301,22 @@ function tryRewrapEncryptedEnvelope(rawHtml: string): string | null {
       ct: parsed.ct,
     });
 
+    const gateTitleText = publicOg?.title
+      ? escapeServerHtmlText(publicOg.title)
+      : "보호된 보고서 열람 인증";
+    const gateDescText = publicOg?.description
+      ? escapeServerHtmlText(publicOg.description)
+      : "이 문서는 보안을 위해 전체 내용이 암호화되어 있습니다. 전달받으신 열람 비밀번호를 입력하시면 브라우저에서 즉시 복호화되어 열립니다.";
+    const ogTagsHtml = buildOgMetaTagsHtml(publicOg, ogImageUrl);
+
     return `<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
-  <title>Protected Document</title>
+  <title>${gateTitleText}</title>
+  ${ogTagsHtml}
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
@@ -365,11 +476,11 @@ function tryRewrapEncryptedEnvelope(rawHtml: string): string | null {
         </svg>
         <span>AES-256-GCM END-TO-END LOCKED</span>
       </div>
-      <h1 class="gate-title" id="gate-heading">보호된 보고서 열람 인증</h1>
+      <h1 class="gate-title" id="gate-heading">${gateTitleText}</h1>
     </div>
     <div class="gate-body">
       <p class="gate-desc">
-        이 문서는 보안을 위해 전체 내용이 암호화되어 있습니다. 전달받으신 열람 비밀번호를 입력하시면 브라우저에서 즉시 복호화되어 열립니다.
+        ${gateDescText}
       </p>
       ${safeHintHtml ? `<div class="gate-hint"><strong>힌트</strong><span>${safeHintHtml}</span></div>` : ""}
       <form id="unlock-form" autocomplete="off">
@@ -616,7 +727,7 @@ async function startServer() {
         });
       }
 
-      const { slug, htmlContent, pin } = req.body || {};
+      const { slug, htmlContent, pin, publicOg: rawPublicOg, ogImageBase64 } = req.body || {};
 
       if (!slug || typeof slug !== "string") {
         return res.status(400).json({ success: false, error: "슬러그(slug)를 입력해주세요." });
@@ -679,15 +790,52 @@ async function startServer() {
         }
       }
 
-      // Re-wrap verified encrypted envelope safely, or sanitize unencrypted HTML against Stored XSS
-      const sanitizedHtml =
-        tryRewrapEncryptedEnvelope(htmlContent) || sanitizePublishedHtml(htmlContent);
+      // Optional validated PUBLIC OpenGraph metadata & thumbnail (for KakaoTalk link cards)
+      const publicOg = sanitizePublicOg(rawPublicOg);
+      const parsedOgImg = parseValidatedOgImage(ogImageBase64);
+      const distPublishedDir = path.join(appRootDir, "dist", "published");
+      let ogImageUrl: string | undefined;
+      let ogLocalImageUrl: string | undefined;
+      let ogExt: "jpg" | "png" | undefined;
+
+      if (parsedOgImg) {
+        ogExt = parsedOgImg.ext;
+        const resolvedBaseDir = path.resolve(publishedDir);
+        const ogFilePath = path.resolve(publishedDir, `${cleanSlug}.og.${parsedOgImg.ext}`);
+        if (ogFilePath.startsWith(resolvedBaseDir + path.sep)) {
+          fs.writeFileSync(ogFilePath, parsedOgImg.buffer);
+          try {
+            if (!fs.existsSync(distPublishedDir)) {
+              fs.mkdirSync(distPublishedDir, { recursive: true });
+            }
+            const resolvedDistDir = path.resolve(distPublishedDir);
+            const distOgPath = path.resolve(distPublishedDir, `${cleanSlug}.og.${parsedOgImg.ext}`);
+            if (distOgPath.startsWith(resolvedDistDir + path.sep)) {
+              fs.writeFileSync(distOgPath, parsedOgImg.buffer);
+            }
+          } catch (_) {}
+          const cacheBust = Date.now();
+          ogLocalImageUrl = `/${cleanSlug}/og.${parsedOgImg.ext}?v=${cacheBust}`;
+          const proto = ((req.headers["x-forwarded-proto"] as string) || req.protocol || "https").split(",")[0].trim();
+          const host = ((req.headers["x-forwarded-host"] as string) || req.headers.host || "").split(",")[0].trim();
+          if (host && (proto === "https" || proto === "http")) {
+            ogImageUrl = `${proto}://${host}/${cleanSlug}/og.${parsedOgImg.ext}?v=${cacheBust}`;
+          } else {
+            ogImageUrl = `https://kwavemission.org/${cleanSlug}/og.${parsedOgImg.ext}?v=${cacheBust}`;
+          }
+        }
+      }
+
+      // Re-wrap verified encrypted envelope safely (with optional public OG), or sanitize unencrypted HTML
+      const encryptedRewrapped = tryRewrapEncryptedEnvelope(htmlContent, publicOg, ogImageUrl);
+      const sanitizedHtml = encryptedRewrapped
+        ? encryptedRewrapped
+        : injectOgMetaIntoHtml(sanitizePublishedHtml(htmlContent), publicOg, ogImageUrl);
 
       // Save to primary storage directory
       fs.writeFileSync(publishedPath, sanitizedHtml, "utf-8");
 
       // Save to dist/published directory as well for production bundle parity
-      const distPublishedDir = path.join(appRootDir, "dist", "published");
       try {
         if (!fs.existsSync(distPublishedDir)) {
           fs.mkdirSync(distPublishedDir, { recursive: true });
@@ -715,7 +863,9 @@ async function startServer() {
           publishedAt: new Date().toISOString(),
           hasPin: Boolean(pinString),
           pinSalt,
-          pinHash
+          pinHash,
+          hasPublicOg: Boolean(publicOg),
+          ogExt,
         };
         fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), "utf-8");
       } catch (_) {}
@@ -726,7 +876,8 @@ async function startServer() {
         success: true,
         slug: cleanSlug,
         url: `https://kwavemission.org/${cleanSlug}`,
-        localUrl: `/${cleanSlug}`
+        localUrl: `/${cleanSlug}`,
+        ogImageUrl: ogLocalImageUrl || ogImageUrl || null,
       });
     } catch (err: any) {
       console.error("[Cloudflare Publisher] Error during publish:", err);
@@ -735,6 +886,32 @@ async function startServer() {
         error: err?.message || "서버 배포 처리 중 오류가 발생했습니다."
       });
     }
+  });
+
+  // Public OG Thumbnail Route for KakaoTalk crawler: /:slug/og.(jpg|png)
+  app.get("/:slug/og.:ext(jpg|png)", (req, res, next) => {
+    const slug = (req.params.slug || "").toLowerCase();
+    const ext = req.params.ext === "png" ? "png" : "jpg";
+    if (!/^[a-zA-Z0-9-]{3,40}$/.test(slug) || RESERVED_SLUGS.has(slug)) {
+      return next();
+    }
+
+    const primaryDir = path.resolve(publishedDir);
+    const primaryPath = path.resolve(publishedDir, `${slug}.og.${ext}`);
+    const distDir = path.resolve(appRootDir, "dist", "published");
+    const distPath = path.resolve(distDir, `${slug}.og.${ext}`);
+
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    res.setHeader("Content-Type", ext === "png" ? "image/png" : "image/jpeg");
+
+    if (primaryPath.startsWith(primaryDir + path.sep) && fs.existsSync(primaryPath)) {
+      return res.sendFile(primaryPath);
+    }
+    if (distPath.startsWith(distDir + path.sep) && fs.existsSync(distPath)) {
+      return res.sendFile(distPath);
+    }
+    return res.status(404).end();
   });
 
   // Public Viewer Route Handling: /:slug

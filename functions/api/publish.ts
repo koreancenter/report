@@ -34,7 +34,40 @@ function escapeCfHtmlText(text: string): string {
     .replace(/'/g, "&#39;");
 }
 
-function tryRewrapEncryptedEnvelope(rawHtml: string): string | null {
+interface CfPublicOg {
+  title: string;
+  description: string;
+  siteName: string;
+}
+
+function sanitizeCfPublicOg(raw: unknown): CfPublicOg | null {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw as Record<string, unknown>;
+  const title = typeof obj.title === "string" ? obj.title.trim().slice(0, 80) : "";
+  const description = typeof obj.description === "string" ? obj.description.trim().slice(0, 180) : "";
+  const siteName = typeof obj.siteName === "string" ? obj.siteName.trim().slice(0, 40) : "Report M";
+  if (!title && !description) return null;
+  return { title: title || "현장 소식 브리핑", description, siteName: siteName || "Report M" };
+}
+
+function buildCfOgTags(og: CfPublicOg | null): string {
+  if (!og) return "";
+  const t = escapeCfHtmlText(og.title);
+  const d = escapeCfHtmlText(og.description);
+  const s = escapeCfHtmlText(og.siteName);
+  return [
+    `<meta property="og:type" content="article" />`,
+    `<meta property="og:locale" content="ko_KR" />`,
+    `<meta property="og:site_name" content="${s}" />`,
+    `<meta property="og:title" content="${t}" />`,
+    `<meta name="twitter:title" content="${t}" />`,
+    d ? `<meta property="og:description" content="${d}" />` : "",
+    d ? `<meta name="description" content="${d}" />` : "",
+    d ? `<meta name="twitter:description" content="${d}" />` : "",
+  ].filter(Boolean).join("\n  ");
+}
+
+function tryRewrapEncryptedEnvelope(rawHtml: string, publicOg: CfPublicOg | null = null): string | null {
   if (!rawHtml || typeof rawHtml !== "string") return null;
   const match = rawHtml.match(
     /<script\s+type=["']application\/json["']\s+id=["']rm-encrypted-payload["']>([\s\S]*?)<\/script>/i
@@ -89,13 +122,20 @@ function tryRewrapEncryptedEnvelope(rawHtml: string): string | null {
       ct: parsed.ct,
     });
 
+    const gateTitleText = publicOg?.title ? escapeCfHtmlText(publicOg.title) : "보호된 보고서 열람 인증";
+    const gateDescText = publicOg?.description
+      ? escapeCfHtmlText(publicOg.description)
+      : "이 문서는 보안을 위해 전체 내용이 암호화되어 있습니다. 전달받으신 열람 비밀번호를 입력하시면 브라우저에서 즉시 복호화되어 열립니다.";
+    const ogTagsHtml = buildCfOgTags(publicOg);
+
     return `<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
-  <title>Protected Document</title>
+  <title>${gateTitleText}</title>
+  ${ogTagsHtml}
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     html, body { margin: 0; padding: 24px; min-height: 100vh; background: #FBF9F5; color: #1C1917; font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif; display: flex; align-items: center; justify-content: center; -webkit-font-smoothing: antialiased; }
@@ -123,10 +163,10 @@ function tryRewrapEncryptedEnvelope(rawHtml: string): string | null {
   <main class="gate-card" role="main" aria-labelledby="gate-heading">
     <div class="gate-header">
       <div class="gate-kicker">AES-256-GCM END-TO-END LOCKED</div>
-      <h1 class="gate-title" id="gate-heading">보호된 보고서 열람 인증</h1>
+      <h1 class="gate-title" id="gate-heading">${gateTitleText}</h1>
     </div>
     <div class="gate-body">
-      <p class="gate-desc">이 문서는 보안을 위해 전체 내용이 암호화되어 있습니다. 전달받으신 열람 비밀번호를 입력하시면 브라우저에서 즉시 복호화되어 열립니다.</p>
+      <p class="gate-desc">${gateDescText}</p>
       ${safeHintHtml ? `<div class="gate-hint"><strong>힌트</strong><span>${safeHintHtml}</span></div>` : ""}
       <form id="unlock-form" autocomplete="off">
         <div class="input-wrap">
@@ -256,8 +296,13 @@ async function hashLegacySha256(pin: string, salt: string): Promise<string> {
 export const onRequestPost = async (context: { request: Request; env: Env }) => {
   try {
     const { request, env } = context;
-    const body = await request.json() as { slug?: string; htmlContent?: string; pin?: string };
-    const { slug, htmlContent, pin } = body;
+    const body = await request.json() as {
+      slug?: string;
+      htmlContent?: string;
+      pin?: string;
+      publicOg?: unknown;
+    };
+    const { slug, htmlContent, pin, publicOg: rawPublicOg } = body;
 
     if (!slug || typeof slug !== "string") {
       return new Response(JSON.stringify({ success: false, error: "슬러그(slug)를 입력해주세요." }), {
@@ -296,7 +341,8 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
     }
 
     const providedPin = typeof pin === "string" ? pin.trim() : "";
-    const sanitizedHtml = tryRewrapEncryptedEnvelope(htmlContent) || sanitizeHtml(htmlContent);
+    const publicOg = sanitizeCfPublicOg(rawPublicOg);
+    const sanitizedHtml = tryRewrapEncryptedEnvelope(htmlContent, publicOg) || sanitizeHtml(htmlContent);
 
     // If Cloudflare KV or R2 binding is configured, perform ownership verification
     if (env.MISSION_REPORTS) {

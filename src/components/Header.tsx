@@ -25,7 +25,8 @@ import {
   LogOut,
   Undo2,
   Redo2,
-  Search
+  Search,
+  MessageCircle
 } from 'lucide-react';
 import { DEFAULT_MARKDOWN } from '../defaultMarkdown';
 import { SlideData } from '../types';
@@ -55,6 +56,7 @@ export interface HeaderProps {
   onTogglePlay?: () => void;
   onToggleFullscreen?: () => void;
   onOpenExporter?: () => void;
+  onOpenKakaoShare?: () => void;
   onOpenPrompter?: () => void;
   onManualSave?: () => void;
   onOpenShortcuts?: () => void;
@@ -111,6 +113,7 @@ export const Header = React.memo(function Header({
   onTogglePlay: _onTogglePlay,
   onToggleFullscreen,
   onOpenExporter,
+  onOpenKakaoShare,
   onOpenPrompter,
   onManualSave,
   onOpenShortcuts,
@@ -607,6 +610,23 @@ export const Header = React.memo(function Header({
                       <span>HTML · 웹 링크 배포</span>
                     </div>
                     <span className="text-[11px] font-mono opacity-55">E</span>
+                  </button>
+                )}
+
+                {onOpenKakaoShare && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onOpenKakaoShare();
+                      setIsMenuOpen(false);
+                    }}
+                    className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-current/6 flex items-center justify-between gap-2.5 cursor-pointer transition-colors"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <MessageCircle className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
+                      <span>카카오톡 모바일 배포</span>
+                    </div>
+                    <span className="text-[11px] font-mono opacity-55">4:5</span>
                   </button>
                 )}
 

@@ -27,8 +27,9 @@ import {
   Unlock,
   EyeOff,
   ChevronDown,
+  Smartphone,
 } from 'lucide-react';
-import { SlideData } from '../types';
+import { ExporterConfig, SlideData, SlideMasterConfig, SlideTheme } from '../types';
 import {
   MissionSecurityConfig,
   DEFAULT_MISSION_SECURITY_CONFIG,
@@ -36,6 +37,8 @@ import {
   generateNeutralSlug,
   ExportPasscodeConfig,
 } from '../utils/missionSecurity';
+import { KakaoMobileSharePanel } from './KakaoMobileSharePanel';
+import { SLIDE_THEMES } from '../data/slideThemes';
 
 export interface ExportModalProps {
   isOpen: boolean;
@@ -69,9 +72,17 @@ export interface ExportModalProps {
   exportPasscodeConfig?: ExportPasscodeConfig;
   onChangeExportPasscodeConfig?: (next: ExportPasscodeConfig) => void;
   isEncryptingHtml?: boolean;
+  initialStudioTab?: 'standard' | 'kakao';
+  currentTheme?: SlideTheme;
+  exportConfig?: ExporterConfig;
+  masterConfig?: SlideMasterConfig;
+  fontSetId?: string;
+  activeAccentHex?: string;
+  onToast?: (type: 'success' | 'error' | 'info', msg: string, title?: string) => void;
 }
 
 type MobileSectionTab = 'web' | 'offline';
+type ExportStudioTab = 'standard' | 'kakao';
 
 function generateSlugFromTitle(title?: string, preferNeutral = false): string {
   if (preferNeutral) {
@@ -136,7 +147,15 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
   exportPasscodeConfig,
   onChangeExportPasscodeConfig,
   isEncryptingHtml = false,
+  initialStudioTab = 'standard',
+  currentTheme,
+  exportConfig,
+  masterConfig,
+  fontSetId,
+  activeAccentHex,
+  onToast,
 }) => {
+  const [studioTab, setStudioTab] = useState<ExportStudioTab>(initialStudioTab);
   const [mobileTab, setMobileTab] = useState<MobileSectionTab>('web');
   const [slug, setSlug] = useState<string>('');
   const [hasCustomizedSlug, setHasCustomizedSlug] = useState<boolean>(false);
@@ -147,9 +166,18 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
   const [isCopiedPublishedUrl, setIsCopiedPublishedUrl] = useState<boolean>(false);
   const [kakaoShareCopied, setKakaoShareCopied] = useState<boolean>(false);
   const [showQrModal, setShowQrModal] = useState<boolean>(false);
+  const [qrUrlOverride, setQrUrlOverride] = useState<string | null>(null);
   const [isScrubbingExif, setIsScrubbingExif] = useState<boolean>(false);
   const [showExportPasscode, setShowExportPasscode] = useState<boolean>(false);
   const [isAuditExpanded, setIsAuditExpanded] = useState<boolean>(false);
+
+  const resolvedTheme = currentTheme || SLIDE_THEMES[exportConfig?.themeId || 'sejong-editorial'] || SLIDE_THEMES['sejong-editorial'];
+  const resolvedExportConfig: ExporterConfig = exportConfig || {
+    themeId: resolvedTheme.id,
+    transition: 'fade',
+    includeNavigation: true,
+    slideIndicator: true,
+  };
 
   const passcodeEnabled = Boolean(exportPasscodeConfig?.enabled);
   const cleanPasscode = (exportPasscodeConfig?.passcode || '').trim();
@@ -164,13 +192,14 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
 
   useEffect(() => {
     if (isOpen) {
+      setStudioTab(initialStudioTab);
       if (!slug || (!hasCustomizedSlug && (isSecurityEnabled || slug === 'report-2026' || slug === 'mission-2026'))) {
         const initialSlug = generateSlugFromTitle(docTitle, isSecurityEnabled);
         setSlug(initialSlug);
       }
       setIsAuditExpanded(false);
     }
-  }, [isOpen, docTitle, isSecurityEnabled, hasCustomizedSlug, slug]);
+  }, [isOpen, initialStudioTab, docTitle, isSecurityEnabled, hasCustomizedSlug, slug]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -326,6 +355,67 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
               </button>
             </div>
 
+            {/* Primary Studio Mode Switcher: Standard 16:9 vs KakaoTalk Mobile */}
+            <div
+              role="tablist"
+              aria-label="배포 스튜디오 모드"
+              className="flex items-center gap-6 px-6 sm:px-8 bg-[var(--studio-surface-alt)] border-b border-[var(--studio-border)] shrink-0"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={studioTab === 'standard'}
+                onClick={() => setStudioTab('standard')}
+                className={`py-2.5 text-[13.5px] font-semibold border-b-2 -mb-px transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${
+                  studioTab === 'standard'
+                    ? 'border-[var(--studio-accent)] text-[var(--studio-ink)]'
+                    : 'border-transparent text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
+                }`}
+              >
+                <Globe className="w-3.5 h-3.5" />
+                <span>가로(16:9) · 파일 추출</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={studioTab === 'kakao'}
+                onClick={() => setStudioTab('kakao')}
+                className={`py-2.5 text-[13.5px] font-semibold border-b-2 -mb-px transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${
+                  studioTab === 'kakao'
+                    ? 'border-[var(--studio-accent)] text-[var(--studio-ink)]'
+                    : 'border-transparent text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
+                }`}
+              >
+                <Smartphone className="w-3.5 h-3.5 text-[var(--studio-accent)]" />
+                <span>카카오톡 모바일 배포</span>
+              </button>
+            </div>
+
+            {studioTab === 'kakao' ? (
+              <KakaoMobileSharePanel
+                slides={slides}
+                docTitle={docTitle}
+                currentTheme={resolvedTheme}
+                exportConfig={resolvedExportConfig}
+                masterConfig={masterConfig}
+                fontSetId={fontSetId}
+                activeAccentHex={activeAccentHex}
+                securityConfig={securityConfig}
+                exportPasscodeConfig={exportPasscodeConfig}
+                onChangeExportPasscodeConfig={onChangeExportPasscodeConfig}
+                slug={slug}
+                onChangeSlug={(next) => {
+                  setSlug(next);
+                  setHasCustomizedSlug(true);
+                }}
+                onOpenQr={(url) => {
+                  setQrUrlOverride(url);
+                  setShowQrModal(true);
+                }}
+                onToast={onToast}
+              />
+            ) : (
+            <>
             {/* Mobile-only Compact Switcher (Desktop shows 2-column spread simultaneously with zero scroll) */}
             <div
               role="tablist"
@@ -1000,6 +1090,8 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                 </div>
               </div>
             </div>
+            </>
+            )}
 
             {/* Quiet Editorial Footer */}
             <div className="px-6 sm:px-8 py-3.5 bg-[var(--studio-surface-alt)] border-t border-[var(--studio-border)] flex items-center justify-between gap-4 shrink-0">
@@ -1049,7 +1141,7 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
 
                 <div className="p-3 bg-[#ffffff] border border-[var(--studio-border)] rounded-[2px] mx-auto w-fit">
                   <img
-                    src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=4&data=${encodeURIComponent(publishedUrl || `https://kwavemission.org/${slug}`)}`}
+                    src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=4&data=${encodeURIComponent(qrUrlOverride || publishedUrl || `https://kwavemission.org/${slug}`)}`}
                     alt="Mission Report QR Code"
                     referrerPolicy="no-referrer"
                     className="w-44 h-44 object-contain"
@@ -1057,20 +1149,30 @@ export const ExportModal: React.FC<ExportModalProps> = React.memo(({
                 </div>
 
                 <div className="text-[13px] font-medium font-mono text-[var(--studio-accent)] border-t border-b border-[var(--studio-border)] py-2.5 truncate">
-                  {publishedUrl || `https://kwavemission.org/${slug}`}
+                  {qrUrlOverride || publishedUrl || `https://kwavemission.org/${slug}`}
                 </div>
 
                 <div className="flex items-center gap-2 pt-1">
                   <button
                     type="button"
-                    onClick={handleCopyPublishedLink}
+                    onClick={async () => {
+                      const target = qrUrlOverride || publishedUrl || `https://kwavemission.org/${slug}`;
+                      try {
+                        await navigator.clipboard.writeText(target);
+                        setIsCopiedPublishedUrl(true);
+                        setTimeout(() => setIsCopiedPublishedUrl(false), 2000);
+                      } catch (_) {}
+                    }}
                     className="flex-1 py-2.5 px-3 rounded-[2px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] font-semibold text-[14px] transition-opacity cursor-pointer"
                   >
                     {isCopiedPublishedUrl ? '링크 복사됨' : '웹 주소 복사'}
                   </button>
                   <button
                     type="button"
-                    onClick={() => setShowQrModal(false)}
+                    onClick={() => {
+                      setShowQrModal(false);
+                      setQrUrlOverride(null);
+                    }}
                     className="py-2.5 px-4 rounded-[2px] border border-[var(--studio-border)] bg-transparent hover:bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] font-medium text-[14px] cursor-pointer"
                   >
                     닫기

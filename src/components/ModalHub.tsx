@@ -1,7 +1,7 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Eye, ExternalLink, X } from 'lucide-react';
-import { SlideData } from '../types';
+import { ExporterConfig, SlideData, SlideMasterConfig, SlideTheme } from '../types';
 import { ToastMessage, ToastContainer } from './Toast';
 import { PresenterPrompterModal } from './PresenterPrompterModal';
 import { ExportModal } from './ExportModal';
@@ -58,6 +58,12 @@ export interface ModalHubProps {
   onPrintVectorPdf: () => void;
   onDownloadMarkdown: () => void;
   docTitle: string;
+  exportInitialTab?: 'standard' | 'kakao';
+  currentTheme?: SlideTheme;
+  exportConfig?: ExporterConfig;
+  masterConfig?: SlideMasterConfig;
+  fontSetId?: string;
+  activeAccentHex?: string;
 
   // Mission Security Modal
   isMissionSecurityOpen: boolean;
@@ -260,6 +266,13 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
         exportPasscodeConfig={props.exportPasscodeConfig}
         onChangeExportPasscodeConfig={props.onChangeExportPasscodeConfig}
         isEncryptingHtml={props.isEncryptingHtml}
+        initialStudioTab={props.exportInitialTab}
+        currentTheme={props.currentTheme}
+        exportConfig={props.exportConfig}
+        masterConfig={props.masterConfig}
+        fontSetId={props.fontSetId}
+        activeAccentHex={props.activeAccentHex}
+        onToast={props.onToast}
       />
 
       {/* Mission Security Term Masking Modal */}
