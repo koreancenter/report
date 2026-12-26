@@ -18,11 +18,21 @@ import {
   ArrowDownToLine,
   Grid2x2,
 } from 'lucide-react';
-import { SlideData, SlideTheme, ThemeId, CuratedFontSetId, ActiveTextCursorTarget } from '../types';
-import { findSlideRangeInMarkdown } from '../utils/slideUtils';
+import {
+  SlideData,
+  SlideTheme,
+  ThemeId,
+  CuratedFontSetId,
+  ActiveTextCursorTarget,
+  InsertImageOptions,
+  SlideCanvasElement,
+  SlideChartType,
+} from '../types';
 import { getThemeById } from '../utils/customThemes';
 import { getThemeThumbnailHighlightTokens } from '../utils/themePalettes';
-import { RetroTiptapEditor } from './RetroTiptapEditor';
+import { RetroTiptapEditor, ScrollToSlideToken } from './RetroTiptapEditor';
+import { EditorInsertTray, EditorInsertTool } from './EditorInsertTray';
+import { ChartInputRow } from './dock/DataDrawer';
 import { SlideThumbnail } from './SlideThumbnail';
 
 export type SidebarViewMode = 'outline' | 'tiptap';
@@ -44,8 +54,10 @@ export interface LeftSidebarProps {
   previewSlides?: SlideData[];
   currentSlideIdx: number;
   setCurrentSlideIdx: (val: number) => void;
+  scrollToSlideToken?: ScrollToSlideToken | null;
   currentThemeId?: ThemeId;
   currentTheme?: SlideTheme;
+  activeAccentHex?: string;
   currentFontSetId?: CuratedFontSetId;
   onChangeFontSet?: (fontSetId: CuratedFontSetId) => void;
   slideFontScale?: number;
@@ -68,6 +80,19 @@ export interface LeftSidebarProps {
   onRequestEditSlide?: (idx: number) => void;
   onOpenSlideSorter?: () => void;
   onMoveSlide?: (fromIdx: number, toIdx: number) => void;
+  // Content Insertion Tools (moved from BottomDock into Left Editor Panel)
+  activeInsertTool?: EditorInsertTool;
+  onChangeActiveInsertTool?: (tool: EditorInsertTool) => void;
+  isGuestSession?: boolean;
+  onInsertIcon?: (iconId: string) => void;
+  onInsertImage?: (options: InsertImageOptions) => void;
+  onInsertCanvasElement?: (element: SlideCanvasElement) => void;
+  onInsertTable?: (tableMarkdown: string) => void;
+  onInsertChart?: (chartType: SlideChartType, rows: ChartInputRow[]) => void;
+  isTableSortable?: boolean;
+  onToggleTableSortable?: (sortable: boolean) => void;
+  onSortTable?: (colIdx: number, direction?: 'asc' | 'desc') => void;
+  tableSortState?: { colIdx: number; direction: 'asc' | 'desc' } | null;
 }
 
 const SLIDE_TYPE_LABEL_MAP: Record<string, string> = {
@@ -96,12 +121,12 @@ export function LeftSidebar({
   previewSlides,
   currentSlideIdx,
   setCurrentSlideIdx,
+  scrollToSlideToken,
   currentThemeId = 'sejong-editorial',
   currentTheme,
+  activeAccentHex,
   currentFontSetId,
-  onChangeFontSet,
   slideFontScale,
-  onChangeSlideFontScale,
   viewMode,
   onChangeViewMode,
   onAddSlide,
@@ -120,8 +145,21 @@ export function LeftSidebar({
   onRequestEditSlide,
   onOpenSlideSorter,
   onMoveSlide,
+  activeInsertTool,
+  onChangeActiveInsertTool,
+  isGuestSession = false,
+  onInsertIcon,
+  onInsertImage,
+  onInsertCanvasElement,
+  onInsertTable,
+  onInsertChart,
+  isTableSortable = false,
+  onToggleTableSortable,
+  onSortTable,
+  tableSortState,
 }: LeftSidebarProps) {
-  const [internalMode, setInternalMode] = useState<SidebarViewMode>('outline');
+  const [internalMode, setInternalMode] = useState<SidebarViewMode>('tiptap');
+  const [internalInsertTool, setInternalInsertTool] = useState<EditorInsertTool>(null);
   const [dragSlideIdx, setDragSlideIdx] = useState<number | null>(null);
   const [dropTargetIdx, setDropTargetIdx] = useState<number | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -134,38 +172,28 @@ export function LeftSidebar({
     onChangeViewMode?.(resolved);
   };
 
+  const resolvedInsertTool =
+    activeInsertTool !== undefined ? activeInsertTool : internalInsertTool;
+  const handleSetInsertTool = (tool: EditorInsertTool) => {
+    if (onChangeActiveInsertTool) {
+      onChangeActiveInsertTool(tool);
+    } else {
+      setInternalInsertTool(tool);
+    }
+  };
+
   const activeSlide = slides[currentSlideIdx];
   const resolvedTheme = currentTheme || getThemeById(currentThemeId);
+  const resolvedAccentHex =
+    activeAccentHex || resolvedTheme.previewColors?.accent || '#DFD6C7';
   const thumbTokens = getThemeThumbnailHighlightTokens(resolvedTheme);
 
-  const showToast = (msg: string) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg(null), 2400);
-  };
-
-  // Update only the current active slide's block in the full markdown text
-  const handleUpdateActiveSlideMarkdown = (newSlideBlock: string) => {
-    const range = findSlideRangeInMarkdown(markdown, currentSlideIdx);
-    const before = markdown.substring(0, range.start);
-    const after = markdown.substring(range.end);
-    const updated = before + newSlideBlock.trim() + after;
-    setMarkdown(updated);
-  };
-
-  // Split the active slide into two slides right at the editor cursor position
-  const handleSplitActiveSlide = (beforeBlock: string, afterBlock: string) => {
-    const range = findSlideRangeInMarkdown(markdown, currentSlideIdx);
-    const before = markdown.substring(0, range.start);
-    const after = markdown.substring(range.end);
-    const combined = `${beforeBlock.trim()}\n\n---\n\n${afterBlock.trim()}`;
-    setMarkdown(before + combined + after);
-    setCurrentSlideIdx(currentSlideIdx + 1);
-    showToast('원고가 두 개의 슬라이드로 분할되었습니다.');
-  };
+  // Keep toastMsg usable if needed in future
+  void setToastMsg;
 
   const modeTabs: { id: SidebarViewMode; label: string; title: string; icon: React.ReactNode }[] = [
+    { id: 'tiptap', label: '원고 편집', title: '전체 원고 연속 편집기 (--- 슬라이드 분할)', icon: <PenLine className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} /> },
     { id: 'outline', label: '목차', title: '타이포그래피 중심 프로그램 목차', icon: <List className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} /> },
-    { id: 'tiptap', label: '원고 편집', title: '통합 비주얼 원고 편집기', icon: <PenLine className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} /> },
   ];
 
   const standaloneMeta = standaloneMode ? modeTabs.find((t) => t.id === standaloneMode) : null;
@@ -209,7 +237,7 @@ export function LeftSidebar({
               <GripHorizontal className="w-3.5 h-3.5 opacity-55 shrink-0" strokeWidth={1.5} />
             )}
             <span className="text-[12px] font-medium text-[var(--studio-ink)] truncate">
-              {standaloneMeta ? standaloneMeta.label : '탐색 · 원고 패널'}
+              {standaloneMeta ? standaloneMeta.label : '원고 에디터'}
             </span>
             <span className="text-[11px] font-mono opacity-50 tabular-nums shrink-0">
               {String(currentSlideIdx + 1).padStart(2, '0')}/{String(slides.length).padStart(2, '0')}
@@ -666,24 +694,43 @@ export function LeftSidebar({
           </div>
         )}
 
-        {/* View 1: Unified Manuscript Visual Editor (Markdown code hidden) */}
+        {/* View 1: Full Manuscript Visual Editor + Integrated Insert Tray */}
         {editorMode === 'tiptap' && (
-          <div className="flex flex-col min-h-0 flex-1">
-            <RetroTiptapEditor
+          <div className="flex flex-col min-h-0 flex-1 gap-2">
+            <EditorInsertTray
+              activeTool={resolvedInsertTool}
+              onChangeActiveTool={handleSetInsertTool}
               activeSlide={activeSlide}
-              onUpdateSlideContent={handleUpdateActiveSlideMarkdown}
-              currentThemeId={currentThemeId}
-              currentFontSetId={currentFontSetId}
-              onChangeFontSet={onChangeFontSet}
-              slideFontScale={slideFontScale}
-              onChangeSlideFontScale={onChangeSlideFontScale}
-              onSplitSlide={handleSplitActiveSlide}
-              onFocusChange={onEditingFocusChange}
-              onCursorFocus={() =>
-                onCursorTargetChange?.({ source: 'tiptap', slideIdx: currentSlideIdx })
-              }
-              onRegisterInsertToken={onRegisterTiptapInsert}
+              currentTheme={resolvedTheme}
+              activeAccentHex={resolvedAccentHex}
+              isGuestSession={isGuestSession}
+              onInsertIcon={onInsertIcon}
+              onInsertImage={onInsertImage}
+              onInsertCanvasElement={onInsertCanvasElement}
+              onInsertTable={onInsertTable}
+              onInsertChart={onInsertChart}
+              isTableSortable={isTableSortable}
+              onToggleTableSortable={onToggleTableSortable}
+              onSortTable={onSortTable}
+              tableSortState={tableSortState}
             />
+            <div className="flex flex-col min-h-0 flex-1">
+              <RetroTiptapEditor
+                markdown={markdown}
+                onUpdateMarkdown={setMarkdown}
+                currentSlideIdx={currentSlideIdx}
+                onActiveSlideChange={setCurrentSlideIdx}
+                scrollToSlideToken={scrollToSlideToken}
+                currentThemeId={currentThemeId}
+                currentFontSetId={currentFontSetId}
+                slideFontScale={slideFontScale}
+                onFocusChange={onEditingFocusChange}
+                onCursorFocus={() =>
+                  onCursorTargetChange?.({ source: 'tiptap', slideIdx: currentSlideIdx })
+                }
+                onRegisterInsertToken={onRegisterTiptapInsert}
+              />
+            </div>
           </div>
         )}
         </>

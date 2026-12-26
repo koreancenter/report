@@ -1,18 +1,12 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Camera, Crop, Loader2, Sparkles, Trash2, UploadCloud } from 'lucide-react';
-import { BiblicalImageItem } from '../../data/biblicalImages';
 import { OptimizedImageResult, formatBytes } from '../../utils/imageUtils';
 import { UserGalleryImage } from '../../utils/userGalleryStorage';
 import { CropSourceImage, SmartImageCropper } from './SmartImageCropper';
 import { ToolbarIconButton } from './dockUtils';
 
 export interface ImageDrawerProps {
-  galleryCategories: { id: string; label: string }[];
-  selectedImageCategory: string;
-  onSelectImageCategory: (catId: string) => void;
-  ministryContext: { label: string; badge: string } | null;
   userImages: UserGalleryImage[];
-  filteredGalleryImages: BiblicalImageItem[];
   isOptimizingImages: boolean;
   optimizationProgress: { current: number; total: number } | null;
   isDraggingOverShelf: boolean;
@@ -20,19 +14,13 @@ export interface ImageDrawerProps {
   userImageInputRef: React.RefObject<HTMLInputElement | null>;
   onUserFilesUpload: (files: FileList | File[]) => void;
   onDeleteUserImage: (e: React.MouseEvent, id: string) => void;
-  onSelectImage: (img: BiblicalImageItem, mode?: 'smart-fit' | 'append') => void;
   onSelectUserImage: (img: UserGalleryImage, mode?: 'smart-fit' | 'append') => void;
   onSaveCroppedImage?: (cropped: OptimizedImageResult) => Promise<UserGalleryImage | void>;
   onCropModeChange?: (isCropping: boolean) => void;
 }
 
 export const ImageDrawer: React.FC<ImageDrawerProps> = ({
-  galleryCategories,
-  selectedImageCategory,
-  onSelectImageCategory,
-  ministryContext,
   userImages,
-  filteredGalleryImages,
   isOptimizingImages,
   optimizationProgress,
   isDraggingOverShelf,
@@ -40,7 +28,6 @@ export const ImageDrawer: React.FC<ImageDrawerProps> = ({
   userImageInputRef,
   onUserFilesUpload,
   onDeleteUserImage,
-  onSelectImage,
   onSelectUserImage,
   onSaveCroppedImage,
   onCropModeChange
@@ -174,25 +161,27 @@ export const ImageDrawer: React.FC<ImageDrawerProps> = ({
         className="hidden"
       />
 
-      <div className="flex items-center justify-between gap-2 flex-wrap sm:flex-nowrap shrink-0">
-        <div className="flex items-center gap-0.5 flex-wrap sm:flex-nowrap min-w-0">
-          {galleryCategories.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => onSelectImageCategory(cat.id)}
-              className={`h-8 px-2 rounded-[3px] text-[12px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                selectedImageCategory === cat.id
-                  ? 'bg-current/8 text-[var(--studio-ink)] opacity-100'
-                  : 'text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6'
-              }`}
-            >
-              {cat.label}
-            </button>
-          ))}
+      <div className="flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 min-w-0 text-[12px] text-[var(--studio-ink)]">
+          <span className="font-medium whitespace-nowrap">내 사진</span>
+          {userImages.length > 0 && (
+            <>
+              <span aria-hidden="true" className="opacity-35">·</span>
+              <span className="font-mono tabular-nums text-[11px] opacity-60 whitespace-nowrap">
+                {userImages.length}장
+              </span>
+            </>
+          )}
         </div>
 
         <div className="flex items-center gap-0.5 ml-auto shrink-0">
+          <ToolbarIconButton
+            icon={<UploadCloud className="w-4 h-4" strokeWidth={1.5} />}
+            tooltip="사진 파일 업로드"
+            ariaLabel="사진 파일 업로드"
+            onClick={() => userImageInputRef.current?.click()}
+          />
+
           <ToolbarIconButton
             icon={<Crop className="w-4 h-4" strokeWidth={1.5} />}
             tooltip="스마트 크롭 (16:9)"
@@ -210,7 +199,7 @@ export const ImageDrawer: React.FC<ImageDrawerProps> = ({
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 gap-2">
           {isOptimizingImages && (
             <div className="aspect-video rounded-[3px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] flex flex-col items-center justify-center gap-1.5 p-3 text-center select-none">
               <Loader2 className="w-5 h-5 text-[var(--studio-accent)] animate-spin" strokeWidth={1.5} />
@@ -220,104 +209,111 @@ export const ImageDrawer: React.FC<ImageDrawerProps> = ({
             </div>
           )}
 
-          {(selectedImageCategory === 'all' || selectedImageCategory === 'user') &&
-            userImages.map((img) => (
-              <div
-                key={img.id}
-                className="group relative aspect-video rounded-[3px] overflow-hidden bg-[var(--studio-bg)] border border-[var(--studio-border)] transition-all cursor-pointer"
-                title={`${img.name} (${img.width}×${img.height} WebP)`}
-              >
-                <img
-                  src={img.thumbUrl || img.dataUrl}
-                  alt={img.name}
-                  loading="lazy"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  onClick={() => onSelectUserImage(img, 'smart-fit')}
-                />
+          {userImages.map((img) => (
+            <div
+              key={img.id}
+              className="group relative aspect-video rounded-[3px] overflow-hidden bg-[var(--studio-bg)] border border-[var(--studio-border)] transition-all cursor-pointer"
+              title={`${img.name} (${img.width}×${img.height} WebP)`}
+            >
+              <img
+                src={img.thumbUrl || img.dataUrl}
+                alt={img.name}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                onClick={() => onSelectUserImage(img, 'smart-fit')}
+              />
 
-                <div className="absolute top-1.5 right-1.5 z-20 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+              <div className="absolute top-1.5 right-1.5 z-20 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setCropSource({
+                      url: img.dataUrl,
+                      name: img.name,
+                      originalName: img.originalName,
+                      originalSizeBytes: img.originalSizeBytes
+                    });
+                  }}
+                  className="w-6 h-6 rounded-[3px] flex items-center justify-center bg-black/70 hover:bg-[var(--studio-accent)] text-white/90 hover:text-white transition-colors cursor-pointer"
+                  title="16:9 스마트 크롭 편집"
+                  aria-label="스마트 크롭 편집"
+                >
+                  <Crop className="w-3.5 h-3.5" strokeWidth={1.5} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={(e) => onDeleteUserImage(e, img.id)}
+                  className="w-6 h-6 rounded-[3px] flex items-center justify-center bg-black/70 hover:bg-[var(--studio-accent)] text-white/85 hover:text-white transition-colors cursor-pointer"
+                  title="내 사진에서 삭제"
+                  aria-label="사진 삭제"
+                >
+                  <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                </button>
+              </div>
+
+              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-2 flex flex-col justify-end text-left z-15 pointer-events-none group-hover:pointer-events-auto">
+                <div className="mb-1.5">
+                  <span className="text-[12px] font-medium text-white truncate block">{img.name}</span>
+                  <span className="text-[11px] text-white/80 font-mono truncate block">
+                    {img.width}×{img.height} · {formatBytes(img.optimizedSizeBytes)}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1 w-full">
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      setCropSource({
-                        url: img.dataUrl,
-                        name: img.name,
-                        originalName: img.originalName,
-                        originalSizeBytes: img.originalSizeBytes
-                      });
+                      onSelectUserImage(img, 'smart-fit');
                     }}
-                    className="w-6 h-6 rounded-[3px] flex items-center justify-center bg-black/70 hover:bg-[var(--studio-accent)] text-white/90 hover:text-white transition-colors cursor-pointer"
-                    title="16:9 스마트 크롭 편집"
-                    aria-label="스마트 크롭 편집"
+                    className="flex-1 py-1 px-1.5 rounded-[3px] bg-white hover:bg-white/90 text-[#0A0A0A] font-medium text-[11px] flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                    title="현재 슬라이드 내용에 맞게 최적화하여 자동 배치"
                   >
-                    <Crop className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    <Sparkles className="w-3 h-3 shrink-0" strokeWidth={1.5} />
+                    <span className="truncate">맞춤 배치</span>
                   </button>
 
                   <button
                     type="button"
-                    onClick={(e) => onDeleteUserImage(e, img.id)}
-                    className="w-6 h-6 rounded-[3px] flex items-center justify-center bg-black/70 hover:bg-[var(--studio-accent)] text-white/85 hover:text-white transition-colors cursor-pointer"
-                    title="내 갤러리에서 삭제"
-                    aria-label="사진 삭제"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onSelectUserImage(img, 'append');
+                    }}
+                    className="py-1 px-2 rounded-[3px] bg-white/20 hover:bg-white/30 text-white font-medium text-[11px] transition-colors cursor-pointer shrink-0"
+                    title="단순 이미지 삽입"
                   >
-                    <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    삽입
                   </button>
                 </div>
-
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-2 flex flex-col justify-end text-left z-15 pointer-events-none group-hover:pointer-events-auto">
-                  <div className="mb-1.5">
-                    <span className="text-[12px] font-medium text-white truncate block">{img.name}</span>
-                    <span className="text-[11px] text-white/80 font-mono truncate block">
-                      {img.width}×{img.height} · {formatBytes(img.optimizedSizeBytes)}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-1 w-full">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onSelectUserImage(img, 'smart-fit');
-                      }}
-                      className="flex-1 py-1 px-1.5 rounded-[3px] bg-white hover:bg-white/90 text-[#0A0A0A] font-medium text-[11px] flex items-center justify-center gap-1 transition-colors cursor-pointer"
-                      title="현재 슬라이드 내용에 맞게 최적화하여 자동 배치"
-                    >
-                      <Sparkles className="w-3 h-3 shrink-0" strokeWidth={1.5} />
-                      <span className="truncate">맞춤 배치</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onSelectUserImage(img, 'append');
-                      }}
-                      className="py-1 px-2 rounded-[3px] bg-white/20 hover:bg-white/30 text-white font-medium text-[11px] transition-colors cursor-pointer shrink-0"
-                      title="단순 이미지 삽입"
-                    >
-                      단순 삽입
-                    </button>
-                  </div>
-                </div>
               </div>
-            ))}
+            </div>
+          ))}
 
-          {selectedImageCategory === 'user' && userImages.length === 0 && !isOptimizingImages && (
-            <div className="col-span-full flex flex-wrap items-center gap-3 px-4 py-4 rounded-[3px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] text-[var(--studio-ink-secondary)]">
-              <Crop className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.5} />
-              <div className="flex flex-col flex-1 min-w-[180px]">
-                <span className="text-[12px] font-medium text-[var(--studio-ink)]">등록된 사용자 사진이 없습니다</span>
-                <span className="text-[11px] font-mono opacity-55 mt-0.5">
-                  스마트 크롭 또는 카메라로 16:9 비율을 지정해 바로 삽입하세요.
+          {userImages.length === 0 && !isOptimizingImages && (
+            <div className="col-span-full flex flex-col items-center justify-center text-center gap-2.5 px-4 py-6 rounded-[3px] border border-dashed border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)]/60 text-[var(--studio-ink-secondary)]">
+              <UploadCloud className="w-5 h-5 text-[var(--studio-accent)] opacity-90 shrink-0" strokeWidth={1.5} />
+              <div className="flex flex-col gap-1">
+                <span className="text-[12.5px] font-medium text-[var(--studio-ink)]">내 사진을 추가하세요</span>
+                <span className="text-[11px] opacity-65 leading-relaxed">
+                  파일을 드래그해 놓거나 업로드·카메라로<br />16:9 비율에 맞춰 즉시 삽입할 수 있습니다.
                 </span>
               </div>
-              <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex flex-wrap items-center justify-center gap-1.5 mt-1">
+                <button
+                  type="button"
+                  onClick={() => userImageInputRef.current?.click()}
+                  className="h-7 px-2.5 rounded-[3px] bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] font-medium text-[12px] flex items-center gap-1 transition-opacity hover:opacity-95 cursor-pointer"
+                >
+                  <UploadCloud className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <span>사진 업로드</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => setCropSource(null)}
-                  className="h-7 px-2.5 rounded-[3px] bg-[var(--studio-accent)] text-[var(--studio-accent-ink)] font-medium text-[12px] flex items-center gap-1 transition-opacity hover:opacity-95 cursor-pointer"
+                  className="h-7 px-2.5 rounded-[3px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface)] text-[var(--studio-ink)] font-medium text-[12px] flex items-center gap-1 hover:bg-current/6 transition-colors cursor-pointer"
                 >
                   <Crop className="w-3.5 h-3.5" strokeWidth={1.5} />
                   <span>스마트 크롭</span>
@@ -333,28 +329,6 @@ export const ImageDrawer: React.FC<ImageDrawerProps> = ({
               </div>
             </div>
           )}
-
-          {selectedImageCategory !== 'user' &&
-            filteredGalleryImages.map((img) => (
-              <button
-                key={img.id}
-                type="button"
-                onClick={() => onSelectImage(img)}
-                className="group relative aspect-video rounded-[3px] overflow-hidden bg-[var(--studio-bg)] border border-[var(--studio-border)] transition-all cursor-pointer focus:outline-none"
-                title={img.title}
-              >
-                <img
-                  src={img.thumbUrl || img.url}
-                  alt={img.title}
-                  loading="lazy"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-2 flex flex-col justify-end text-left">
-                  <span className="text-[12px] font-medium text-white truncate">{img.title}</span>
-                </div>
-              </button>
-            ))}
         </div>
       </div>
     </div>

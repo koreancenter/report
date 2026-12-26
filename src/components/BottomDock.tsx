@@ -4,42 +4,26 @@ import {
   Type,
   Palette,
   Columns,
-  Shapes,
   X,
   ChevronLeft,
   ChevronRight,
-  Image as ImageIcon,
   Pin,
   Pipette,
   RotateCcw,
-  UploadCloud,
   Trash2,
   Plus,
   Minus,
   Gauge,
   Copy,
-  Table2,
   Zap,
-  Spline,
   Blend
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ThemeId, SlideData, SlideTheme, CuratedFontSetId, TransitionType, InsertImageOptions, SlideCanvasElement, SlideChartType } from '../types';
+import { ThemeId, SlideData, SlideTheme, CuratedFontSetId, TransitionType } from '../types';
 import { SLIDE_THEMES } from '../exporter';
 import { getCuratedFontSet } from '../utils/typography';
 import { EDITORIAL_LAYOUTS } from '../constants/layouts';
-import { SLIDE_ICON_LIST, IconCategory } from '../utils/slideIcons';
-import { BIBLICAL_IMAGES, BIBLICAL_CATEGORIES, BiblicalImageItem } from '../data/biblicalImages';
 import { getAccessibleTextColor, getComplementaryAccentsForTheme } from '../utils/themePalettes';
-import { batchOptimizeImages, OptimizedImageResult } from '../utils/imageUtils';
-import {
-  getUserGalleryImages,
-  saveUserGalleryImage,
-  saveMultipleUserGalleryImages,
-  deleteUserGalleryImage,
-  UserGalleryImage
-} from '../utils/userGalleryStorage';
-import { detectMinistryGenre } from '../utils/missionLayoutOptimizer';
 import { analyzeSlideContent } from '../utils/slideContentAnalyzer';
 import { resolveCanonicalLayoutId } from '../data/slideLayouts';
 import { CustomThemeData } from '../utils/customThemes';
@@ -54,10 +38,6 @@ import { ThemeDrawer, ThemeFilter } from './dock/ThemeDrawer';
 import { PaletteDrawer } from './dock/PaletteDrawer';
 import { LayoutDrawer, LayoutFilter } from './dock/LayoutDrawer';
 import { TransitionDrawer } from './dock/TransitionDrawer';
-import { IconDrawer } from './dock/IconDrawer';
-import { ImageDrawer } from './dock/ImageDrawer';
-import { DataDrawer, ChartInputRow } from './dock/DataDrawer';
-import { ShapeDrawer, ShapeCategoryFilter } from './dock/ShapeDrawer';
 import { BackgroundDrawer } from './dock/BackgroundDrawer';
 import {
   BackgroundFilter,
@@ -94,18 +74,6 @@ export interface BottomDockProps {
   onApplyBackgroundToAllSlides?: (patch: SlideBackgroundPatch) => void;
   onResetAllBackgrounds?: () => void;
   onAutoOptimizeAll?: () => void;
-  onInsertIcon: (iconId: string) => void;
-  onInsertCanvasElement?: (element: SlideCanvasElement) => void;
-  onInsertTable?: (tableMarkdown: string) => void;
-  onInsertChart?: (chartType: SlideChartType, rows: ChartInputRow[]) => void;
-  isTableSortable?: boolean;
-  onToggleTableSortable?: (sortable: boolean) => void;
-  onSortTable?: (colIdx: number, direction?: 'asc' | 'desc') => void;
-  tableSortState?: { colIdx: number; direction: 'asc' | 'desc' } | null;
-  onInsertImage?: (options: InsertImageOptions) => void;
-  isImageDrawerOpen?: boolean;
-  onToggleImageDrawer?: (open: boolean) => void;
-  onOpenImageGallery?: () => void;
   currentSlideIdx: number;
   slidesCount: number;
   onPrevSlide: () => void;
@@ -295,18 +263,6 @@ export function BottomDock({
   onApplyBackgroundToAllSlides,
   onResetAllBackgrounds,
   onAutoOptimizeAll,
-  onInsertIcon,
-  onInsertCanvasElement,
-  onInsertTable,
-  onInsertChart,
-  isTableSortable,
-  onToggleTableSortable,
-  onSortTable,
-  tableSortState,
-  onInsertImage,
-  isImageDrawerOpen,
-  onToggleImageDrawer,
-  onOpenImageGallery,
   currentSlideIdx,
   slidesCount,
   onPrevSlide,
@@ -327,7 +283,7 @@ export function BottomDock({
   slideFontScale = 1,
   onChangeSlideFontScale,
   isDimmed = false,
-  isGuestSession = false
+  isGuestSession: _isGuestSession = false
 }: BottomDockProps) {
   const [activeDrawer, setActiveDrawer] = useState<DrawerType>(null);
   const [isPinned, setIsPinned] = useState(false);
@@ -335,124 +291,8 @@ export function BottomDock({
   const [themeFilter, setThemeFilter] = useState<ThemeFilter>('all');
   const [layoutFilter, setLayoutFilter] = useState<LayoutFilter>('all');
   const [fontFilter, setFontFilter] = useState<TypographyFilter>('all');
-  const [shapeFilter, setShapeFilter] = useState<ShapeCategoryFilter>('all');
   const [backgroundFilter, setBackgroundFilter] = useState<BackgroundFilter>('all');
-
-  const [iconSearchTerm, setIconSearchTerm] = useState('');
-  const [selectedIconCategory, setSelectedIconCategory] = useState<IconCategory>('faith');
-  const [selectedImageCategory, setSelectedImageCategory] = useState<string>('all');
-  const [userImages, setUserImages] = useState<UserGalleryImage[]>([]);
-  const [isOptimizingImages, setIsOptimizingImages] = useState(false);
-  const [optimizationProgress, setOptimizationProgress] = useState<{ current: number; total: number } | null>(null);
-  const [isDraggingOverShelf, setIsDraggingOverShelf] = useState(false);
-  const [isImageCropping, setIsImageCropping] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const userImageInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (isGuestSession) {
-      setUserImages([]);
-      return;
-    }
-    let isMounted = true;
-    getUserGalleryImages()
-      .then((imgs) => {
-        if (isMounted) setUserImages(imgs);
-      })
-      .catch((err) => console.warn('Failed to load user gallery from IndexedDB:', err));
-    return () => {
-      isMounted = false;
-    };
-  }, [isGuestSession]);
-
-  const handleUserFilesUpload = async (files: FileList | File[]) => {
-    if (!files || files.length === 0) return;
-    setIsOptimizingImages(true);
-    setOptimizationProgress({ current: 0, total: files.length });
-
-    try {
-      const optimized = await batchOptimizeImages(files, (current, total) => {
-        setOptimizationProgress({ current, total });
-      });
-
-      if (optimized.length > 0) {
-        if (isGuestSession) {
-          const guestImgs: UserGalleryImage[] = optimized.map((item, idx) => ({
-            id: `guest-img-${Date.now()}-${idx}`,
-            name: item.name,
-            originalName: item.originalName,
-            dataUrl: item.dataUrl,
-            thumbUrl: item.thumbUrl,
-            width: item.width,
-            height: item.height,
-            format: item.format,
-            originalSizeBytes: item.originalSizeBytes,
-            optimizedSizeBytes: item.optimizedSizeBytes,
-            createdAt: Date.now(),
-          }));
-          setUserImages((prev) => [...guestImgs, ...prev]);
-        } else {
-          const saved = await saveMultipleUserGalleryImages(optimized);
-          setUserImages((prev) => [...saved, ...prev]);
-        }
-        setSelectedImageCategory('user');
-      }
-    } catch (err) {
-      console.error('Error optimizing user images to WebP:', err);
-    } finally {
-      setIsOptimizingImages(false);
-      setOptimizationProgress(null);
-      if (userImageInputRef.current) {
-        userImageInputRef.current.value = '';
-      }
-    }
-  };
-
-  const handleSaveCroppedImage = async (cropped: OptimizedImageResult): Promise<UserGalleryImage> => {
-    if (isGuestSession) {
-      const guestImg: UserGalleryImage = {
-        id: cropped.id,
-        name: cropped.name,
-        originalName: cropped.originalName,
-        dataUrl: cropped.dataUrl,
-        thumbUrl: cropped.thumbUrl,
-        width: cropped.width,
-        height: cropped.height,
-        format: cropped.format,
-        originalSizeBytes: cropped.originalSizeBytes,
-        optimizedSizeBytes: cropped.optimizedSizeBytes,
-        createdAt: cropped.createdAt
-      };
-      setUserImages((prev) => [guestImg, ...prev]);
-      setSelectedImageCategory('user');
-      return guestImg;
-    }
-
-    const saved = await saveUserGalleryImage(cropped);
-    setUserImages((prev) => [saved, ...prev]);
-    setSelectedImageCategory('user');
-    return saved;
-  };
-
-  const handleDeleteUserImage = async (e: React.MouseEvent, id: string) => {
-    e.stopPropagation();
-    try {
-      if (!isGuestSession) {
-        await deleteUserGalleryImage(id);
-      }
-      setUserImages((prev) => prev.filter((img) => img.id !== id));
-    } catch (err) {
-      console.error('Failed to delete image:', err);
-    }
-  };
-
-  useEffect(() => {
-    if (isImageDrawerOpen) {
-      setActiveDrawer('image');
-    } else {
-      setActiveDrawer((prev) => (prev === 'image' ? null : prev));
-    }
-  }, [isImageDrawerOpen]);
 
   const customThemeObj = customThemes.find((ct) => ct.id === currentThemeId);
   const customAccessibleTextHex = customThemeObj
@@ -510,10 +350,6 @@ export function BottomDock({
 
   const handleCloseDrawer = () => {
     setActiveDrawer(null);
-    setIsImageCropping(false);
-    if (isImageDrawerOpen) {
-      onToggleImageDrawer?.(false);
-    }
   };
 
   useEffect(() => {
@@ -529,7 +365,7 @@ export function BottomDock({
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [activeDrawer, isImageDrawerOpen, isPinned]);
+  }, [activeDrawer, isPinned]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -542,63 +378,11 @@ export function BottomDock({
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [activeDrawer, isImageDrawerOpen]);
+  }, [activeDrawer]);
 
   const handleToggleDrawer = (type: NonNullable<DrawerType>) => {
-    const next = activeDrawer === type ? null : type;
-    setActiveDrawer(next);
-    if (next !== 'image') {
-      setIsImageCropping(false);
-    }
-    if (next === 'image') {
-      if (!isImageDrawerOpen) onToggleImageDrawer?.(true);
-    } else if (isImageDrawerOpen) {
-      onToggleImageDrawer?.(false);
-    }
+    setActiveDrawer((prev) => (prev === type ? null : type));
   };
-
-  const filteredIcons = SLIDE_ICON_LIST.filter((icon) => {
-    if (icon.category !== selectedIconCategory) return false;
-    if (!iconSearchTerm.trim()) return true;
-    const term = iconSearchTerm.toLowerCase().trim();
-    return (
-      icon.name.toLowerCase().includes(term) ||
-      icon.id.toLowerCase().includes(term) ||
-      icon.keywords.some((k) => k.toLowerCase().includes(term))
-    );
-  });
-
-  const filteredGalleryImages = BIBLICAL_IMAGES.filter((img) => {
-    if (selectedImageCategory === 'all') return true;
-    return img.category === selectedImageCategory;
-  });
-
-  const ministryContext = activeSlide ? detectMinistryGenre(activeSlide) : null;
-
-  const handleSelectImage = (img: BiblicalImageItem, mode: 'smart-fit' | 'append' = 'smart-fit') => {
-    if (onInsertImage) {
-      onInsertImage({ url: img.url, alt: img.title, mode });
-    } else if (onOpenImageGallery) {
-      onOpenImageGallery();
-    }
-    if (!isPinned) handleCloseDrawer();
-  };
-
-  const handleSelectUserImage = (img: UserGalleryImage, mode: 'smart-fit' | 'append' = 'smart-fit') => {
-    if (onInsertImage) {
-      onInsertImage({ url: img.dataUrl, alt: img.name, mode });
-    }
-    if (!isPinned) handleCloseDrawer();
-  };
-
-  const galleryCategories = [
-    { id: 'all', label: '전체' },
-    {
-      id: 'user',
-      label: userImages.length > 0 ? `내 사진 (${userImages.length})` : '내 사진'
-    },
-    ...BIBLICAL_CATEGORIES.filter((c) => c.id !== 'all')
-  ];
 
   return (
     <div ref={containerRef} className="relative w-full shrink-0 select-none pointer-events-auto">
@@ -611,9 +395,7 @@ export function BottomDock({
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 6, opacity: 0 }}
               transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
-              className={`pointer-events-auto w-full mx-auto bg-[var(--studio-surface)]/95 backdrop-blur-md border border-[var(--studio-border-strong)] rounded-[3px] shadow-[0_12px_36px_rgba(0,0,0,0.08)] flex flex-col overflow-hidden ${
-                activeDrawer === 'data' ? 'max-w-[820px]' : 'max-w-[740px]'
-              }`}
+              className="pointer-events-auto w-full mx-auto max-w-[740px] bg-[var(--studio-surface)]/95 backdrop-blur-md border border-[var(--studio-border-strong)] rounded-[3px] shadow-[0_12px_36px_rgba(0,0,0,0.08)] flex flex-col overflow-hidden"
             >
               {/* Ultra-Slim Popover Header (h-9 px-3.5) */}
               <div className="h-9 px-3.5 border-b border-[var(--studio-border)] flex items-center justify-between gap-2 shrink-0">
@@ -631,10 +413,6 @@ export function BottomDock({
                         strokeWidth={1.5}
                       />
                     )}
-                    {activeDrawer === 'icon' && <Shapes className="w-3.5 h-3.5" strokeWidth={1.5} />}
-                    {activeDrawer === 'shape' && <Spline className="w-3.5 h-3.5" strokeWidth={1.5} />}
-                    {activeDrawer === 'data' && <Table2 className="w-3.5 h-3.5" strokeWidth={1.5} />}
-                    {activeDrawer === 'image' && <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.5} />}
                   </span>
                   <span className="font-sans text-[13px] font-medium text-[var(--studio-ink)] tracking-[-0.01em] whitespace-nowrap">
                     {activeDrawer === 'typography' && '서체'}
@@ -643,10 +421,6 @@ export function BottomDock({
                     {activeDrawer === 'background' && '배경'}
                     {activeDrawer === 'layout' && '레이아웃'}
                     {activeDrawer === 'transition' && '장면 전환'}
-                    {activeDrawer === 'icon' && '심볼'}
-                    {activeDrawer === 'shape' && '도형 · 연결선'}
-                    {activeDrawer === 'data' && '데이터 삽입'}
-                    {activeDrawer === 'image' && '이미지'}
                   </span>
                   {activeDrawer === 'background' && (activeSlide?.background || activeSlide?.backgroundPattern) && (
                     <span className="hidden sm:inline-block text-[12px] font-medium text-[var(--studio-accent)] whitespace-nowrap truncate max-w-[180px]">
@@ -666,16 +440,6 @@ export function BottomDock({
                   {activeDrawer === 'transition' && (
                     <span className="hidden sm:inline-block text-[12px] font-medium text-[var(--studio-accent)] whitespace-nowrap">
                       · {TRANSITION_LABEL_MAP[transitionEffect] || '효과 없음'}
-                    </span>
-                  )}
-                  {activeDrawer === 'image' && ministryContext && (
-                    <span className="hidden sm:inline-block text-[11px] font-mono opacity-55 whitespace-nowrap">
-                      · {ministryContext.label}
-                    </span>
-                  )}
-                  {activeDrawer === 'icon' && (
-                    <span className="hidden sm:inline-block text-[11px] opacity-55 whitespace-nowrap">
-                      · 텍스트 커서 위치에 삽입
                     </span>
                   )}
                 </div>
@@ -778,32 +542,6 @@ export function BottomDock({
                   </div>
                 )}
 
-                {activeDrawer === 'shape' && (
-                  <div className="flex items-center gap-0.5 overflow-x-auto luxury-stealth-scroll">
-                    {(
-                      [
-                        { id: 'all', label: '전체' },
-                        { id: 'shapes', label: '도형' },
-                        { id: 'connectors', label: '연결선' },
-                        { id: 'annotations', label: '텍스트·카드' }
-                      ] as const
-                    ).map((tab) => (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => setShapeFilter(tab.id)}
-                        className={`h-6 px-2 rounded-[3px] text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                          shapeFilter === tab.id
-                            ? 'bg-current/8 text-[var(--studio-ink)] opacity-100'
-                            : 'text-[var(--studio-ink)] opacity-60 hover:opacity-100 hover:bg-current/6'
-                        }`}
-                      >
-                        {tab.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
                 {/* Right Controls */}
                 <div className="flex items-center gap-1 shrink-0">
                   {activeDrawer === 'layout' && onAutoOptimizeAll && (
@@ -854,18 +592,6 @@ export function BottomDock({
                     </div>
                   )}
 
-                  {activeDrawer === 'image' && !isImageCropping && (
-                    <button
-                      type="button"
-                      onClick={() => userImageInputRef.current?.click()}
-                      className="w-6 h-6 rounded-[3px] flex items-center justify-center transition-colors cursor-pointer opacity-60 hover:opacity-100 hover:bg-current/6 text-[var(--studio-ink)]"
-                      title="고해상도 사진 등록 (WebP 변환)"
-                      aria-label="사진 등록"
-                    >
-                      <UploadCloud className="w-3.5 h-3.5" strokeWidth={1.5} />
-                    </button>
-                  )}
-
                   {activeDrawer === 'palette' && customAccentColor && (
                     <button
                       type="button"
@@ -909,13 +635,7 @@ export function BottomDock({
               {/* Popover Body */}
               <div
                 className={`p-3 flex flex-col min-h-0 ${
-                  activeDrawer === 'data'
-                    ? 'h-[300px] overflow-hidden'
-                    : activeDrawer === 'image' && isImageCropping
-                    ? 'h-[380px] overflow-hidden'
-                    : activeDrawer === 'icon' || activeDrawer === 'image'
-                    ? 'h-[260px] overflow-hidden'
-                    : activeDrawer === 'background'
+                  activeDrawer === 'background'
                     ? 'max-h-[360px] overflow-hidden'
                     : activeDrawer === 'layout'
                     ? 'max-h-[340px] overflow-y-auto custom-scrollbar'
@@ -979,69 +699,6 @@ export function BottomDock({
                   <TransitionDrawer
                     transitionEffect={transitionEffect}
                     onChangeTransitionEffect={onChangeTransitionEffect}
-                  />
-                )}
-
-                {activeDrawer === 'icon' && (
-                  <IconDrawer
-                    selectedIconCategory={selectedIconCategory}
-                    onSelectIconCategory={setSelectedIconCategory}
-                    iconSearchTerm={iconSearchTerm}
-                    onChangeIconSearchTerm={setIconSearchTerm}
-                    filteredIcons={filteredIcons}
-                    onInsertIcon={onInsertIcon}
-                  />
-                )}
-
-                {activeDrawer === 'shape' && (
-                  <ShapeDrawer
-                    activeAccentHex={activeAccentHex}
-                    filter={shapeFilter}
-                    onInsertShape={(element) => {
-                      onInsertCanvasElement?.(element);
-                      if (!isPinned) handleCloseDrawer();
-                    }}
-                  />
-                )}
-
-                {activeDrawer === 'data' && (
-                  <DataDrawer
-                    activeSlide={activeSlide}
-                    currentTheme={currentTheme}
-                    isTableSortable={isTableSortable}
-                    onToggleTableSortable={onToggleTableSortable}
-                    onSortTable={onSortTable}
-                    tableSortState={tableSortState}
-                    onInsertTable={(tableMd) => {
-                      onInsertTable?.(tableMd);
-                      if (!isPinned) handleCloseDrawer();
-                    }}
-                    onInsertChart={(chartType, rows) => {
-                      onInsertChart?.(chartType, rows);
-                      if (!isPinned) handleCloseDrawer();
-                    }}
-                  />
-                )}
-
-                {activeDrawer === 'image' && (
-                  <ImageDrawer
-                    galleryCategories={galleryCategories}
-                    selectedImageCategory={selectedImageCategory}
-                    onSelectImageCategory={setSelectedImageCategory}
-                    ministryContext={ministryContext}
-                    userImages={userImages}
-                    filteredGalleryImages={filteredGalleryImages}
-                    isOptimizingImages={isOptimizingImages}
-                    optimizationProgress={optimizationProgress}
-                    isDraggingOverShelf={isDraggingOverShelf}
-                    onSetDraggingOverShelf={setIsDraggingOverShelf}
-                    userImageInputRef={userImageInputRef}
-                    onUserFilesUpload={handleUserFilesUpload}
-                    onDeleteUserImage={handleDeleteUserImage}
-                    onSelectImage={handleSelectImage}
-                    onSelectUserImage={handleSelectUserImage}
-                    onSaveCroppedImage={handleSaveCroppedImage}
-                    onCropModeChange={setIsImageCropping}
                   />
                 )}
               </div>
@@ -1163,45 +820,6 @@ export function BottomDock({
             ariaLabel="전환 갤러리"
             isActive={activeDrawer === 'transition'}
             onClick={() => handleToggleDrawer('transition')}
-          />
-
-          <span className="h-3.5 w-[1px] bg-current/15 mx-1.5 shrink-0" aria-hidden="true" />
-
-          {/* Group 3: Insert (도형, 데이터, 심볼, 이미지) */}
-          <DockButton
-            icon={<Spline className="w-4 h-4" strokeWidth={1.5} />}
-            label="도형"
-            tooltip="도형 및 연결선 삽입"
-            ariaLabel="도형 및 연결선 삽입"
-            isActive={activeDrawer === 'shape'}
-            onClick={() => handleToggleDrawer('shape')}
-          />
-
-          <DockButton
-            icon={<Table2 className="w-4 h-4" strokeWidth={1.5} />}
-            label="데이터"
-            tooltip="표 / 차트 데이터 삽입"
-            ariaLabel="데이터 표 및 차트 삽입"
-            isActive={activeDrawer === 'data'}
-            onClick={() => handleToggleDrawer('data')}
-          />
-
-          <DockButton
-            icon={<Shapes className="w-4 h-4" strokeWidth={1.5} />}
-            label="심볼"
-            tooltip="심볼 라이브러리"
-            ariaLabel="심볼 라이브러리"
-            isActive={activeDrawer === 'icon'}
-            onClick={() => handleToggleDrawer('icon')}
-          />
-
-          <DockButton
-            icon={<ImageIcon className="w-4 h-4" strokeWidth={1.5} />}
-            label="이미지"
-            tooltip="이미지 라이브러리"
-            ariaLabel="이미지 갤러리"
-            isActive={activeDrawer === 'image'}
-            onClick={() => handleToggleDrawer('image')}
           />
         </div>
 

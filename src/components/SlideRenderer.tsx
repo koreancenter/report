@@ -585,6 +585,7 @@ function SlideRendererComponent({
   const handleNavigateTableCell = useCallback((nextRow: number, nextCol: number) => {
     setEditingTableCell({ rowIdx: nextRow, colIdx: nextCol });
   }, []);
+  // Slide canvas text is strictly read-only — all text editing happens in the left editor panel.
   const wrapEditable = (
     rawText: string,
     node: React.ReactNode,
@@ -594,7 +595,7 @@ function SlideRendererComponent({
       rawText={rawText}
       fieldHint={opts?.fieldHint}
       scaleKey={opts?.scaleKey}
-      editable={editable}
+      editable={false}
       singleLine={opts?.singleLine}
       className={opts?.className}
       onCommit={onInlineEdit}
@@ -791,12 +792,9 @@ function SlideRendererComponent({
                 {row.map((cell, cIdx) => {
                   const isFirstCol = cIdx === 0;
                   const numeric = isNumericCell(cell);
-                  const canEditCells = Boolean(editable && onEditTableCell);
-                  const isCellEditing = Boolean(
-                    canEditCells &&
-                      editingTableCell?.rowIdx === rIdx &&
-                      editingTableCell?.colIdx === cIdx
-                  );
+                  // Table cell text editing is disabled on the canvas — edit via the left editor panel.
+                  const canEditCells = false;
+                  const isCellEditing = false;
                   return (
                     <InlineTableCell
                       key={cIdx}

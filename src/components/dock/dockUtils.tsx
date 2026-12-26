@@ -130,10 +130,6 @@ export type DrawerType =
   | 'background'
   | 'layout'
   | 'transition'
-  | 'data'
-  | 'icon'
-  | 'shape'
-  | 'image'
   | null;
 
 export const TRANSITION_LABEL_MAP: Record<TransitionType, string> = {

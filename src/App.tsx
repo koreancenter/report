@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { Header } from './components/Header';
 import { LeftSidebar, SidebarViewMode } from './components/LeftSidebar';
+import { EditorInsertTool } from './components/EditorInsertTray';
+import { ScrollToSlideToken } from './components/RetroTiptapEditor';
 import { DetachedSubPanelWindow } from './components/DetachedSubPanelWindow';
 import {
   ALL_SIDEBAR_MODES,
@@ -134,7 +136,9 @@ export default function App() {
   const DEFAULT_FLOATING_SIZE = { width: 416, height: 620 };
 
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true);
-  const [sidebarMode, setSidebarMode] = useState<SidebarViewMode>('outline');
+  const [sidebarMode, setSidebarMode] = useState<SidebarViewMode>('tiptap');
+  const [activeInsertTool, setActiveInsertTool] = useState<EditorInsertTool>(null);
+  const [scrollToSlideToken, setScrollToSlideToken] = useState<ScrollToSlideToken | null>(null);
   const [isFocusReadMode, setIsFocusReadMode] = useState<boolean>(false);
   const [isEditingText, setIsEditingText] = useState<boolean>(false);
 
@@ -185,11 +189,12 @@ export default function App() {
   });
 
   const [isPanelDocked, setIsPanelDocked] = useState<boolean>(() => {
-    if (isSandboxMode) return false;
+    if (isSandboxMode) return true;
     try {
-      return localStorage.getItem('reportm_panel_dock_mode') === 'docked';
+      const saved = localStorage.getItem('reportm_panel_dock_mode');
+      return saved ? saved === 'docked' : true;
     } catch (_) {
-      return false;
+      return true;
     }
   });
 
@@ -816,11 +821,26 @@ export default function App() {
 
   useEffect(() => {
     const handleOpenImageDrawer = () => {
-      setIsImageGalleryOpen(true);
+      setIsSidebarOpen(true);
+      setIsFloatingPanelMinimized(false);
+      setSidebarMode('tiptap');
+      setActiveInsertTool('image');
+      if (detachedModes.includes('tiptap')) {
+        focusDetachedPanel('tiptap');
+      }
     };
     window.addEventListener('atelier-open-image-drawer', handleOpenImageDrawer);
     return () => window.removeEventListener('atelier-open-image-drawer', handleOpenImageDrawer);
-  }, [setIsImageGalleryOpen]);
+  }, [detachedModes, focusDetachedPanel]);
+
+  const handleNavigateSlideWithEditorScroll = useCallback(
+    (next: number | ((prev: number) => number)) => {
+      const resolved = typeof next === 'function' ? next(currentSlideIdx) : next;
+      changeSlideIdx(resolved);
+      setScrollToSlideToken({ idx: resolved, ts: Date.now() });
+    },
+    [changeSlideIdx, currentSlideIdx]
+  );
 
   // 전체 슬라이드 덱 일괄 자동 최적화 (텍스트 과다 ➔ 본문 집중, 이미지 중심 ➔ 이미지 갤러리)
   const handleAutoOptimizeAllSlides = useCallback(() => {
@@ -970,7 +990,8 @@ export default function App() {
     setFloatingPanelPos(DEFAULT_FLOATING_POS);
     setFloatingPanelSize(DEFAULT_FLOATING_SIZE);
     setIsFloatingPanelMinimized(false);
-    setIsPanelDocked(false);
+    setIsPanelDocked(true);
+    setActiveInsertTool(null);
     resetDetachedToSandbox();
     setTransitionDuration(0.3);
     setUiFontScale(1);
@@ -1021,12 +1042,13 @@ export default function App() {
         setFloatingPanelSize(DEFAULT_FLOATING_SIZE);
       }
       setIsFloatingPanelMinimized(localStorage.getItem('reportm_floating_panel_minimized') === 'true');
-      setIsPanelDocked(localStorage.getItem('reportm_panel_dock_mode') === 'docked');
+      const savedDock = localStorage.getItem('reportm_panel_dock_mode');
+      setIsPanelDocked(savedDock ? savedDock === 'docked' : true);
     } catch {
       setFloatingPanelPos(DEFAULT_FLOATING_POS);
       setFloatingPanelSize(DEFAULT_FLOATING_SIZE);
       setIsFloatingPanelMinimized(false);
-      setIsPanelDocked(false);
+      setIsPanelDocked(true);
     }
     reloadDetachedFromStorage();
 
@@ -1263,7 +1285,20 @@ export default function App() {
     handleManualSave,
     handleLockSession,
     setIsSidebarOpen,
-    setIsImageGalleryOpen,
+    setIsImageGalleryOpen: (value) => {
+      setIsImageGalleryOpen((prev) => {
+        const next = typeof value === 'function' ? value(prev) : value;
+        if (next) {
+          setIsSidebarOpen(true);
+          setIsFloatingPanelMinimized(false);
+          setSidebarMode('tiptap');
+          setActiveInsertTool('image');
+        } else {
+          setActiveInsertTool((cur) => (cur === 'image' ? null : cur));
+        }
+        return next;
+      });
+    },
     setShowPrompterModal,
     setIsExportModalOpen,
     setIsShortcutsOpen,
@@ -1757,8 +1792,10 @@ export default function App() {
                   previewSlides={displaySlides}
                   currentSlideIdx={currentSlideIdx}
                   setCurrentSlideIdx={changeSlideIdx}
+                  scrollToSlideToken={scrollToSlideToken}
                   currentThemeId={activeCanvasThemeId}
                   currentTheme={currentTheme}
+                  activeAccentHex={activeAccentHex}
                   currentFontSetId={activeFontSetId}
                   onChangeFontSet={handleChangeFontSet}
                   slideFontScale={slideFontScale}
@@ -1778,8 +1815,20 @@ export default function App() {
                   onRedockMode={handleRedockSubPanel}
                   onRedockAll={handleRedockAllSubPanels}
                   onFocusDetachedMode={focusDetachedPanel}
+                  activeInsertTool={activeInsertTool}
+                  onChangeActiveInsertTool={setActiveInsertTool}
+                  isGuestSession={isGuestSession}
+                  onInsertIcon={handleInsertIconAtCursor}
+                  onInsertImage={handleInsertImageToCurrentSlide}
+                  onInsertCanvasElement={handleInsertCanvasElement}
+                  onInsertTable={handleInsertTableToCurrentSlide}
+                  onInsertChart={handleInsertChartToCurrentSlide}
+                  isTableSortable={isTableSortable}
+                  onToggleTableSortable={setIsTableSortable}
+                  onSortTable={onSortTable}
+                  tableSortState={activeSlideSortState}
                   onRequestEditSlide={(idx) => {
-                    changeSlideIdx(idx);
+                    handleNavigateSlideWithEditorScroll(idx);
                     if (detachedModes.includes('tiptap')) {
                       focusDetachedPanel('tiptap');
                     } else {
@@ -1831,8 +1880,10 @@ export default function App() {
                   previewSlides={displaySlides}
                   currentSlideIdx={currentSlideIdx}
                   setCurrentSlideIdx={changeSlideIdx}
+                  scrollToSlideToken={scrollToSlideToken}
                   currentThemeId={activeCanvasThemeId}
                   currentTheme={currentTheme}
+                  activeAccentHex={activeAccentHex}
                   currentFontSetId={activeFontSetId}
                   onChangeFontSet={handleChangeFontSet}
                   slideFontScale={slideFontScale}
@@ -1852,8 +1903,20 @@ export default function App() {
                   onRedockMode={handleRedockSubPanel}
                   onRedockAll={handleRedockAllSubPanels}
                   onFocusDetachedMode={focusDetachedPanel}
+                  activeInsertTool={activeInsertTool}
+                  onChangeActiveInsertTool={setActiveInsertTool}
+                  isGuestSession={isGuestSession}
+                  onInsertIcon={handleInsertIconAtCursor}
+                  onInsertImage={handleInsertImageToCurrentSlide}
+                  onInsertCanvasElement={handleInsertCanvasElement}
+                  onInsertTable={handleInsertTableToCurrentSlide}
+                  onInsertChart={handleInsertChartToCurrentSlide}
+                  isTableSortable={isTableSortable}
+                  onToggleTableSortable={setIsTableSortable}
+                  onSortTable={onSortTable}
+                  tableSortState={activeSlideSortState}
                   onRequestEditSlide={(idx) => {
-                    changeSlideIdx(idx);
+                    handleNavigateSlideWithEditorScroll(idx);
                     if (detachedModes.includes('tiptap')) {
                       focusDetachedPanel('tiptap');
                     } else {
@@ -1940,8 +2003,10 @@ export default function App() {
                 previewSlides={displaySlides}
                 currentSlideIdx={currentSlideIdx}
                 setCurrentSlideIdx={changeSlideIdx}
+                scrollToSlideToken={scrollToSlideToken}
                 currentThemeId={activeCanvasThemeId}
                 currentTheme={currentTheme}
+                activeAccentHex={activeAccentHex}
                 currentFontSetId={activeFontSetId}
                 onChangeFontSet={handleChangeFontSet}
                 slideFontScale={slideFontScale}
@@ -1954,8 +2019,20 @@ export default function App() {
                 onEditingFocusChange={setIsEditingText}
                 onCursorTargetChange={handleCursorTargetChange}
                 onRegisterTiptapInsert={handleRegisterTiptapInsert}
+                activeInsertTool={activeInsertTool}
+                onChangeActiveInsertTool={setActiveInsertTool}
+                isGuestSession={isGuestSession}
+                onInsertIcon={handleInsertIconAtCursor}
+                onInsertImage={handleInsertImageToCurrentSlide}
+                onInsertCanvasElement={handleInsertCanvasElement}
+                onInsertTable={handleInsertTableToCurrentSlide}
+                onInsertChart={handleInsertChartToCurrentSlide}
+                isTableSortable={isTableSortable}
+                onToggleTableSortable={setIsTableSortable}
+                onSortTable={onSortTable}
+                tableSortState={activeSlideSortState}
                 onRequestEditSlide={(idx) => {
-                  changeSlideIdx(idx);
+                  handleNavigateSlideWithEditorScroll(idx);
                   if (detachedModes.includes('tiptap')) {
                     focusDetachedPanel('tiptap');
                   } else {
@@ -2512,21 +2589,10 @@ export default function App() {
                 onApplyBackgroundToAllSlides={handleApplyBackgroundToAllSlides}
                 onResetAllBackgrounds={handleResetAllBackgrounds}
                 onAutoOptimizeAll={handleAutoOptimizeAllSlides}
-                onInsertIcon={handleInsertIconAtCursor}
-                onInsertCanvasElement={handleInsertCanvasElement}
-                onInsertTable={handleInsertTableToCurrentSlide}
-                onInsertChart={handleInsertChartToCurrentSlide}
-                isTableSortable={isTableSortable}
-                onToggleTableSortable={setIsTableSortable}
-                onSortTable={onSortTable}
-                tableSortState={activeSlideSortState}
-                onInsertImage={handleInsertImageToCurrentSlide}
-                isImageDrawerOpen={isImageGalleryOpen}
-                onToggleImageDrawer={setIsImageGalleryOpen}
                 currentSlideIdx={currentSlideIdx}
                 slidesCount={slides.length}
-                onPrevSlide={() => changeSlideIdx(prev => Math.max(0, prev - 1))}
-                onNextSlide={() => changeSlideIdx(prev => Math.min(slides.length - 1, prev + 1))}
+                onPrevSlide={() => handleNavigateSlideWithEditorScroll(prev => Math.max(0, prev - 1))}
+                onNextSlide={() => handleNavigateSlideWithEditorScroll(prev => Math.min(slides.length - 1, prev + 1))}
                 timerSeconds={timerSeconds}
                 isTimerRunning={isTimerRunning}
                 onToggleTimer={toggleTimer}

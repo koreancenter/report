@@ -9,7 +9,6 @@ import {
   NodeViewProps,
 } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import { DOMSerializer } from '@tiptap/pm/model';
 import {
   Bold,
   Italic,
@@ -26,27 +25,43 @@ import {
   Image as ImageIcon,
   X,
   SeparatorHorizontal,
-  Minus,
-  Plus,
+  Table2,
+  BarChart3,
+  FileCode2,
 } from 'lucide-react';
-import { CuratedFontSetId, SlideData } from '../types';
+import { CuratedFontSetId } from '../types';
 import { resizeImageFile } from '../utils/imageUtils';
-import { CURATED_FONT_SETS, getCuratedFontSet } from '../utils/typography';
+import { getCuratedFontSet } from '../utils/typography';
 
-interface RetroTiptapEditorProps {
-  activeSlide?: SlideData;
-  onUpdateSlideContent: (updatedSlideMarkdown: string) => void;
-  currentThemeId: string;
+export interface ScrollToSlideToken {
+  idx: number;
+  ts: number;
+}
+
+export interface RetroTiptapEditorProps {
+  markdown: string;
+  onUpdateMarkdown: (updatedMarkdown: string) => void;
+  currentSlideIdx: number;
+  onActiveSlideChange?: (idx: number) => void;
+  scrollToSlideToken?: ScrollToSlideToken | null;
+  currentThemeId?: string;
   currentFontSetId?: CuratedFontSetId;
-  onChangeFontSet?: (fontSetId: CuratedFontSetId) => void;
   slideFontScale?: number;
-  onChangeSlideFontScale?: (scale: number) => void;
-  onSplitSlide?: (beforeSlideMarkdown: string, afterSlideMarkdown: string) => void;
   onFocusChange?: (focused: boolean) => void;
   onCursorFocus?: () => void;
   onRegisterInsertToken?: (fn: ((token: string) => boolean) | null) => void;
 }
 
+interface SectionMeta {
+  metaComments: string[];
+  speakerNotes: string[];
+}
+
+function generateMetaId(): string {
+  return `sm-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+// ---------- Custom Node 1: Slide Image Card ----------
 const SlideImageNodeView: React.FC<NodeViewProps> = ({ node, selected, deleteNode }) => {
   const src = String(node.attrs.src || '');
   const alt = String(node.attrs.alt || '');
@@ -74,10 +89,10 @@ const SlideImageNodeView: React.FC<NodeViewProps> = ({ node, selected, deleteNod
         )}
       </div>
       <div className="flex-1 min-w-0">
-        <div className="text-[14px] font-medium text-[var(--studio-ink)] truncate">
+        <div className="text-[13px] font-medium text-[var(--studio-ink)] truncate">
           {alt || '첨부 이미지'}
         </div>
-        <div className="text-[13px] font-mono font-medium text-[var(--studio-ink-muted)] truncate">
+        <div className="text-[11px] font-mono text-[var(--studio-ink-muted)] truncate">
           {src.startsWith('data:') ? '로컬 첨부 이미지 (임베디드)' : src}
         </div>
       </div>
@@ -141,6 +156,217 @@ const SlideImageExtension = TiptapNode.create({
   },
 });
 
+// ---------- Custom Node 2: Preserved Raw Markdown Block (Table / Chart / Code) ----------
+function summarizeRawBlock(kind: string, raw: string): { title: string; detail: string } {
+  if (kind === 'table') {
+    const lines = raw.split(/\r?\n/).filter((l) => l.trim().startsWith('|'));
+    const dataRows = Math.max(0, lines.length - 2);
+    const cols = lines[0]
+      ? lines[0].split('|').filter((c) => c.trim().length > 0).length
+      : 0;
+    return {
+      title: '데이터 표',
+      detail: `${cols}열 · ${dataRows}행`,
+    };
+  }
+  if (kind === 'chart') {
+    const typeMatch = raw.match(/^\s*type\s*:\s*(\S+)/im);
+    const chartType = typeMatch ? typeMatch[1] : 'bar';
+    return {
+      title: '데이터 차트',
+      detail: chartType,
+    };
+  }
+  const firstLine = raw.split(/\r?\n/)[0]?.replace(/^```/, '').trim();
+  return {
+    title: '코드 블록',
+    detail: firstLine || 'code',
+  };
+}
+
+const RawMarkdownBlockNodeView: React.FC<NodeViewProps> = ({ node, selected, deleteNode }) => {
+  const kind = String(node.attrs.kind || 'code');
+  const raw = String(node.attrs.raw || '');
+  const summary = summarizeRawBlock(kind, raw);
+
+  return (
+    <NodeViewWrapper
+      as="div"
+      className={`my-2 rounded-[2px] border bg-[var(--studio-surface-alt)] px-3 py-2 flex items-center gap-2.5 select-none transition-colors ${
+        selected
+          ? 'border-[var(--studio-accent)] ring-1 ring-[var(--studio-accent)]/35'
+          : 'border-[var(--studio-border-strong)]'
+      }`}
+    >
+      {kind === 'table' ? (
+        <Table2 className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.6} />
+      ) : kind === 'chart' ? (
+        <BarChart3 className="w-4 h-4 text-[var(--studio-accent)] shrink-0" strokeWidth={1.6} />
+      ) : (
+        <FileCode2 className="w-4 h-4 text-[var(--studio-ink-muted)] shrink-0" strokeWidth={1.6} />
+      )}
+      <div className="flex-1 min-w-0 flex items-center gap-2 text-[12px]">
+        <span className="font-medium text-[var(--studio-ink)] whitespace-nowrap">
+          {summary.title}
+        </span>
+        <span className="opacity-35" aria-hidden="true">·</span>
+        <span className="font-mono text-[11px] text-[var(--studio-ink-muted)] truncate">
+          {summary.detail}
+        </span>
+      </div>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          deleteNode();
+        }}
+        className="w-6 h-6 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-muted)] hover:text-[var(--studio-accent)] hover:bg-[var(--studio-surface-hover)] transition-colors cursor-pointer shrink-0"
+        title="블록 삭제"
+        aria-label="블록 삭제"
+      >
+        <X className="w-3.5 h-3.5" strokeWidth={1.7} />
+      </button>
+    </NodeViewWrapper>
+  );
+};
+
+const RawMarkdownBlockExtension = TiptapNode.create({
+  name: 'rawBlock',
+  group: 'block',
+  atom: true,
+  draggable: true,
+  selectable: true,
+
+  addAttributes() {
+    return {
+      kind: {
+        default: 'code',
+        parseHTML: (el) => el.getAttribute('data-kind') || 'code',
+      },
+      raw: {
+        default: '',
+        parseHTML: (el) => el.getAttribute('data-raw') || '',
+      },
+    };
+  },
+
+  parseHTML() {
+    return [{ tag: 'div[data-raw-block="true"]' }];
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return [
+      'div',
+      mergeAttributes({
+        'data-raw-block': 'true',
+        'data-kind': HTMLAttributes.kind || 'code',
+        'data-raw': HTMLAttributes.raw || '',
+      }),
+    ];
+  },
+
+  addNodeView() {
+    return ReactNodeViewRenderer(RawMarkdownBlockNodeView);
+  },
+});
+
+// ---------- Custom Node 3: Visual Slide Break Divider (---) ----------
+const SlideBreakNodeView: React.FC<NodeViewProps> = ({ editor, getPos, selected, deleteNode }) => {
+  let nextSlideNumber = 2;
+  try {
+    const pos = typeof getPos === 'function' ? getPos() : undefined;
+    if (typeof pos === 'number' && editor && !editor.isDestroyed) {
+      let count = 0;
+      editor.state.doc.nodesBetween(0, pos, (n) => {
+        if (n.type.name === 'slideBreak') count += 1;
+      });
+      nextSlideNumber = count + 2;
+    }
+  } catch {
+    nextSlideNumber = 2;
+  }
+
+  return (
+    <NodeViewWrapper
+      as="div"
+      data-slide-break-view="true"
+      className={`group my-4 py-1 flex items-center gap-2.5 select-none ${
+        selected ? 'opacity-100' : 'opacity-85 hover:opacity-100'
+      }`}
+      contentEditable={false}
+    >
+      <div
+        className={`flex-1 h-px transition-colors ${
+          selected ? 'bg-[var(--studio-accent)]' : 'bg-[var(--studio-border-strong)] group-hover:bg-[var(--studio-accent)]/60'
+        }`}
+      />
+      <div className="flex items-center gap-1.5 text-[11px] font-mono tabular-nums tracking-[0.04em] text-[var(--studio-ink-muted)] shrink-0">
+        <span className={selected ? 'text-[var(--studio-accent)] font-semibold' : ''}>
+          슬라이드 {String(nextSlideNumber).padStart(2, '0')}
+        </span>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            deleteNode();
+          }}
+          title="분할선 삭제 (앞뒤 슬라이드 병합)"
+          aria-label="슬라이드 분할선 삭제"
+          className="w-4 h-4 rounded-[2px] flex items-center justify-center opacity-0 group-hover:opacity-100 hover:text-[var(--studio-accent)] hover:bg-[var(--studio-surface-hover)] transition-all cursor-pointer"
+        >
+          <X className="w-3 h-3" strokeWidth={1.8} />
+        </button>
+      </div>
+      <div
+        className={`flex-1 h-px transition-colors ${
+          selected ? 'bg-[var(--studio-accent)]' : 'bg-[var(--studio-border-strong)] group-hover:bg-[var(--studio-accent)]/60'
+        }`}
+      />
+    </NodeViewWrapper>
+  );
+};
+
+const SlideBreakExtension = TiptapNode.create({
+  name: 'slideBreak',
+  group: 'block',
+  atom: true,
+  selectable: true,
+  draggable: false,
+
+  addAttributes() {
+    return {
+      metaId: {
+        default: '',
+        parseHTML: (el) => el.getAttribute('data-meta-id') || '',
+      },
+    };
+  },
+
+  parseHTML() {
+    return [
+      { tag: 'div[data-slide-break="true"]' },
+      { tag: 'hr' },
+    ];
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return [
+      'div',
+      mergeAttributes({
+        'data-slide-break': 'true',
+        'data-meta-id': HTMLAttributes.metaId || '',
+      }),
+    ];
+  },
+
+  addNodeView() {
+    return ReactNodeViewRenderer(SlideBreakNodeView);
+  },
+});
+
+// ---------- Markdown <-> HTML Conversion Helpers ----------
 function escapeHtmlAttr(text: string): string {
   return text
     .replace(/&/g, '&amp;')
@@ -163,29 +389,58 @@ function formatInline(text: string): string {
     .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');
 }
 
-// Convert a slide's raw markdown block into clean HTML for Tiptap
-function markdownToHtml(block: string): { html: string; metaComment?: string; speakerNotes?: string } {
+/**
+ * Splits a full markdown document by `---` lines while ignoring separators inside fenced code blocks.
+ */
+function splitFullMarkdownIntoBlocks(markdown: string): string[] {
+  const lines = (markdown || '').split(/\r?\n/);
+  const blocks: string[] = [];
+  let current: string[] = [];
+  let inCodeFence = false;
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (/^```/.test(trimmed)) {
+      inCodeFence = !inCodeFence;
+      current.push(line);
+      continue;
+    }
+    if (!inCodeFence && /^\\?---\s*$/.test(trimmed)) {
+      blocks.push(current.join('\n'));
+      current = [];
+      continue;
+    }
+    current.push(line);
+  }
+  blocks.push(current.join('\n'));
+
+  // Drop empty leading/trailing placeholder blocks only when multiple non-empty slides exist
+  const cleaned = blocks.filter((b) => b.trim().length > 0);
+  return cleaned.length > 0 ? cleaned : [''];
+}
+
+function singleSlideMarkdownToHtml(block: string): {
+  html: string;
+  metaComments: string[];
+  speakerNotes: string[];
+} {
   const normalizedBlock = block.replace(/!\[([^\]]*)\]\s*\r?\n\s*\(([^)\r\n]+)\)/g, '![$1]($2)');
   const lines = normalizedBlock.split(/\r?\n/);
-  let metaComment = '';
-  let speakerNotes = '';
+  const metaComments: string[] = [];
+  const speakerNotes: string[] = [];
   const contentLines: string[] = [];
 
   for (const line of lines) {
     const trimmed = line.trim();
-    if (
-      trimmed.startsWith('<!--') &&
-      !trimmed.toLowerCase().includes('note:') &&
-      !trimmed.toLowerCase().includes('대본:')
-    ) {
-      metaComment = metaComment ? `${metaComment}\n${trimmed}` : trimmed;
-      continue;
-    }
     const noteMatch =
       trimmed.match(/^<!--\s*(?:notes?|대본|스크립트|메모)\s*:\s*([\s\S]+?)\s*-->/i) ||
       trimmed.match(/^(?:notes?|대본|스크립트|메모)\s*:\s*([\s\S]+)$/i);
     if (noteMatch) {
-      speakerNotes = noteMatch[1].trim();
+      speakerNotes.push(noteMatch[1].trim());
+      continue;
+    }
+    if (trimmed.startsWith('<!--') && trimmed.endsWith('-->')) {
+      metaComments.push(trimmed);
       continue;
     }
     contentLines.push(line);
@@ -212,6 +467,48 @@ function markdownToHtml(block: string): { html: string; metaComment?: string; sp
 
     if (!trimmed) {
       closeLists();
+      continue;
+    }
+
+    // Fenced code or chart block (preserved losslessly)
+    if (trimmed.startsWith('```')) {
+      closeLists();
+      const fenceLines: string[] = [line];
+      let j = i + 1;
+      while (j < contentLines.length) {
+        fenceLines.push(contentLines[j]);
+        if (contentLines[j].trim().startsWith('```')) {
+          break;
+        }
+        j++;
+      }
+      i = j;
+      const rawFence = fenceLines.join('\n');
+      const kind = /^```(?:chart|pie|bar|line|area|donut|radar)/i.test(trimmed) ? 'chart' : 'code';
+      htmlParts.push(
+        `<div data-raw-block="true" data-kind="${kind}" data-raw="${escapeHtmlAttr(rawFence)}"></div>`
+      );
+      continue;
+    }
+
+    // Markdown table block (preserved losslessly)
+    if (trimmed.startsWith('|') && trimmed.endsWith('|')) {
+      closeLists();
+      const tableLines: string[] = [line];
+      let j = i + 1;
+      while (j < contentLines.length) {
+        const nextTrim = contentLines[j].trim();
+        if (nextTrim.startsWith('|') && nextTrim.endsWith('|')) {
+          tableLines.push(contentLines[j]);
+          j++;
+        } else {
+          break;
+        }
+      }
+      i = j - 1;
+      htmlParts.push(
+        `<div data-raw-block="true" data-kind="table" data-raw="${escapeHtmlAttr(tableLines.join('\n'))}"></div>`
+      );
       continue;
     }
 
@@ -258,7 +555,6 @@ function markdownToHtml(block: string): { html: string; metaComment?: string; sp
       htmlParts.push(`<blockquote><p>${formatInline(trimmed.replace(/^>\s+/, ''))}</p></blockquote>`);
     } else {
       closeLists();
-      // Check for inline image inside a mixed line
       const inlineImgRegex = /!\[(.*?)\]\s*\((.*?)\)/g;
       if (inlineImgRegex.test(trimmed)) {
         inlineImgRegex.lastIndex = 0;
@@ -287,8 +583,8 @@ function markdownToHtml(block: string): { html: string; metaComment?: string; sp
   closeLists();
 
   return {
-    html: htmlParts.join('\n') || '<p>새로운 슬라이드 내용을 입력하세요</p>',
-    metaComment,
+    html: htmlParts.join('\n') || '<p></p>',
+    metaComments,
     speakerNotes,
   };
 }
@@ -336,18 +632,24 @@ function serializeInlineNode(node: globalThis.Node): string {
   return inner;
 }
 
-// Convert Tiptap DOM / HTML back into clean Markdown lines preserving inline marks and images
-function htmlToMarkdown(html: string): string {
-  if (typeof DOMParser === 'undefined') return '';
+function serializeFullEditorHtmlToSections(
+  html: string,
+  firstMetaId: string
+): Array<{ metaId: string; bodyMarkdown: string }> {
+  if (typeof DOMParser === 'undefined') return [{ metaId: firstMetaId, bodyMarkdown: '' }];
   const doc = new DOMParser().parseFromString(html, 'text/html');
-  const div = doc.body;
+  const root = doc.body;
 
-  const lines: string[] = [];
+  const sections: Array<{ metaId: string; lines: string[] }> = [
+    { metaId: firstMetaId, lines: [] },
+  ];
+
+  const getCurrentLines = () => sections[sections.length - 1].lines;
 
   function processBlock(node: globalThis.Node) {
     if (node.nodeType === globalThis.Node.TEXT_NODE) {
       const t = node.textContent?.trim();
-      if (t) lines.push(t);
+      if (t) getCurrentLines().push(t);
       return;
     }
     if (node.nodeType !== globalThis.Node.ELEMENT_NODE) return;
@@ -355,31 +657,41 @@ function htmlToMarkdown(html: string): string {
     const el = node as HTMLElement;
     const tag = el.tagName.toLowerCase();
 
+    if ((tag === 'div' && el.getAttribute('data-slide-break') === 'true') || tag === 'hr') {
+      const nextMetaId = el.getAttribute('data-meta-id') || '';
+      sections.push({ metaId: nextMetaId, lines: [] });
+      return;
+    }
+    if (tag === 'div' && el.getAttribute('data-raw-block') === 'true') {
+      const raw = (el.getAttribute('data-raw') || '').trim();
+      if (raw) getCurrentLines().push(raw);
+      return;
+    }
     if (tag === 'div' && el.getAttribute('data-slide-image') === 'true') {
       const src = (el.getAttribute('data-src') || '').trim();
       const alt = (el.getAttribute('data-alt') || '').trim();
-      if (src) lines.push(`![${alt}](${src})`);
+      if (src) getCurrentLines().push(`![${alt}](${src})`);
       return;
     }
     if (tag === 'img') {
       const src = (el.getAttribute('src') || '').trim();
       const alt = (el.getAttribute('alt') || '').trim();
-      if (src) lines.push(`![${alt}](${src})`);
+      if (src) getCurrentLines().push(`![${alt}](${src})`);
       return;
     }
     if (tag === 'h1') {
       const t = serializeInlineNode(el).trim();
-      if (t) lines.push(`# ${t}`);
+      if (t) getCurrentLines().push(`# ${t}`);
       return;
     }
     if (tag === 'h2') {
       const t = serializeInlineNode(el).trim();
-      if (t) lines.push(`## ${t}`);
+      if (t) getCurrentLines().push(`## ${t}`);
       return;
     }
     if (tag === 'h3') {
       const t = serializeInlineNode(el).trim();
-      if (t) lines.push(`### ${t}`);
+      if (t) getCurrentLines().push(`### ${t}`);
       return;
     }
     if (tag === 'ul') {
@@ -388,7 +700,7 @@ function htmlToMarkdown(html: string): string {
         const t = serializeInlineNode(li).trim();
         if (t) listLines.push(`- ${t}`);
       });
-      if (listLines.length > 0) lines.push(listLines.join('\n'));
+      if (listLines.length > 0) getCurrentLines().push(listLines.join('\n'));
       return;
     }
     if (tag === 'ol') {
@@ -397,76 +709,136 @@ function htmlToMarkdown(html: string): string {
         const t = serializeInlineNode(li).trim();
         if (t) listLines.push(`${idx + 1}. ${t}`);
       });
-      if (listLines.length > 0) lines.push(listLines.join('\n'));
+      if (listLines.length > 0) getCurrentLines().push(listLines.join('\n'));
       return;
     }
     if (tag === 'blockquote') {
       const t = serializeInlineNode(el).trim();
-      if (t) lines.push(`> ${t.replace(/\n+/g, ' ')}`);
+      if (t) getCurrentLines().push(`> ${t.replace(/\n+/g, ' ')}`);
       return;
     }
     if (tag === 'pre') {
       const t = el.textContent?.trim();
-      if (t) lines.push(`\`\`\`\n${t}\n\`\`\``);
+      if (t) getCurrentLines().push(`\`\`\`\n${t}\n\`\`\``);
       return;
     }
     if (tag === 'p') {
       const text = serializeInlineNode(el).trim();
-      if (text) lines.push(text);
+      if (text) getCurrentLines().push(text);
       return;
     }
 
     Array.from(el.childNodes).forEach((child) => processBlock(child));
   }
 
-  Array.from(div.childNodes).forEach((child) => processBlock(child));
-  return lines.join('\n\n');
+  Array.from(root.childNodes).forEach((child) => processBlock(child));
+
+  return sections.map((sec) => ({
+    metaId: sec.metaId,
+    bodyMarkdown: sec.lines.join('\n\n'),
+  }));
+}
+
+function getSlideIndexAtDocPos(doc: { nodesBetween: (from: number, to: number, cb: (node: { type: { name: string } }) => void) => void }, pos: number): number {
+  let idx = 0;
+  try {
+    doc.nodesBetween(0, Math.max(0, pos), (node) => {
+      if (node.type.name === 'slideBreak') {
+        idx += 1;
+      }
+    });
+  } catch {
+    return 0;
+  }
+  return idx;
 }
 
 export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
-  activeSlide,
-  onUpdateSlideContent,
+  markdown,
+  onUpdateMarkdown,
+  currentSlideIdx,
+  onActiveSlideChange,
+  scrollToSlideToken,
   currentThemeId: _currentThemeId,
   currentFontSetId,
-  onChangeFontSet,
   slideFontScale = 1,
-  onChangeSlideFontScale,
-  onSplitSlide,
   onFocusChange,
   onCursorFocus,
   onRegisterInsertToken,
 }) => {
-  const metaRef = useRef<{ metaComment?: string; speakerNotes?: string }>({});
-  const isInternalChangeRef = useRef(false);
-  const prevSlideIdRef = useRef<number | undefined>(activeSlide?.id);
-  const [sizeDraft, setSizeDraft] = React.useState<string>(() =>
-    String(Math.round((slideFontScale || 1) * 100))
-  );
-
-  useEffect(() => {
-    setSizeDraft(String(Math.round((slideFontScale || 1) * 100)));
-  }, [slideFontScale]);
+  const sectionMetaMapRef = useRef<Map<string, SectionMeta>>(new Map());
+  const firstMetaIdRef = useRef<string>('sm-root');
+  const lastEmittedMarkdownRef = useRef<string | null>(null);
+  const currentSlideIdxRef = useRef<number>(currentSlideIdx);
+  currentSlideIdxRef.current = currentSlideIdx;
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const activeFontSet = getCuratedFontSet(currentFontSetId);
-  const fontScalePercent = Math.round((slideFontScale || 1) * 100);
   const editorPreviewPx = Math.round(
-    15 * Math.min(1.25, Math.max(0.85, slideFontScale || 1))
+    14.5 * Math.min(1.2, Math.max(0.88, slideFontScale || 1))
   );
+
+  const buildFullHtmlFromMarkdown = (md: string): string => {
+    const blocks = splitFullMarkdownIntoBlocks(md);
+    const nextMetaMap = new Map<string, SectionMeta>();
+    const rootId = firstMetaIdRef.current || 'sm-root';
+    firstMetaIdRef.current = rootId;
+
+    const htmlChunks: string[] = [];
+    blocks.forEach((block, idx) => {
+      const parsed = singleSlideMarkdownToHtml(block);
+      const metaId = idx === 0 ? rootId : generateMetaId();
+      nextMetaMap.set(metaId, {
+        metaComments: parsed.metaComments,
+        speakerNotes: parsed.speakerNotes,
+      });
+      if (idx > 0) {
+        htmlChunks.push(`<div data-slide-break="true" data-meta-id="${metaId}"></div>`);
+      }
+      htmlChunks.push(parsed.html);
+    });
+
+    sectionMetaMapRef.current = nextMetaMap;
+    return htmlChunks.join('\n') || '<p></p>';
+  };
 
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
-        heading: {
-          levels: [1, 2, 3],
-        },
+        heading: { levels: [1, 2, 3] },
+        horizontalRule: false,
       }),
       SlideImageExtension,
+      RawMarkdownBlockExtension,
+      SlideBreakExtension,
     ],
     content: '<p></p>',
     editorProps: {
       attributes: {
         class:
-          'tiptap focus:outline-none min-h-[260px] px-1.5 py-2.5 font-sans text-[15px] leading-[1.8] tracking-[0.005em] select-text text-[var(--studio-ink)] [&_h1]:font-sans [&_h1]:text-xl [&_h1]:font-bold [&_h1]:tracking-[-0.025em] [&_h1]:mb-2 [&_h2]:font-sans [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:tracking-[-0.015em] [&_h2]:mb-1.5 [&_h3]:text-[15px] [&_h3]:font-semibold [&_h3]:text-[var(--studio-accent)] [&_h3]:mt-2 [&_h3]:mb-1 [&_p]:mb-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:mb-2 [&_blockquote]:border-l [&_blockquote]:border-[var(--studio-border-strong)] [&_blockquote]:pl-3 [&_blockquote]:text-[var(--studio-ink-secondary)] [&_code]:font-mono [&_code]:text-[13px] [&_code]:px-1 [&_code]:py-0.5 [&_code]:bg-[var(--studio-surface-alt)]',
+          'tiptap focus:outline-none min-h-[320px] px-2 py-2.5 font-sans leading-[1.78] tracking-[0.005em] select-text text-[var(--studio-ink)] [&_h1]:font-sans [&_h1]:text-[19px] [&_h1]:font-bold [&_h1]:tracking-[-0.025em] [&_h1]:mt-2 [&_h1]:mb-2 [&_h2]:font-sans [&_h2]:text-[16px] [&_h2]:font-semibold [&_h2]:tracking-[-0.015em] [&_h2]:mt-2 [&_h2]:mb-1.5 [&_h3]:text-[14.5px] [&_h3]:font-semibold [&_h3]:text-[var(--studio-accent)] [&_h3]:mt-2 [&_h3]:mb-1 [&_p]:mb-1.5 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:mb-2 [&_blockquote]:border-l [&_blockquote]:border-[var(--studio-border-strong)] [&_blockquote]:pl-3 [&_blockquote]:text-[var(--studio-ink-secondary)] [&_code]:font-mono [&_code]:text-[12.5px] [&_code]:px-1 [&_code]:py-0.5 [&_code]:bg-[var(--studio-surface-alt)]',
+      },
+      handleKeyDown: (view, event) => {
+        // Pressing Enter on a paragraph containing exactly "---" turns it into a visual slide break
+        if (event.key === 'Enter' && !event.shiftKey && !event.metaKey && !event.ctrlKey) {
+          const { selection, schema } = view.state;
+          const $from = selection.$from;
+          if ($from.parent.type.name === 'paragraph' && /^---\s*$/.test($from.parent.textContent.trim())) {
+            const breakType = schema.nodes.slideBreak;
+            const paraType = schema.nodes.paragraph;
+            if (breakType && paraType) {
+              event.preventDefault();
+              const start = $from.before();
+              const end = $from.after();
+              const breakNode = breakType.create({ metaId: generateMetaId() });
+              const nextPara = paraType.create();
+              const tr = view.state.tr.replaceWith(start, end, [breakNode, nextPara]);
+              view.dispatch(tr);
+              return true;
+            }
+          }
+        }
+        return false;
       },
       handlePaste: (view, event) => {
         const items = event.clipboardData?.items;
@@ -493,55 +865,87 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
         return false;
       },
     },
-    onFocus: () => {
+    onFocus: ({ editor: ed }) => {
       onFocusChange?.(true);
       onCursorFocus?.();
+      const idx = getSlideIndexAtDocPos(ed.state.doc, ed.state.selection.from);
+      if (idx !== currentSlideIdxRef.current) {
+        onActiveSlideChange?.(idx);
+      }
     },
-    onSelectionUpdate: () => {
+    onSelectionUpdate: ({ editor: ed }) => {
       onCursorFocus?.();
+      const idx = getSlideIndexAtDocPos(ed.state.doc, ed.state.selection.from);
+      if (idx !== currentSlideIdxRef.current) {
+        onActiveSlideChange?.(idx);
+      }
     },
     onBlur: () => onFocusChange?.(false),
-    onUpdate: ({ editor }) => {
-      isInternalChangeRef.current = true;
-      const html = editor.getHTML();
-      const mdContent = htmlToMarkdown(html);
+    onUpdate: ({ editor: ed }) => {
+      const html = ed.getHTML();
+      const sections = serializeFullEditorHtmlToSections(html, firstMetaIdRef.current);
 
-      let finalBlock = '';
-      if (metaRef.current.metaComment) {
-        finalBlock += `${metaRef.current.metaComment}\n`;
-      }
-      finalBlock += mdContent;
-      if (metaRef.current.speakerNotes) {
-        finalBlock += `\n\n<!-- note: ${metaRef.current.speakerNotes} -->`;
-      }
+      const finalBlocks = sections.map((sec, idx) => {
+        const meta = sec.metaId ? sectionMetaMapRef.current.get(sec.metaId) : undefined;
+        const parts: string[] = [];
+        if (meta && meta.metaComments.length > 0) {
+          parts.push(...meta.metaComments);
+        }
+        if (sec.bodyMarkdown.trim().length > 0) {
+          parts.push(sec.bodyMarkdown.trim());
+        } else if (sections.length === 1 || idx === 0) {
+          parts.push('');
+        }
+        if (meta && meta.speakerNotes.length > 0) {
+          parts.push(...meta.speakerNotes.map((n) => `<!-- note: ${n} -->`));
+        }
+        return parts.filter((p) => p.length > 0).join('\n\n');
+      });
 
-      onUpdateSlideContent(finalBlock);
-      setTimeout(() => {
-        isInternalChangeRef.current = false;
-      }, 60);
+      const nonEmptyBlocks = finalBlocks.filter((b, i) => b.trim().length > 0 || i === 0);
+      const nextMarkdown = nonEmptyBlocks.join('\n\n---\n\n');
+
+      lastEmittedMarkdownRef.current = nextMarkdown;
+      onUpdateMarkdown(nextMarkdown);
+
+      const idx = getSlideIndexAtDocPos(ed.state.doc, ed.state.selection.from);
+      if (idx !== currentSlideIdxRef.current) {
+        onActiveSlideChange?.(idx);
+      }
     },
   });
 
-  // Sync editor content when the active slide changes externally or slide selection switches
+  // Load initial markdown or synchronize when markdown changes externally
   useEffect(() => {
-    if (!editor || !activeSlide) return;
-    const isSlideSwitch = prevSlideIdRef.current !== activeSlide.id;
-    prevSlideIdRef.current = activeSlide.id;
+    if (!editor) return;
+    if (lastEmittedMarkdownRef.current === markdown) {
+      return;
+    }
+    lastEmittedMarkdownRef.current = markdown;
+    const html = buildFullHtmlFromMarkdown(markdown);
+    editor.commands.setContent(html, { emitUpdate: false });
+  }, [markdown, editor]);
 
-    if (isSlideSwitch) {
-      isInternalChangeRef.current = false;
-    } else if (isInternalChangeRef.current) {
+  // Scroll editor smoothly to requested slide section when triggered from Outline / Dock
+  useEffect(() => {
+    if (!editor || !scrollToSlideToken) return;
+    const targetIdx = scrollToSlideToken.idx;
+    const container = scrollContainerRef.current;
+    if (!container) return;
+
+    if (targetIdx <= 0) {
+      container.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
-    const { html, metaComment, speakerNotes } = markdownToHtml(activeSlide.rawText);
-    metaRef.current = { metaComment, speakerNotes };
-
-    if (isSlideSwitch || editor.getHTML() !== html) {
-      editor.commands.setContent(html);
+    const breakElements = container.querySelectorAll('[data-slide-break-view="true"]');
+    const targetEl = breakElements[targetIdx - 1] as HTMLElement | undefined;
+    if (targetEl) {
+      targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-  }, [activeSlide?.id, activeSlide?.rawText, editor]);
+  }, [scrollToSlideToken, editor]);
 
+  // Register cursor token insertion handler for icons
   useEffect(() => {
     if (!onRegisterInsertToken) return;
     if (!editor) {
@@ -564,67 +968,27 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
     );
   }
 
-  const isButtonActive = (name: string, opts?: Record<string, unknown>) => editor.isActive(name, opts);
+  const isButtonActive = (name: string, opts?: Record<string, unknown>) =>
+    editor.isActive(name, opts);
 
-  const commitFontSizePercent = (rawValue: string | number) => {
-    if (!onChangeSlideFontScale) return;
-    const numeric = typeof rawValue === 'number' ? rawValue : parseFloat(rawValue);
-    if (!Number.isFinite(numeric)) {
-      setSizeDraft(String(fontScalePercent));
-      return;
-    }
-    const clampedPct = Math.round(Math.min(150, Math.max(75, numeric)));
-    setSizeDraft(String(clampedPct));
-    onChangeSlideFontScale(clampedPct / 100);
-  };
-
-  const handleSplitAtCursor = () => {
-    if (!onSplitSlide || !editor) return;
-    const { doc, selection, schema } = editor.state;
-    const serializer = DOMSerializer.fromSchema(schema);
-
-    const serializeRangeToMd = (from: number, to: number): string => {
-      if (to <= from) return '';
-      const sliceDoc = doc.cut(from, to);
-      const wrap = document.createElement('div');
-      wrap.appendChild(serializer.serializeFragment(sliceDoc.content));
-      return htmlToMarkdown(wrap.innerHTML).trim();
-    };
-
-    let splitPos = selection.from;
-    let beforeMd = '';
-    let afterMd = '';
-    try {
-      beforeMd = serializeRangeToMd(0, splitPos);
-      afterMd = serializeRangeToMd(splitPos, doc.content.size);
-    } catch {
-      const $from = selection.$from;
-      const safeBoundary = $from.depth >= 1 ? $from.end(1) : doc.content.size;
-      beforeMd = serializeRangeToMd(0, safeBoundary);
-      afterMd = serializeRangeToMd(safeBoundary, doc.content.size);
-    }
-
-    const parts: string[] = [];
-    if (metaRef.current.metaComment) {
-      parts.push(metaRef.current.metaComment);
-    }
-    parts.push(beforeMd || '# 새로운 슬라이드');
-    if (metaRef.current.speakerNotes) {
-      parts.push(`\n<!-- note: ${metaRef.current.speakerNotes} -->`);
-    }
-
-    const finalBefore = parts.join('\n').trim();
-    const finalAfter =
-      afterMd || '# 새로운 슬라이드\n\n## 부제목\n\n- 핵심 내용을 입력하세요';
-
-    onSplitSlide(finalBefore, finalAfter);
+  const handleInsertSlideBreak = () => {
+    const metaId = generateMetaId();
+    editor
+      .chain()
+      .focus()
+      .insertContent([
+        { type: 'slideBreak', attrs: { metaId } },
+        { type: 'paragraph' },
+      ])
+      .run();
+    const idx = getSlideIndexAtDocPos(editor.state.doc, editor.state.selection.from);
+    onActiveSlideChange?.(idx);
   };
 
   return (
     <div className="relative flex flex-col h-full bg-transparent overflow-hidden font-sans">
-      {/* Stationary Minimal Formatting + Typography Toolbar */}
-      <div className="mb-1.5 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] select-none shrink-0 divide-y divide-[var(--studio-border)]">
-        {/* Row 1: Formatting & Slide Split */}
+      {/* Formatting + Slide Split Toolbar */}
+      <div className="mb-1.5 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] select-none shrink-0">
         <div className="px-2 py-1.5 flex flex-wrap items-center gap-0.5 w-full">
           <button
             type="button"
@@ -635,6 +999,7 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
                 : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
             }`}
             title="굵게 (Ctrl+B)"
+            aria-label="굵게"
           >
             <Bold className="w-3.5 h-3.5" strokeWidth={1.6} />
           </button>
@@ -648,6 +1013,7 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
                 : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
             }`}
             title="기울임 (Ctrl+I)"
+            aria-label="기울임"
           >
             <Italic className="w-3.5 h-3.5" strokeWidth={1.6} />
           </button>
@@ -661,6 +1027,7 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
                 : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
             }`}
             title="취소선"
+            aria-label="취소선"
           >
             <Strikethrough className="w-3.5 h-3.5" strokeWidth={1.6} />
           </button>
@@ -673,12 +1040,13 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
                 ? 'bg-[var(--studio-surface-hover)] text-[var(--studio-ink)] border border-[var(--studio-border-strong)]'
                 : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
             }`}
-            title="인라인 코드 (`)"
+            title="인라인 코드"
+            aria-label="인라인 코드"
           >
             <Code className="w-3.5 h-3.5" strokeWidth={1.6} />
           </button>
 
-          <span className="w-px h-4 bg-[var(--studio-border-strong)] mx-1 shrink-0" aria-hidden="true" />
+          <span className="w-px h-4 bg-[var(--studio-border-strong)] mx-0.5 shrink-0" aria-hidden="true" />
 
           <button
             type="button"
@@ -689,6 +1057,7 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
                 : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
             }`}
             title="제목 1 (# 제목)"
+            aria-label="제목 1"
           >
             <Heading1 className="w-3.5 h-3.5" strokeWidth={1.6} />
           </button>
@@ -702,6 +1071,7 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
                 : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
             }`}
             title="부제목 (## 부제)"
+            aria-label="부제목"
           >
             <Heading2 className="w-3.5 h-3.5" strokeWidth={1.6} />
           </button>
@@ -715,11 +1085,12 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
                 : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
             }`}
             title="소제목 (### 섹션)"
+            aria-label="소제목"
           >
             <Heading3 className="w-3.5 h-3.5" strokeWidth={1.6} />
           </button>
 
-          <span className="w-px h-4 bg-[var(--studio-border-strong)] mx-1 shrink-0" aria-hidden="true" />
+          <span className="w-px h-4 bg-[var(--studio-border-strong)] mx-0.5 shrink-0" aria-hidden="true" />
 
           <button
             type="button"
@@ -730,6 +1101,7 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
                 : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
             }`}
             title="글머리 목록 (-)"
+            aria-label="글머리 목록"
           >
             <List className="w-3.5 h-3.5" strokeWidth={1.6} />
           </button>
@@ -743,6 +1115,7 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
                 : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
             }`}
             title="번호 목록 (1.)"
+            aria-label="번호 목록"
           >
             <ListOrdered className="w-3.5 h-3.5" strokeWidth={1.6} />
           </button>
@@ -756,11 +1129,12 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
                 : 'text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)]'
             }`}
             title="인용구 (>)"
+            aria-label="인용구"
           >
             <Quote className="w-3.5 h-3.5" strokeWidth={1.6} />
           </button>
 
-          <span className="w-px h-4 bg-[var(--studio-border-strong)] mx-1 shrink-0" aria-hidden="true" />
+          <span className="w-px h-4 bg-[var(--studio-border-strong)] mx-0.5 shrink-0" aria-hidden="true" />
 
           <button
             type="button"
@@ -768,6 +1142,7 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
             disabled={!editor.can().undo()}
             className="w-7 h-7 flex items-center justify-center rounded-[2px] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] disabled:opacity-25 disabled:hover:bg-transparent transition-colors cursor-pointer shrink-0"
             title="실행 취소 (Ctrl+Z)"
+            aria-label="실행 취소"
           >
             <Undo className="w-3.5 h-3.5" strokeWidth={1.6} />
           </button>
@@ -778,104 +1153,27 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
             disabled={!editor.can().redo()}
             className="w-7 h-7 flex items-center justify-center rounded-[2px] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-[var(--studio-surface-hover)] disabled:opacity-25 disabled:hover:bg-transparent transition-colors cursor-pointer shrink-0"
             title="다시 실행 (Ctrl+Y)"
+            aria-label="다시 실행"
           >
             <Redo className="w-3.5 h-3.5" strokeWidth={1.6} />
           </button>
 
-          {onSplitSlide && (
-            <>
-              <span className="w-px h-4 bg-[var(--studio-border-strong)] mx-1 shrink-0" aria-hidden="true" />
-              <button
-                type="button"
-                onClick={handleSplitAtCursor}
-                className="h-7 px-2 ml-auto rounded-[2px] border border-[var(--studio-border)] hover:border-[var(--studio-accent)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] text-[11.5px] font-medium text-[var(--studio-ink)] inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                title="현재 커서 위치에서 슬라이드를 두 장으로 분할합니다"
-              >
-                <SeparatorHorizontal className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.7} />
-                <span>원고 분할</span>
-              </button>
-            </>
-          )}
+          <button
+            type="button"
+            onClick={handleInsertSlideBreak}
+            className="h-7 px-2 ml-auto rounded-[2px] border border-[var(--studio-border)] hover:border-[var(--studio-accent)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] text-[11.5px] font-medium text-[var(--studio-ink)] inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            title="현재 위치에 슬라이드 분할선(---) 삽입"
+          >
+            <SeparatorHorizontal className="w-3.5 h-3.5 text-[var(--studio-accent)] shrink-0" strokeWidth={1.7} />
+            <span>슬라이드 분할</span>
+          </button>
         </div>
-
-        {/* Row 2: Direct Font Family & Font Size Controls */}
-        {(onChangeFontSet || onChangeSlideFontScale) && (
-          <div className="px-2 py-1.5 flex items-center gap-2 w-full">
-            {onChangeFontSet && (
-              <label className="flex items-center gap-1.5 flex-1 min-w-0">
-                <span className="text-[11px] font-medium text-[var(--studio-ink-muted)] shrink-0">
-                  폰트
-                </span>
-                <select
-                  aria-label="폰트 종류 직접 선택"
-                  value={activeFontSet.id}
-                  onChange={(e) => onChangeFontSet(e.target.value as CuratedFontSetId)}
-                  className="flex-1 min-w-0 h-7 px-1.5 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] hover:border-[var(--studio-border-strong)] focus:outline-none focus:border-[var(--studio-accent)] text-[12px] font-medium text-[var(--studio-ink)] cursor-pointer truncate"
-                >
-                  {Object.values(CURATED_FONT_SETS).map((font) => (
-                    <option key={font.id} value={font.id}>
-                      {font.shortName}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-
-            {onChangeSlideFontScale && (
-              <div className="flex items-center gap-1 shrink-0" role="group" aria-label="폰트 크기 직접 조절">
-                <span className="text-[11px] font-medium text-[var(--studio-ink-muted)] mr-0.5 shrink-0">
-                  크기
-                </span>
-                <button
-                  type="button"
-                  onClick={() => commitFontSizePercent(fontScalePercent - 5)}
-                  disabled={fontScalePercent <= 75}
-                  aria-label="글자 크기 축소"
-                  title="글자 크기 -5%"
-                  className="w-6 h-7 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] disabled:opacity-35 flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] cursor-pointer transition-colors"
-                >
-                  <Minus className="w-3 h-3" strokeWidth={1.7} />
-                </button>
-                <div className="relative flex items-center">
-                  <input
-                    type="number"
-                    min={75}
-                    max={150}
-                    step={5}
-                    aria-label="폰트 크기 퍼센트 직접 입력"
-                    value={sizeDraft}
-                    onChange={(e) => setSizeDraft(e.target.value)}
-                    onBlur={() => commitFontSizePercent(sizeDraft)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.currentTarget.blur();
-                      }
-                    }}
-                    className="w-12 h-7 pl-1.5 pr-3.5 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] focus:outline-none focus:border-[var(--studio-accent)] text-[12px] font-mono tabular-nums text-right text-[var(--studio-ink)] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                  />
-                  <span className="pointer-events-none absolute right-1 text-[10px] font-mono text-[var(--studio-ink-muted)]">
-                    %
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => commitFontSizePercent(fontScalePercent + 5)}
-                  disabled={fontScalePercent >= 150}
-                  aria-label="글자 크기 확대"
-                  title="글자 크기 +5%"
-                  className="w-6 h-7 rounded-[2px] border border-[var(--studio-border)] bg-[var(--studio-surface)] hover:bg-[var(--studio-surface-hover)] disabled:opacity-35 flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] cursor-pointer transition-colors"
-                >
-                  <Plus className="w-3 h-3" strokeWidth={1.7} />
-                </button>
-              </div>
-            )}
-          </div>
-        )}
       </div>
 
-      {/* Manuscript Content Area */}
+      {/* Full Manuscript Scroll Area */}
       <div
-        className="flex-1 overflow-y-auto px-1 py-2 custom-scrollbar text-[var(--studio-ink)]"
+        ref={scrollContainerRef}
+        className="flex-1 overflow-y-auto px-1 py-1 custom-scrollbar text-[var(--studio-ink)]"
         style={{
           fontFamily: activeFontSet.bodyFont,
           fontSize: `${editorPreviewPx}px`,
@@ -884,13 +1182,15 @@ export const RetroTiptapEditor: React.FC<RetroTiptapEditorProps> = ({
         <EditorContent editor={editor} />
       </div>
 
-      {/* Quiet Speaker Notes Whisper */}
-      {metaRef.current.speakerNotes && (
-        <div className="mt-2 px-3 py-2 rounded-[2px] bg-[var(--studio-surface-alt)] border border-[var(--studio-border)] text-[13px] text-[var(--studio-ink-secondary)] font-sans flex items-center gap-2.5">
-          <span className="font-semibold text-[var(--studio-accent)] shrink-0">발표자 메모</span>
-          <span className="truncate font-medium leading-relaxed">{metaRef.current.speakerNotes}</span>
-        </div>
-      )}
+      {/* Subtle Bottom Hint Bar */}
+      <div className="pt-2 mt-1 border-t border-[var(--studio-border)] flex items-center justify-between gap-2 text-[11px] text-[var(--studio-ink-muted)] select-none shrink-0">
+        <span className="truncate">
+          <span className="font-mono">---</span> 입력 후 Enter로 슬라이드 분할
+        </span>
+        <span className="font-mono tabular-nums shrink-0">
+          현재 {String(currentSlideIdx + 1).padStart(2, '0')}번 구간
+        </span>
+      </div>
     </div>
   );
 };
