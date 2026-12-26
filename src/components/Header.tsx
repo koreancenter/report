@@ -23,12 +23,14 @@ import {
   UserCheck,
   LogOut,
   Undo2,
-  Redo2
+  Redo2,
+  Search
 } from 'lucide-react';
 import { DEFAULT_MARKDOWN } from '../defaultMarkdown';
 import { SlideData } from '../types';
 import { STUDIO_THEMES, STUDIO_THEME_ORDER, StudioThemeId } from '../utils/studioTheme';
 import { LocalAccountProfile } from '../utils/vaultCrypto';
+import { PWAInstallButton } from './PWAInstallButton';
 
 export interface HeaderProps {
   activeSlide?: SlideData;
@@ -84,6 +86,7 @@ export interface HeaderProps {
   onRedo?: () => void;
   onOpenProjectLibrary?: () => void;
   decksCount?: number;
+  onOpenCommandPalette?: () => void;
 }
 
 export const Header = React.memo(function Header({
@@ -140,6 +143,7 @@ export const Header = React.memo(function Header({
   onRedo,
   onOpenProjectLibrary,
   decksCount = 1,
+  onOpenCommandPalette,
 }: HeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
@@ -257,6 +261,20 @@ export const Header = React.memo(function Header({
               <Redo2 className="w-3.5 h-3.5" strokeWidth={1.6} />
             </button>
           </div>
+        )}
+
+        {onOpenCommandPalette && (
+          <button
+            type="button"
+            onClick={onOpenCommandPalette}
+            title="빠른 명령 · 전체 검색/바꾸기 (Ctrl+K)"
+            aria-label="빠른 명령 및 전체 검색 열기"
+            className="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[3px] border border-[var(--studio-border)] bg-transparent hover:bg-current/6 text-[12.5px] font-medium opacity-70 hover:opacity-100 transition-all cursor-pointer whitespace-nowrap shrink-0 ml-0.5"
+          >
+            <Search className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+            <span className="hidden lg:inline">검색 · 명령</span>
+            <kbd className="font-mono text-[10.5px] opacity-65 tracking-tight">⌘K</kbd>
+          </button>
         )}
       </div>
 
@@ -380,18 +398,18 @@ export const Header = React.memo(function Header({
                     onPreviewStudioTheme?.(null);
                     onChangeStudioTheme(id);
                   }}
-                  title={`${item.displayName} — ${item.subtitle}`}
-                  aria-label={`${item.displayName} 테마`}
+                  title={`${item.displayName} 워크스페이스 — ${item.subtitle}`}
+                  aria-label={`${item.displayName} 워크스페이스 테마`}
                   aria-pressed={isSelected}
                   className={`w-6 h-6 rounded-[3px] flex items-center justify-center transition-all cursor-pointer focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
                     isSelected
                       ? 'ring-1 ring-[var(--studio-accent)] opacity-100'
-                      : 'opacity-70 hover:opacity-100 hover:bg-current/6'
+                      : 'opacity-75 hover:opacity-100 hover:bg-current/6'
                   }`}
                 >
                   <span
-                    className="w-3.5 h-3.5 rounded-[2px] border border-black/15 flex items-center justify-center overflow-hidden"
-                    style={{ backgroundColor: item.swatches.bg }}
+                    className="w-3.5 h-3.5 rounded-[2px] border border-black/20 flex items-center justify-center overflow-hidden"
+                    style={{ backgroundColor: item.stageBg }}
                     aria-hidden="true"
                   >
                     <span
@@ -406,6 +424,8 @@ export const Header = React.memo(function Header({
         )}
 
         <span className="h-3.5 w-[1px] bg-current/15 mx-1 shrink-0" aria-hidden="true" />
+
+        <PWAInstallButton />
 
         {/* Main Studio Menu */}
         <div className="relative" ref={menuRef}>
@@ -778,9 +798,12 @@ export const Header = React.memo(function Header({
 
             <div className="px-6 py-2 divide-y divide-[var(--studio-border)]">
               {[
+                ['빠른 명령 · 전체 검색/바꾸기', 'Ctrl + K'],
                 ['이전 / 다음 슬라이드', '← / →, PgUp / PgDn, K / J'],
                 ['슬라이드쇼 재생 / 정지', 'Space'],
                 ['전체화면 프레젠테이션', 'F, Ctrl + Enter'],
+                ['발표 현장 레이저 / 암전 / 흰 화면', 'L / B / W (전체화면)'],
+                ['발표 중 빠른 이동 / 번호 점프', 'O·G / 숫자+Enter'],
                 ['발표자 프롬프터 모드', 'P'],
                 ['슬라이드 배포 및 내보내기 모달', 'E'],
                 ['사이드바 접기 / 열기', 'Ctrl + B'],

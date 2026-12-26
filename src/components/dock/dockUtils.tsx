@@ -317,6 +317,76 @@ export function LayoutWireframe({ id, active }: { id: string; active?: boolean }
           <rect x="23" y="15" width="9" height="4" rx="0.5" fill={fill} />
         </svg>
       );
+    case 'scripture':
+      return (
+        <svg viewBox="0 0 40 26" className="w-10 h-6 shrink-0" fill="none">
+          <rect x="0.5" y="0.5" width="39" height="25" rx="1" stroke={stroke} strokeWidth="1" />
+          <line x1="7" y1="7" x2="33" y2="7" stroke={stroke} strokeWidth="0.8" />
+          <rect x="8" y="10.5" width="24" height="2" rx="0.5" fill={stroke} />
+          <rect x="11" y="14" width="18" height="1.8" rx="0.5" fill={fill} />
+          <line x1="7" y1="19" x2="33" y2="19" stroke={stroke} strokeWidth="0.8" />
+        </svg>
+      );
+    case 'prayer':
+      return (
+        <svg viewBox="0 0 40 26" className="w-10 h-6 shrink-0" fill="none">
+          <rect x="0.5" y="0.5" width="39" height="25" rx="1" stroke={stroke} strokeWidth="1" />
+          <rect x="4" y="6" width="9" height="14" rx="0.5" fill={fill} />
+          <line x1="15.5" y1="5" x2="15.5" y2="21" stroke={stroke} strokeWidth="0.8" />
+          <rect x="18" y="6.5" width="3" height="2" rx="0.5" fill={stroke} />
+          <rect x="22.5" y="6.5" width="13.5" height="2" rx="0.5" fill={fill} />
+          <rect x="18" y="12" width="3" height="2" rx="0.5" fill={stroke} />
+          <rect x="22.5" y="12" width="12" height="2" rx="0.5" fill={fill} />
+          <rect x="18" y="17.5" width="3" height="2" rx="0.5" fill={stroke} />
+          <rect x="22.5" y="17.5" width="13.5" height="2" rx="0.5" fill={fill} />
+        </svg>
+      );
+    case 'field-report':
+      return (
+        <svg viewBox="0 0 40 26" className="w-10 h-6 shrink-0" fill="none">
+          <rect x="0.5" y="0.5" width="39" height="25" rx="1" stroke={stroke} strokeWidth="1" />
+          <rect x="4" y="4" width="18" height="2" rx="0.5" fill={stroke} />
+          <line x1="4" y1="7.5" x2="36" y2="7.5" stroke={fill} strokeWidth="0.8" />
+          <rect x="4" y="10" width="15" height="11" rx="0.5" fill={fill} stroke={stroke} strokeWidth="0.7" />
+          <rect x="22" y="10.5" width="14" height="1.8" rx="0.5" fill={fill} />
+          <rect x="22" y="14" width="12" height="1.8" rx="0.5" fill={fill} />
+          <rect x="22" y="17.5" width="14" height="1.8" rx="0.5" fill={fill} />
+        </svg>
+      );
+    case 'stewardship':
+      return (
+        <svg viewBox="0 0 40 26" className="w-10 h-6 shrink-0" fill="none">
+          <rect x="0.5" y="0.5" width="39" height="25" rx="1" stroke={stroke} strokeWidth="1" />
+          <rect x="4" y="7" width="12" height="2.2" rx="0.5" fill={stroke} />
+          <rect x="4" y="11" width="9" height="2.2" rx="0.5" fill={fill} />
+          <rect x="4" y="15" width="6" height="2.2" rx="0.5" fill={fill} />
+          <rect x="20" y="6" width="16" height="14" rx="0.5" fill="none" stroke={stroke} strokeWidth="0.8" />
+          <line x1="20" y1="10.5" x2="36" y2="10.5" stroke={stroke} strokeWidth="0.7" />
+          <line x1="20" y1="15" x2="36" y2="15" stroke={fill} strokeWidth="0.7" />
+        </svg>
+      );
+    case 'testimony':
+      return (
+        <svg viewBox="0 0 40 26" className="w-10 h-6 shrink-0" fill="none">
+          <rect x="0.5" y="0.5" width="39" height="25" rx="1" stroke={stroke} strokeWidth="1" />
+          <rect x="4" y="4.5" width="11" height="17" rx="0.5" fill={fill} stroke={stroke} strokeWidth="0.7" />
+          <rect x="18" y="6" width="17" height="2.2" rx="0.5" fill={stroke} />
+          <line x1="18" y1="10.5" x2="35" y2="10.5" stroke={fill} strokeWidth="0.8" />
+          <rect x="18" y="13" width="16" height="1.8" rx="0.5" fill={fill} />
+          <rect x="18" y="16.5" width="13" height="1.8" rx="0.5" fill={fill} />
+        </svg>
+      );
+    case 'partnership':
+      return (
+        <svg viewBox="0 0 40 26" className="w-10 h-6 shrink-0" fill="none">
+          <rect x="0.5" y="0.5" width="39" height="25" rx="1" stroke={stroke} strokeWidth="1" />
+          <rect x="4" y="4.5" width="19" height="2.8" rx="0.5" fill={stroke} />
+          <line x1="4" y1="10" x2="36" y2="10" stroke={stroke} strokeWidth="0.8" />
+          <rect x="4" y="12.5" width="9" height="8" rx="0.5" fill={fill} />
+          <rect x="15.5" y="12.5" width="9" height="8" rx="0.5" fill={fill} />
+          <rect x="27" y="12.5" width="9" height="8" rx="0.5" fill={fill} />
+        </svg>
+      );
     default:
       return (
         <svg viewBox="0 0 40 26" className="w-10 h-6 shrink-0" fill="none">

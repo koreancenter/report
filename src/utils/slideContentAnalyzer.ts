@@ -160,6 +160,27 @@ export function analyzeSlideContent(
     confidence = 'medium';
   }
 
+  const missionLayoutSet = new Set([
+    'scripture',
+    'prayer',
+    'field-report',
+    'stewardship',
+    'testimony',
+    'partnership',
+  ]);
+  if (missionLayoutSet.has(currentLayout)) {
+    recommendedLayout = currentLayout;
+    recommendedLayoutName =
+      currentLayout === 'scripture' ? '말씀 · 본문 강해'
+      : currentLayout === 'prayer' ? '중보기도 제목'
+      : currentLayout === 'field-report' ? '현장 사역 보고'
+      : currentLayout === 'stewardship' ? '재정 · 후원 보고'
+      : currentLayout === 'testimony' ? '사역 간증'
+      : '파송 · 동역 안내';
+    reason = '선교·사역 전용 레이아웃 유지';
+    confidence = 'high';
+  }
+
   const isCurrentLayoutMatching = currentLayout === recommendedLayout;
 
   const shouldRecommendSwitch =
@@ -193,7 +214,7 @@ export function applyLayoutToMarkdownBlock(block: string, layoutId: string): str
 
   const allComments = Array.from(block.matchAll(/<!--\s*([\s\S]*?)\s*-->/g));
   const styleComment = allComments.find(
-    (m) => !/^\s*(?:notes?|대본|스크립트|메모|canvas-objects|object-layouts)\s*:/i.test(m[1])
+    (m) => !/^\s*(?:notes?|대본|스크립트|메모|canvas-objects|object-layouts|text-scales)\s*:/i.test(m[1])
   );
 
   const isDiagramType = layoutId === 'process' || layoutId === 'timeline' || layoutId === 'matrix';

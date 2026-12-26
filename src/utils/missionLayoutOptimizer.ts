@@ -12,14 +12,14 @@ export interface MinistryGenreInfo {
   genre: MinistryGenre;
   label: string;
   badge: string;
-  recommendedLayout: 'cover' | 'split' | 'lookbook' | 'quote' | 'stats';
+  recommendedLayout: 'cover' | 'split' | 'gallery' | 'lookbook' | 'quote' | 'stats';
   description: string;
 }
 
 export interface MissionOptimizationResult {
   genre: MinistryGenre;
   genreLabel: string;
-  recommendedLayout: 'cover' | 'split' | 'lookbook' | 'quote' | 'stats';
+  recommendedLayout: 'cover' | 'split' | 'gallery' | 'lookbook' | 'quote' | 'stats';
   badge: string;
   explanation: string;
   updatedBlockMarkdown: string;
@@ -159,24 +159,24 @@ export function optimizeSlideForMissionImage(
   // 기존 블록 텍스트 분해
   const lines = slide.rawText.split(/\r?\n/);
   
-  // 1. 다중 이미지 감지: 이미지가 이미 1장 이상 존재할 경우 -> 'lookbook' (사역 갤러리 룩북)으로 자동 승격
+  // 1. 다중 이미지 감지: 이미지가 이미 1장 이상 존재할 경우 -> 'gallery' (비대칭 이미지 갤러리)로 자동 승격
   if (existingImages.length >= 1) {
     const newImageToken = `![${cleanAlt}](${image.url})`;
-    
-    // 기존 주석에서 layout을 lookbook으로 교체 또는 추가
+
+    // 기존 주석에서 layout을 gallery로 교체 또는 추가 (text-only lookbook 대신 실제 이미지 갤러리 사용)
     let hasComment = false;
     const filteredLines: string[] = [];
 
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
       const cm = line.match(/<!--([\s\S]*?)-->/);
-      if (cm && !/^\s*(?:notes?|대본|스크립트|메모|canvas-objects|object-layouts)\s*:/i.test(cm[1])) {
+      if (cm && !/^\s*(?:notes?|대본|스크립트|메모|canvas-objects|object-layouts|text-scales)\s*:/i.test(cm[1])) {
         hasComment = true;
         const updated = line.replace(/<!--([\s\S]*?)-->/, (_, inner) => {
           if (/layout:\s*[^,>]+/i.test(inner)) {
-            return `<!--${inner.replace(/layout:\s*[^,>]+/i, 'layout: lookbook')}-->`;
+            return `<!--${inner.replace(/layout:\s*[^,>]+/i, 'layout: gallery')}-->`;
           }
-          return `<!--${inner.trim()}, layout: lookbook-->`;
+          return `<!--${inner.trim()}, layout: gallery-->`;
         });
         filteredLines.push(updated);
       } else {
@@ -185,7 +185,7 @@ export function optimizeSlideForMissionImage(
     }
 
     if (!hasComment) {
-      filteredLines.unshift(`<!-- layout: lookbook -->`);
+      filteredLines.unshift(`<!-- layout: gallery -->`);
     }
 
     filteredLines.push(`\n${newImageToken}`);
@@ -193,15 +193,15 @@ export function optimizeSlideForMissionImage(
     return {
       genre: genreInfo.genre,
       genreLabel: genreInfo.label,
-      recommendedLayout: 'lookbook',
-      badge: '사역 갤러리 룩북 (Lookbook)',
-      explanation: `현장 사진이 2장 이상 추가되어 고품격 에디토리얼 갤러리 룩북 레이아웃으로 자동 재구성되었습니다.`,
+      recommendedLayout: 'gallery',
+      badge: '에디토리얼 갤러리 (Gallery)',
+      explanation: `현장 사진이 2장 이상 추가되어 모든 사진과 본문이 함께 보이는 갤러리 레이아웃으로 자동 재구성되었습니다.`,
       updatedBlockMarkdown: filteredLines.join('\n').trim()
     };
   }
 
   // 2. 단일 이미지 삽입 최적화
-  let targetLayout: 'cover' | 'split' | 'lookbook' | 'quote' | 'stats' = genreInfo.recommendedLayout;
+  let targetLayout: 'cover' | 'split' | 'gallery' | 'lookbook' | 'quote' | 'stats' = genreInfo.recommendedLayout;
   let explanation = '';
 
   switch (genreInfo.genre) {
@@ -241,7 +241,7 @@ export function optimizeSlideForMissionImage(
     }
 
     const cm = line.match(/<!--([\s\S]*?)-->/);
-    if (cm && !/^\s*(?:notes?|대본|스크립트|메모|canvas-objects|object-layouts)\s*:/i.test(cm[1])) {
+    if (cm && !/^\s*(?:notes?|대본|스크립트|메모|canvas-objects|object-layouts|text-scales)\s*:/i.test(cm[1])) {
       commentFound = true;
       const updated = line.replace(/<!--([\s\S]*?)-->/, (_, inner) => {
         if (/layout:\s*[^,>]+/i.test(inner)) {

@@ -123,6 +123,8 @@ export interface BottomDockProps {
   onOpenShortcuts?: () => void;
   uiFontScale?: number;
   onChangeUiFontScale?: (scale: number) => void;
+  slideFontScale?: number;
+  onChangeSlideFontScale?: (scale: number) => void;
   isDimmed?: boolean;
   isGuestSession?: boolean;
 }
@@ -322,11 +324,14 @@ export function BottomDock({
   onOpenShortcuts: _onOpenShortcuts,
   uiFontScale = 1,
   onChangeUiFontScale,
+  slideFontScale = 1,
+  onChangeSlideFontScale,
   isDimmed = false,
   isGuestSession = false
 }: BottomDockProps) {
   const [activeDrawer, setActiveDrawer] = useState<DrawerType>(null);
   const [isPinned, setIsPinned] = useState(false);
+  const [scaleTarget, setScaleTarget] = useState<'slide' | 'ui'>('slide');
   const [themeFilter, setThemeFilter] = useState<ThemeFilter>('all');
   const [layoutFilter, setLayoutFilter] = useState<LayoutFilter>('all');
   const [fontFilter, setFontFilter] = useState<TypographyFilter>('all');
@@ -726,6 +731,7 @@ export function BottomDock({
                     {(
                       [
                         { id: 'all', label: '전체' },
+                        { id: 'mission', label: '선교·사역' },
                         { id: 'basic', label: '기본' },
                         { id: 'split', label: '분할' },
                         { id: 'diagram', label: '다이어그램' }
@@ -921,6 +927,8 @@ export function BottomDock({
                     currentFontSetId={currentFontSetId}
                     onChangeFontSet={onChangeFontSet}
                     filter={fontFilter}
+                    slideFontScale={slideFontScale}
+                    onChangeSlideFontScale={onChangeSlideFontScale}
                   />
                 )}
 
@@ -1230,50 +1238,76 @@ export function BottomDock({
 
           <span className="h-3.5 w-[1px] bg-current/15 mx-1.5 shrink-0" aria-hidden="true" />
 
-          {/* Flattened Global UI Font Scale Control (90% ~ 145%) */}
-          <div className="flex items-center gap-0.5 shrink-0">
-            <DockButton
-              icon={<Minus className="w-4 h-4" strokeWidth={1.5} />}
-              tooltip="글자 축소 (-10%)"
-              ariaLabel="글자 크기 축소"
-              disabled={uiFontScale <= 0.9}
-              onClick={() => onChangeUiFontScale?.(Math.max(0.9, uiFontScale - 0.1))}
-            />
+          {/* Flattened Font Scale Control: Slide (75%~150%) / UI (90%~145%) */}
+          {(() => {
+            const isSlideTarget = scaleTarget === 'slide' && Boolean(onChangeSlideFontScale);
+            const activeScale = isSlideTarget ? slideFontScale : uiFontScale;
+            const minScale = isSlideTarget ? 0.75 : 0.9;
+            const maxScale = isSlideTarget ? 1.5 : 1.45;
+            const stepBtn = isSlideTarget ? 0.05 : 0.1;
+            const updateScale = (val: number) => {
+              const clamped = Math.round(Math.max(minScale, Math.min(maxScale, val)) * 100) / 100;
+              if (isSlideTarget) onChangeSlideFontScale?.(clamped);
+              else onChangeUiFontScale?.(clamped);
+            };
+            return (
+              <div className="flex items-center gap-0.5 shrink-0">
+                {onChangeSlideFontScale && (
+                  <button
+                    type="button"
+                    onClick={() => setScaleTarget((prev) => (prev === 'slide' ? 'ui' : 'slide'))}
+                    className="h-6 px-1.5 mr-0.5 rounded-[2px] border border-[var(--studio-border)] text-[11px] font-medium text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:border-[var(--studio-border-strong)] transition-colors cursor-pointer whitespace-nowrap"
+                    title={isSlideTarget ? '현재: 전 슬라이드 본문 글자 크기 (클릭하여 앱 UI 전환)' : '현재: 앱 화면 UI 글자 크기 (클릭하여 슬라이드 전환)'}
+                    aria-label="글자 크기 조절 대상 전환"
+                  >
+                    {isSlideTarget ? '슬라이드' : '화면'}
+                  </button>
+                )}
 
-            <input
-              type="range"
-              min="0.9"
-              max="1.45"
-              step="0.05"
-              value={uiFontScale}
-              onChange={(e) => onChangeUiFontScale?.(parseFloat(e.target.value))}
-              className="dock-flat-slider w-16 sm:w-20 mx-1 shrink-0"
-              aria-label="앱 전체 글자 크기 슬라이더"
-              title={`현재 글자 크기: ${Math.round(uiFontScale * 100)}%`}
-            />
+                <DockButton
+                  icon={<Minus className="w-4 h-4" strokeWidth={1.5} />}
+                  tooltip={isSlideTarget ? '슬라이드 글자 축소 (-5%)' : '화면 글자 축소 (-10%)'}
+                  ariaLabel="글자 크기 축소"
+                  disabled={activeScale <= minScale}
+                  onClick={() => updateScale(activeScale - stepBtn)}
+                />
 
-            <DockButton
-              icon={<Plus className="w-4 h-4" strokeWidth={1.5} />}
-              tooltip="글자 확대 (+10%)"
-              ariaLabel="글자 크기 확대"
-              disabled={uiFontScale >= 1.45}
-              onClick={() => onChangeUiFontScale?.(Math.min(1.45, uiFontScale + 0.1))}
-            />
+                <input
+                  type="range"
+                  min={minScale}
+                  max={maxScale}
+                  step="0.05"
+                  value={activeScale}
+                  onChange={(e) => updateScale(parseFloat(e.target.value))}
+                  className="dock-flat-slider w-16 sm:w-20 mx-1 shrink-0"
+                  aria-label={isSlideTarget ? '전 슬라이드 글자 크기 슬라이더' : '앱 전체 글자 크기 슬라이더'}
+                  title={`${isSlideTarget ? '전 슬라이드' : '화면 UI'} 글자 크기: ${Math.round(activeScale * 100)}%`}
+                />
 
-            <button
-              type="button"
-              onClick={() => onChangeUiFontScale?.(1)}
-              className={`h-8 px-2 rounded-[3px] font-mono text-[11px] tabular-nums transition-colors cursor-pointer min-w-[44px] text-center whitespace-nowrap hover:bg-current/6 focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
-                Math.abs(uiFontScale - 1) > 0.01
-                  ? 'text-[var(--studio-accent)] font-semibold opacity-100'
-                  : 'opacity-55 hover:opacity-100'
-              }`}
-              title="클릭 시 기본 크기(100%)로 복원"
-              aria-label="글자 크기 기본값으로 복원"
-            >
-              {Math.round(uiFontScale * 100)}%
-            </button>
-          </div>
+                <DockButton
+                  icon={<Plus className="w-4 h-4" strokeWidth={1.5} />}
+                  tooltip={isSlideTarget ? '슬라이드 글자 확대 (+5%)' : '화면 글자 확대 (+10%)'}
+                  ariaLabel="글자 크기 확대"
+                  disabled={activeScale >= maxScale}
+                  onClick={() => updateScale(activeScale + stepBtn)}
+                />
+
+                <button
+                  type="button"
+                  onClick={() => updateScale(1)}
+                  className={`h-8 px-2 rounded-[3px] font-mono text-[11px] tabular-nums transition-colors cursor-pointer min-w-[44px] text-center whitespace-nowrap hover:bg-current/6 focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] ${
+                    Math.abs(activeScale - 1) > 0.01
+                      ? 'text-[var(--studio-accent)] font-semibold opacity-100'
+                      : 'opacity-55 hover:opacity-100'
+                  }`}
+                  title="클릭 시 기본 크기(100%)로 복원"
+                  aria-label="글자 크기 기본값으로 복원"
+                >
+                  {Math.round(activeScale * 100)}%
+                </button>
+              </div>
+            );
+          })()}
         </div>
       </div>
     </div>

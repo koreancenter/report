@@ -22,6 +22,7 @@ interface UseSlideHotkeysOptions {
   onPasteCopiedObject?: () => boolean;
   onUndo?: () => boolean;
   onRedo?: () => boolean;
+  onOpenCommandPalette?: () => void;
 }
 
 export function useSlideHotkeys({
@@ -45,6 +46,7 @@ export function useSlideHotkeys({
   onPasteCopiedObject,
   onUndo,
   onRedo,
+  onOpenCommandPalette,
 }: UseSlideHotkeysOptions) {
   // 1. Keyboard Shortcuts Listener
   useEffect(() => {
@@ -119,6 +121,17 @@ export function useSlideHotkeys({
       if ((e.ctrlKey || e.metaKey) && (e.key === 'g' || e.key === 'G')) {
         e.preventDefault();
         setIsImageGalleryOpen(prev => !prev);
+        return;
+      }
+
+      if (
+        onOpenCommandPalette &&
+        (e.ctrlKey || e.metaKey) &&
+        !e.altKey &&
+        (e.key === 'k' || e.key === 'K')
+      ) {
+        e.preventDefault();
+        onOpenCommandPalette();
         return;
       }
 
@@ -213,6 +226,7 @@ export function useSlideHotkeys({
     onPasteCopiedObject,
     onUndo,
     onRedo,
+    onOpenCommandPalette,
   ]);
 
   // 2. Mouse Wheel Navigation

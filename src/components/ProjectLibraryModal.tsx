@@ -12,6 +12,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { DeckProjectRecord } from '../utils/deckLibrary';
+import { MISSION_DECK_TEMPLATES } from '../data/missionDeckTemplates';
 
 export interface ProjectLibraryModalProps {
   isOpen: boolean;
@@ -20,7 +21,7 @@ export interface ProjectLibraryModalProps {
   activeDeckId: string | null;
   isGuestSession?: boolean;
   onSelectDeck: (deckId: string) => void;
-  onCreateDeck: (title?: string) => void;
+  onCreateDeck: (title?: string, initialMarkdown?: string) => void;
   onDuplicateDeck: (deckId: string) => void;
   onRenameDeck: (deckId: string, newTitle: string) => void;
   onDeleteDeck: (deckId: string) => void;
@@ -57,6 +58,7 @@ export const ProjectLibraryModal: React.FC<ProjectLibraryModalProps> = ({
   const [draftTitle, setDraftTitle] = useState('');
   const [newTitle, setNewTitle] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'decks' | 'templates'>('decks');
 
   useEffect(() => {
     if (!isOpen) {
@@ -64,6 +66,7 @@ export const ProjectLibraryModal: React.FC<ProjectLibraryModalProps> = ({
       setEditingId(null);
       setConfirmDeleteId(null);
       setNewTitle('');
+      setActiveTab('decks');
       return;
     }
     const handleEsc = (e: KeyboardEvent) => {
@@ -151,47 +154,75 @@ export const ProjectLibraryModal: React.FC<ProjectLibraryModalProps> = ({
               </div>
             )}
 
-            {/* Quick Create & Search Bar */}
-            <div className="px-6 py-3.5 border-b border-[var(--studio-border)] bg-[var(--studio-surface-alt)] flex flex-col sm:flex-row gap-2.5 shrink-0">
-              <div className="relative flex-1 min-w-0">
-                <Search
-                  className="w-3.5 h-3.5 text-[var(--studio-ink-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                  strokeWidth={1.5}
-                />
-                <input
-                  type="text"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="제목 또는 본문으로 검색..."
-                  className="w-full h-8 pl-8 pr-3 rounded-[3px] border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[13px] text-[var(--studio-ink)] placeholder:text-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)]"
-                />
-              </div>
-
-              <form onSubmit={handleCreateSubmit} className="flex items-center gap-1.5 shrink-0">
-                <input
-                  type="text"
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  placeholder="새 프로젝트 제목"
-                  className="w-36 sm:w-44 h-8 px-2.5 rounded-[3px] border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[13px] text-[var(--studio-ink)] placeholder:text-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)]"
-                />
-                <button
-                  type="submit"
-                  className="h-8 px-3 rounded-[3px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-[13px] font-medium inline-flex items-center gap-1.5 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  <Plus className="w-3.5 h-3.5" strokeWidth={1.7} />
-                  <span>새로 만들기</span>
-                </button>
-              </form>
+            {/* Mode Tabs: My Decks vs Mission Templates */}
+            <div className="px-6 pt-3 border-b border-[var(--studio-border)] flex items-center gap-5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setActiveTab('decks')}
+                className={`pb-2.5 text-[13px] font-medium border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  activeTab === 'decks'
+                    ? 'border-[var(--studio-accent)] text-[var(--studio-ink)]'
+                    : 'border-transparent text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
+                }`}
+              >
+                내 프로젝트
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('templates')}
+                className={`pb-2.5 text-[13px] font-medium border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  activeTab === 'templates'
+                    ? 'border-[var(--studio-accent)] text-[var(--studio-ink)]'
+                    : 'border-transparent text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
+                }`}
+              >
+                선교 · 사역 템플릿
+              </button>
             </div>
 
-            {/* Deck List */}
-            <div className="flex-1 overflow-y-auto divide-y divide-[var(--studio-border)] custom-scrollbar">
-              {filteredDecks.length === 0 ? (
-                <div className="py-14 px-6 text-center text-[13px] text-[var(--studio-ink-muted)]">
-                  검색 조건과 일치하는 프로젝트가 없습니다.
+            {activeTab === 'decks' && (
+              <>
+                {/* Quick Create & Search Bar */}
+                <div className="px-6 py-3.5 border-b border-[var(--studio-border)] bg-[var(--studio-surface-alt)] flex flex-col sm:flex-row gap-2.5 shrink-0">
+                  <div className="relative flex-1 min-w-0">
+                    <Search
+                      className="w-3.5 h-3.5 text-[var(--studio-ink-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                      strokeWidth={1.5}
+                    />
+                    <input
+                      type="text"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      placeholder="제목 또는 본문으로 검색..."
+                      className="w-full h-8 pl-8 pr-3 rounded-[3px] border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[13px] text-[var(--studio-ink)] placeholder:text-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)]"
+                    />
+                  </div>
+
+                  <form onSubmit={handleCreateSubmit} className="flex items-center gap-1.5 shrink-0">
+                    <input
+                      type="text"
+                      value={newTitle}
+                      onChange={(e) => setNewTitle(e.target.value)}
+                      placeholder="새 프로젝트 제목"
+                      className="w-36 sm:w-44 h-8 px-2.5 rounded-[3px] border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[13px] text-[var(--studio-ink)] placeholder:text-[var(--studio-ink-muted)] focus:outline-none focus:border-[var(--studio-accent)]"
+                    />
+                    <button
+                      type="submit"
+                      className="h-8 px-3 rounded-[3px] bg-[var(--studio-accent)] hover:opacity-90 text-[var(--studio-accent-ink)] text-[13px] font-medium inline-flex items-center gap-1.5 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      <Plus className="w-3.5 h-3.5" strokeWidth={1.7} />
+                      <span>새로 만들기</span>
+                    </button>
+                  </form>
                 </div>
-              ) : (
+
+                {/* Deck List */}
+                <div className="flex-1 overflow-y-auto divide-y divide-[var(--studio-border)] custom-scrollbar">
+                  {filteredDecks.length === 0 ? (
+                    <div className="py-14 px-6 text-center text-[13px] text-[var(--studio-ink-muted)]">
+                      검색 조건과 일치하는 프로젝트가 없습니다.
+                    </div>
+                  ) : (
                 filteredDecks.map((deck) => {
                   const isActive = deck.id === activeDeckId;
                   const isEditing = editingId === deck.id;
@@ -327,6 +358,43 @@ export const ProjectLibraryModal: React.FC<ProjectLibraryModalProps> = ({
                 })
               )}
             </div>
+              </>
+            )}
+
+            {activeTab === 'templates' && (
+              <div className="flex-1 overflow-y-auto divide-y divide-[var(--studio-border)] custom-scrollbar">
+                {MISSION_DECK_TEMPLATES.map((tpl) => (
+                  <div
+                    key={tpl.id}
+                    className="px-6 py-4 flex items-center justify-between gap-6 hover:bg-current/[0.025] transition-colors"
+                  >
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center gap-2 text-[11px] font-mono text-[var(--studio-ink-muted)] tabular-nums">
+                        <span>{tpl.category}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>슬라이드 {tpl.slideCount}장</span>
+                      </div>
+                      <div className="text-[15px] font-semibold text-[var(--studio-ink)] tracking-[-0.01em]">
+                        {tpl.title}
+                      </div>
+                      <p className="text-[13px] text-[var(--studio-ink-secondary)] leading-relaxed break-keep">
+                        {tpl.description}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onCreateDeck(tpl.title, tpl.markdown);
+                        onClose();
+                      }}
+                      className="h-8 px-3.5 rounded-[3px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)] hover:bg-[var(--studio-accent)] hover:text-[var(--studio-accent-ink)] hover:border-[var(--studio-accent)] text-[12px] font-medium text-[var(--studio-ink)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      템플릿 사용
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
 
             {/* Footer */}
             <div className="px-6 py-3 bg-[var(--studio-surface-alt)] border-t border-[var(--studio-border)] flex items-center justify-between text-[12px] text-[var(--studio-ink-muted)] shrink-0">

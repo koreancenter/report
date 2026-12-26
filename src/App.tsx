@@ -1,12 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { 
-  Play, 
-  Square, 
   ChevronLeft, 
   ChevronRight, 
   Minimize2,
-  Clock,
-  Scan,
   BookOpen,
   ClipboardPaste,
   PanelLeft
@@ -27,6 +23,9 @@ import { ProjectLibraryModal } from './components/ProjectLibraryModal';
 import { ToastMessage, ToastContainer } from './components/Toast';
 import { WelcomeOnboardingModal } from './components/WelcomeOnboardingModal';
 import { LegalNoticeModal, LegalTabKey } from './components/LegalNoticeModal';
+import { FullscreenPresenterHUD } from './components/FullscreenPresenterHUD';
+import { CommandPaletteModal } from './components/CommandPaletteModal';
+import { OfflineBanner } from './components/OfflineBanner';
 import {
   isVaultPinSet,
   isLocalSessionLoggedOut,
@@ -117,6 +116,7 @@ export default function App() {
   const [isGuestSession, setIsGuestSession] = useState<boolean>(false);
   const [gateRequestedTab, setGateRequestedTab] = useState<'login' | 'create' | null>(null);
   const [legalInitialTab, setLegalInitialTab] = useState<LegalTabKey>('privacy');
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState<boolean>(false);
 
   const hasAccountOrPin = Boolean(localAccountState) || isPinSetState;
   const isAuthenticated = (hasAccountOrPin && !isVaultLockedState) || isGuestSession;
@@ -497,6 +497,7 @@ export default function App() {
     canRedo,
     handleUndo,
     handleRedo,
+    handleUpdateTextScale,
   } = useSlideDeck({ onToast: addToast, isSandbox: isSandboxMode });
 
   const [isTableSortable, setIsTableSortable] = useState<boolean>(false);
@@ -557,6 +558,31 @@ export default function App() {
   useEffect(() => {
     document.documentElement.style.setProperty('--ui-font-scale', String(uiFontScale));
   }, [uiFontScale]);
+
+  // Global Slide Content Font Scale (applies across all slides: 0.75 ~ 1.50)
+  const [slideFontScale, setSlideFontScale] = useState<number>(() => {
+    if (isSandboxMode) return 1;
+    try {
+      const saved = localStorage.getItem('reportm_slide_font_scale');
+      if (saved) {
+        const parsed = parseFloat(saved);
+        if (!Number.isNaN(parsed)) {
+          return Math.min(1.5, Math.max(0.75, parsed));
+        }
+      }
+    } catch (_) {}
+    return 1;
+  });
+
+  const handleChangeSlideFontScale = useCallback((nextScale: number) => {
+    const clamped = Math.round(Math.min(1.5, Math.max(0.75, nextScale)) * 100) / 100;
+    setSlideFontScale(clamped);
+    if (!isSandboxMode) {
+      try {
+        localStorage.setItem('reportm_slide_font_scale', String(clamped));
+      } catch (_) {}
+    }
+  }, [isSandboxMode]);
 
   // Active Dynamic Color Accent (Palette Harmony Selector)
   const [customAccentColor, setCustomAccentColor] = useState<string | null>(() => {
@@ -1159,19 +1185,7 @@ export default function App() {
       saveStudioTheme(nextThemeId);
     }
     const def = applyStudioThemeToRoot(nextThemeId);
-    setCustomAccentColor(null);
-    setExportConfig((prev) => ({
-      ...prev,
-      themeId: def.slideThemeId,
-      customAccentColor: undefined,
-    }));
-    if (!isSandboxMode) {
-      try {
-        localStorage.setItem('reportm_slide_theme_id', def.slideThemeId);
-        localStorage.removeItem('reportm_slide_accent_color');
-      } catch (_) {}
-    }
-    addToast('info', `${def.displayName} 테마가 적용되었습니다.`, '스튜디오 테마');
+    addToast('info', `${def.displayName} 워크스페이스 테마가 적용되었습니다. (슬라이드 색상은 유지됩니다)`, '워크스페이스 테마');
   }, [isSandboxMode, addToast]);
 
   const handleChangeTheme = useCallback((themeId: ThemeId) => {
@@ -1235,6 +1249,7 @@ export default function App() {
     toggleFocusReadMode,
     onUndo: handleUndo,
     onRedo: handleRedo,
+    onOpenCommandPalette: () => setIsCommandPaletteOpen(prev => !prev),
     onPasteCopiedObject:
       copiedSlideObject && !isFullscreen && !isPlaying && !securityConfig.enabled
         ? () => handlePasteSlideObject()
@@ -1345,17 +1360,14 @@ export default function App() {
     addToast('info', '커스텀 테마가 삭제되었습니다.', '테마 삭제');
   }, [isSandboxMode, exportConfig.themeId, handleChangeTheme, addToast]);
 
-  // 13. Standalone HTML & PDF compilation (supports live hover preview when switching global 5-theme)
-  const previewSlideThemeId = previewStudioThemeId
-    ? STUDIO_THEMES[previewStudioThemeId]?.slideThemeId
-    : undefined;
-  const activeCanvasThemeId = previewSlideThemeId || exportConfig.themeId;
+  // 13. Standalone HTML & PDF compilation (slide theme stays independent from studio workspace theme)
+  const activeCanvasThemeId = exportConfig.themeId;
   const baseTheme = allThemes[activeCanvasThemeId] || SLIDE_THEMES['studio-bw'];
   const currentTheme = useMemo(() => {
-    return !previewStudioThemeId && customAccentColor
+    return customAccentColor
       ? createThemeWithCustomAccent(baseTheme, customAccentColor)
       : baseTheme;
-  }, [baseTheme, customAccentColor, previewStudioThemeId]);
+  }, [baseTheme, customAccentColor]);
 
   useEffect(() => {
     applyStudioThemeToRoot(effectiveStudioThemeId);
@@ -1443,9 +1455,10 @@ export default function App() {
         displayExportConfig,
         displayDocTitle || "Report M Presentation",
         activeFontSetId,
-        currentTheme
+        currentTheme,
+        slideFontScale
       ),
-    [displaySlides, displayExportConfig, displayDocTitle, activeFontSetId, currentTheme]
+    [displaySlides, displayExportConfig, displayDocTitle, activeFontSetId, currentTheme, slideFontScale]
   );
 
   // Mission Security Phase 3: Zero-Knowledge Export Passcode Encryption (memory-only state declared above)
@@ -1793,6 +1806,7 @@ export default function App() {
                 onRedo={() => { handleRedo(); }}
                 onOpenProjectLibrary={() => setIsProjectLibraryOpen(true)}
                 decksCount={decks.length || 1}
+                onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
               />
             )}
 
@@ -2062,12 +2076,12 @@ export default function App() {
             {/* 16:9 Presentation Stage */}
             <div 
               ref={previewContainerRef}
-              className={`group/stage flex-1 flex items-center justify-center relative select-none overflow-hidden ${
+              className={`group/stage flex-1 flex items-center justify-center relative select-none overflow-hidden transition-colors duration-200 ${
                 isFullscreen
                   ? 'fixed inset-0 z-50 bg-[#050506] p-0 m-0 w-screen h-screen'
                   : isFocusReadMode
-                  ? 'bg-[var(--studio-bg)] p-8 sm:p-12 lg:p-16'
-                  : 'bg-[var(--studio-bg)] p-4 sm:p-6 lg:p-8'
+                  ? 'bg-[var(--studio-stage-bg)] p-8 sm:p-12 lg:p-16'
+                  : 'bg-[var(--studio-stage-bg)] p-4 sm:p-6 lg:p-8'
               }`}
               style={{
                 backgroundImage: isFullscreen ? undefined : 'var(--studio-stage-vignette)'
@@ -2089,89 +2103,21 @@ export default function App() {
                 </button>
               )}
 
-              {/* Fullscreen Interactive HUD (Sejong Editorial Projection Console) */}
-              {isFullscreen && (
-                <div 
-                  className={`absolute bottom-8 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 pointer-events-auto ${
-                    showFullscreenHud ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'
-                  }`}
-                >
-                  <div className="flex items-center gap-4 px-5 py-2.5 bg-[#0e0e10]/95 border border-white/20 rounded-[2px] shadow-[0_14px_36px_rgba(0,0,0,0.65)] text-[#F5F2EC] font-sans">
-                    <div className="flex items-center gap-2.5 pr-3 border-r border-white/20 text-[13px] font-mono tabular-nums tracking-wider text-[#D6D1C7]">
-                      <span className="text-[#FFFFFF] font-semibold">{String(currentSlideIdx + 1).padStart(2, '0')}</span>
-                      <span>/</span>
-                      <span>{String(slides.length).padStart(2, '0')}</span>
-                      <span className="mx-0.5">·</span>
-                      <span className="text-[13px] font-medium flex items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5 text-[#e25b60]" strokeWidth={1.6} />
-                        {formatTimer(timerSeconds)}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => changeSlideIdx(prev => Math.max(0, prev - 1))}
-                        disabled={currentSlideIdx === 0}
-                        className="w-9 h-9 rounded-[2px] border border-white/15 bg-white/[0.06] hover:bg-white/[0.14] disabled:opacity-35 flex items-center justify-center cursor-pointer transition-colors"
-                        title="이전 슬라이드 (←)"
-                        aria-label="이전 슬라이드"
-                      >
-                        <ChevronLeft className="w-4 h-4" strokeWidth={1.6} />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={togglePlay}
-                        className={`flex items-center gap-1.5 px-3.5 h-9 rounded-[2px] border text-[13px] font-medium cursor-pointer transition-colors ${
-                          isPlaying
-                            ? 'bg-[#b81d24] text-white border-[#b81d24] hover:opacity-90'
-                            : 'bg-white/[0.08] hover:bg-white/[0.16] text-[#FFFFFF] border-white/20'
-                        }`}
-                      >
-                        {isPlaying ? <Square className="w-3.5 h-3.5" strokeWidth={1.6} /> : <Play className="w-3.5 h-3.5" strokeWidth={1.6} />}
-                        <span>{isPlaying ? '정지' : '재생'}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => changeSlideIdx(prev => Math.min(slides.length - 1, prev + 1))}
-                        disabled={currentSlideIdx === slides.length - 1}
-                        className="w-9 h-9 rounded-[2px] border border-white/15 bg-white/[0.06] hover:bg-white/[0.14] disabled:opacity-35 flex items-center justify-center cursor-pointer transition-colors"
-                        title="다음 슬라이드 (→)"
-                        aria-label="다음 슬라이드"
-                      >
-                        <ChevronRight className="w-4 h-4" strokeWidth={1.6} />
-                      </button>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 pl-3 border-l border-white/20">
-                      <button
-                        type="button"
-                        onClick={toggleEdgeToEdge}
-                        className={`flex items-center gap-1.5 px-3 h-9 rounded-[2px] border text-[13px] font-medium cursor-pointer transition-colors ${
-                          isEdgeToEdge
-                            ? 'bg-white/[0.16] text-[#FFFFFF] border-[#e25b60]/80'
-                            : 'bg-white/[0.06] hover:bg-white/[0.14] text-[#DFDBD2] hover:text-[#FFFFFF] border-white/15'
-                        }`}
-                        title={isEdgeToEdge ? "현재: 엣지 투 엣지 영사판 모드 (T)" : "현재: 포스터 프레임 모드 (T)"}
-                      >
-                        <Scan className="w-3.5 h-3.5" strokeWidth={1.6} />
-                        <span>{isEdgeToEdge ? '엣지 투 엣지' : '포스터 프레임'}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={toggleFullscreen}
-                        className="flex items-center gap-1.5 px-3 h-9 rounded-[2px] border border-white/15 bg-white/[0.06] hover:bg-white/[0.14] text-[13px] font-medium text-[#DFDBD2] hover:text-[#FFFFFF] cursor-pointer transition-colors"
-                      >
-                        <Minimize2 className="w-3.5 h-3.5" strokeWidth={1.6} />
-                        <span>복귀</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
+              {/* Fullscreen Interactive HUD & Live Presenter Tools */}
+              <FullscreenPresenterHUD
+                isFullscreen={isFullscreen}
+                showHud={showFullscreenHud}
+                slides={displaySlides}
+                currentSlideIdx={currentSlideIdx}
+                isPlaying={isPlaying}
+                isEdgeToEdge={isEdgeToEdge}
+                timerSeconds={timerSeconds}
+                formatTimer={formatTimer}
+                onChangeSlideIdx={changeSlideIdx}
+                onTogglePlay={togglePlay}
+                onToggleEdgeToEdge={toggleEdgeToEdge}
+                onExitFullscreen={toggleFullscreen}
+              />
 
               {/* Slide Viewport: Dynamic 16:9 Editorial Poster Canvas */}
               {activeSlide ? (
@@ -2229,6 +2175,8 @@ export default function App() {
                           transitionType="none"
                           transitionDuration={transitionDuration}
                           fontSetId={activeFontSetId}
+                          slideFontScale={slideFontScale}
+                          onUpdateTextScale={handleUpdateTextScale}
                           editable={!isFullscreen && !isPlaying && !securityConfig.enabled}
                           onInlineEdit={handleInlineEditSlideText}
                           tableSortable={isTableSortable || Boolean(activeSlide?.tableSortable)}
@@ -2253,7 +2201,7 @@ export default function App() {
                           onCursorTargetChange={handleCursorTargetChange}
                         />
                         {(isFullscreen || isFocusReadMode) && !exportConfig.masterConfig?.enabled && (
-                          <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-end text-[14px] opacity-40 tracking-[0.22em] font-mono tabular-nums pointer-events-none select-none">
+                          <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-end text-[16px] opacity-45 tracking-[0.22em] font-mono tabular-nums pointer-events-none select-none">
                             <span>{String(currentSlideIdx + 1).padStart(2, '0')} — {String(slides.length).padStart(2, '0')}</span>
                           </div>
                         )}
@@ -2319,6 +2267,8 @@ export default function App() {
                             transitionType={exportConfig.transition}
                             transitionDuration={transitionDuration}
                             fontSetId={activeFontSetId}
+                            slideFontScale={slideFontScale}
+                            onUpdateTextScale={handleUpdateTextScale}
                             editable={!isFullscreen && !isPlaying && !securityConfig.enabled}
                             onInlineEdit={handleInlineEditSlideText}
                             tableSortable={isTableSortable || Boolean(activeSlide?.tableSortable)}
@@ -2343,7 +2293,7 @@ export default function App() {
                             onCursorTargetChange={handleCursorTargetChange}
                           />
                           {(isFullscreen || isFocusReadMode) && !exportConfig.masterConfig?.enabled && (
-                            <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-end text-[14px] opacity-40 tracking-[0.22em] font-mono tabular-nums pointer-events-none select-none">
+                            <div className="absolute bottom-[28px] left-[80px] right-[80px] flex items-center justify-end text-[16px] opacity-45 tracking-[0.22em] font-mono tabular-nums pointer-events-none select-none">
                               <span>{String(currentSlideIdx + 1).padStart(2, '0')} — {String(slides.length).padStart(2, '0')}</span>
                             </div>
                           )}
@@ -2506,6 +2456,8 @@ export default function App() {
                 onOpenShortcuts={() => setIsShortcutsOpen(true)}
                 uiFontScale={uiFontScale}
                 onChangeUiFontScale={handleChangeUiFontScale}
+                slideFontScale={slideFontScale}
+                onChangeSlideFontScale={handleChangeSlideFontScale}
                 isDimmed={isEditingText}
                 isGuestSession={isGuestSession}
               />
@@ -2610,10 +2562,37 @@ export default function App() {
               onRenameDeck={handleRenameDeck}
               onDeleteDeck={handleDeleteDeck}
             />
+
+            {/* Command Palette & Deck-Wide Find/Replace (Cmd/Ctrl + K) */}
+            <CommandPaletteModal
+              isOpen={isCommandPaletteOpen}
+              onClose={() => setIsCommandPaletteOpen(false)}
+              slides={displaySlides}
+              currentSlideIdx={currentSlideIdx}
+              markdown={markdown}
+              onUpdateMarkdown={setMarkdown}
+              onSelectSlide={changeSlideIdx}
+              onAddSlide={() => handleAddSlide()}
+              onDuplicateSlide={() => handleDuplicateSlide(currentSlideIdx)}
+              onToggleFullscreen={toggleFullscreen}
+              onOpenPrompter={() => setShowPrompterModal(true)}
+              onOpenExporter={() => setIsExportModalOpen(true)}
+              onOpenProjectLibrary={() => setIsProjectLibraryOpen(true)}
+              onOpenImageGallery={() => setIsImageGalleryOpen(true)}
+              onToggleFocusReadMode={toggleFocusReadMode}
+              onOpenShortcuts={() => setIsShortcutsOpen(true)}
+              onUndo={() => { handleUndo(); }}
+              onRedo={() => { handleRedo(); }}
+              canUndo={canUndo}
+              canRedo={canRedo}
+              onToast={addToast}
+            />
           </>
         )}
 
       </div>
+
+      <OfflineBanner />
 
       {/* PDF & PNG Offscreen Render Canvas */}
       {isAuthenticated && (isExportingPdf || isExportingPng) && (
@@ -2653,6 +2632,7 @@ export default function App() {
                 totalSlides={displaySlides.length}
                 masterConfig={displayMasterConfig}
                 fontSetId={activeFontSetId}
+                slideFontScale={slideFontScale}
               />
             </div>
           ))}
@@ -2679,6 +2659,7 @@ export default function App() {
                 totalSlides={displaySlides.length}
                 masterConfig={displayMasterConfig}
                 fontSetId={activeFontSetId}
+                slideFontScale={slideFontScale}
               />
             </div>
           ))}

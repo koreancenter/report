@@ -164,7 +164,9 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
       <div
         ref={containerRef}
         style={{ backgroundImage: isFullscreen ? undefined : 'var(--studio-stage-vignette)' }}
-        className="flex-1 flex items-center justify-center relative p-0 md:p-6 overflow-hidden"
+        className={`flex-1 flex items-center justify-center relative p-0 md:p-6 overflow-hidden transition-colors duration-200 ${
+          isFullscreen ? 'bg-[#050506]' : 'bg-[var(--studio-stage-bg)]'
+        }`}
       >
         <div
           className={`absolute pointer-events-auto select-none overflow-hidden transition-all duration-200 ${

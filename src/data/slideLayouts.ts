@@ -6,7 +6,7 @@ export interface SlideLayoutDefinition {
   name: string;
   nameKo: string;
   badge: string;
-  category: 'cover' | 'split' | 'quote' | 'two-column' | 'lookbook' | 'diagram';
+  category: 'cover' | 'split' | 'quote' | 'two-column' | 'lookbook' | 'diagram' | 'mission';
   description: string;
   layoutPreset: string;
   align?: 'left' | 'center' | 'right';
@@ -34,6 +34,16 @@ const LEGACY_LAYOUT_ALIAS_MAP: Record<string, string> = {
   statement: 'quote',
   manifesto: 'quote',
   specification: 'terminal',
+  verse: 'scripture',
+  bible: 'scripture',
+  intercession: 'prayer',
+  dispatch: 'field-report',
+  finance: 'stewardship',
+  budget: 'stewardship',
+  funding: 'stewardship',
+  story: 'testimony',
+  commissioning: 'partnership',
+  benediction: 'partnership',
 };
 
 export function resolveCanonicalLayoutId(layoutId: string): string {
@@ -253,6 +263,96 @@ export const PREDEFINED_SLIDE_LAYOUTS: SlideLayoutDefinition[] = [
     defaultSample: getSample(
       'matrix',
       `<!-- type: matrix -->\n# 2×2 전략 매트릭스\n## 우선순위 및 파급력 배치\n- Q1 · 즉각 실행 : 핵심 과제 집중\n- Q2 · 전략 육성 : 장기 역량 강화\n- Q3 · 시스템화 : 표준화 및 자동화\n- Q4 · 점검 정리 : 비효율 제거`
+    ),
+  },
+  {
+    id: 'scripture',
+    name: 'Scripture Focus',
+    nameKo: '말씀 · 본문 강해',
+    badge: '말씀',
+    category: 'mission',
+    layoutPreset: 'scripture',
+    align: 'center',
+    iconType: 'quote',
+    description: '성경 구절과 출처를 절제된 세리프 위계와 헤어라인 구분선으로 경건하게 배치',
+    defaultSample: getSample(
+      'scripture',
+      `<!-- layout: scripture, align: center -->\n# 주제 말씀\n## 마태복음 28:19–20\n\n> "그러므로 너희는 가서 모든 민족을 제자로 삼아..."\n— 마태복음 28:19–20`
+    ),
+  },
+  {
+    id: 'prayer',
+    name: 'Prayer Requests',
+    nameKo: '중보기도 제목',
+    badge: '중보기도',
+    category: 'mission',
+    layoutPreset: 'prayer',
+    align: 'left',
+    iconType: 'grid',
+    description: '번호가 매겨진 중보기도 제목과 세부 내용을 차분한 헤어라인 원장으로 정리',
+    defaultSample: getSample(
+      'prayer',
+      `<!-- layout: prayer -->\n# 함께 드리는 중보기도\n## 현장 사역을 위한 기도 제목\n\n- 현지 리더십 : 지혜와 성실함으로 섬기도록\n- 안전과 건강 : 모든 사역팀과 학생들의 평안을 위해`
+    ),
+  },
+  {
+    id: 'field-report',
+    name: 'Field Report',
+    nameKo: '현장 사역 보고',
+    badge: '현장보고',
+    category: 'mission',
+    layoutPreset: 'field-report',
+    align: 'left',
+    iconType: 'split',
+    description: '지역·기간·대상 메타데이터 리본과 현장 사진, 핵심 보고 요점을 균형 있게 구성',
+    defaultSample: getSample(
+      'field-report',
+      `<!-- layout: field-report -->\n# 현장 사역 보고\n## 지역: 인도네시아 · 기간: 2026 상반기\n\n현장 보고 내용을 입력하세요.\n\n- 핵심 성과 1\n- 핵심 성과 2`
+    ),
+  },
+  {
+    id: 'stewardship',
+    name: 'Financial Stewardship',
+    nameKo: '재정 · 후원 보고',
+    badge: '재정투명성',
+    category: 'mission',
+    layoutPreset: 'stewardship',
+    align: 'left',
+    iconType: 'diagram',
+    description: '후원금 총액·항목별 비중 막대와 상세 집행 내역표를 투명하게 제시하는 연차보고서형 레이아웃',
+    defaultSample: getSample(
+      'stewardship',
+      `<!-- layout: stewardship -->\n# 재정 · 후원 결산\n## 총 집행액 ₩48,000,000\n\n- 교육 · 장학 : 45% · ₩21,600,000\n- 현장 운영 : 35% · ₩16,800,000\n- 예비비 : 20% · ₩9,600,000`
+    ),
+  },
+  {
+    id: 'testimony',
+    name: 'Ministry Testimony',
+    nameKo: '사역 간증 · 스토리',
+    badge: '간증',
+    category: 'mission',
+    layoutPreset: 'testimony',
+    align: 'left',
+    iconType: 'split',
+    description: '인물 포트레이트(또는 이니셜 프레임)와 핵심 인용, 간증 서사를 품격 있게 구성',
+    defaultSample: getSample(
+      'testimony',
+      `<!-- layout: testimony -->\n# 현장의 고백\n## 이름 · 직분 · 동역 기간\n\n> "작은 나눔이 공동체를 세우는 기쁨이 되었습니다."\n\n간증 본문을 입력하세요.`
+    ),
+  },
+  {
+    id: 'partnership',
+    name: 'Mission Partnership',
+    nameKo: '파송 · 동역 안내',
+    badge: '동역안내',
+    category: 'mission',
+    layoutPreset: 'partnership',
+    align: 'left',
+    iconType: 'two-column',
+    description: '기도·후원·연락 안내를 2~3열 에디토리얼 컬럼으로 정돈하는 마무리 슬라이드',
+    defaultSample: getSample(
+      'partnership',
+      `<!-- layout: partnership -->\n# 감사와 동역 안내\n## 함께해 주신 모든 동역자분들께 감사드립니다\n\n### 기도 동역\n- 월간 기도편지 신청\n\n### 후원 참여\n- 정기 후원 안내\n\n### 연락 · 소식\n- 이메일 및 웹사이트`
     ),
   },
 ];
@@ -639,6 +739,43 @@ export function reformatSlideMarkdown(
       }
       appendSubheadingsAndItems();
       appendImages();
+      appendTable();
+      break;
+    }
+
+    case 'scripture': {
+      if (existingQuotes.length > 0) {
+        sections.push(`\n> ${existingQuotes[0]}`);
+      } else if (regularParagraphs.length > 0) {
+        sections.push(`\n> "${regularParagraphs.shift()!.replace(/^["'“”]+|["'“”]+$/g, '')}"`);
+      } else if (items.length > 0) {
+        sections.push(`\n> "${items[0]}"`);
+      }
+      if (subtitle && existingQuotes.length === 0) {
+        sections.push(`— ${subtitle}`);
+      }
+      if (regularParagraphs.length > 0) {
+        sections.push(`\n${regularParagraphs.join('\n\n')}`);
+      }
+      appendSubheadingsAndItems();
+      appendImages();
+      appendTable();
+      break;
+    }
+
+    case 'prayer':
+    case 'field-report':
+    case 'stewardship':
+    case 'testimony':
+    case 'partnership': {
+      appendImages();
+      if (existingQuotes.length > 0) {
+        sections.push(`\n> ${existingQuotes[0]}`);
+      }
+      if (regularParagraphs.length > 0) {
+        sections.push(`\n${regularParagraphs.join('\n\n')}`);
+      }
+      appendSubheadingsAndItems();
       appendTable();
       break;
     }

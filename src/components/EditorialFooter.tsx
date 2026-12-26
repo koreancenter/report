@@ -369,7 +369,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
         {/* Section Index Tab Rail */}
         <nav
           aria-label="법적 고지 항목 바로가기"
-          className="flex items-center gap-5 sm:gap-7 border-b border-[var(--studio-border)] overflow-x-auto scrollbar-none"
+          className="flex items-center gap-5 sm:gap-7 border-b border-[var(--studio-border)] overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {LEGAL_NOTICE_SLIDES.map((slide, idx) => {
             const isActive = viewMode === 'slide' ? idx === activeSlideIdx : false;
@@ -382,16 +382,22 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
                   setViewMode('slide');
                   setActiveSlideIdx(idx);
                 }}
-                className={`group flex items-baseline gap-1.5 py-2.5 border-b-2 -mb-px text-[13.5px] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`group relative flex items-baseline gap-1.5 py-2.5 text-[13.5px] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   isActive
-                    ? 'border-[var(--studio-ink)] text-[var(--studio-ink)] font-semibold'
-                    : 'border-transparent text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] font-medium'
+                    ? 'text-[var(--studio-ink)] font-semibold'
+                    : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] font-medium'
                 }`}
               >
                 <span className="font-mono text-[11.5px] tabular-nums opacity-75">
                   {slide.index}
                 </span>
                 <span>{slide.label}</span>
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 bottom-0 h-[2px] bg-[var(--studio-ink)]"
+                  />
+                )}
               </button>
             );
           })}

@@ -40,8 +40,18 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
     ],
   },
   {
+    category: '발표 현장 라이브 도구 (전체화면)',
+    items: [
+      { desc: '레이저 포인터 켜기 / 끄기', keys: ['L'] },
+      { desc: '검은 화면 암전 / 흰 화면 대기', keys: ['B', 'W'] },
+      { desc: '전체 슬라이드 빠른 이동 그리드', keys: ['O', 'G'] },
+      { desc: '특정 번호 슬라이드로 즉시 이동', keys: ['숫자 + Enter'] },
+    ],
+  },
+  {
     category: '도구, 테마 & 프롬프터',
     items: [
+      { desc: '빠른 명령 · 전체 검색/바꾸기', keys: ['Ctrl + K'] },
       { desc: '성경 & 선교 영감 이미지 갤러리 삽입', keys: ['Ctrl + G'] },
       { desc: '발표자 프롬프터 & 대본 뷰어', keys: ['P'] },
       { desc: '배포 및 독립형 HTML 내보내기', keys: ['E'] },

@@ -94,7 +94,7 @@ function upsertStyleCommentKeysInBlock(
   const lineEnding = block.includes('\r\n') ? '\r\n' : '\n';
   const allComments = Array.from(block.matchAll(/<!--([\s\S]*?)-->/g));
   const styleComment = allComments.find(
-    (m) => !/^\s*(?:notes?|대본|스크립트|메모|canvas-objects|object-layouts)\s*:/i.test(m[1])
+    (m) => !/^\s*(?:notes?|대본|스크립트|메모|canvas-objects|object-layouts|text-scales)\s*:/i.test(m[1])
   );
 
   const stripSet = new Set(stripKeys.map((k) => k.toLowerCase()));
@@ -800,6 +800,7 @@ export interface SelectedSlideObject {
 
 const CANVAS_OBJECTS_DIRECTIVE_REGEX = /^<!--\s*canvas-objects\s*:\s*(\[[\s\S]*\])\s*-->$/im;
 const OBJECT_LAYOUTS_DIRECTIVE_REGEX = /^<!--\s*object-layouts\s*:\s*(\{[\s\S]*\})\s*-->$/im;
+const TEXT_SCALES_DIRECTIVE_REGEX = /^<!--\s*text-scales\s*:\s*(\{[\s\S]*\})\s*-->$/im;
 
 export function parseCanvasObjectsFromBlock(block: string): SlideCanvasElement[] {
   const match = block.match(CANVAS_OBJECTS_DIRECTIVE_REGEX);
@@ -1023,6 +1024,54 @@ export function updateObjectLayoutInSlide(
   return fullMarkdown.slice(0, range.start) + updatedBlock + fullMarkdown.slice(range.end);
 }
 
+export function parseTextScalesFromBlock(block: string): Record<string, number> {
+  const match = block.match(TEXT_SCALES_DIRECTIVE_REGEX);
+  if (!match) return {};
+  try {
+    const parsed = JSON.parse(match[1]);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const out: Record<string, number> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (typeof v === 'number' && Number.isFinite(v) && v >= 0.5 && v <= 2.5) {
+        out[k] = v;
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export function updateTextScaleInSlide(
+  fullMarkdown: string,
+  slideIndex: number,
+  key: string,
+  scale: number | null
+): string {
+  if (!key) return fullMarkdown;
+  const range = findSlideRangeInMarkdown(fullMarkdown, slideIndex);
+  const targetBlock = fullMarkdown.slice(range.start, range.end);
+  if (!targetBlock.trim()) return fullMarkdown;
+
+  const current = parseTextScalesFromBlock(targetBlock);
+  const next: Record<string, number> = { ...current };
+
+  if (scale === null || !Number.isFinite(scale) || Math.abs(scale - 1) < 0.01) {
+    delete next[key];
+  } else {
+    next[key] = Math.round(Math.min(2.2, Math.max(0.6, scale)) * 100) / 100;
+  }
+
+  const directiveLine =
+    Object.keys(next).length > 0 ? `<!-- text-scales: ${JSON.stringify(next)} -->` : null;
+  const updatedBlock = upsertSingleLineDirectiveInBlock(
+    targetBlock,
+    /^<!--\s*text-scales\s*:[\s\S]*-->$/i,
+    directiveLine
+  );
+  return fullMarkdown.slice(0, range.start) + updatedBlock + fullMarkdown.slice(range.end);
+}
+
 function findTableLineRangeInLines(lines: string[]): { startLine: number; endLine: number } | null {
   for (let i = 0; i < lines.length - 1; i++) {
     const trimmed = lines[i].trim();
@@ -1172,7 +1221,7 @@ export function removeMarkdownChartInSlide(fullMarkdown: string, slideIndex: num
 
   const lineEnding = targetBlock.includes('\r\n') ? '\r\n' : '\n';
   let updatedBlock = targetBlock.replace(/<!--\s*([\s\S]*?)\s*-->/g, (full, body) => {
-    if (/^(?:notes?|대본|스크립트|메모|canvas-objects|object-layouts)\s*:/i.test(String(body).trim())) {
+    if (/^(?:notes?|대본|스크립트|메모|canvas-objects|object-layouts|text-scales)\s*:/i.test(String(body).trim())) {
       return full;
     }
     const keptParts = String(body)
@@ -1285,7 +1334,7 @@ export function insertMarkdownObjectInSlide(
 
   const allComments = Array.from(targetBlock.matchAll(/<!--\s*([\s\S]*?)\s*-->/g));
   const styleCommentMatch = allComments.find(
-    (m) => !/^(?:notes?|대본|스크립트|메모|canvas-objects|object-layouts)\s*:/i.test(m[1].trim())
+    (m) => !/^(?:notes?|대본|스크립트|메모|canvas-objects|object-layouts|text-scales)\s*:/i.test(m[1].trim())
   );
   if (styleCommentMatch) {
     const preserved = styleCommentMatch[1]

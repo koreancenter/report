@@ -6,7 +6,7 @@ import { PREDEFINED_SLIDE_LAYOUTS, resolveCanonicalLayoutId } from '../../data/s
 import { SlideContentAnalysis } from '../../utils/slideContentAnalyzer';
 import { LayoutWireframe } from './dockUtils';
 
-export type LayoutFilter = 'all' | 'basic' | 'split' | 'diagram';
+export type LayoutFilter = 'all' | 'mission' | 'basic' | 'split' | 'diagram';
 
 export interface LayoutDrawerProps {
   activeSlide?: SlideData;
@@ -32,6 +32,12 @@ const LAYOUT_CATEGORY_MAP: Record<string, Exclude<LayoutFilter, 'all'>> = {
   process: 'diagram',
   timeline: 'diagram',
   matrix: 'diagram',
+  scripture: 'mission',
+  prayer: 'mission',
+  'field-report': 'mission',
+  stewardship: 'mission',
+  testimony: 'mission',
+  partnership: 'mission',
 };
 
 const SHORT_LAYOUT_LABELS: Record<string, string> = {
@@ -49,6 +55,12 @@ const SHORT_LAYOUT_LABELS: Record<string, string> = {
   process: '프로세스',
   timeline: '타임라인',
   matrix: '2×2 매트릭스',
+  scripture: '말씀 강해',
+  prayer: '중보기도',
+  'field-report': '현장 보고',
+  stewardship: '재정 결산',
+  testimony: '사역 간증',
+  partnership: '동역 안내',
 };
 
 export const LayoutDrawer: React.FC<LayoutDrawerProps> = ({

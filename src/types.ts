@@ -97,7 +97,13 @@ export type SlideType =
   | 'visual-split'
   | 'process'
   | 'timeline'
-  | 'matrix';
+  | 'matrix'
+  | 'scripture'
+  | 'prayer'
+  | 'field-report'
+  | 'stewardship'
+  | 'testimony'
+  | 'partnership';
 
 export interface ChartDataPoint {
   label: string;
@@ -215,6 +221,7 @@ export interface SlideData {
   activeItemIndex?: number;
   canvasObjects?: SlideCanvasElement[];
   objectLayouts?: Record<string, SlideObjectTransform>;
+  textScales?: Record<string, number>;
 }
 
 export type ActiveTextCursorTarget =

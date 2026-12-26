@@ -36,6 +36,7 @@ import {
   removeMultipleCanvasElementsInSlide,
   reorderCanvasElementInSlide,
   updateObjectLayoutInSlide,
+  updateTextScaleInSlide,
 } from '../utils/slideUtils';
 import { getElementKindLabel } from '../utils/canvasObjectUtils';
 import {
@@ -305,9 +306,12 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
     }, 150);
   }, [markdown, onToast]);
 
-  const handleCreateDeck = useCallback((customTitle?: string) => {
+  const handleCreateDeck = useCallback((customTitle?: string, initialMarkdown?: string) => {
     const title = (customTitle || '').trim() || `새 프로젝트 ${decks.length + 1}`;
-    const starterMd = `<!-- layout: cover, align: center -->\n# ${title}\n## 부제목을 입력하세요\n\n- 핵심 목표 1\n- 핵심 목표 2`;
+    const starterMd =
+      initialMarkdown && initialMarkdown.trim()
+        ? initialMarkdown.trim()
+        : `<!-- layout: cover, align: center -->\n# ${title}\n## 부제목을 입력하세요\n\n- 핵심 목표 1\n- 핵심 목표 2`;
     if (isSandboxRef.current) {
       setMarkdown(starterMd);
       setDocTitle(title);
@@ -648,7 +652,7 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
       let currentBlock = blocks[currentSlideIdx];
       const allComments = Array.from(currentBlock.matchAll(/<!--\s*([\s\S]*?)\s*-->/g));
       const match = allComments.find(
-        (m) => !/^(?:notes?|대본|스크립트|메모|canvas-objects|object-layouts)\s*:/i.test(m[1].trim())
+        (m) => !/^(?:notes?|대본|스크립트|메모|canvas-objects|object-layouts|text-scales)\s*:/i.test(m[1].trim())
       );
 
       if (match) {
@@ -695,7 +699,7 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
       let currentBlock = blocks[currentSlideIdx];
       const allComments = Array.from(currentBlock.matchAll(/<!--\s*([\s\S]*?)\s*-->/g));
       const match = allComments.find(
-        (m) => !/^(?:notes?|대본|스크립트|메모|canvas-objects|object-layouts)\s*:/i.test(m[1].trim())
+        (m) => !/^(?:notes?|대본|스크립트|메모|canvas-objects|object-layouts|text-scales)\s*:/i.test(m[1].trim())
       );
 
       if (match) {
@@ -854,7 +858,7 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
         let trimmedBlock = currentBlock.trimEnd();
         const allComments = Array.from(trimmedBlock.matchAll(/<!--\s*([\s\S]*?)\s*-->/g));
         const styleComment = allComments.find(
-          (m) => !/^(?:notes?|대본|스크립트|메모|canvas-objects|object-layouts)\s*:/i.test(m[1].trim())
+          (m) => !/^(?:notes?|대본|스크립트|메모|canvas-objects|object-layouts|text-scales)\s*:/i.test(m[1].trim())
         );
         if (styleComment) {
           const inner = styleComment[1];
@@ -873,7 +877,7 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
       }
       onToast('success', `'${options.alt}' 이미지가 슬라이드에 삽입되었습니다.`, '이미지 삽입');
     }
-  }, [markdown, currentSlideIdx, changeSlideIdx, onToast]);
+  }, [markdown, currentSlideIdx, slides, changeSlideIdx, onToast]);
 
   const [copiedSlideObject, setCopiedSlideObject] = useState<SlideCanvasObjectPayload | null>(null);
   const [pendingSelectElementToken, setPendingSelectElementToken] = useState<{
@@ -935,6 +939,13 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
   const handleUpdateObjectLayout = useCallback(
     (key: string, transform: SlideObjectTransform | null) => {
       setMarkdown((prev) => updateObjectLayoutInSlide(prev, currentSlideIdx, key, transform));
+    },
+    [currentSlideIdx]
+  );
+
+  const handleUpdateTextScale = useCallback(
+    (key: string, scale: number | null) => {
+      setMarkdown((prev) => updateTextScaleInSlide(prev, currentSlideIdx, key, scale));
     },
     [currentSlideIdx]
   );
@@ -1200,6 +1211,7 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
     handleRemoveMultipleCanvasElements,
     handleReorderCanvasElement,
     handleUpdateObjectLayout,
+    handleUpdateTextScale,
     pendingSelectElementToken,
     consumePendingSelectElement,
     copiedSlideObject,

@@ -15,6 +15,7 @@ export interface StudioThemeDefinition {
   subtitle: string;
   tone: StudioTone;
   slideThemeId: ThemeId;
+  stageBg: string;
   swatches: {
     bg: string;
     surface: string;
@@ -34,6 +35,7 @@ export const STUDIO_THEMES: Record<StudioThemeId, StudioThemeDefinition> = {
     subtitle: '청량한 지면 · 포레스트 그린',
     tone: 'light',
     slideThemeId: 'studio-spring',
+    stageBg: '#DCE6D9',
     swatches: {
       bg: '#FAFBF9',
       surface: '#F1F5EE',
@@ -51,6 +53,7 @@ export const STUDIO_THEMES: Record<StudioThemeId, StudioThemeDefinition> = {
     subtitle: '선명한 블루 · 딥 마린',
     tone: 'light',
     slideThemeId: 'studio-summer',
+    stageBg: '#D4E2EC',
     swatches: {
       bg: '#F8FAFC',
       surface: '#EDF3F7',
@@ -68,6 +71,7 @@ export const STUDIO_THEMES: Record<StudioThemeId, StudioThemeDefinition> = {
     subtitle: '따뜻한 한지 · 딥 테라코타',
     tone: 'light',
     slideThemeId: 'studio-autumn',
+    stageBg: '#E6D8C5',
     swatches: {
       bg: '#FBF9F5',
       surface: '#F3ECE1',
@@ -85,6 +89,7 @@ export const STUDIO_THEMES: Record<StudioThemeId, StudioThemeDefinition> = {
     subtitle: '맑은 슬레이트 · 피오르드 네이비',
     tone: 'light',
     slideThemeId: 'studio-winter',
+    stageBg: '#D7E0EA',
     swatches: {
       bg: '#F7F9FB',
       surface: '#EBF0F5',
@@ -102,6 +107,7 @@ export const STUDIO_THEMES: Record<StudioThemeId, StudioThemeDefinition> = {
     subtitle: '고대비 순백 · 흑백 매거진',
     tone: 'light',
     slideThemeId: 'studio-bw',
+    stageBg: '#E7E7EA',
     swatches: {
       bg: '#FFFFFF',
       surface: '#F5F5F5',

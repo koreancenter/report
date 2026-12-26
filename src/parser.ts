@@ -74,6 +74,7 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
     const images: SlideImage[] = [];
     let canvasObjects: SlideCanvasElement[] = [];
     let objectLayouts: Record<string, SlideObjectTransform> | undefined = undefined;
+    let textScales: Record<string, number> | undefined = undefined;
     
     // 첫 패스로 제목, 부제목, 리스트, 일반 본문 분리 및 스타일 주석 파싱
     for (let i = 0; i < lines.length; i++) {
@@ -107,6 +108,26 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
             const parsed = JSON.parse(objLayoutMatch[1]);
             if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
               objectLayouts = parsed as Record<string, SlideObjectTransform>;
+            }
+          } catch (_) {}
+          continue;
+        }
+
+        // 개별 텍스트 요소 글자 크기 배율 맵 파싱
+        const textScalesMatch = trimmedComment.match(/^text-scales\s*:\s*(\{[\s\S]*\})$/i);
+        if (textScalesMatch) {
+          try {
+            const parsed = JSON.parse(textScalesMatch[1]);
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+              const cleaned: Record<string, number> = {};
+              for (const [k, v] of Object.entries(parsed)) {
+                if (typeof v === 'number' && Number.isFinite(v) && v >= 0.5 && v <= 2.5) {
+                  cleaned[k] = v;
+                }
+              }
+              if (Object.keys(cleaned).length > 0) {
+                textScales = cleaned;
+              }
             }
           } catch (_) {}
           continue;
@@ -192,6 +213,18 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
                 explicitType = 'timeline';
               } else if (valLower.includes('matrix') || valLower.includes('quadrant') || valLower.includes('2x2')) {
                 explicitType = 'matrix';
+              } else if (valLower.includes('scripture') || valLower.includes('verse') || valLower.includes('bible') || valLower.includes('말씀') || valLower.includes('성구')) {
+                explicitType = 'scripture';
+              } else if (valLower.includes('prayer') || valLower.includes('intercession') || valLower.includes('기도') || valLower.includes('중보')) {
+                explicitType = 'prayer';
+              } else if (valLower.includes('field-report') || valLower.includes('fieldreport') || valLower.includes('dispatch') || valLower.includes('현장보고') || valLower.includes('현장-보고') || valLower.includes('사역보고')) {
+                explicitType = 'field-report';
+              } else if (valLower.includes('stewardship') || valLower.includes('finance') || valLower.includes('budget') || valLower.includes('funding') || valLower.includes('재정') || valLower.includes('후원보고')) {
+                explicitType = 'stewardship';
+              } else if (valLower.includes('testimony') || valLower.includes('story') || valLower.includes('portrait') || valLower.includes('간증')) {
+                explicitType = 'testimony';
+              } else if (valLower.includes('partnership') || valLower.includes('commissioning') || valLower.includes('benediction') || valLower.includes('파송') || valLower.includes('동역')) {
+                explicitType = 'partnership';
               }
             } else if (key === 'chart' || key === 'charttype' || key === 'chart-type') {
               const parsedChart = parseSlideChartType(val);
@@ -200,7 +233,7 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
               }
             } else if (key === 'type' || key === 'style') {
               const lowerVal = val.toLowerCase();
-              if (['cover', 'stats', 'list', 'text', 'content-focus', 'gallery', 'chart', 'two-column', 'terminal', 'quote', 'lookbook', 'split', 'visual-split', 'process', 'timeline', 'matrix'].includes(lowerVal)) {
+              if (['cover', 'stats', 'list', 'text', 'content-focus', 'gallery', 'chart', 'two-column', 'terminal', 'quote', 'lookbook', 'split', 'visual-split', 'process', 'timeline', 'matrix', 'scripture', 'prayer', 'field-report', 'stewardship', 'testimony', 'partnership'].includes(lowerVal)) {
                 explicitType = lowerVal as SlideType;
               }
             } else if (key === 'icon' || key === '아이콘' || key === 'svg') {
@@ -425,6 +458,7 @@ export function parseMarkdownToSlides(markdown: string): SlideData[] {
       activeItemIndex,
       canvasObjects: canvasObjects.length > 0 ? canvasObjects : undefined,
       objectLayouts: objectLayouts && Object.keys(objectLayouts).length > 0 ? objectLayouts : undefined,
+      textScales: textScales && Object.keys(textScales).length > 0 ? textScales : undefined,
     };
 
     const detectedChart = extractChartData(slideObj);

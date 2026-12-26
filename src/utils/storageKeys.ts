@@ -12,6 +12,7 @@ export const REPORTM_STORAGE_KEYS = {
   SLIDE_ACCENT_COLOR: 'reportm_slide_accent_color',
   SLIDE_TRANSITION_DURATION: 'reportm_slide_transition_duration',
   SLIDE_FONT_SET: 'reportm_slide_font_set',
+  SLIDE_FONT_SCALE: 'reportm_slide_font_scale',
   EDGE_TO_EDGE: 'reportm_edge_to_edge',
   UI_FONT_SCALE: 'reportm_ui_font_scale',
   FLOATING_PANEL_POS: 'reportm_floating_panel_pos',

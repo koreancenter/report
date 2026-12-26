@@ -38,7 +38,7 @@ export const DEFAULT_MARKDOWN = `<!-- layout: cover -->
 # 메콩강 비전센터 및 예배당 건축
 ## 복음의 전초기지가 될 중심 예배당과 다음세대 배움터 완공
 
-![메콩강 선교지 예배당 건축 및 헌당식 현장](https://images.unsplash.com/photo-1548625361-195fe57871b6?w=1200&auto=format&fit=crop&q=80)
+![메콩강 선교지 예배당 건축 및 헌당식 현장](https://images.unsplash.com/photo-1507692049790-de58290a4334?auto=format&fit=crop&w=1600&q=80)
 
 - 원주민 성도들의 자발적인 봉사와 기도로 8개월 만에 기초 터 닦기 및 본당 완공
 - 주일 예배 처소뿐 아니라 주중 방과후 교실, 컴퓨터 교육, 한국어 교실로 전방위 활용
