@@ -383,6 +383,115 @@ export function LayoutWireframe({ id, active }: { id: string; active?: boolean }
           <rect x="27" y="12.5" width="9" height="8" rx="0.5" fill={fill} />
         </svg>
       );
+    case 'section-divider':
+      return (
+        <svg viewBox="0 0 40 26" className="w-10 h-6 shrink-0" fill="none">
+          <rect x="0.5" y="0.5" width="39" height="25" rx="1" stroke={stroke} strokeWidth="1" />
+          <rect x="14" y="6" width="12" height="1.8" rx="0.5" fill={stroke} opacity="0.65" />
+          <line x1="16" y1="10" x2="24" y2="10" stroke={stroke} strokeWidth="1.2" />
+          <rect x="7" y="13" width="26" height="3.2" rx="0.5" fill={stroke} />
+          <rect x="12" y="18.5" width="16" height="1.6" rx="0.5" fill={fill} />
+        </svg>
+      );
+    case 'big-number':
+      return (
+        <svg viewBox="0 0 40 26" className="w-10 h-6 shrink-0" fill="none">
+          <rect x="0.5" y="0.5" width="39" height="25" rx="1" stroke={stroke} strokeWidth="1" />
+          <rect x="12" y="4" width="16" height="1.6" rx="0.5" fill={fill} />
+          <rect x="11" y="8" width="18" height="9" rx="1" fill={stroke} />
+          <rect x="9" y="19.5" width="22" height="2" rx="0.5" fill={fill} />
+        </svg>
+      );
+    case 'kpi-triple':
+      return (
+        <svg viewBox="0 0 40 26" className="w-10 h-6 shrink-0" fill="none">
+          <rect x="0.5" y="0.5" width="39" height="25" rx="1" stroke={stroke} strokeWidth="1" />
+          <rect x="4" y="4" width="16" height="2" rx="0.5" fill={stroke} />
+          <rect x="4" y="10" width="9" height="10" rx="0.5" fill={fill} />
+          <rect x="15.5" y="10" width="9" height="10" rx="0.5" fill={fill} />
+          <rect x="27" y="10" width="9" height="10" rx="0.5" fill={fill} />
+          <line x1="4" y1="10" x2="13" y2="10" stroke={stroke} strokeWidth="1.2" />
+          <line x1="15.5" y1="10" x2="24.5" y2="10" stroke={stroke} strokeWidth="1.2" />
+          <line x1="27" y1="10" x2="36" y2="10" stroke={stroke} strokeWidth="1.2" />
+        </svg>
+      );
+    case 'three-column':
+      return (
+        <svg viewBox="0 0 40 26" className="w-10 h-6 shrink-0" fill="none">
+          <rect x="0.5" y="0.5" width="39" height="25" rx="1" stroke={stroke} strokeWidth="1" />
+          <rect x="4" y="4" width="14" height="2" rx="0.5" fill={stroke} />
+          <rect x="4" y="9" width="9" height="1.5" rx="0.5" fill={stroke} opacity="0.8" />
+          <rect x="4" y="12.5" width="9" height="8" rx="0.5" fill={fill} />
+          <rect x="15.5" y="9" width="9" height="1.5" rx="0.5" fill={stroke} opacity="0.8" />
+          <rect x="15.5" y="12.5" width="9" height="8" rx="0.5" fill={fill} />
+          <rect x="27" y="9" width="9" height="1.5" rx="0.5" fill={stroke} opacity="0.8" />
+          <rect x="27" y="12.5" width="9" height="8" rx="0.5" fill={fill} />
+        </svg>
+      );
+    case 'four-grid':
+      return (
+        <svg viewBox="0 0 40 26" className="w-10 h-6 shrink-0" fill="none">
+          <rect x="0.5" y="0.5" width="39" height="25" rx="1" stroke={stroke} strokeWidth="1" />
+          <rect x="4" y="4" width="15" height="8" rx="0.5" fill={fill} stroke={stroke} strokeWidth="0.6" />
+          <rect x="21" y="4" width="15" height="8" rx="0.5" fill={fill} stroke={stroke} strokeWidth="0.6" />
+          <rect x="4" y="14" width="15" height="8" rx="0.5" fill={fill} stroke={stroke} strokeWidth="0.6" />
+          <rect x="21" y="14" width="15" height="8" rx="0.5" fill={fill} stroke={stroke} strokeWidth="0.6" />
+        </svg>
+      );
+    case 'before-after':
+      return (
+        <svg viewBox="0 0 40 26" className="w-10 h-6 shrink-0" fill="none">
+          <rect x="0.5" y="0.5" width="39" height="25" rx="1" stroke={stroke} strokeWidth="1" />
+          <rect x="4" y="7" width="12" height="14" rx="0.5" fill={fill} />
+          <path d="M18 14h4m-1.5-2l1.8 2-1.8 2" stroke={stroke} strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="24" y="7" width="12" height="14" rx="0.5" fill={fill} stroke={stroke} strokeWidth="1" />
+        </svg>
+      );
+    case 'faq-qa':
+      return (
+        <svg viewBox="0 0 40 26" className="w-10 h-6 shrink-0" fill="none">
+          <rect x="0.5" y="0.5" width="39" height="25" rx="1" stroke={stroke} strokeWidth="1" />
+          <rect x="4" y="5" width="11" height="3" rx="0.5" fill={stroke} />
+          <rect x="18" y="5" width="18" height="3" rx="0.5" fill={fill} />
+          <line x1="4" y1="10.5" x2="36" y2="10.5" stroke={fill} strokeWidth="0.8" />
+          <rect x="4" y="13" width="11" height="3" rx="0.5" fill={stroke} />
+          <rect x="18" y="13" width="18" height="3" rx="0.5" fill={fill} />
+          <line x1="4" y1="18.5" x2="36" y2="18.5" stroke={fill} strokeWidth="0.8" />
+          <rect x="4" y="20.5" width="11" height="2.2" rx="0.5" fill={stroke} />
+          <rect x="18" y="20.5" width="15" height="2.2" rx="0.5" fill={fill} />
+        </svg>
+      );
+    case 'profile-team':
+      return (
+        <svg viewBox="0 0 40 26" className="w-10 h-6 shrink-0" fill="none">
+          <rect x="0.5" y="0.5" width="39" height="25" rx="1" stroke={stroke} strokeWidth="1" />
+          <rect x="4" y="4" width="12" height="18" rx="1" fill={fill} stroke={stroke} strokeWidth="0.7" />
+          <rect x="19" y="6" width="10" height="1.8" rx="0.5" fill={stroke} />
+          <rect x="19" y="10" width="16" height="3" rx="0.5" fill={stroke} />
+          <rect x="19" y="15.5" width="17" height="1.8" rx="0.5" fill={fill} />
+          <rect x="19" y="19" width="13" height="1.8" rx="0.5" fill={fill} />
+        </svg>
+      );
+    case 'schedule-table':
+      return (
+        <svg viewBox="0 0 40 26" className="w-10 h-6 shrink-0" fill="none">
+          <rect x="0.5" y="0.5" width="39" height="25" rx="1" stroke={stroke} strokeWidth="1" />
+          <rect x="4" y="6" width="32" height="4" rx="0.5" fill={stroke} />
+          <rect x="4" y="11" width="32" height="3" fill={fill} opacity="0.6" />
+          <rect x="4" y="15" width="32" height="3" fill={fill} opacity="0.4" />
+          <rect x="4" y="19" width="32" height="3" fill={fill} opacity="0.6" />
+          <line x1="15" y1="6" x2="15" y2="22" stroke={stroke} strokeWidth="0.6" opacity="0.6" />
+          <line x1="27" y1="6" x2="27" y2="22" stroke={stroke} strokeWidth="0.6" opacity="0.6" />
+        </svg>
+      );
+    case 'image-full':
+      return (
+        <svg viewBox="0 0 40 26" className="w-10 h-6 shrink-0" fill="none">
+          <rect x="0.5" y="0.5" width="39" height="25" rx="1" stroke={stroke} strokeWidth="1" fill={fill} />
+          <rect x="4" y="14" width="24" height="3" rx="0.5" fill={stroke} />
+          <rect x="4" y="18.5" width="16" height="2" rx="0.5" fill={stroke} opacity="0.65" />
+        </svg>
+      );
     default:
       return (
         <svg viewBox="0 0 40 26" className="w-10 h-6 shrink-0" fill="none">

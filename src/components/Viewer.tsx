@@ -3,7 +3,7 @@ import { SlideData, ThemeId, ExporterConfig } from '../types';
 import { SLIDE_THEMES } from '../exporter';
 import { SlideRenderer } from './SlideRenderer';
 import { MobileCardRenderer } from './MobileCardRenderer';
-import { parseMarkdownToSlides } from '../parser';
+import { importLegacyMarkdownToSlides } from '../utils/slideJsonUtils';
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Loader2, Monitor, Smartphone } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { calculateSlide16x9Scale, calculateSlide9x16Scale } from '../utils/slideUtils';
@@ -17,13 +17,14 @@ import { getStudioToneFromTheme, loadStudioTheme, STUDIO_THEMES } from '../utils
 import { useSwipeNavigation } from '../hooks/useSwipeNavigation';
 
 interface ViewerProps {
-  markdown: string;
+  markdown?: string;
+  slides?: SlideData[];
   themeId: ThemeId;
   exportConfig?: ExporterConfig;
 }
 
-export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
-  const [slides, setSlides] = useState<SlideData[]>([]);
+export function Viewer({ markdown, slides: initialSlides, themeId, exportConfig }: ViewerProps) {
+  const [slides, setSlides] = useState<SlideData[]>(() => initialSlides || []);
   const [currentSlideIdx, setCurrentSlideIdx] = useState(0);
   const [direction, setDirection] = useState(1); // 1 for forward, -1 for backward
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -56,8 +57,12 @@ export function Viewer({ markdown, themeId, exportConfig }: ViewerProps) {
   const transitionMode = exportConfig?.transitionMode || 'popLayout';
 
   useEffect(() => {
-    setSlides(parseMarkdownToSlides(markdown));
-  }, [markdown]);
+    if (initialSlides && initialSlides.length > 0) {
+      setSlides(initialSlides);
+    } else if (markdown) {
+      setSlides(importLegacyMarkdownToSlides(markdown));
+    }
+  }, [initialSlides, markdown]);
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {

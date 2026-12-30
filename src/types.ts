@@ -103,7 +103,17 @@ export type SlideType =
   | 'field-report'
   | 'stewardship'
   | 'testimony'
-  | 'partnership';
+  | 'partnership'
+  | 'section-divider'
+  | 'three-column'
+  | 'four-grid'
+  | 'big-number'
+  | 'kpi-triple'
+  | 'before-after'
+  | 'faq-qa'
+  | 'profile-team'
+  | 'schedule-table'
+  | 'image-full';
 
 export interface ChartDataPoint {
   label: string;
@@ -222,6 +232,19 @@ export interface SlideData {
   canvasObjects?: SlideCanvasElement[];
   objectLayouts?: Record<string, SlideObjectTransform>;
   textScales?: Record<string, number>;
+  // MS Access–style structured JSON fields
+  quoteText?: string;
+  quoteAuthor?: string;
+  metaLine?: string;
+  bodyParagraphs?: string[];
+  pairItems?: Array<{ left: string; right: string }>;
+  columns?: Array<{ title: string; items: string[] }>;
+  bigStatValue?: string;
+  bigStatUnit?: string;
+  bigStatLabel?: string;
+  bigStatNote?: string;
+  profileRole?: string;
+  profileContact?: string;
 }
 
 export type ActiveTextCursorTarget =

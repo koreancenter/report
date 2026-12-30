@@ -1,16 +1,25 @@
+import { SlideData } from '../types';
 import { DEFAULT_MARKDOWN } from '../defaultMarkdown';
-import { parseMarkdownToSlides } from '../parser';
+import {
+  importLegacyMarkdownToSlides,
+  createStarterJsonDeck,
+  serializeSlidesToMarkdownBackup,
+} from './slideJsonUtils';
+import { hydrateStructuredFields, syncSlideDerivedFields } from '../data/layoutFieldSchemas';
 
 export interface DeckProjectRecord {
   id: string;
   title: string;
-  markdown: string;
+  slides: SlideData[];
+  /** Optional legacy fallback for backward compatibility in exports/display */
+  markdown?: string;
   slideCount: number;
   updatedAt: number;
   createdAt: number;
 }
 
-const LIBRARY_STORAGE_KEY = 'reportm_deck_library_v1';
+const LIBRARY_STORAGE_KEY = 'reportm_deck_library_v2_json';
+const LEGACY_LIBRARY_KEY = 'reportm_deck_library_v1';
 const ACTIVE_DECK_ID_KEY = 'reportm_active_deck_id_v1';
 const DEFAULT_DOC_TITLE = '2026 동남아시아 선교 사역 보고';
 
@@ -18,19 +27,25 @@ function generateDeckId(): string {
   return `deck-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-function countSlidesSafe(markdown: string): number {
-  try {
-    return Math.max(1, parseMarkdownToSlides(markdown).length);
-  } catch {
-    return 1;
+function normalizeSlideList(rawSlides: unknown): SlideData[] {
+  if (!Array.isArray(rawSlides) || rawSlides.length === 0) {
+    return createStarterJsonDeck();
   }
+  return rawSlides.map((s, idx) =>
+    syncSlideDerivedFields(
+      hydrateStructuredFields({
+        ...(s as SlideData),
+        id: typeof (s as SlideData)?.id === 'number' ? (s as SlideData).id : idx + 1,
+      })
+    )
+  );
 }
 
 function persistLibrary(decks: DeckProjectRecord[]): void {
   try {
     localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(decks));
   } catch {
-    // ignore quota errors gracefully
+    // gracefully ignore storage quota errors
   }
 }
 
@@ -60,8 +75,13 @@ export function loadDeckLibrary(): DeckProjectRecord[] {
               Boolean(item) &&
               typeof item.id === 'string' &&
               typeof item.title === 'string' &&
-              typeof item.markdown === 'string'
+              Array.isArray(item.slides)
           )
+          .map((item) => ({
+            ...item,
+            slides: normalizeSlideList(item.slides),
+            slideCount: Math.max(1, item.slides.length),
+          }))
           .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
       }
     }
@@ -70,10 +90,11 @@ export function loadDeckLibrary(): DeckProjectRecord[] {
 }
 
 /**
- * Ensures the library always contains at least the user's current/legacy deck.
+ * Ensures the JSON library always exists, performing a seamless one-time
+ * read-only migration from legacy v1 markdown library / localStorage keys.
  */
 export function ensureDeckLibraryInitialized(
-  fallbackMarkdown?: string,
+  fallbackSlides?: SlideData[],
   fallbackTitle?: string
 ): { decks: DeckProjectRecord[]; activeDeck: DeckProjectRecord } {
   const existing = loadDeckLibrary();
@@ -85,27 +106,58 @@ export function ensureDeckLibraryInitialized(
     return { decks: existing, activeDeck: matched };
   }
 
-  let initialMd = fallbackMarkdown ?? DEFAULT_MARKDOWN;
+  // One-time migration from legacy v1 markdown library
+  try {
+    const legacyLibRaw = localStorage.getItem(LEGACY_LIBRARY_KEY);
+    if (legacyLibRaw) {
+      const legacyParsed = JSON.parse(legacyLibRaw);
+      if (Array.isArray(legacyParsed) && legacyParsed.length > 0) {
+        const migratedList: DeckProjectRecord[] = legacyParsed
+          .filter((item: any) => item && typeof item.id === 'string' && typeof item.markdown === 'string')
+          .map((item: any) => {
+            const convertedSlides = importLegacyMarkdownToSlides(item.markdown);
+            return {
+              id: item.id,
+              title: typeof item.title === 'string' && item.title.trim() ? item.title.trim() : DEFAULT_DOC_TITLE,
+              slides: convertedSlides,
+              slideCount: Math.max(1, convertedSlides.length),
+              createdAt: item.createdAt || Date.now(),
+              updatedAt: item.updatedAt || Date.now(),
+            };
+          });
+        if (migratedList.length > 0) {
+          persistLibrary(migratedList);
+          const matched = migratedList.find((d) => d.id === savedActiveId) || migratedList[0];
+          setActiveDeckId(matched.id);
+          return { decks: migratedList, activeDeck: matched };
+        }
+      }
+    }
+  } catch {}
+
+  let initialSlides = fallbackSlides ? normalizeSlideList(fallbackSlides) : null;
   let initialTitle = fallbackTitle ?? DEFAULT_DOC_TITLE;
   try {
-    const legacyMd =
-      localStorage.getItem('reportm_slide_markdown') ||
-      localStorage.getItem('retro_slide_markdown');
-    if (legacyMd !== null && fallbackMarkdown === undefined) {
-      initialMd = legacyMd;
+    if (!initialSlides) {
+      const legacyMd =
+        localStorage.getItem('reportm_slide_markdown') ||
+        localStorage.getItem('retro_slide_markdown');
+      initialSlides = importLegacyMarkdownToSlides(legacyMd !== null ? legacyMd : DEFAULT_MARKDOWN);
     }
     const legacyTitle = localStorage.getItem('reportm_slide_title');
     if (legacyTitle && fallbackTitle === undefined) {
       initialTitle = legacyTitle;
     }
-  } catch {}
+  } catch {
+    initialSlides = createStarterJsonDeck();
+  }
 
   const now = Date.now();
   const migrated: DeckProjectRecord = {
     id: generateDeckId(),
     title: initialTitle.trim() || DEFAULT_DOC_TITLE,
-    markdown: initialMd,
-    slideCount: countSlidesSafe(initialMd),
+    slides: initialSlides,
+    slideCount: Math.max(1, initialSlides.length),
     createdAt: now,
     updatedAt: now,
   };
@@ -117,13 +169,13 @@ export function ensureDeckLibraryInitialized(
 export function syncDeckInLibrary(
   deckId: string,
   title: string,
-  markdown: string
+  slides: SlideData[]
 ): DeckProjectRecord[] {
   const decks = loadDeckLibrary();
   const now = Date.now();
   const idx = decks.findIndex((d) => d.id === deckId);
-  const slideCount = countSlidesSafe(markdown);
   const nextTitle = title.trim() || '제목 없는 프로젝트';
+  const safeSlides = normalizeSlideList(slides);
 
   let updated: DeckProjectRecord[];
   if (idx >= 0) {
@@ -131,8 +183,8 @@ export function syncDeckInLibrary(
     updated[idx] = {
       ...updated[idx],
       title: nextTitle,
-      markdown,
-      slideCount,
+      slides: safeSlides,
+      slideCount: Math.max(1, safeSlides.length),
       updatedAt: now,
     };
   } else {
@@ -140,8 +192,8 @@ export function syncDeckInLibrary(
       {
         id: deckId,
         title: nextTitle,
-        markdown,
-        slideCount,
+        slides: safeSlides,
+        slideCount: Math.max(1, safeSlides.length),
         createdAt: now,
         updatedAt: now,
       },
@@ -156,15 +208,16 @@ export function syncDeckInLibrary(
 
 export function createDeckRecord(
   title: string,
-  markdown: string
+  slides: SlideData[]
 ): { created: DeckProjectRecord; decks: DeckProjectRecord[] } {
   const decks = loadDeckLibrary();
   const now = Date.now();
+  const safeSlides = normalizeSlideList(slides);
   const created: DeckProjectRecord = {
     id: generateDeckId(),
     title: title.trim() || '새 프레젠테이션',
-    markdown,
-    slideCount: countSlidesSafe(markdown),
+    slides: safeSlides,
+    slideCount: Math.max(1, safeSlides.length),
     createdAt: now,
     updatedAt: now,
   };
@@ -181,11 +234,12 @@ export function duplicateDeckRecord(
   const target = decks.find((d) => d.id === deckId);
   if (!target) return { created: null, decks };
   const now = Date.now();
+  const clonedSlides = JSON.parse(JSON.stringify(target.slides)) as SlideData[];
   const created: DeckProjectRecord = {
     id: generateDeckId(),
     title: `${target.title} (사본)`,
-    markdown: target.markdown,
-    slideCount: countSlidesSafe(target.markdown),
+    slides: clonedSlides,
+    slideCount: Math.max(1, clonedSlides.length),
     createdAt: now,
     updatedAt: now,
   };
@@ -218,9 +272,13 @@ export function deleteDeckRecord(deckId: string): {
   persistLibrary(filtered);
   const activeId = getActiveDeckId();
   const nextActive =
-    activeId === deckId ? filtered[0] || null : filtered.find((d) => d.id === activeId) || filtered[0] || null;
+    activeId === deckId
+      ? filtered[0] || null
+      : filtered.find((d) => d.id === activeId) || filtered[0] || null;
   if (nextActive) {
     setActiveDeckId(nextActive.id);
   }
   return { decks: filtered, nextActiveDeck: nextActive };
 }
+
+export { serializeSlidesToMarkdownBackup };

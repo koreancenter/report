@@ -86,6 +86,7 @@ import { renderEditorialLayout } from './slide/layouts/editorialLayouts';
 import { renderDataAndCoverLayout } from './slide/layouts/dataAndCoverLayouts';
 import { renderContentAndGalleryLayout } from './slide/layouts/contentAndGalleryLayouts';
 import { renderMissionLayout } from './slide/layouts/missionLayouts';
+import { renderStructuredLayout } from './slide/layouts/structuredLayouts';
 
 export { parseMarkdownImageToken, renderContentWithLinks, SlideImageView };
 export type { SlideImageViewProps };
@@ -855,6 +856,7 @@ function SlideRendererComponent({
     };
 
     return (
+      renderStructuredLayout(layoutCtx) ??
       renderDiagramLayout(layoutCtx) ??
       renderMissionLayout(layoutCtx) ??
       renderEditorialLayout(layoutCtx) ??
@@ -1568,10 +1570,27 @@ function areSlidePropsEqual(prev: SlideRendererProps, next: SlideRendererProps):
     ps.category !== ns.category ||
     ps.icon !== ns.icon ||
     ps.activeItemIndex !== ns.activeItemIndex ||
-    ps.tableSortable !== ns.tableSortable
+    ps.tableSortable !== ns.tableSortable ||
+    ps.quoteText !== ns.quoteText ||
+    ps.quoteAuthor !== ns.quoteAuthor ||
+    ps.metaLine !== ns.metaLine ||
+    ps.bigStatValue !== ns.bigStatValue ||
+    ps.bigStatUnit !== ns.bigStatUnit ||
+    ps.bigStatLabel !== ns.bigStatLabel ||
+    ps.bigStatNote !== ns.bigStatNote ||
+    ps.profileRole !== ns.profileRole ||
+    ps.profileContact !== ns.profileContact ||
+    ps.speakerNotes !== ns.speakerNotes ||
+    ps.background !== ns.background ||
+    ps.backgroundPattern !== ns.backgroundPattern ||
+    ps.backgroundOpacity !== ns.backgroundOpacity
   ) {
     return false;
   }
+
+  if (JSON.stringify(ps.bodyParagraphs || []) !== JSON.stringify(ns.bodyParagraphs || [])) return false;
+  if (JSON.stringify(ps.pairItems || []) !== JSON.stringify(ns.pairItems || [])) return false;
+  if (JSON.stringify(ps.columns || []) !== JSON.stringify(ns.columns || [])) return false;
 
   if (ps.content.length !== ns.content.length) return false;
   for (let i = 0; i < ps.content.length; i++) {

@@ -12,26 +12,26 @@ import {
   SlideChartType,
   SlideData,
   SlideTheme,
-} from '../types';
-import { SLIDE_ICON_LIST, IconCategory } from '../utils/slideIcons';
-import { batchOptimizeImages, OptimizedImageResult } from '../utils/imageUtils';
+} from '../../types';
+import { SLIDE_ICON_LIST, IconCategory } from '../../utils/slideIcons';
+import { batchOptimizeImages, OptimizedImageResult } from '../../utils/imageUtils';
 import {
   getUserGalleryImages,
   saveUserGalleryImage,
   saveMultipleUserGalleryImages,
   deleteUserGalleryImage,
   UserGalleryImage,
-} from '../utils/userGalleryStorage';
-import { ImageDrawer } from './dock/ImageDrawer';
-import { IconDrawer } from './dock/IconDrawer';
-import { DataDrawer, ChartInputRow } from './dock/DataDrawer';
-import { ShapeDrawer, ShapeCategoryFilter } from './dock/ShapeDrawer';
+} from '../../utils/userGalleryStorage';
+import { ImageDrawer } from '../dock/ImageDrawer';
+import { IconDrawer } from '../dock/IconDrawer';
+import { DataDrawer, ChartInputRow } from '../dock/DataDrawer';
+import { ShapeDrawer, ShapeCategoryFilter } from '../dock/ShapeDrawer';
 
-export type EditorInsertTool = 'image' | 'icon' | 'data' | 'shape' | null;
+export type InsertMiniDockTool = 'image' | 'icon' | 'data' | 'shape' | null;
 
-export interface EditorInsertTrayProps {
-  activeTool: EditorInsertTool;
-  onChangeActiveTool: (tool: EditorInsertTool) => void;
+export interface InsertMiniDockProps {
+  activeTool: InsertMiniDockTool;
+  onChangeActiveTool: (tool: InsertMiniDockTool) => void;
   activeSlide?: SlideData;
   currentTheme?: SlideTheme;
   activeAccentHex: string;
@@ -47,8 +47,8 @@ export interface EditorInsertTrayProps {
   tableSortState?: { colIdx: number; direction: 'asc' | 'desc' } | null;
 }
 
-const TOOL_BUTTONS: Array<{
-  id: Exclude<EditorInsertTool, null>;
+const DOCK_ITEMS: Array<{
+  id: Exclude<InsertMiniDockTool, null>;
   label: string;
   title: string;
   icon: React.ReactNode;
@@ -56,30 +56,30 @@ const TOOL_BUTTONS: Array<{
   {
     id: 'image',
     label: '내 사진',
-    title: '내 사진 업로드 · 스마트 크롭 · 삽입',
-    icon: <ImageIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />,
+    title: '내 사진 올리기 · 자르기 · 삽입',
+    icon: <ImageIcon className="w-4 h-4 shrink-0" strokeWidth={2} />,
   },
   {
     id: 'icon',
     label: '아이콘',
-    title: '커서 위치에 심볼/아이콘 삽입',
-    icon: <Shapes className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />,
+    title: '입력 칸 커서 위치에 아이콘 넣기',
+    icon: <Shapes className="w-4 h-4 shrink-0" strokeWidth={2} />,
   },
   {
     id: 'data',
-    label: '표·차트',
-    title: '현재 슬라이드에 표 또는 차트 삽입',
-    icon: <Table2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />,
+    label: '표 · 차트',
+    title: '현재 슬라이드에 표 또는 차트 넣기',
+    icon: <Table2 className="w-4 h-4 shrink-0" strokeWidth={2} />,
   },
   {
     id: 'shape',
     label: '도형',
-    title: '현재 슬라이드에 도형·연결선 삽입',
-    icon: <Spline className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />,
+    title: '현재 슬라이드에 도형이나 화살표 넣기',
+    icon: <Spline className="w-4 h-4 shrink-0" strokeWidth={2} />,
   },
 ];
 
-export const EditorInsertTray: React.FC<EditorInsertTrayProps> = ({
+export const InsertMiniDock: React.FC<InsertMiniDockProps> = ({
   activeTool,
   onChangeActiveTool,
   activeSlide,
@@ -96,6 +96,7 @@ export const EditorInsertTray: React.FC<EditorInsertTrayProps> = ({
   onSortTable,
   tableSortState,
 }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
   const [iconSearchTerm, setIconSearchTerm] = useState('');
   const [selectedIconCategory, setSelectedIconCategory] = useState<IconCategory>('faith');
   const [shapeFilter, setShapeFilter] = useState<ShapeCategoryFilter>('all');
@@ -120,20 +121,32 @@ export const EditorInsertTray: React.FC<EditorInsertTrayProps> = ({
       .then((imgs) => {
         if (isMounted) setUserImages(imgs);
       })
-      .catch((err) => console.warn('Failed to load user gallery from IndexedDB:', err));
+      .catch((err) => console.warn('Failed to load user gallery:', err));
     return () => {
       isMounted = false;
     };
   }, [isGuestSession]);
 
   useEffect(() => {
+    if (!activeTool) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && activeTool) {
+      if (e.key === 'Escape') {
+        setIsImageCropping(false);
+        onChangeActiveTool(null);
+      }
+    };
+    const onMouseDown = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setIsImageCropping(false);
         onChangeActiveTool(null);
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onMouseDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onMouseDown);
+    };
   }, [activeTool, onChangeActiveTool]);
 
   const handleUserFilesUpload = async (files: FileList | File[]) => {
@@ -168,7 +181,7 @@ export const EditorInsertTray: React.FC<EditorInsertTrayProps> = ({
         }
       }
     } catch (err) {
-      console.error('Error optimizing user images to WebP:', err);
+      console.error('Error optimizing user images:', err);
     } finally {
       setIsOptimizingImages(false);
       setOptimizationProgress(null);
@@ -216,14 +229,6 @@ export const EditorInsertTray: React.FC<EditorInsertTrayProps> = ({
     }
   };
 
-  const handleSelectUserImage = (
-    img: UserGalleryImage,
-    mode: 'smart-fit' | 'append' = 'smart-fit'
-  ) => {
-    onInsertImage?.({ url: img.dataUrl, alt: img.name, mode });
-    onChangeActiveTool(null);
-  };
-
   const filteredIcons = SLIDE_ICON_LIST.filter((icon) => {
     if (icon.category !== selectedIconCategory) return false;
     if (!iconSearchTerm.trim()) return true;
@@ -235,64 +240,37 @@ export const EditorInsertTray: React.FC<EditorInsertTrayProps> = ({
     );
   });
 
-  const toggleTool = (tool: Exclude<EditorInsertTool, null>) => {
+  const toggleTool = (tool: Exclude<InsertMiniDockTool, null>) => {
     const next = activeTool === tool ? null : tool;
     if (next !== 'image') setIsImageCropping(false);
     onChangeActiveTool(next);
   };
 
   return (
-    <div className="flex flex-col gap-1.5 shrink-0">
-      {/* Compact Insert Action Row */}
-      <div
-        role="toolbar"
-        aria-label="콘텐츠 삽입 도구"
-        className="flex items-center gap-1 flex-wrap"
-      >
-        <span className="text-[11px] font-medium text-[var(--studio-ink-muted)] mr-1 select-none shrink-0">
-          삽입
-        </span>
-        {TOOL_BUTTONS.map((btn) => {
-          const isActive = activeTool === btn.id;
-          return (
-            <button
-              key={btn.id}
-              type="button"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => toggleTool(btn.id)}
-              title={btn.title}
-              aria-pressed={isActive}
-              className={`h-7 px-2 rounded-[2px] border text-[11.5px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                isActive
-                  ? 'border-[var(--studio-accent)] bg-[var(--studio-surface-hover)] text-[var(--studio-ink)]'
-                  : 'border-[var(--studio-border)] bg-[var(--studio-surface-alt)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:border-[var(--studio-border-strong)]'
-              }`}
-            >
-              <span className={isActive ? 'text-[var(--studio-accent)]' : 'opacity-80'}>
-                {btn.icon}
-              </span>
-              <span>{btn.label}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Expandable Inline Insertion Tray (never obstructs right slide stage) */}
+    <div
+      ref={containerRef}
+      className="relative shrink-0 bg-[var(--studio-surface)] border-t border-[var(--studio-border-strong)] z-40"
+    >
+      {/* Floating Popover Drawer directly above the bottom dock */}
       {activeTool && (
-        <div className="rounded-[3px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)] flex flex-col overflow-hidden">
-          <div className="h-8 px-2.5 border-b border-[var(--studio-border)] flex items-center justify-between gap-2 shrink-0">
-            <div className="flex items-center gap-1.5 min-w-0 text-[12px]">
-              <span className="font-medium text-[var(--studio-ink)] whitespace-nowrap">
+        <div
+          role="dialog"
+          aria-label="삽입 도구 창"
+          className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2.5 w-[min(780px,calc(100vw-24px))] rounded-[8px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface)] shadow-[0_-10px_40px_rgba(0,0,0,0.22)] flex flex-col overflow-hidden z-50"
+        >
+          <div className="h-11 px-4 border-b border-[var(--studio-border)] bg-[var(--studio-surface-alt)] flex items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-[14.5px] font-bold text-[var(--studio-ink)] whitespace-nowrap">
                 {activeTool === 'image'
                   ? '내 사진 삽입'
                   : activeTool === 'icon'
                   ? '아이콘 삽입'
                   : activeTool === 'data'
                   ? '표 · 차트 삽입'
-                  : '도형 · 연결선 삽입'}
+                  : '도형 · 화살표 삽입'}
               </span>
               {activeTool === 'shape' && (
-                <div className="flex items-center gap-0.5 ml-1">
+                <div className="flex items-center gap-1 ml-2">
                   {(
                     [
                       { id: 'all', label: '전체' },
@@ -305,9 +283,9 @@ export const EditorInsertTray: React.FC<EditorInsertTrayProps> = ({
                       key={tab.id}
                       type="button"
                       onClick={() => setShapeFilter(tab.id)}
-                      className={`h-5 px-1.5 rounded-[2px] text-[11px] font-medium cursor-pointer whitespace-nowrap transition-colors ${
+                      className={`h-7 px-2.5 rounded-[4px] text-[12.5px] font-semibold cursor-pointer whitespace-nowrap transition-colors ${
                         shapeFilter === tab.id
-                          ? 'bg-current/10 text-[var(--studio-ink)]'
+                          ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-ink)]'
                           : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
                       }`}
                     >
@@ -323,21 +301,21 @@ export const EditorInsertTray: React.FC<EditorInsertTrayProps> = ({
                 setIsImageCropping(false);
                 onChangeActiveTool(null);
               }}
-              aria-label="삽입 패널 닫기"
-              title="닫기 (ESC)"
-              className="w-6 h-6 rounded-[2px] flex items-center justify-center text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:bg-current/8 transition-colors cursor-pointer shrink-0"
+              aria-label="삽입 창 닫기"
+              className="h-8 px-2 rounded-[4px] flex items-center gap-1 text-[12.5px] font-medium text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] hover:bg-current/8 cursor-pointer shrink-0"
             >
-              <X className="w-3.5 h-3.5" strokeWidth={1.6} />
+              <X className="w-4 h-4" strokeWidth={2} />
+              <span>닫기</span>
             </button>
           </div>
 
           <div
-            className={`p-2.5 flex flex-col min-h-0 ${
+            className={`p-3.5 flex flex-col min-h-0 ${
               activeTool === 'image' && isImageCropping
-                ? 'h-[340px] overflow-hidden'
+                ? 'h-[400px] overflow-hidden'
                 : activeTool === 'data'
-                ? 'h-[290px] overflow-hidden'
-                : 'max-h-[260px] overflow-y-auto custom-scrollbar'
+                ? 'h-[360px] overflow-hidden'
+                : 'max-h-[340px] overflow-y-auto custom-scrollbar'
             }`}
           >
             {activeTool === 'image' && (
@@ -350,7 +328,10 @@ export const EditorInsertTray: React.FC<EditorInsertTrayProps> = ({
                 userImageInputRef={userImageInputRef}
                 onUserFilesUpload={handleUserFilesUpload}
                 onDeleteUserImage={handleDeleteUserImage}
-                onSelectUserImage={handleSelectUserImage}
+                onSelectUserImage={(img, mode = 'smart-fit') => {
+                  onInsertImage?.({ url: img.dataUrl, alt: img.name, mode });
+                  onChangeActiveTool(null);
+                }}
                 onSaveCroppedImage={handleSaveCroppedImage}
                 onCropModeChange={setIsImageCropping}
               />
@@ -399,6 +380,35 @@ export const EditorInsertTray: React.FC<EditorInsertTrayProps> = ({
           </div>
         </div>
       )}
+
+      {/* Centered Simplified 4-Button Bottom Mini Dock */}
+      <div
+        role="toolbar"
+        aria-label="슬라이드 요소 추가 도구"
+        className="min-h-[58px] px-3 py-2 flex items-center justify-center gap-2 sm:gap-3"
+      >
+        {DOCK_ITEMS.map((item) => {
+          const isActive = activeTool === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => toggleTool(item.id)}
+              title={item.title}
+              aria-pressed={isActive}
+              className={`h-11 px-4 sm:px-5 rounded-[6px] border text-[14.5px] font-bold inline-flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                isActive
+                  ? 'border-[var(--studio-accent)] bg-[var(--studio-accent)] text-[var(--studio-accent-ink)]'
+                  : 'border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)] text-[var(--studio-ink)] hover:border-[var(--studio-accent)] hover:bg-[var(--studio-surface-hover)]'
+              }`}
+            >
+              {item.icon}
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 };

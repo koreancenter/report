@@ -1,7 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  PanelLeftClose,
-  PanelLeft,
   Plus,
   FilePlus,
   FolderOpen,
@@ -27,7 +25,6 @@ import {
   Search,
   MessageCircle
 } from 'lucide-react';
-import { DEFAULT_MARKDOWN } from '../defaultMarkdown';
 import { SlideData } from '../types';
 import { STUDIO_THEMES, STUDIO_THEME_ORDER, StudioThemeId } from '../utils/studioTheme';
 import { LocalAccountProfile } from '../utils/vaultCrypto';
@@ -40,12 +37,12 @@ export interface HeaderProps {
   currentSlideIdx?: number;
   setCurrentSlideIdx?: (val: number | ((prev: number) => number)) => void;
   onNewProject?: () => void;
-  onResetMarkdown: (markdown: string) => void;
+  onResetTemplate: () => void;
   docTitle?: string;
   setDocTitle?: (title: string) => void;
   saveStatus?: string;
-  isSidebarOpen: boolean;
-  onToggleSidebar: () => void;
+  isSidebarOpen?: boolean;
+  onToggleSidebar?: () => void;
   onAddSlide: (templateId?: string) => void;
   onOpenFileImport: () => void;
   onDownloadMarkdown: () => void;
@@ -96,12 +93,10 @@ export const Header = React.memo(function Header({
   currentSlideIdx: _currentSlideIdx,
   setCurrentSlideIdx: _setCurrentSlideIdx,
   onNewProject,
-  onResetMarkdown,
+  onResetTemplate,
   docTitle: _docTitle,
   setDocTitle: _setDocTitle,
   saveStatus = 'saved',
-  isSidebarOpen,
-  onToggleSidebar,
   onAddSlide,
   onOpenFileImport,
   onDownloadMarkdown,
@@ -198,24 +193,8 @@ export const Header = React.memo(function Header({
     <header
       className="min-h-14 py-1.5 px-4 sm:px-6 bg-[var(--studio-surface)] border-b border-[var(--studio-border)] flex items-center justify-between gap-3 sm:gap-4 shrink-0 z-40 select-none font-[family-name:var(--font-editorial-sans)] text-[var(--studio-ink)]"
     >
-      {/* Zone 1 (Left): Sidebar Toggle & Single-Line Editorial Sans-Serif Wordmark */}
+      {/* Zone 1 (Left): Single-Line Editorial Sans-Serif Wordmark */}
       <div className="flex items-center gap-3 shrink-0">
-        <button
-          type="button"
-          onClick={onToggleSidebar}
-          className="w-8 h-8 rounded-[3px] flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-current/6 focus-visible:outline-1 focus-visible:outline-[var(--studio-accent)] transition-all cursor-pointer shrink-0"
-          title={isSidebarOpen ? '목차 패널 닫기 (Ctrl+\\ / Ctrl+B)' : '목차 패널 열기 (Ctrl+\\ / Ctrl+B)'}
-          aria-label="목차 패널 토글"
-        >
-          {isSidebarOpen ? (
-            <PanelLeftClose className="w-4 h-4" strokeWidth={1.5} />
-          ) : (
-            <PanelLeft className="w-4 h-4" strokeWidth={1.5} />
-          )}
-        </button>
-
-        <span className="h-3.5 w-[1px] bg-current/15 shrink-0" aria-hidden="true" />
-
         <span className="font-sans text-[18px] font-bold tracking-[-0.03em] text-[var(--studio-ink)] whitespace-nowrap shrink-0 leading-none">
           Report M
         </span>
@@ -535,7 +514,7 @@ export const Header = React.memo(function Header({
                   className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] hover:bg-current/6 flex items-center gap-2.5 cursor-pointer transition-colors"
                 >
                   <Download className="w-4 h-4 opacity-60 shrink-0" strokeWidth={1.5} />
-                  <span>마크다운 (.md) 다운로드</span>
+                  <span>백업 파일 (.md) 다운로드</span>
                 </button>
               </div>
 
@@ -765,7 +744,7 @@ export const Header = React.memo(function Header({
                 <button
                   type="button"
                   onClick={() => {
-                    onResetMarkdown(DEFAULT_MARKDOWN);
+                    onResetTemplate();
                     setIsMenuOpen(false);
                   }}
                   className="w-full text-left px-2.5 py-2 rounded-[3px] text-[13px] font-medium text-[var(--studio-ink)] opacity-70 hover:opacity-100 hover:bg-current/6 flex items-center gap-2.5 cursor-pointer transition-all"

@@ -22,7 +22,7 @@ import {
   MissionDeckTemplate,
   MissionTemplateGroup,
 } from '../data/missionDeckTemplates';
-import { parseMarkdownToSlides } from '../parser';
+import { importLegacyMarkdownToSlides } from '../utils/slideJsonUtils';
 import { SlideData } from '../types';
 
 export interface ProjectLibraryModalProps {
@@ -43,7 +43,7 @@ const TEMPLATE_SLIDES_CACHE = new Map<string, SlideData[]>();
 function getTemplateSlides(tpl: MissionDeckTemplate): SlideData[] {
   const cached = TEMPLATE_SLIDES_CACHE.get(tpl.id);
   if (cached) return cached;
-  const parsed = parseMarkdownToSlides(tpl.markdown);
+  const parsed = importLegacyMarkdownToSlides(tpl.markdown);
   TEMPLATE_SLIDES_CACHE.set(tpl.id, parsed);
   return parsed;
 }
@@ -360,7 +360,11 @@ export const ProjectLibraryModal: React.FC<ProjectLibraryModalProps> = ({
     return decks.filter(
       (d) =>
         d.title.toLowerCase().includes(q) ||
-        d.markdown.toLowerCase().includes(q)
+        (d.slides || []).some(
+          (s) =>
+            (s.title || '').toLowerCase().includes(q) ||
+            (s.subtitle || '').toLowerCase().includes(q)
+        )
     );
   }, [decks, query]);
 

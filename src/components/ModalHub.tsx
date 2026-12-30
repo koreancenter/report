@@ -32,8 +32,8 @@ export interface ModalHubProps {
   slides: SlideData[];
   currentSlideIdx: number;
   onSelectSlide: (idx: number) => void;
-  markdown: string;
-  onUpdateMarkdown: (val: string) => void;
+  markdown?: string;
+  onUpdateMarkdown?: (val: string) => void;
   timerSeconds: number;
   isTimerRunning: boolean;
   onToggleTimer: () => void;
@@ -221,8 +221,8 @@ export const ModalHub: React.FC<ModalHubProps> = React.memo((props) => {
         slides={props.slides}
         currentSlideIdx={props.currentSlideIdx}
         onSelectSlide={props.onSelectSlide}
-        markdown={props.markdown}
-        onUpdateMarkdown={props.onUpdateMarkdown}
+        markdown={props.markdown || ''}
+        onUpdateMarkdown={props.onUpdateMarkdown || (() => {})}
         timerSeconds={props.timerSeconds}
         isTimerRunning={props.isTimerRunning}
         onToggleTimer={props.onToggleTimer}

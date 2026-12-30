@@ -19,7 +19,7 @@ import {
   Grid2x2,
 } from 'lucide-react';
 import { SlideData } from '../types';
-import { findMatchesInDeck, findAndReplaceInDeck } from '../utils/deckSearchUtils';
+import { findAndReplaceInSlidesJson } from '../utils/slideJsonUtils';
 
 export interface CommandPaletteAction {
   id: string;
@@ -35,8 +35,7 @@ export interface CommandPaletteModalProps {
   onClose: () => void;
   slides: SlideData[];
   currentSlideIdx: number;
-  markdown: string;
-  onUpdateMarkdown: (nextMarkdown: string) => void;
+  onReplaceSlides: (nextSlides: SlideData[]) => void;
   onSelectSlide: (idx: number) => void;
   onAddSlide: () => void;
   onDuplicateSlide: () => void;
@@ -62,8 +61,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   onClose,
   slides,
   currentSlideIdx,
-  markdown,
-  onUpdateMarkdown,
+  onReplaceSlides,
   onSelectSlide,
   onAddSlide,
   onDuplicateSlide,
@@ -262,30 +260,89 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   }, [combinedItems.length]);
 
   const searchResults = useMemo(() => {
-    if (tab !== 'replace' || !query) {
-      return { matches: [], totalMatches: 0 };
+    if (tab !== 'replace' || !query.trim()) {
+      return { matches: [] as Array<{ slideIdx: number; slideTitle: string; matchCount: number; snippet: string }>, totalMatches: 0 };
     }
-    return findMatchesInDeck(markdown, query, { caseSensitive });
-  }, [tab, markdown, query, caseSensitive]);
+    const cleanQuery = query.trim();
+    const escaped = cleanQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(escaped, caseSensitive ? 'g' : 'gi');
+    const matches: Array<{ slideIdx: number; slideTitle: string; matchCount: number; snippet: string }> = [];
+    let totalMatches = 0;
+
+    slides.forEach((s, slideIdx) => {
+      const textParts = [
+        s.title,
+        s.subtitle,
+        s.category,
+        s.metaLine,
+        s.quoteText,
+        s.quoteAuthor,
+        s.bigStatValue,
+        s.bigStatLabel,
+        s.bigStatNote,
+        s.profileRole,
+        s.profileContact,
+        ...(s.bodyParagraphs || []),
+        ...(s.items || []),
+        ...(s.pairItems || []).flatMap((p) => [p.left, p.right]),
+        ...(s.columns || []).flatMap((c) => [c.title, ...c.items]),
+      ].filter(Boolean) as string[];
+      const blob = textParts.join(' · ');
+      const found = blob.match(regex);
+      if (found && found.length > 0) {
+        totalMatches += found.length;
+        const firstIdx = blob.search(regex);
+        const start = Math.max(0, firstIdx - 20);
+        const snippet = blob.slice(start, start + 90);
+        matches.push({
+          slideIdx,
+          slideTitle: s.title?.trim() || '제목 없는 슬라이드',
+          matchCount: found.length,
+          snippet: start > 0 ? `…${snippet}` : snippet,
+        });
+      }
+    });
+
+    return { matches, totalMatches };
+  }, [tab, slides, query, caseSensitive]);
 
   const executeReplace = (scope: 'current' | 'all') => {
-    if (!query) return;
-    const result = findAndReplaceInDeck(markdown, query, replaceText, {
-      caseSensitive,
-      targetSlideIdx: scope === 'current' ? currentSlideIdx : null,
-    });
-    if (result.replacedCount === 0) {
+    if (!query.trim()) return;
+    if (scope === 'current') {
+      const target = slides[currentSlideIdx];
+      if (!target) return;
+      const { nextSlides: replacedArr, totalReplaced } = findAndReplaceInSlidesJson(
+        [target],
+        query,
+        replaceText,
+        caseSensitive
+      );
+      if (totalReplaced === 0) {
+        onToast?.('info', '일치하는 텍스트가 없습니다.', '바꾸기 결과');
+        return;
+      }
+      const nextAll = slides.map((s, idx) => (idx === currentSlideIdx ? replacedArr[0] : s));
+      onReplaceSlides(nextAll);
+      onToast?.(
+        'success',
+        `${currentSlideIdx + 1}번 슬라이드에서 ${totalReplaced}곳을 변경했습니다.`,
+        '텍스트 바꾸기 완료'
+      );
+      return;
+    }
+
+    const { nextSlides, totalReplaced } = findAndReplaceInSlidesJson(
+      slides,
+      query,
+      replaceText,
+      caseSensitive
+    );
+    if (totalReplaced === 0) {
       onToast?.('info', '일치하는 텍스트가 없습니다.', '바꾸기 결과');
       return;
     }
-    onUpdateMarkdown(result.updatedMarkdown);
-    onToast?.(
-      'success',
-      scope === 'current'
-        ? `${currentSlideIdx + 1}번 슬라이드에서 ${result.replacedCount}곳을 변경했습니다.`
-        : `${result.affectedSlides}개 슬라이드에서 총 ${result.replacedCount}곳을 변경했습니다.`,
-      '텍스트 바꾸기 완료'
-    );
+    onReplaceSlides(nextSlides);
+    onToast?.('success', `전체 슬라이드에서 총 ${totalReplaced}곳을 변경했습니다.`, '텍스트 바꾸기 완료');
   };
 
   useEffect(() => {
