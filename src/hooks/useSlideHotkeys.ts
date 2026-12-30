@@ -229,8 +229,10 @@ export function useSlideHotkeys({
     onOpenCommandPalette,
   ]);
 
-  // 2. Mouse Wheel Navigation
+  // 2. Mouse Wheel Navigation (scroll through zoomed slide before switching)
   const lastWheelTimeRef = useRef<number>(0);
+  const lastScrollPanTimeRef = useRef<number>(0);
+  const lastEdgeDirRef = useRef<'down' | 'up' | null>(null);
   useEffect(() => {
     if (!enabled) return;
     const container = previewContainerRef.current;
@@ -239,20 +241,68 @@ export function useSlideHotkeys({
     const handleWheel = (e: WheelEvent) => {
       const target = e.target as HTMLElement | null;
       if (target && target.closest('input, textarea, select, [contenteditable="true"]')) return;
+      // Let horizontal panning work freely without triggering slide changes
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
       if (Math.abs(e.deltaY) < 15) return;
 
       const now = Date.now();
+      const maxScrollTop = container.scrollHeight - container.clientHeight;
+      const hasVerticalOverflow = maxScrollTop > 2;
+
+      if (hasVerticalOverflow) {
+        const atTop = container.scrollTop <= 2;
+        const atBottom = container.scrollTop >= maxScrollTop - 2;
+        const scrollingDown = e.deltaY > 0;
+        const scrollingUp = e.deltaY < 0;
+
+        // If the container can still scroll in this direction, let native scrolling run
+        if ((scrollingDown && !atBottom) || (scrollingUp && !atTop)) {
+          lastScrollPanTimeRef.current = now;
+          lastEdgeDirRef.current = null;
+          return;
+        }
+
+        // Brief pause after reaching the top/bottom edge so a single fast flick doesn't skip slides
+        const dir = scrollingDown ? 'down' : 'up';
+        if (lastEdgeDirRef.current !== dir) {
+          lastEdgeDirRef.current = dir;
+          lastScrollPanTimeRef.current = now;
+          lastWheelTimeRef.current = now;
+          return;
+        }
+        if (now - lastScrollPanTimeRef.current < 260) {
+          return;
+        }
+      }
+
       if (now - lastWheelTimeRef.current < 350) {
         e.preventDefault();
         return;
       }
       e.preventDefault();
       lastWheelTimeRef.current = now;
+      lastEdgeDirRef.current = null;
 
       if (e.deltaY > 0) {
-        changeSlideIdx(prev => Math.min(slidesLength - 1, prev + 1));
+        changeSlideIdx(prev => {
+          const next = Math.min(slidesLength - 1, prev + 1);
+          if (next !== prev && hasVerticalOverflow) {
+            requestAnimationFrame(() => {
+              container.scrollTop = 0;
+            });
+          }
+          return next;
+        });
       } else if (e.deltaY < 0) {
-        changeSlideIdx(prev => Math.max(0, prev - 1));
+        changeSlideIdx(prev => {
+          const next = Math.max(0, prev - 1);
+          if (next !== prev && hasVerticalOverflow) {
+            requestAnimationFrame(() => {
+              container.scrollTop = container.scrollHeight - container.clientHeight;
+            });
+          }
+          return next;
+        });
       }
     };
 

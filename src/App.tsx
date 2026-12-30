@@ -12,6 +12,8 @@ import {
   FileEdit,
   Eye,
   Sparkles,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Header } from './components/Header';
@@ -292,6 +294,17 @@ export default function App() {
     document.documentElement.style.setProperty('--ui-font-scale', String(uiFontScale));
   }, [uiFontScale]);
 
+  const [previewZoom, setPreviewZoom] = useState<number>(1);
+  const handleZoomOut = useCallback(() => {
+    setPreviewZoom((prev) => Math.max(0.5, Math.round((prev - 0.1) * 10) / 10));
+  }, []);
+  const handleZoomIn = useCallback(() => {
+    setPreviewZoom((prev) => Math.min(2, Math.round((prev + 0.1) * 10) / 10));
+  }, []);
+  const handleZoomReset = useCallback(() => {
+    setPreviewZoom(1);
+  }, []);
+
   const [slideFontScale, setSlideFontScale] = useState<number>(() => {
     if (isSandboxMode) return 1;
     try {
@@ -438,6 +451,11 @@ export default function App() {
     isSandbox: isSandboxMode,
     onToast: addToast,
   });
+
+  const effectiveScaleFactor = isFullscreen ? scaleFactor : scaleFactor * previewZoom;
+  const effectiveVerticalScaleFactor = isFullscreen
+    ? verticalScaleFactor
+    : verticalScaleFactor * previewZoom;
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -1363,10 +1381,51 @@ export default function App() {
                 {/* Compact Preview Toolbar */}
                 {!isFullscreen && !isFocusReadMode && (
                   <div className="min-h-11 py-1.5 px-3 sm:px-4 bg-[var(--studio-surface)] border-b border-[var(--studio-border)] flex items-center justify-between gap-2 shrink-0 select-none">
-                    <span className="text-[13.5px] font-bold text-[var(--studio-ink)] truncate">
+                    <span className="text-[13.5px] font-bold text-[var(--studio-ink)] truncate hidden sm:inline">
                       미리보기
                     </span>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+                      {/* Preview Zoom Controls */}
+                      <div
+                        role="group"
+                        aria-label="미리보기 확대/축소"
+                        className="inline-flex items-center rounded-[4px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)] p-0.5"
+                      >
+                        <button
+                          type="button"
+                          onClick={handleZoomOut}
+                          disabled={previewZoom <= 0.5}
+                          title="미리보기 축소 (-10%)"
+                          aria-label="미리보기 축소"
+                          className="w-7 h-7 rounded-[3px] inline-flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-current/8 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                        >
+                          <ZoomOut className="w-3.5 h-3.5" strokeWidth={2} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleZoomReset}
+                          title="화면 맞춤(100%)으로 초기화"
+                          aria-label={`현재 확대 비율 ${Math.round(previewZoom * 100)}%, 클릭하여 100%로 초기화`}
+                          className={`h-7 min-w-[46px] px-1.5 rounded-[3px] font-mono text-[11.5px] font-semibold tabular-nums cursor-pointer transition-colors ${
+                            previewZoom !== 1
+                              ? 'text-[var(--studio-accent)] hover:bg-current/8'
+                              : 'text-[var(--studio-ink)] hover:bg-current/8'
+                          }`}
+                        >
+                          {Math.round(previewZoom * 100)}%
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleZoomIn}
+                          disabled={previewZoom >= 2}
+                          title="미리보기 확대 (+10%)"
+                          aria-label="미리보기 확대"
+                          className="w-7 h-7 rounded-[3px] inline-flex items-center justify-center text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)] hover:bg-current/8 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                        >
+                          <ZoomIn className="w-3.5 h-3.5" strokeWidth={2} />
+                        </button>
+                      </div>
+
                       {viewerOrientation === '9:16' && (
                         <button
                           type="button"
@@ -1419,12 +1478,16 @@ export default function App() {
                 {/* Stage Area */}
                 <div
                   ref={previewContainerRef}
-                  className={`group/stage flex-1 flex items-center justify-center relative select-none overflow-hidden transition-colors duration-200 ${
+                  className={`group/stage flex-1 flex relative select-none transition-colors duration-200 ${
                     isFullscreen
-                      ? 'fixed inset-0 z-50 bg-[#050506] p-0 m-0 w-screen h-screen'
+                      ? 'fixed inset-0 z-50 bg-[#050506] p-0 m-0 w-screen h-screen items-center justify-center overflow-hidden'
                       : isFocusReadMode
-                      ? 'bg-[var(--studio-stage-bg)] p-8 sm:p-12'
-                      : 'bg-[var(--studio-stage-bg)] p-3 sm:p-4'
+                      ? `bg-[var(--studio-stage-bg)] p-8 sm:p-12 ${
+                          previewZoom > 1 ? 'overflow-auto custom-scrollbar' : 'items-center justify-center overflow-hidden'
+                        }`
+                      : `bg-[var(--studio-stage-bg)] p-3 sm:p-4 ${
+                          previewZoom > 1 ? 'overflow-auto custom-scrollbar' : 'items-center justify-center overflow-hidden'
+                        }`
                   }`}
                   style={{
                     backgroundImage: isFullscreen ? undefined : 'var(--studio-stage-vignette)',
@@ -1462,17 +1525,17 @@ export default function App() {
 
                   {activeSlide ? (
                     viewerOrientation === '9:16' ? (
-                      <div className="flex flex-col items-center justify-center gap-2">
+                      <div className="m-auto shrink-0 flex flex-col items-center justify-center gap-2">
                         <div
                           id="slide-presentation-canvas"
                           className="relative flex items-center justify-center overflow-hidden rounded-[4px] ring-1 ring-[var(--studio-border-strong)]"
                           style={{
                             width: isFullscreen
                               ? 'min(100vw, calc(100vh * (9 / 16)))'
-                              : `${1080 * verticalScaleFactor}px`,
+                              : `${1080 * effectiveVerticalScaleFactor}px`,
                             height: isFullscreen
                               ? 'min(100vh, calc(100vw * (16 / 9)))'
-                              : `${1920 * verticalScaleFactor}px`,
+                              : `${1920 * effectiveVerticalScaleFactor}px`,
                             boxShadow: 'var(--studio-canvas-shadow)',
                             backgroundColor: currentTheme.previewColors?.bg,
                           }}
@@ -1481,7 +1544,7 @@ export default function App() {
                             style={{
                               width: '1080px',
                               height: '1920px',
-                              transform: `scale(${verticalScaleFactor})`,
+                              transform: `scale(${effectiveVerticalScaleFactor})`,
                               transformOrigin: 'center center',
                               position: 'absolute',
                               top: '50%',
@@ -1507,7 +1570,7 @@ export default function App() {
                     ) : (
                       <div
                         id="slide-presentation-canvas"
-                        className={`relative flex items-center justify-center pointer-events-auto select-text overflow-hidden ${
+                        className={`m-auto shrink-0 relative flex items-center justify-center pointer-events-auto select-text overflow-hidden ${
                           isFullscreen
                             ? isEdgeToEdge
                               ? 'rounded-none shadow-none'
@@ -1517,10 +1580,10 @@ export default function App() {
                         style={{
                           width: isFullscreen
                             ? 'min(100vw, calc(100vh * (16 / 9)))'
-                            : `${1920 * scaleFactor}px`,
+                            : `${1920 * effectiveScaleFactor}px`,
                           height: isFullscreen
                             ? 'min(100vh, calc(100vw * (9 / 16)))'
-                            : `${1080 * scaleFactor}px`,
+                            : `${1080 * effectiveScaleFactor}px`,
                           maxWidth: 'none',
                           maxHeight: 'none',
                           backgroundColor: currentTheme.previewColors?.bg,
@@ -1536,7 +1599,7 @@ export default function App() {
                           style={{
                             width: '1920px',
                             height: '1080px',
-                            transform: `scale(${scaleFactor})`,
+                            transform: `scale(${effectiveScaleFactor})`,
                             transformOrigin: 'center center',
                             position: 'absolute',
                             top: '50%',
