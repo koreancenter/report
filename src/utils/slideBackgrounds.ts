@@ -1,9 +1,10 @@
 import React from 'react';
+import { BackgroundImageFit, BackgroundImagePosition } from '../types';
 import { isLightHex } from './studioTheme';
 import { hexToRgba } from './themePalettes';
 
 export type BackgroundCategory = 'adaptive' | 'gradient' | 'pattern' | 'texture';
-export type BackgroundFilter = 'all' | BackgroundCategory;
+export type BackgroundFilter = 'all' | BackgroundCategory | 'custom';
 
 export type BackgroundSlot = 'background' | 'pattern';
 
@@ -18,6 +19,41 @@ export interface SlideBackgroundPreset {
 export const DEFAULT_BG_OPACITY = 70;
 export const MIN_BG_OPACITY = 10;
 export const MAX_BG_OPACITY = 100;
+
+export const DEFAULT_BG_IMAGE_OPACITY = 80;
+export const MIN_BG_IMAGE_OPACITY = 5;
+export const MAX_BG_IMAGE_OPACITY = 100;
+
+export const DEFAULT_BG_IMAGE_BRIGHTNESS = 100;
+export const MIN_BG_IMAGE_BRIGHTNESS = 20;
+export const MAX_BG_IMAGE_BRIGHTNESS = 180;
+
+export const DEFAULT_BG_IMAGE_CONTRAST = 100;
+export const MIN_BG_IMAGE_CONTRAST = 50;
+export const MAX_BG_IMAGE_CONTRAST = 180;
+
+export const DEFAULT_BG_IMAGE_BLUR = 0;
+export const MIN_BG_IMAGE_BLUR = 0;
+export const MAX_BG_IMAGE_BLUR = 20;
+
+export const DEFAULT_BG_IMAGE_SCALE = 100;
+export const MIN_BG_IMAGE_SCALE = 50;
+export const MAX_BG_IMAGE_SCALE = 200;
+
+export const DEFAULT_BG_IMAGE_FIT: BackgroundImageFit = 'cover';
+export const DEFAULT_BG_IMAGE_POSITION: BackgroundImagePosition = 'center';
+
+export const BACKGROUND_POSITION_CSS: Record<BackgroundImagePosition, string> = {
+  center: '50% 50%',
+  top: '50% 0%',
+  bottom: '50% 100%',
+  left: '0% 50%',
+  right: '100% 50%',
+  'top-left': '0% 0%',
+  'top-right': '100% 0%',
+  'bottom-left': '0% 100%',
+  'bottom-right': '100% 100%',
+};
 
 export const SLIDE_BACKGROUND_PRESETS: SlideBackgroundPreset[] = [
   // Adaptive (테마 연동) — stored in `background`
@@ -178,6 +214,7 @@ export const SLIDE_BACKGROUND_PRESETS: SlideBackgroundPreset[] = [
 
 export const BACKGROUND_CATEGORY_TABS: { id: BackgroundFilter; label: string }[] = [
   { id: 'all', label: '전체' },
+  { id: 'custom', label: '내 배경' },
   { id: 'adaptive', label: '테마 연동' },
   { id: 'gradient', label: '그라데이션' },
   { id: 'pattern', label: '패턴' },
@@ -454,6 +491,15 @@ export interface SlideBackgroundStyleInput {
   backgroundPattern?: string;
   backgroundOpacity?: number;
   backgroundLegibilityGuard?: boolean;
+  backgroundImage?: string;
+  backgroundImageFit?: BackgroundImageFit;
+  backgroundImageOpacity?: number;
+  backgroundImagePosition?: BackgroundImagePosition;
+  backgroundImageBrightness?: number;
+  backgroundImageContrast?: number;
+  backgroundImageBlur?: number;
+  backgroundImageGrayscale?: boolean;
+  backgroundImageScale?: number;
   bgHex: string;
   accentHex: string;
   textHex: string;
@@ -461,22 +507,111 @@ export interface SlideBackgroundStyleInput {
 
 export interface ResolvedSlideBackgroundLayers {
   hasBackground: boolean;
+  hasCustomImage: boolean;
   effectiveOpacity: number;
   legibilityGuard: boolean;
+  imageStyle: React.CSSProperties | null;
   gradientStyle: React.CSSProperties | null;
   patternStyle: React.CSSProperties | null;
   scrimStyle: React.CSSProperties | null;
 }
 
-export function resolveSlideBackgroundLayers({
-  background,
-  backgroundPattern,
-  backgroundOpacity,
-  backgroundLegibilityGuard,
-  bgHex,
-  accentHex,
-  textHex,
-}: SlideBackgroundStyleInput): ResolvedSlideBackgroundLayers {
+function isSafeBackgroundImageUrl(raw?: string): string | null {
+  if (!raw || typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (/^data:image\/(png|jpeg|jpg|webp|gif|svg\+xml);base64,/i.test(trimmed)) return trimmed;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (/^blob:/i.test(trimmed)) return trimmed;
+  return null;
+}
+
+function clampNum(val: number | undefined, min: number, max: number, fallback: number): number {
+  if (typeof val !== 'number' || !Number.isFinite(val)) return fallback;
+  return Math.max(min, Math.min(max, val));
+}
+
+function resolveBackgroundImageCss(input: SlideBackgroundStyleInput): React.CSSProperties | null {
+  const safeUrl = isSafeBackgroundImageUrl(input.backgroundImage);
+  if (!safeUrl) return null;
+
+  const fit: BackgroundImageFit = input.backgroundImageFit || DEFAULT_BG_IMAGE_FIT;
+  const position: BackgroundImagePosition = input.backgroundImagePosition || DEFAULT_BG_IMAGE_POSITION;
+  const opacityPct = Math.round(
+    clampNum(input.backgroundImageOpacity, MIN_BG_IMAGE_OPACITY, MAX_BG_IMAGE_OPACITY, DEFAULT_BG_IMAGE_OPACITY)
+  );
+  const brightness = Math.round(
+    clampNum(input.backgroundImageBrightness, MIN_BG_IMAGE_BRIGHTNESS, MAX_BG_IMAGE_BRIGHTNESS, DEFAULT_BG_IMAGE_BRIGHTNESS)
+  );
+  const contrast = Math.round(
+    clampNum(input.backgroundImageContrast, MIN_BG_IMAGE_CONTRAST, MAX_BG_IMAGE_CONTRAST, DEFAULT_BG_IMAGE_CONTRAST)
+  );
+  const blur = Math.round(
+    clampNum(input.backgroundImageBlur, MIN_BG_IMAGE_BLUR, MAX_BG_IMAGE_BLUR, DEFAULT_BG_IMAGE_BLUR)
+  );
+  const scale = Math.round(
+    clampNum(input.backgroundImageScale, MIN_BG_IMAGE_SCALE, MAX_BG_IMAGE_SCALE, DEFAULT_BG_IMAGE_SCALE)
+  );
+  const grayscale = Boolean(input.backgroundImageGrayscale);
+
+  const cssPos = BACKGROUND_POSITION_CSS[position] || '50% 50%';
+  const escapedUrl = safeUrl.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+
+  let backgroundSize = 'cover';
+  let transform: string | undefined = undefined;
+  const scaleRatio = scale / 100;
+
+  if (fit === 'cover') {
+    backgroundSize = 'cover';
+    if (scale !== 100) {
+      transform = `scale(${scaleRatio.toFixed(3)})`;
+    }
+  } else if (fit === 'contain') {
+    backgroundSize = 'contain';
+    if (scale !== 100) {
+      transform = `scale(${scaleRatio.toFixed(3)})`;
+    }
+  } else {
+    // 'center': proportional centered graphic/photo that scales identically across 16:9, 9:16, and mini previews
+    const pct = Math.max(20, Math.min(200, Math.round(62 * scaleRatio)));
+    backgroundSize = `${pct}% auto`;
+  }
+
+  const filters: string[] = [];
+  if (brightness !== 100) filters.push(`brightness(${brightness}%)`);
+  if (contrast !== 100) filters.push(`contrast(${contrast}%)`);
+  if (blur > 0) filters.push(`blur(${blur}px)`);
+  if (grayscale) filters.push('grayscale(100%)');
+
+  // Extend slightly outside frame when blurred so soft edges never show pale halos
+  const bleed = blur > 0 ? Math.ceil(blur * 2) : 0;
+
+  return {
+    top: bleed > 0 ? `-${bleed}px` : '0',
+    right: bleed > 0 ? `-${bleed}px` : '0',
+    bottom: bleed > 0 ? `-${bleed}px` : '0',
+    left: bleed > 0 ? `-${bleed}px` : '0',
+    backgroundImage: `url("${escapedUrl}")`,
+    backgroundSize,
+    backgroundPosition: cssPos,
+    backgroundRepeat: 'no-repeat',
+    opacity: opacityPct / 100,
+    ...(filters.length > 0 ? { filter: filters.join(' ') } : {}),
+    ...(transform ? { transform, transformOrigin: cssPos } : {}),
+  };
+}
+
+export function resolveSlideBackgroundLayers(input: SlideBackgroundStyleInput): ResolvedSlideBackgroundLayers {
+  const {
+    background,
+    backgroundPattern,
+    backgroundOpacity,
+    backgroundLegibilityGuard,
+    bgHex,
+    accentHex,
+    textHex,
+  } = input;
+
   const isLight = isLightHex(bgHex || '#FFFFFF');
   const clampedOpacity =
     typeof backgroundOpacity === 'number' && Number.isFinite(backgroundOpacity)
@@ -485,28 +620,38 @@ export function resolveSlideBackgroundLayers({
   const opacityFactor = clampedOpacity / 100;
   const guardEnabled = backgroundLegibilityGuard !== false;
 
+  const imageStyle = resolveBackgroundImageCss(input);
   const grad = resolveGradientCss(background, bgHex, accentHex, isLight);
   const pat = resolvePatternCss(backgroundPattern, textHex, accentHex, isLight);
-  const hasBackground = Boolean(grad || pat);
+  const hasCustomImage = Boolean(imageStyle);
+  const hasBackground = Boolean(imageStyle || grad || pat);
 
-  // Adaptive scrim keeps typography readable across bright/dark themes even at high intensity
+  // Adaptive scrim keeps typography readable across bright/dark themes even at high intensity or on photos
   let scrimStyle: React.CSSProperties | null = null;
   if (hasBackground && guardEnabled) {
-    const scrimAlpha = grad
-      ? Math.min(0.46, 0.14 + opacityFactor * 0.24)
-      : Math.min(0.28, 0.08 + opacityFactor * 0.14);
+    let scrimAlpha: number;
+    if (hasCustomImage) {
+      const imgOp = typeof imageStyle?.opacity === 'number' ? imageStyle.opacity : 0.8;
+      scrimAlpha = Math.min(0.68, 0.2 + imgOp * 0.42);
+    } else if (grad) {
+      scrimAlpha = Math.min(0.46, 0.14 + opacityFactor * 0.24);
+    } else {
+      scrimAlpha = Math.min(0.28, 0.08 + opacityFactor * 0.14);
+    }
     scrimStyle = {
       background: `radial-gradient(ellipse 84% 78% at 50% 50%, ${hexToRgba(
         bgHex,
         scrimAlpha
-      )} 0%, ${hexToRgba(bgHex, scrimAlpha * 0.4)} 100%)`,
+      )} 0%, ${hexToRgba(bgHex, hasCustomImage ? scrimAlpha * 0.65 : scrimAlpha * 0.4)} 100%)`,
     };
   }
 
   return {
     hasBackground,
+    hasCustomImage,
     effectiveOpacity: clampedOpacity,
     legibilityGuard: guardEnabled,
+    imageStyle,
     gradientStyle: grad
       ? {
           ...grad,
@@ -525,12 +670,19 @@ export function resolveSlideBackgroundLayers({
 
 function cssPropsToInlineString(style: React.CSSProperties): string {
   const parts: string[] = [];
+  if (style.top !== undefined) parts.push(`top:${style.top}`);
+  if (style.right !== undefined) parts.push(`right:${style.right}`);
+  if (style.bottom !== undefined) parts.push(`bottom:${style.bottom}`);
+  if (style.left !== undefined) parts.push(`left:${style.left}`);
   if (style.backgroundImage) parts.push(`background-image:${style.backgroundImage}`);
   if (style.background) parts.push(`background:${style.background}`);
   if (style.backgroundSize) parts.push(`background-size:${style.backgroundSize}`);
   if (style.backgroundRepeat) parts.push(`background-repeat:${style.backgroundRepeat}`);
   if (style.backgroundPosition) parts.push(`background-position:${style.backgroundPosition}`);
   if (typeof style.opacity === 'number') parts.push(`opacity:${style.opacity}`);
+  if (style.filter) parts.push(`filter:${style.filter}`);
+  if (style.transform) parts.push(`transform:${style.transform}`);
+  if (style.transformOrigin) parts.push(`transform-origin:${style.transformOrigin}`);
   return parts.join(';');
 }
 
@@ -539,6 +691,13 @@ export function renderExportedSlideBackgroundHtml(input: SlideBackgroundStyleInp
   if (!resolved.hasBackground) return '';
 
   const layers: string[] = [];
+  if (resolved.imageStyle) {
+    layers.push(
+      `<div class="slide-bg-image-layer" aria-hidden="true" style="position:absolute;pointer-events:none;z-index:0;${cssPropsToInlineString(
+        resolved.imageStyle
+      )}"></div>`
+    );
+  }
   if (resolved.gradientStyle) {
     layers.push(
       `<div class="slide-bg-layer" aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;z-index:0;${cssPropsToInlineString(

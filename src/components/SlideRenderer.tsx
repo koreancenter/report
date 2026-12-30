@@ -882,6 +882,15 @@ function SlideRendererComponent({
     backgroundPattern: slide.backgroundPattern,
     backgroundOpacity: slide.backgroundOpacity,
     backgroundLegibilityGuard: slide.backgroundLegibilityGuard,
+    backgroundImage: slide.backgroundImage,
+    backgroundImageFit: slide.backgroundImageFit,
+    backgroundImageOpacity: slide.backgroundImageOpacity,
+    backgroundImagePosition: slide.backgroundImagePosition,
+    backgroundImageBrightness: slide.backgroundImageBrightness,
+    backgroundImageContrast: slide.backgroundImageContrast,
+    backgroundImageBlur: slide.backgroundImageBlur,
+    backgroundImageGrayscale: slide.backgroundImageGrayscale,
+    backgroundImageScale: slide.backgroundImageScale,
     bgHex: themeColors?.bg || currentTheme.previewColors?.bg || '#FFFFFF',
     accentHex: themeColors?.accent || currentTheme.previewColors?.accent || currentTheme.accentHex || '#B81D24',
     textHex: themeColors?.text || currentTheme.previewColors?.text || '#111111',
@@ -943,7 +952,15 @@ function SlideRendererComponent({
           } : {})
         }}
       >
-        {/* Slide Background Layers (Gradient/Mesh + Pattern/Texture + Auto Legibility Scrim) */}
+        {/* Slide Background Layers (Custom Image + Gradient/Mesh + Pattern/Texture + Auto Legibility Scrim) */}
+        {backgroundLayers.imageStyle && (
+          <div
+            aria-hidden="true"
+            data-slide-bg-layer="image"
+            className="absolute pointer-events-none z-0 transition-opacity duration-150"
+            style={backgroundLayers.imageStyle}
+          />
+        )}
         {backgroundLayers.gradientStyle && (
           <div
             aria-hidden="true"
@@ -1583,7 +1600,17 @@ function areSlidePropsEqual(prev: SlideRendererProps, next: SlideRendererProps):
     ps.speakerNotes !== ns.speakerNotes ||
     ps.background !== ns.background ||
     ps.backgroundPattern !== ns.backgroundPattern ||
-    ps.backgroundOpacity !== ns.backgroundOpacity
+    ps.backgroundOpacity !== ns.backgroundOpacity ||
+    ps.backgroundLegibilityGuard !== ns.backgroundLegibilityGuard ||
+    ps.backgroundImage !== ns.backgroundImage ||
+    ps.backgroundImageFit !== ns.backgroundImageFit ||
+    ps.backgroundImageOpacity !== ns.backgroundImageOpacity ||
+    ps.backgroundImagePosition !== ns.backgroundImagePosition ||
+    ps.backgroundImageBrightness !== ns.backgroundImageBrightness ||
+    ps.backgroundImageContrast !== ns.backgroundImageContrast ||
+    ps.backgroundImageBlur !== ns.backgroundImageBlur ||
+    ps.backgroundImageGrayscale !== ns.backgroundImageGrayscale ||
+    ps.backgroundImageScale !== ns.backgroundImageScale
   ) {
     return false;
   }

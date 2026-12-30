@@ -617,53 +617,45 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
     [handleUpdateCurrentSlide]
   );
 
+  const applyBackgroundPatchToSlide = useCallback((slide: SlideData, patch: SlideBackgroundPatch): SlideData => {
+    const pick = <K extends keyof SlideBackgroundPatch>(key: K, current: SlideData[K]) => {
+      if (!(key in patch)) return current;
+      const val = patch[key];
+      return val === null ? undefined : (val as SlideData[K]);
+    };
+    return {
+      ...slide,
+      background: pick('background', slide.background),
+      backgroundPattern: pick('backgroundPattern', slide.backgroundPattern),
+      backgroundOpacity: pick('backgroundOpacity', slide.backgroundOpacity),
+      backgroundLegibilityGuard: pick('backgroundLegibilityGuard', slide.backgroundLegibilityGuard),
+      backgroundImage: pick('backgroundImage', slide.backgroundImage),
+      backgroundImageFit: pick('backgroundImageFit', slide.backgroundImageFit),
+      backgroundImageOpacity: pick('backgroundImageOpacity', slide.backgroundImageOpacity),
+      backgroundImagePosition: pick('backgroundImagePosition', slide.backgroundImagePosition),
+      backgroundImageBrightness: pick('backgroundImageBrightness', slide.backgroundImageBrightness),
+      backgroundImageContrast: pick('backgroundImageContrast', slide.backgroundImageContrast),
+      backgroundImageBlur: pick('backgroundImageBlur', slide.backgroundImageBlur),
+      backgroundImageGrayscale: pick('backgroundImageGrayscale', slide.backgroundImageGrayscale),
+      backgroundImageScale: pick('backgroundImageScale', slide.backgroundImageScale),
+    };
+  }, []);
+
   const handleUpdateSlideBackground = useCallback(
     (patch: SlideBackgroundPatch) => {
-      handleUpdateCurrentSlide((slide) => ({
-        ...slide,
-        background: patch.background === null ? undefined : patch.background ?? slide.background,
-        backgroundPattern:
-          patch.backgroundPattern === null
-            ? undefined
-            : patch.backgroundPattern ?? slide.backgroundPattern,
-        backgroundOpacity:
-          patch.backgroundOpacity === null
-            ? undefined
-            : patch.backgroundOpacity ?? slide.backgroundOpacity,
-        backgroundLegibilityGuard:
-          patch.backgroundLegibilityGuard === null
-            ? undefined
-            : patch.backgroundLegibilityGuard ?? slide.backgroundLegibilityGuard,
-      }));
+      handleUpdateCurrentSlide((slide) => applyBackgroundPatchToSlide(slide, patch));
     },
-    [handleUpdateCurrentSlide]
+    [handleUpdateCurrentSlide, applyBackgroundPatchToSlide]
   );
 
   const handleApplyBackgroundToAllSlides = useCallback(
     (patch: SlideBackgroundPatch) => {
       setSlides((prev) =>
-        prev.map((slide) =>
-          syncSlideDerivedFields({
-            ...slide,
-            background: patch.background === null ? undefined : patch.background ?? slide.background,
-            backgroundPattern:
-              patch.backgroundPattern === null
-                ? undefined
-                : patch.backgroundPattern ?? slide.backgroundPattern,
-            backgroundOpacity:
-              patch.backgroundOpacity === null
-                ? undefined
-                : patch.backgroundOpacity ?? slide.backgroundOpacity,
-            backgroundLegibilityGuard:
-              patch.backgroundLegibilityGuard === null
-                ? undefined
-                : patch.backgroundLegibilityGuard ?? slide.backgroundLegibilityGuard,
-          })
-        )
+        prev.map((slide) => syncSlideDerivedFields(applyBackgroundPatchToSlide(slide, patch)))
       );
       onToast('success', `전체 ${slidesRef.current.length}장에 배경이 적용되었습니다.`, '전체 배경 적용');
     },
-    [onToast]
+    [onToast, applyBackgroundPatchToSlide]
   );
 
   const handleResetAllBackgrounds = useCallback(() => {
@@ -675,6 +667,15 @@ export function useSlideDeck({ onToast, isSandbox = false }: UseSlideDeckOptions
           backgroundPattern: undefined,
           backgroundOpacity: undefined,
           backgroundLegibilityGuard: undefined,
+          backgroundImage: undefined,
+          backgroundImageFit: undefined,
+          backgroundImageOpacity: undefined,
+          backgroundImagePosition: undefined,
+          backgroundImageBrightness: undefined,
+          backgroundImageContrast: undefined,
+          backgroundImageBlur: undefined,
+          backgroundImageGrayscale: undefined,
+          backgroundImageScale: undefined,
         })
       )
     );

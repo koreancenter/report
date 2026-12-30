@@ -279,8 +279,10 @@ export const InsertMiniDock: React.FC<InsertMiniDockProps> = ({
     };
   }, [activeTool, onChangeActiveTool]);
 
-  const handleUserFilesUpload = async (files: FileList | File[]) => {
-    if (!files || files.length === 0) return;
+  const handleUserFilesUpload = async (
+    files: FileList | File[]
+  ): Promise<UserGalleryImage[]> => {
+    if (!files || files.length === 0) return [];
     setIsOptimizingImages(true);
     setOptimizationProgress({ current: 0, total: files.length });
 
@@ -305,13 +307,17 @@ export const InsertMiniDock: React.FC<InsertMiniDockProps> = ({
             createdAt: Date.now(),
           }));
           setUserImages((prev) => [...guestImgs, ...prev]);
+          return guestImgs;
         } else {
           const saved = await saveMultipleUserGalleryImages(optimized);
           setUserImages((prev) => [...saved, ...prev]);
+          return saved;
         }
       }
+      return [];
     } catch (err) {
       console.error('Error optimizing user images:', err);
+      return [];
     } finally {
       setIsOptimizingImages(false);
       setOptimizationProgress(null);
@@ -390,7 +396,7 @@ export const InsertMiniDock: React.FC<InsertMiniDockProps> = ({
         title={item.title}
         aria-label={item.label}
         aria-pressed={isActive}
-        className={`w-11 h-11 rounded-[6px] border inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+        className={`w-[44px] h-[44px] rounded-[6px] border inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
           isActive
             ? 'border-[var(--studio-accent)] bg-[var(--studio-accent)] text-[var(--studio-accent-ink)]'
             : 'border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)] text-[var(--studio-ink)] hover:border-[var(--studio-accent)] hover:bg-[var(--studio-surface-hover)]'
@@ -401,19 +407,25 @@ export const InsertMiniDock: React.FC<InsertMiniDockProps> = ({
     );
   };
 
+  const usesInternalScroll =
+    activeTool === 'image' ||
+    activeTool === 'background' ||
+    activeTool === 'icon' ||
+    activeTool === 'data';
+
   return (
     <div
       ref={containerRef}
       className="relative shrink-0 bg-[var(--studio-surface)] border-t border-[var(--studio-border-strong)] z-40"
     >
-      {/* Floating Popover Drawer directly above the bottom dock */}
+      {/* Floating Popover Drawer directly above the bottom dock — fixed height prevents vertical jumping */}
       {activeTool && activeMeta && (
         <div
           role="dialog"
           aria-label={activeMeta.popoverTitle}
-          className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2.5 w-[min(780px,calc(100vw-24px))] rounded-[8px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface)] shadow-[0_-10px_40px_rgba(0,0,0,0.22)] flex flex-col overflow-hidden z-50"
+          className="absolute bottom-full left-1/2 -translate-x-1/2 mb-[10px] w-[min(780px,calc(100vw-24px))] h-[min(436px,calc(100dvh-132px))] rounded-[8px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface)] shadow-[0_-10px_40px_rgba(0,0,0,0.22)] flex flex-col overflow-hidden z-50"
         >
-          <div className="h-11 px-4 border-b border-[var(--studio-border)] bg-[var(--studio-surface-alt)] flex items-center justify-between gap-2 shrink-0">
+          <div className="h-[46px] px-4 border-b border-[var(--studio-border)] bg-[var(--studio-surface-alt)] flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center gap-2 min-w-0 overflow-x-auto luxury-stealth-scroll">
               <span className="text-[14.5px] font-bold text-[var(--studio-ink)] whitespace-nowrap shrink-0">
                 {activeMeta.popoverTitle}
@@ -530,12 +542,10 @@ export const InsertMiniDock: React.FC<InsertMiniDockProps> = ({
           </div>
 
           <div
-            className={`p-3.5 flex flex-col min-h-0 ${
-              activeTool === 'image' && isImageCropping
-                ? 'h-[400px] overflow-hidden'
-                : activeTool === 'data'
-                ? 'h-[360px] overflow-hidden'
-                : 'max-h-[380px] overflow-y-auto custom-scrollbar'
+            className={`p-3.5 flex flex-col flex-1 min-h-0 ${
+              usesInternalScroll
+                ? 'overflow-hidden'
+                : 'overflow-y-auto custom-scrollbar [scrollbar-gutter:stable]'
             }`}
           >
             {activeTool === 'image' && (
@@ -633,7 +643,13 @@ export const InsertMiniDock: React.FC<InsertMiniDockProps> = ({
                 currentTheme={currentTheme}
                 customAccentColor={customAccentColor}
                 filter={backgroundFilter}
+                onChangeFilter={setBackgroundFilter}
                 slidesCount={slidesCount}
+                userImages={userImages}
+                isOptimizingImages={isOptimizingImages}
+                optimizationProgress={optimizationProgress}
+                onUploadBackgroundFiles={handleUserFilesUpload}
+                onDeleteUserImage={handleDeleteUserImage}
                 onUpdateBackground={onUpdateSlideBackground}
                 onApplyToAllSlides={onApplyBackgroundToAllSlides}
                 onResetAllBackgrounds={onResetAllBackgrounds}
@@ -761,14 +777,14 @@ export const InsertMiniDock: React.FC<InsertMiniDockProps> = ({
         </div>
       )}
 
-      {/* Centered Icon-Only Bottom Dock (4 Insert Tools + 6 Style Tools) */}
+      {/* Centered Icon-Only Bottom Dock (4 Insert Tools + 6 Style Tools) — fixed height prevents vertical jitter */}
       <div
         role="toolbar"
         aria-label="슬라이드 도구 독"
-        className="min-h-[60px] px-3 py-2 flex items-center justify-center gap-1.5 sm:gap-2 overflow-x-auto luxury-stealth-scroll"
+        className="h-[60px] px-3 flex items-center justify-center gap-1.5 sm:gap-2 overflow-x-auto overflow-y-hidden luxury-stealth-scroll"
       >
         {INSERT_DOCK_ITEMS.map(renderDockButton)}
-        <span className="h-6 w-px bg-[var(--studio-border-strong)] mx-1 sm:mx-2 shrink-0" aria-hidden="true" />
+        <span className="h-[24px] w-px bg-[var(--studio-border-strong)] mx-1 sm:mx-2 shrink-0" aria-hidden="true" />
         {STYLE_DOCK_ITEMS.map(renderDockButton)}
       </div>
     </div>

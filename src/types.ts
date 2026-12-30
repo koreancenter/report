@@ -202,6 +202,18 @@ export interface SlideObjectTransform {
   height?: number;
 }
 
+export type BackgroundImageFit = 'cover' | 'contain' | 'center';
+export type BackgroundImagePosition =
+  | 'center'
+  | 'top'
+  | 'bottom'
+  | 'left'
+  | 'right'
+  | 'top-left'
+  | 'top-right'
+  | 'bottom-left'
+  | 'bottom-right';
+
 export interface SlideData {
   id: number;
   type: SlideType;
@@ -219,6 +231,15 @@ export interface SlideData {
   backgroundPattern?: string;
   backgroundOpacity?: number;
   backgroundLegibilityGuard?: boolean;
+  backgroundImage?: string;
+  backgroundImageFit?: BackgroundImageFit;
+  backgroundImageOpacity?: number;
+  backgroundImagePosition?: BackgroundImagePosition;
+  backgroundImageBrightness?: number;
+  backgroundImageContrast?: number;
+  backgroundImageBlur?: number;
+  backgroundImageGrayscale?: boolean;
+  backgroundImageScale?: number;
   layoutPreset?: string;
   fontFamily?: string;
   chart?: ChartConfig;

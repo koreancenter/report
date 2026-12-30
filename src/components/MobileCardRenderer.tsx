@@ -115,6 +115,15 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
     backgroundPattern: slide.backgroundPattern,
     backgroundOpacity: slide.backgroundOpacity,
     backgroundLegibilityGuard: slide.backgroundLegibilityGuard,
+    backgroundImage: slide.backgroundImage,
+    backgroundImageFit: slide.backgroundImageFit,
+    backgroundImageOpacity: slide.backgroundImageOpacity,
+    backgroundImagePosition: slide.backgroundImagePosition,
+    backgroundImageBrightness: slide.backgroundImageBrightness,
+    backgroundImageContrast: slide.backgroundImageContrast,
+    backgroundImageBlur: slide.backgroundImageBlur,
+    backgroundImageGrayscale: slide.backgroundImageGrayscale,
+    backgroundImageScale: slide.backgroundImageScale,
     bgHex,
     accentHex,
     textHex,
@@ -873,7 +882,13 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
         boxSizing: 'border-box',
       }}
     >
-      {/* Background preset layers */}
+      {/* Background image + preset layers */}
+      {bgLayers.imageStyle && (
+        <div
+          aria-hidden="true"
+          style={{ position: 'absolute', pointerEvents: 'none', zIndex: 0, ...bgLayers.imageStyle }}
+        />
+      )}
       {bgLayers.gradientStyle && (
         <div
           aria-hidden="true"

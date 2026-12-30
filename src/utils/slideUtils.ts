@@ -184,6 +184,25 @@ export interface SlideBackgroundPatch {
   backgroundPattern?: string | null;
   backgroundOpacity?: number | null;
   backgroundLegibilityGuard?: boolean | null;
+  backgroundImage?: string | null;
+  backgroundImageFit?: 'cover' | 'contain' | 'center' | null;
+  backgroundImageOpacity?: number | null;
+  backgroundImagePosition?:
+    | 'center'
+    | 'top'
+    | 'bottom'
+    | 'left'
+    | 'right'
+    | 'top-left'
+    | 'top-right'
+    | 'bottom-left'
+    | 'bottom-right'
+    | null;
+  backgroundImageBrightness?: number | null;
+  backgroundImageContrast?: number | null;
+  backgroundImageBlur?: number | null;
+  backgroundImageGrayscale?: boolean | null;
+  backgroundImageScale?: number | null;
 }
 
 function buildBackgroundDirectiveUpdates(patch: SlideBackgroundPatch): {
