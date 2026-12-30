@@ -26,6 +26,7 @@ export interface MobileCardRendererProps {
   fontSetId?: string;
   activeAccentHex?: string;
   brandLabel?: string;
+  slideFontScale?: number;
 }
 
 const isRawImageToken = (raw: string) => /^!\[[^\]]*\]\s*\([^)]+\)$/.test(raw.trim());
@@ -73,7 +74,18 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
   fontSetId,
   activeAccentHex,
   brandLabel = 'Report M',
+  slideFontScale = 1,
 }) => {
+  const slideFontSizeMult =
+    slide.fontSize === 'large'
+      ? 1.18
+      : slide.fontSize === 'xl'
+      ? 1.38
+      : slide.fontSize === 'xxl'
+      ? 1.6
+      : 1.0;
+  const fs = (baseSize: number) => Math.max(14, Math.round(baseSize * slideFontSizeMult * slideFontScale));
+
   const dims = MOBILE_RATIO_SPECS[ratio];
   const isTall = ratio === '9:16';
   const bgHex = currentTheme.previewColors?.bg || '#FBF9F5';
@@ -172,7 +184,7 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
             <h1
               style={{
                 fontFamily: headingFont,
-                fontSize: title.length > 26 ? 68 : 82,
+                fontSize: fs(title.length > 26 ? 68 : 82),
                 lineHeight: 1.18,
                 fontWeight: 700,
                 letterSpacing: '-0.03em',
@@ -186,7 +198,7 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
             {subtitle && (
               <p
                 style={{
-                  fontSize: 34,
+                  fontSize: fs(34),
                   lineHeight: 1.55,
                   color: mutedColor,
                   marginTop: 28,
@@ -199,7 +211,7 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
             {cleanParagraphs.length > 0 && (
               <p
                 style={{
-                  fontSize: 28,
+                  fontSize: fs(28),
                   lineHeight: 1.65,
                   color: textHex,
                   opacity: 0.82,
@@ -213,8 +225,8 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
             {cleanItems.length > 0 && !leadImg && (
               <div style={{ marginTop: 48, borderTop: `1px solid ${hairline}`, paddingTop: 28, display: 'flex', flexDirection: 'column', gap: 16 }}>
                 {cleanItems.slice(0, 3).map((item, idx) => (
-                  <div key={idx} style={{ display: 'flex', gap: 18, alignItems: 'baseline', fontSize: 28, lineHeight: 1.45 }}>
-                    <span style={{ fontFamily: 'ui-monospace, monospace', fontSize: 22, color: accentHex, fontVariantNumeric: 'tabular-nums' }}>
+                  <div key={idx} style={{ display: 'flex', gap: 18, alignItems: 'baseline', fontSize: fs(28), lineHeight: 1.45 }}>
+                    <span style={{ fontFamily: 'ui-monospace, monospace', fontSize: fs(22), color: accentHex, fontVariantNumeric: 'tabular-nums' }}>
                       {String(idx + 1).padStart(2, '0')}
                     </span>
                     <span style={{ wordBreak: 'keep-all' }}>{truncateTextSmart(item, 56)}</span>
@@ -239,7 +251,7 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
                 }}
               />
               {leadImg.alt && leadImg.alt !== title && (
-                <figcaption style={{ marginTop: 14, fontSize: 22, color: mutedColor }}>
+                <figcaption style={{ marginTop: 14, fontSize: fs(22), color: mutedColor }}>
                   {truncateTextSmart(leadImg.alt, 60)}
                 </figcaption>
               )}
@@ -261,7 +273,7 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
             <h2
               style={{
                 fontFamily: headingFont,
-                fontSize: 42,
+                fontSize: fs(42),
                 fontWeight: 600,
                 color: accentHex,
                 lineHeight: 1.3,
@@ -285,7 +297,7 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
             <blockquote
               style={{
                 fontFamily: headingFont,
-                fontSize: verse.length > 120 ? 40 : verse.length > 70 ? 48 : 56,
+                fontSize: fs(verse.length > 120 ? 40 : verse.length > 70 ? 48 : 56),
                 lineHeight: 1.62,
                 fontStyle: 'italic',
                 margin: 0,
@@ -296,7 +308,7 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
               “{truncateTextSmart(verse, isTall ? 220 : 165)}”
             </blockquote>
             {citation && (
-              <div style={{ marginTop: 32, fontSize: 28, color: mutedColor, letterSpacing: '0.03em' }}>
+              <div style={{ marginTop: 32, fontSize: fs(28), color: mutedColor, letterSpacing: '0.03em' }}>
                 — {citation}
               </div>
             )}
@@ -306,10 +318,10 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
             <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
               {reflections.map((entry, idx) => (
                 <div key={idx} style={{ display: 'flex', gap: 20, alignItems: 'baseline' }}>
-                  <span style={{ fontFamily: 'ui-monospace, monospace', fontSize: 22, color: accentHex, fontVariantNumeric: 'tabular-nums' }}>
+                  <span style={{ fontFamily: 'ui-monospace, monospace', fontSize: fs(22), color: accentHex, fontVariantNumeric: 'tabular-nums' }}>
                     {String(idx + 1).padStart(2, '0')}
                   </span>
-                  <div style={{ fontSize: 28, lineHeight: 1.55, wordBreak: 'keep-all' }}>
+                  <div style={{ fontSize: fs(28), lineHeight: 1.55, wordBreak: 'keep-all' }}>
                     <strong style={{ fontWeight: 600 }}>{entry.label}</strong>
                     {entry.body ? <span style={{ color: mutedColor }}> · {truncateTextSmart(entry.body, 58)}</span> : null}
                   </div>
@@ -332,11 +344,11 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
       return (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 36 }}>
           <div style={{ borderBottom: `1px solid ${hairline}`, paddingBottom: 32 }}>
-            <h2 style={{ fontFamily: headingFont, fontSize: 64, fontWeight: 700, lineHeight: 1.2, margin: 0, wordBreak: 'keep-all' }}>
+            <h2 style={{ fontFamily: headingFont, fontSize: fs(64), fontWeight: 700, lineHeight: 1.2, margin: 0, wordBreak: 'keep-all' }}>
               {title}
             </h2>
             {subtitle && (
-              <p style={{ fontSize: 30, color: mutedColor, marginTop: 18, marginBottom: 0, lineHeight: 1.55, wordBreak: 'keep-all' }}>
+              <p style={{ fontSize: fs(30), color: mutedColor, marginTop: 18, marginBottom: 0, lineHeight: 1.55, wordBreak: 'keep-all' }}>
                 {subtitle}
               </p>
             )}
@@ -357,7 +369,7 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
                 <span
                   style={{
                     fontFamily: 'ui-monospace, monospace',
-                    fontSize: 30,
+                    fontSize: fs(30),
                     fontWeight: 600,
                     color: accentHex,
                     width: 48,
@@ -368,11 +380,11 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
                   {String(idx + 1).padStart(2, '0')}
                 </span>
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ fontSize: entries.length >= 5 ? 32 : 36, fontWeight: 600, lineHeight: 1.38, wordBreak: 'keep-all' }}>
+                  <div style={{ fontSize: fs(entries.length >= 5 ? 32 : 36), fontWeight: 600, lineHeight: 1.38, wordBreak: 'keep-all' }}>
                     {truncateTextSmart(stripMarkdownToPlainText(entry.label), 46)}
                   </div>
                   {entry.body && (
-                    <p style={{ fontSize: entries.length >= 5 ? 25 : 28, color: mutedColor, lineHeight: 1.58, margin: '8px 0 0', wordBreak: 'keep-all' }}>
+                    <p style={{ fontSize: fs(entries.length >= 5 ? 25 : 28), color: mutedColor, lineHeight: 1.58, margin: '8px 0 0', wordBreak: 'keep-all' }}>
                       {truncateTextSmart(stripMarkdownToPlainText(entry.body), 72)}
                     </p>
                   )}
@@ -407,11 +419,11 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
       return (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 36 }}>
           <div>
-            <h2 style={{ fontFamily: headingFont, fontSize: 58, fontWeight: 700, lineHeight: 1.2, margin: 0, wordBreak: 'keep-all' }}>
+            <h2 style={{ fontFamily: headingFont, fontSize: fs(58), fontWeight: 700, lineHeight: 1.2, margin: 0, wordBreak: 'keep-all' }}>
               {title}
             </h2>
             {subtitle && (
-              <p style={{ fontSize: 28, color: mutedColor, marginTop: 14, marginBottom: 0, wordBreak: 'keep-all' }}>
+              <p style={{ fontSize: fs(28), color: mutedColor, marginTop: 14, marginBottom: 0, wordBreak: 'keep-all' }}>
                 {subtitle}
               </p>
             )}
@@ -422,7 +434,7 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
               <div
                 style={{
                   fontFamily: 'ui-monospace, monospace',
-                  fontSize: 96,
+                  fontSize: fs(96),
                   fontWeight: 700,
                   lineHeight: 1.02,
                   color: accentHex,
@@ -433,7 +445,7 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
                 {hero.metric}
               </div>
               {hero.desc && (
-                <div style={{ fontSize: 32, marginTop: 18, lineHeight: 1.5, wordBreak: 'keep-all' }}>
+                <div style={{ fontSize: fs(32), marginTop: 18, lineHeight: 1.5, wordBreak: 'keep-all' }}>
                   {truncateTextSmart(hero.desc, 64)}
                 </div>
               )}
@@ -459,7 +471,7 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
                     <div
                       style={{
                         fontFamily: 'ui-monospace, monospace',
-                        fontSize: canonical === 'stewardship' ? 34 : 50,
+                        fontSize: fs(canonical === 'stewardship' ? 34 : 50),
                         fontWeight: 700,
                         color: textHex,
                         fontVariantNumeric: 'tabular-nums',
@@ -468,11 +480,11 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
                       {st.metric}
                     </div>
                     {canonical === 'stewardship' && st.desc && (
-                      <div style={{ fontSize: 28, color: mutedColor, textAlign: 'right' }}>{truncateTextSmart(st.desc, 36)}</div>
+                      <div style={{ fontSize: fs(28), color: mutedColor, textAlign: 'right' }}>{truncateTextSmart(st.desc, 36)}</div>
                     )}
                   </div>
                   {canonical !== 'stewardship' && st.desc && (
-                    <div style={{ fontSize: 26, color: mutedColor, marginTop: 10, lineHeight: 1.45, wordBreak: 'keep-all' }}>
+                    <div style={{ fontSize: fs(26), color: mutedColor, marginTop: 10, lineHeight: 1.45, wordBreak: 'keep-all' }}>
                       {truncateTextSmart(st.desc, 42)}
                     </div>
                   )}
@@ -497,11 +509,11 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
       return (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 36 }}>
           <div>
-            <h2 style={{ fontFamily: headingFont, fontSize: 56, fontWeight: 700, lineHeight: 1.2, margin: 0, wordBreak: 'keep-all' }}>
+            <h2 style={{ fontFamily: headingFont, fontSize: fs(56), fontWeight: 700, lineHeight: 1.2, margin: 0, wordBreak: 'keep-all' }}>
               {title}
             </h2>
             {subtitle && (
-              <p style={{ fontSize: 28, color: mutedColor, marginTop: 14, marginBottom: 0 }}>{subtitle}</p>
+              <p style={{ fontSize: fs(28), color: mutedColor, marginTop: 14, marginBottom: 0 }}>{subtitle}</p>
             )}
           </div>
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 30 }}>
@@ -511,8 +523,8 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
               return (
                 <div key={idx}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12, gap: 20 }}>
-                    <span style={{ fontSize: 30, fontWeight: 600, wordBreak: 'keep-all' }}>{pt.label}</span>
-                    <span style={{ fontFamily: 'ui-monospace, monospace', fontSize: 30, fontWeight: 700, color: idx === 0 ? accentHex : textHex, fontVariantNumeric: 'tabular-nums' }}>
+                    <span style={{ fontSize: fs(30), fontWeight: 600, wordBreak: 'keep-all' }}>{pt.label}</span>
+                    <span style={{ fontFamily: 'ui-monospace, monospace', fontSize: fs(30), fontWeight: 700, color: idx === 0 ? accentHex : textHex, fontVariantNumeric: 'tabular-nums' }}>
                       {valLabel}
                     </span>
                   </div>
@@ -562,10 +574,10 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
               </div>
             )}
             <div style={{ minWidth: 0 }}>
-              <h2 style={{ fontFamily: headingFont, fontSize: 48, fontWeight: 700, lineHeight: 1.24, margin: 0, wordBreak: 'keep-all' }}>
+              <h2 style={{ fontFamily: headingFont, fontSize: fs(48), fontWeight: 700, lineHeight: 1.24, margin: 0, wordBreak: 'keep-all' }}>
                 {title}
               </h2>
-              {subtitle && <div style={{ fontSize: 26, color: mutedColor, marginTop: 10 }}>{subtitle}</div>}
+              {subtitle && <div style={{ fontSize: fs(26), color: mutedColor, marginTop: 10 }}>{subtitle}</div>}
             </div>
           </div>
 
@@ -573,7 +585,7 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
             <blockquote
               style={{
                 fontFamily: headingFont,
-                fontSize: pullQuote.length > 90 ? 38 : 44,
+                fontSize: fs(pullQuote.length > 90 ? 38 : 44),
                 fontStyle: 'italic',
                 lineHeight: 1.58,
                 color: accentHex,
@@ -591,7 +603,7 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
           {restProse.length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
               {restProse.map((p, idx) => (
-                <p key={idx} style={{ fontSize: 29, lineHeight: 1.66, margin: 0, opacity: 0.88, wordBreak: 'keep-all' }}>
+                <p key={idx} style={{ fontSize: fs(29), lineHeight: 1.66, margin: 0, opacity: 0.88, wordBreak: 'keep-all' }}>
                   {truncateTextSmart(p, isTall ? 150 : 100)}
                 </p>
               ))}
@@ -608,10 +620,10 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
       return (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 28 }}>
           <div>
-            <h2 style={{ fontFamily: headingFont, fontSize: 52, fontWeight: 700, lineHeight: 1.22, margin: 0, wordBreak: 'keep-all' }}>
+            <h2 style={{ fontFamily: headingFont, fontSize: fs(52), fontWeight: 700, lineHeight: 1.22, margin: 0, wordBreak: 'keep-all' }}>
               {title}
             </h2>
-            {subtitle && <p style={{ fontSize: 26, color: mutedColor, marginTop: 12, marginBottom: 0 }}>{subtitle}</p>}
+            {subtitle && <p style={{ fontSize: fs(26), color: mutedColor, marginTop: 12, marginBottom: 0 }}>{subtitle}</p>}
           </div>
 
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 18, justifyContent: 'center' }}>
@@ -645,7 +657,7 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
               </div>
             )}
             {images.length > 3 && (
-              <div style={{ fontSize: 24, color: mutedColor, textAlign: 'right' }}>
+              <div style={{ fontSize: fs(24), color: mutedColor, textAlign: 'right' }}>
                 외 현장 사진 {images.length - 3}장 (웹 링크에서 전체 확인)
               </div>
             )}
@@ -664,10 +676,10 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
       return (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 36 }}>
           <div style={{ borderBottom: `1px solid ${hairline}`, paddingBottom: 28 }}>
-            <h2 style={{ fontFamily: headingFont, fontSize: 56, fontWeight: 700, lineHeight: 1.2, margin: 0, wordBreak: 'keep-all' }}>
+            <h2 style={{ fontFamily: headingFont, fontSize: fs(56), fontWeight: 700, lineHeight: 1.2, margin: 0, wordBreak: 'keep-all' }}>
               {title}
             </h2>
-            {subtitle && <p style={{ fontSize: 28, color: mutedColor, marginTop: 14, marginBottom: 0 }}>{subtitle}</p>}
+            {subtitle && <p style={{ fontSize: fs(28), color: mutedColor, marginTop: 14, marginBottom: 0 }}>{subtitle}</p>}
           </div>
 
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 28 }}>
@@ -685,7 +697,7 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
                 <div
                   style={{
                     fontFamily: 'ui-monospace, monospace',
-                    fontSize: 24,
+                    fontSize: fs(24),
                     fontWeight: 700,
                     color: accentHex,
                     width: canonical === 'timeline' ? 140 : 64,
@@ -698,13 +710,13 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
                     : String(idx + 1).padStart(2, '0')}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 33, fontWeight: 600, lineHeight: 1.35, wordBreak: 'keep-all' }}>
+                  <div style={{ fontSize: fs(33), fontWeight: 600, lineHeight: 1.35, wordBreak: 'keep-all' }}>
                     {canonical === 'timeline' && entry.body
                       ? truncateTextSmart(stripMarkdownToPlainText(entry.body), 58)
                       : truncateTextSmart(stripMarkdownToPlainText(entry.label), 44)}
                   </div>
                   {canonical !== 'timeline' && entry.body && (
-                    <p style={{ fontSize: 26, color: mutedColor, margin: '8px 0 0', lineHeight: 1.56, wordBreak: 'keep-all' }}>
+                    <p style={{ fontSize: fs(26), color: mutedColor, margin: '8px 0 0', lineHeight: 1.56, wordBreak: 'keep-all' }}>
                       {truncateTextSmart(stripMarkdownToPlainText(entry.body), 70)}
                     </p>
                   )}
@@ -725,7 +737,7 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
           <h2
             style={{
               fontFamily: headingFont,
-              fontSize: title.length > 26 ? 50 : 58,
+              fontSize: fs(title.length > 26 ? 50 : 58),
               fontWeight: 700,
               lineHeight: 1.22,
               margin: 0,
@@ -736,7 +748,7 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
             {title}
           </h2>
           {subtitle && (
-            <p style={{ fontSize: 28, color: mutedColor, marginTop: 14, marginBottom: 0, lineHeight: 1.52, wordBreak: 'keep-all' }}>
+            <p style={{ fontSize: fs(28), color: mutedColor, marginTop: 14, marginBottom: 0, lineHeight: 1.52, wordBreak: 'keep-all' }}>
               {subtitle}
             </p>
           )}
@@ -762,7 +774,7 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
             <p
               key={idx}
               style={{
-                fontSize: leadImg ? 29 : 33,
+                fontSize: fs(leadImg ? 29 : 33),
                 lineHeight: 1.66,
                 margin: 0,
                 opacity: 0.9,
@@ -777,7 +789,7 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
             <blockquote
               style={{
                 fontFamily: headingFont,
-                fontSize: 32,
+                fontSize: fs(32),
                 fontStyle: 'italic',
                 color: accentHex,
                 padding: '22px 0',
@@ -798,10 +810,10 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
                 const pair = parseEntryPair(item);
                 return (
                   <div key={idx} style={{ display: 'flex', alignItems: 'baseline', gap: 22 }}>
-                    <span style={{ fontFamily: 'ui-monospace, monospace', fontSize: 22, color: accentHex, flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
+                    <span style={{ fontFamily: 'ui-monospace, monospace', fontSize: fs(22), color: accentHex, flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
                       {String(idx + 1).padStart(2, '0')}
                     </span>
-                    <div style={{ fontSize: leadImg ? 27 : 31, lineHeight: 1.52, wordBreak: 'keep-all' }}>
+                    <div style={{ fontSize: fs(leadImg ? 27 : 31), lineHeight: 1.52, wordBreak: 'keep-all' }}>
                       {pair.body ? (
                         <>
                           <strong style={{ fontWeight: 600 }}>{pair.label}</strong>
@@ -829,7 +841,7 @@ export const MobileCardRenderer: React.FC<MobileCardRendererProps> = React.memo(
                     gap: 20,
                     padding: '16px 0',
                     borderBottom: `1px solid ${hairline}`,
-                    fontSize: 26,
+                    fontSize: fs(26),
                     fontVariantNumeric: 'tabular-nums',
                   }}
                 >

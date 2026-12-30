@@ -8,7 +8,6 @@ import {
   Trash2,
   ArrowUp,
   ArrowDown,
-  Palette,
   Grid2x2,
 } from 'lucide-react';
 import { SlideData, SlideTheme, ThemeId, CuratedFontSetId } from '../../types';
@@ -29,8 +28,6 @@ export interface SlideNavigatorBarProps {
   onMoveSlideUp: (idx: number) => void;
   onMoveSlideDown: (idx: number) => void;
   onOpenSlideSorter?: () => void;
-  isStyleOpen: boolean;
-  onToggleStyle: () => void;
 }
 
 export const SlideNavigatorBar: React.FC<SlideNavigatorBarProps> = ({
@@ -47,8 +44,6 @@ export const SlideNavigatorBar: React.FC<SlideNavigatorBarProps> = ({
   onMoveSlideUp,
   onMoveSlideDown,
   onOpenSlideSorter,
-  isStyleOpen,
-  onToggleStyle,
 }) => {
   const [isListOpen, setIsListOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -277,23 +272,6 @@ export const SlideNavigatorBar: React.FC<SlideNavigatorBarProps> = ({
         >
           <Trash2 className="w-4 h-4 shrink-0" strokeWidth={1.8} />
           <span className="hidden md:inline">삭제</span>
-        </button>
-
-        <span className="hidden sm:inline-block h-5 w-px bg-[var(--studio-border-strong)] mx-1" aria-hidden="true" />
-
-        <button
-          type="button"
-          onClick={onToggleStyle}
-          aria-pressed={isStyleOpen}
-          className={`h-10 px-3.5 rounded-[4px] border text-[13.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
-            isStyleOpen
-              ? 'border-[var(--studio-accent)] bg-[var(--studio-surface-hover)] text-[var(--studio-accent)]'
-              : 'border-[var(--studio-border-strong)] bg-[var(--studio-surface)] hover:border-[var(--studio-accent)] text-[var(--studio-ink)]'
-          }`}
-          title="슬라이드 테마 · 서체 · 색조 · 배경 · 전환 효과"
-        >
-          <Palette className="w-4 h-4 shrink-0" strokeWidth={1.8} />
-          <span className="hidden lg:inline">스타일 · 배경</span>
         </button>
       </div>
     </div>

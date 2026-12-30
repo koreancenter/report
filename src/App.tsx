@@ -19,7 +19,6 @@ import { SlideNavigatorBar } from './components/builder/SlideNavigatorBar';
 import { LayoutPickerPane } from './components/builder/LayoutPickerPane';
 import { SlideFieldEditorPane } from './components/builder/SlideFieldEditorPane';
 import { InsertMiniDock, InsertMiniDockTool } from './components/builder/InsertMiniDock';
-import { StyleSettingsPopover } from './components/builder/StyleSettingsPopover';
 import { SlideRenderer } from './components/SlideRenderer';
 import { MobileCardRenderer } from './components/MobileCardRenderer';
 import { Viewer } from './components/Viewer';
@@ -127,7 +126,6 @@ export default function App() {
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState<boolean>(false);
   const [isSlideSorterOpen, setIsSlideSorterOpen] = useState<boolean>(false);
   const [isProjectLibraryOpen, setIsProjectLibraryOpen] = useState<boolean>(false);
-  const [isStylePopoverOpen, setIsStylePopoverOpen] = useState<boolean>(false);
   const [activeInsertTool, setActiveInsertTool] = useState<InsertMiniDockTool>(null);
   const [isFocusReadMode, setIsFocusReadMode] = useState<boolean>(false);
   const [mobilePaneTab, setMobilePaneTab] = useState<MobilePaneTab>('edit');
@@ -551,7 +549,6 @@ export default function App() {
   const resetWorkspaceToSandbox = useCallback(() => {
     enterGuestSandbox();
     setActiveInsertTool(null);
-    setIsStylePopoverOpen(false);
     setTransitionDuration(0.3);
     setUiFontScale(1);
     setCustomAccentColor(null);
@@ -1280,8 +1277,6 @@ export default function App() {
                 onMoveSlideUp={handleMoveSlideUp}
                 onMoveSlideDown={handleMoveSlideDown}
                 onOpenSlideSorter={() => setIsSlideSorterOpen(true)}
-                isStyleOpen={isStylePopoverOpen}
-                onToggleStyle={() => setIsStylePopoverOpen((prev) => !prev)}
               />
             )}
 
@@ -1504,6 +1499,7 @@ export default function App() {
                               masterConfig={displayMasterConfig}
                               fontSetId={activeFontSetId}
                               activeAccentHex={activeAccentHex}
+                              slideFontScale={slideFontScale}
                             />
                           </div>
                         </div>
@@ -1707,14 +1703,37 @@ export default function App() {
               </div>
             </main>
 
-            {/* 4. Simplified Bottom Mini Dock (내 사진 · 아이콘 · 표·차트 · 도형) */}
+            {/* 4. Icon-Only Bottom Dock (4 Insert Tools + 6 Style Tools) */}
             {!isFullscreen && !isFocusReadMode && (
               <InsertMiniDock
                 activeTool={activeInsertTool}
                 onChangeActiveTool={setActiveInsertTool}
                 activeSlide={activeSlide}
+                slidesCount={slides.length}
+                currentThemeId={activeCanvasThemeId}
                 currentTheme={currentTheme}
+                customThemes={customThemes}
+                onChangeTheme={handleChangeTheme}
+                onOpenCustomThemeModal={handleOpenCustomThemeModal}
+                onDeleteCustomTheme={handleDeleteCustomTheme}
+                currentFontSetId={activeFontSetId}
+                onChangeFontSet={handleChangeFontSet}
+                customAccentColor={customAccentColor || undefined}
                 activeAccentHex={activeAccentHex}
+                onChangeAccentColor={handleChangeAccentColor}
+                onUpdateSlideBackground={handleUpdateSlideBackground}
+                onApplyBackgroundToAllSlides={handleApplyBackgroundToAllSlides}
+                onResetAllBackgrounds={handleResetAllBackgrounds}
+                transitionEffect={exportConfig.transition}
+                onChangeTransitionEffect={(effect) =>
+                  setExportConfig((prev) => ({ ...prev, transition: effect }))
+                }
+                transitionDuration={transitionDuration}
+                onChangeTransitionDuration={handleChangeTransitionDuration}
+                slideFontScale={slideFontScale}
+                onChangeSlideFontScale={handleChangeSlideFontScale}
+                uiFontScale={uiFontScale}
+                onChangeUiFontScale={handleChangeUiFontScale}
                 isGuestSession={isGuestSession}
                 onInsertIcon={handleInsertIconFromDock}
                 onInsertImage={handleInsertImageToCurrentSlide}
@@ -1727,37 +1746,6 @@ export default function App() {
                 tableSortState={activeSlideSortState}
               />
             )}
-
-            {/* Style / Theme / Typography / Background / Transition / Scale Popover */}
-            <StyleSettingsPopover
-              isOpen={isStylePopoverOpen}
-              onClose={() => setIsStylePopoverOpen(false)}
-              activeSlide={activeSlide}
-              slidesCount={slides.length}
-              currentThemeId={activeCanvasThemeId}
-              currentTheme={currentTheme}
-              customThemes={customThemes}
-              onChangeTheme={handleChangeTheme}
-              onOpenCustomThemeModal={handleOpenCustomThemeModal}
-              onDeleteCustomTheme={handleDeleteCustomTheme}
-              currentFontSetId={activeFontSetId}
-              onChangeFontSet={handleChangeFontSet}
-              customAccentColor={customAccentColor || undefined}
-              onChangeAccentColor={handleChangeAccentColor}
-              onUpdateSlideBackground={handleUpdateSlideBackground}
-              onApplyBackgroundToAllSlides={handleApplyBackgroundToAllSlides}
-              onResetAllBackgrounds={handleResetAllBackgrounds}
-              transitionEffect={exportConfig.transition}
-              onChangeTransitionEffect={(effect) =>
-                setExportConfig((prev) => ({ ...prev, transition: effect }))
-              }
-              transitionDuration={transitionDuration}
-              onChangeTransitionDuration={handleChangeTransitionDuration}
-              slideFontScale={slideFontScale}
-              onChangeSlideFontScale={handleChangeSlideFontScale}
-              uiFontScale={uiFontScale}
-              onChangeUiFontScale={handleChangeUiFontScale}
-            />
 
             {/* Modals */}
             <ModalHub
