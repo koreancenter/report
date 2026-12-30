@@ -14,12 +14,19 @@ import {
   Sparkles,
   ZoomIn,
   ZoomOut,
+  Wand2,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Header } from './components/Header';
 import { LayoutPickerPane } from './components/builder/LayoutPickerPane';
 import { SlideFieldEditorPane } from './components/builder/SlideFieldEditorPane';
 import { InsertMiniDock, InsertMiniDockTool } from './components/builder/InsertMiniDock';
+import { SmartLayoutBar } from './components/builder/SmartLayoutBar';
+import {
+  SmartLayoutCandidate,
+  getSmartLayoutCandidates,
+  buildSmartLayoutPreviewSlide,
+} from './utils/smartLayoutRecommender';
 import { SlideRenderer } from './components/SlideRenderer';
 import { MobileCardRenderer } from './components/MobileCardRenderer';
 import { Viewer } from './components/Viewer';
@@ -1033,6 +1040,149 @@ export default function App() {
       ? { colIdx: tableSortState.colIdx, direction: tableSortState.direction }
       : null;
 
+  // Smart Layout non-destructive preview session (always converts from immutable original snapshot)
+  const [smartLayoutSession, setSmartLayoutSession] = useState<{
+    slideIdx: number;
+    originalSlide: SlideData;
+    candidates: SmartLayoutCandidate[];
+    candidateIdx: number;
+  } | null>(null);
+
+  const isSmartLayoutActive = Boolean(
+    smartLayoutSession &&
+      smartLayoutSession.slideIdx === currentSlideIdx &&
+      !isFullscreen &&
+      !isFocusReadMode &&
+      smartLayoutSession.candidates.length > 0
+  );
+
+  const smartLayoutCandidate = isSmartLayoutActive
+    ? smartLayoutSession!.candidates[smartLayoutSession!.candidateIdx]
+    : null;
+
+  const smartLayoutPreviewRawSlide = useMemo(() => {
+    if (!isSmartLayoutActive || !smartLayoutSession || !smartLayoutCandidate) return null;
+    return buildSmartLayoutPreviewSlide(
+      smartLayoutSession.originalSlide,
+      smartLayoutCandidate.id
+    );
+  }, [isSmartLayoutActive, smartLayoutSession, smartLayoutCandidate]);
+
+  const effectiveActiveSlide = useMemo(() => {
+    if (!smartLayoutPreviewRawSlide) return activeSlide;
+    return applyMissionSecurityToSlides([smartLayoutPreviewRawSlide], securityConfig)[0] || activeSlide;
+  }, [smartLayoutPreviewRawSlide, activeSlide, securityConfig]);
+
+  // Cancel Smart Layout session safely if user navigates away or enters fullscreen/focus mode
+  useEffect(() => {
+    if (!smartLayoutSession) return;
+    const currentSlideAtIdx = slides[smartLayoutSession.slideIdx];
+    if (
+      currentSlideIdx !== smartLayoutSession.slideIdx ||
+      isFullscreen ||
+      isFocusReadMode ||
+      !currentSlideAtIdx ||
+      currentSlideAtIdx.id !== smartLayoutSession.originalSlide.id
+    ) {
+      setSmartLayoutSession(null);
+    }
+  }, [smartLayoutSession, currentSlideIdx, isFullscreen, isFocusReadMode, slides]);
+
+  const handleSmartLayoutCancel = useCallback(() => {
+    setSmartLayoutSession(null);
+  }, []);
+
+  const handleSmartLayoutNext = useCallback(() => {
+    setSmartLayoutSession((prev) =>
+      prev && prev.candidates.length > 0
+        ? { ...prev, candidateIdx: (prev.candidateIdx + 1) % prev.candidates.length }
+        : prev
+    );
+  }, []);
+
+  const handleSmartLayoutPrev = useCallback(() => {
+    setSmartLayoutSession((prev) =>
+      prev && prev.candidates.length > 0
+        ? {
+            ...prev,
+            candidateIdx: (prev.candidateIdx - 1 + prev.candidates.length) % prev.candidates.length,
+          }
+        : prev
+    );
+  }, []);
+
+  const handleSmartLayoutTrigger = useCallback(() => {
+    if (!rawActiveSlide) return;
+    if (isSmartLayoutActive) {
+      handleSmartLayoutNext();
+      return;
+    }
+    const candidates = getSmartLayoutCandidates(rawActiveSlide);
+    if (candidates.length === 0) {
+      addToast('info', '현재 내용에 더 잘 맞는 다른 레이아웃을 찾지 못했습니다.', '스마트 레이아웃');
+      return;
+    }
+    setMobilePaneTab('preview');
+    setSmartLayoutSession({
+      slideIdx: currentSlideIdx,
+      originalSlide: rawActiveSlide,
+      candidates,
+      candidateIdx: 0,
+    });
+  }, [rawActiveSlide, isSmartLayoutActive, handleSmartLayoutNext, addToast, currentSlideIdx]);
+
+  const handleSmartLayoutConfirm = useCallback(() => {
+    if (!smartLayoutPreviewRawSlide || !smartLayoutCandidate) {
+      setSmartLayoutSession(null);
+      return;
+    }
+    const chosenName = smartLayoutCandidate.nameKo;
+    const finalSlide = smartLayoutPreviewRawSlide;
+    setSmartLayoutSession(null);
+    updateCurrentSlide(() => finalSlide);
+    addToast('success', `'${chosenName}' 레이아웃으로 확정되었습니다.`, '스마트 레이아웃');
+  }, [smartLayoutPreviewRawSlide, smartLayoutCandidate, updateCurrentSlide, addToast]);
+
+  // Keyboard shortcuts while Smart Layout preview bar is active
+  useEffect(() => {
+    if (!isSmartLayoutActive) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+      if (isTyping) return;
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        e.stopPropagation();
+        handleSmartLayoutNext();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        e.stopPropagation();
+        handleSmartLayoutPrev();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        handleSmartLayoutConfirm();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        handleSmartLayoutCancel();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [
+    isSmartLayoutActive,
+    handleSmartLayoutNext,
+    handleSmartLayoutPrev,
+    handleSmartLayoutConfirm,
+    handleSmartLayoutCancel,
+  ]);
+
   const generatedHtml = useMemo(
     () =>
       generateSingleHtmlCode(
@@ -1335,6 +1485,7 @@ export default function App() {
                   <LayoutPickerPane
                     activeLayoutId={rawActiveSlide?.layoutPreset || rawActiveSlide?.type}
                     onSelectLayout={(layoutId) => {
+                      setSmartLayoutSession(null);
                       handleApplyLayoutToCurrent(layoutId);
                       setMobilePaneTab('edit');
                     }}
@@ -1353,7 +1504,10 @@ export default function App() {
                     slide={rawActiveSlide}
                     slideIndex={currentSlideIdx}
                     totalSlides={slides.length}
-                    onUpdateSlide={updateCurrentSlide}
+                    onUpdateSlide={(updater) => {
+                      if (smartLayoutSession) setSmartLayoutSession(null);
+                      updateCurrentSlide(updater);
+                    }}
                     onOpenImageDock={() => setActiveInsertTool('image')}
                     onRegisterInsertIconHandler={handleRegisterFieldIconHandler}
                   />
@@ -1373,9 +1527,26 @@ export default function App() {
                 {/* Compact Preview Toolbar (44px aligned across all 3 panes) */}
                 {!isFullscreen && !isFocusReadMode && (
                   <div className="h-[44px] px-3 bg-[var(--studio-surface)] border-b border-[var(--studio-border)] flex items-center justify-between gap-2 shrink-0 select-none">
-                    <span className="text-[13px] font-bold text-[var(--studio-ink)] truncate hidden sm:inline">
-                      미리보기
-                    </span>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-[13px] font-bold text-[var(--studio-ink)] truncate hidden sm:inline">
+                        미리보기
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleSmartLayoutTrigger}
+                        disabled={!rawActiveSlide}
+                        aria-pressed={isSmartLayoutActive}
+                        title="현재 내용을 유지하며 잘 맞는 레이아웃을 순서대로 미리 봅니다"
+                        className={`h-8 px-2.5 rounded-[4px] border text-[12px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                          isSmartLayoutActive
+                            ? 'border-[var(--studio-accent)] bg-[var(--studio-accent)] text-[var(--studio-accent-ink)]'
+                            : 'border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)] text-[var(--studio-ink)] hover:border-[var(--studio-accent)] hover:bg-[var(--studio-surface-hover)]'
+                        }`}
+                      >
+                        <Wand2 className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                        <span>스마트 레이아웃</span>
+                      </button>
+                    </div>
                     <div className="flex items-center gap-1.5 shrink-0 ml-auto">
                       {/* Preview Zoom Controls */}
                       <div
@@ -1467,6 +1638,19 @@ export default function App() {
                   </div>
                 )}
 
+                {/* Smart Layout Confirm / Cancel Mini Bar (docked above stage, clears bottom floating dock) */}
+                {isSmartLayoutActive && smartLayoutSession && smartLayoutCandidate && (
+                  <SmartLayoutBar
+                    currentIndex={smartLayoutSession.candidateIdx}
+                    totalCount={smartLayoutSession.candidates.length}
+                    layoutName={smartLayoutCandidate.nameKo}
+                    onPrev={handleSmartLayoutPrev}
+                    onNext={handleSmartLayoutNext}
+                    onConfirm={handleSmartLayoutConfirm}
+                    onCancel={handleSmartLayoutCancel}
+                  />
+                )}
+
                 {/* Stage Area */}
                 <div
                   ref={previewContainerRef}
@@ -1515,7 +1699,7 @@ export default function App() {
                     onExitFullscreen={toggleFullscreen}
                   />
 
-                  {activeSlide ? (
+                  {effectiveActiveSlide ? (
                     viewerOrientation === '9:16' ? (
                       <div className="m-auto shrink-0 flex flex-col items-center justify-center gap-2">
                         <div
@@ -1546,7 +1730,7 @@ export default function App() {
                             }}
                           >
                             <MobileCardRenderer
-                              slide={activeSlide}
+                              slide={effectiveActiveSlide}
                               currentTheme={currentTheme}
                               cardIndex={currentSlideIdx}
                               totalCards={displaySlides.length}
@@ -1603,7 +1787,7 @@ export default function App() {
                           {exportConfig.transition === 'none' ? (
                             <div key={currentSlideIdx} className="absolute inset-0">
                               <SlideRenderer
-                                slide={activeSlide}
+                                slide={effectiveActiveSlide}
                                 currentTheme={currentTheme}
                                 slideIndex={currentSlideIdx}
                                 totalSlides={displaySlides.length}
@@ -1615,7 +1799,7 @@ export default function App() {
                                 fontSetId={activeFontSetId}
                                 slideFontScale={slideFontScale}
                                 onUpdateTextScale={handleUpdateTextScale}
-                                editable={!isFullscreen && !isPlaying && !securityConfig.enabled}
+                                editable={!isFullscreen && !isPlaying && !securityConfig.enabled && !isSmartLayoutActive}
                                 onInlineEdit={handleInlineEditSlideText}
                                 tableSortable={isTableSortable || Boolean(activeSlide?.tableSortable)}
                                 tableSortState={activeSlideSortState}
@@ -1650,7 +1834,7 @@ export default function App() {
                                 className="absolute inset-0"
                               >
                                 <SlideRenderer
-                                  slide={activeSlide}
+                                  slide={effectiveActiveSlide}
                                   currentTheme={currentTheme}
                                   slideIndex={currentSlideIdx}
                                   totalSlides={displaySlides.length}
@@ -1662,7 +1846,7 @@ export default function App() {
                                   fontSetId={activeFontSetId}
                                   slideFontScale={slideFontScale}
                                   onUpdateTextScale={handleUpdateTextScale}
-                                  editable={!isFullscreen && !isPlaying && !securityConfig.enabled}
+                                  editable={!isFullscreen && !isPlaying && !securityConfig.enabled && !isSmartLayoutActive}
                                   onInlineEdit={handleInlineEditSlideText}
                                   tableSortable={isTableSortable || Boolean(activeSlide?.tableSortable)}
                                   tableSortState={activeSlideSortState}
