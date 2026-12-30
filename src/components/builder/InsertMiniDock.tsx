@@ -396,10 +396,10 @@ export const InsertMiniDock: React.FC<InsertMiniDockProps> = ({
         title={item.title}
         aria-label={item.label}
         aria-pressed={isActive}
-        className={`w-[44px] h-[44px] rounded-[6px] border inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+        className={`w-[40px] h-[40px] rounded-[7px] border inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
           isActive
             ? 'border-[var(--studio-accent)] bg-[var(--studio-accent)] text-[var(--studio-accent-ink)]'
-            : 'border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)] text-[var(--studio-ink)] hover:border-[var(--studio-accent)] hover:bg-[var(--studio-surface-hover)]'
+            : 'border-[var(--studio-border)] bg-[var(--studio-surface-alt)] text-[var(--studio-ink)] hover:border-[var(--studio-accent)] hover:bg-[var(--studio-surface-hover)]'
         }`}
       >
         {item.icon}
@@ -416,7 +416,7 @@ export const InsertMiniDock: React.FC<InsertMiniDockProps> = ({
   return (
     <div
       ref={containerRef}
-      className="relative shrink-0 bg-[var(--studio-surface)] border-t border-[var(--studio-border-strong)] z-40"
+      className="absolute bottom-2.5 left-1/2 -translate-x-1/2 max-w-[calc(100vw-24px)] z-40 pointer-events-auto"
     >
       {/* Floating Popover Drawer directly above the bottom dock — fixed height prevents vertical jumping */}
       {activeTool && activeMeta && (
@@ -777,14 +777,14 @@ export const InsertMiniDock: React.FC<InsertMiniDockProps> = ({
         </div>
       )}
 
-      {/* Centered Icon-Only Bottom Dock (4 Insert Tools + 6 Style Tools) — fixed height prevents vertical jitter */}
+      {/* Centered Floating Icon-Only Bottom Dock (4 Insert Tools + 6 Style Tools) — fixed height prevents vertical jitter */}
       <div
         role="toolbar"
         aria-label="슬라이드 도구 독"
-        className="h-[60px] px-3 flex items-center justify-center gap-1.5 sm:gap-2 overflow-x-auto overflow-y-hidden luxury-stealth-scroll"
+        className="h-[50px] px-2 flex items-center justify-center gap-1 rounded-[10px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface)]/92 backdrop-blur-md shadow-[0_8px_28px_rgba(0,0,0,0.16)] overflow-x-auto overflow-y-hidden luxury-stealth-scroll"
       >
         {INSERT_DOCK_ITEMS.map(renderDockButton)}
-        <span className="h-[24px] w-px bg-[var(--studio-border-strong)] mx-1 sm:mx-2 shrink-0" aria-hidden="true" />
+        <span className="h-[22px] w-px bg-[var(--studio-border-strong)] mx-1 shrink-0" aria-hidden="true" />
         {STYLE_DOCK_ITEMS.map(renderDockButton)}
       </div>
     </div>

@@ -17,7 +17,6 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Header } from './components/Header';
-import { SlideNavigatorBar } from './components/builder/SlideNavigatorBar';
 import { LayoutPickerPane } from './components/builder/LayoutPickerPane';
 import { SlideFieldEditorPane } from './components/builder/SlideFieldEditorPane';
 import { InsertMiniDock, InsertMiniDockTool } from './components/builder/InsertMiniDock';
@@ -1163,7 +1162,7 @@ export default function App() {
       <div
         data-studio-theme={effectiveStudioThemeId}
         data-studio-tone={effectiveStudioThemeDef.tone}
-        className="app-workspace-layout flex flex-col h-screen w-full bg-[var(--studio-bg)] text-[var(--studio-ink)] overflow-hidden font-sans transition-colors duration-200"
+        className="relative app-workspace-layout flex flex-col h-screen w-full bg-[var(--studio-bg)] text-[var(--studio-ink)] overflow-hidden font-sans transition-colors duration-200"
       >
         {!isAuthenticated ? (
           <>
@@ -1276,15 +1275,8 @@ export default function App() {
                 onOpenProjectLibrary={() => setIsProjectLibraryOpen(true)}
                 decksCount={decks.length || 1}
                 onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
-              />
-            )}
-
-            {/* 2. Top Slide Navigator Bar (Replaces old Outline Sidebar) */}
-            {!isFocusReadMode && !isFullscreen && (
-              <SlideNavigatorBar
                 slides={slides}
                 previewSlides={displaySlides}
-                currentSlideIdx={currentSlideIdx}
                 currentThemeId={activeCanvasThemeId}
                 currentTheme={currentTheme}
                 currentFontSetId={activeFontSetId}
@@ -1325,15 +1317,15 @@ export default function App() {
               </div>
             )}
 
-            {/* 3. Main 3-Split Workspace: Layouts 20% | Field Editor 40% | Live Preview 40% */}
+            {/* 3. Main 3-Split Workspace: Layouts 156px | Field Editor 45% | Live Preview 55% */}
             <main
               className={`flex-1 min-h-0 overflow-hidden ${
                 isFullscreen || isFocusReadMode
                   ? 'flex'
-                  : 'grid grid-cols-1 lg:grid-cols-[20%_40%_40%]'
+                  : 'grid grid-cols-1 lg:grid-cols-[156px_minmax(0,9fr)_minmax(0,11fr)]'
               }`}
             >
-              {/* Pane 1 (20%): Slide Layout Picker (30 Layouts) */}
+              {/* Pane 1 (156px): Slide Layout Picker (Single Column) */}
               {!isFullscreen && !isFocusReadMode && (
                 <div
                   className={`min-h-0 min-w-0 h-full overflow-hidden ${
@@ -1350,7 +1342,7 @@ export default function App() {
                 </div>
               )}
 
-              {/* Pane 2 (40%): MS Access–Style Structured Field Form Editor */}
+              {/* Pane 2 (45%): MS Access–Style Structured Field Form Editor */}
               {!isFullscreen && !isFocusReadMode && (
                 <div
                   className={`min-h-0 min-w-0 h-full overflow-hidden ${
@@ -1368,7 +1360,7 @@ export default function App() {
                 </div>
               )}
 
-              {/* Pane 3 (40%): Live Slide Preview Stage */}
+              {/* Pane 3 (55%): Live Slide Preview Stage */}
               <div
                 className={`min-h-0 min-w-0 h-full flex-col overflow-hidden relative bg-[var(--studio-stage-bg)] ${
                   isFullscreen || isFocusReadMode
@@ -1378,10 +1370,10 @@ export default function App() {
                     : 'hidden lg:flex'
                 }`}
               >
-                {/* Compact Preview Toolbar */}
+                {/* Compact Preview Toolbar (44px aligned across all 3 panes) */}
                 {!isFullscreen && !isFocusReadMode && (
-                  <div className="min-h-11 py-1.5 px-3 sm:px-4 bg-[var(--studio-surface)] border-b border-[var(--studio-border)] flex items-center justify-between gap-2 shrink-0 select-none">
-                    <span className="text-[13.5px] font-bold text-[var(--studio-ink)] truncate hidden sm:inline">
+                  <div className="h-[44px] px-3 bg-[var(--studio-surface)] border-b border-[var(--studio-border)] flex items-center justify-between gap-2 shrink-0 select-none">
+                    <span className="text-[13px] font-bold text-[var(--studio-ink)] truncate hidden sm:inline">
                       미리보기
                     </span>
                     <div className="flex items-center gap-1.5 shrink-0 ml-auto">

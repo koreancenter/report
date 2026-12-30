@@ -564,7 +564,7 @@ export const SlideFieldEditorPane: React.FC<SlideFieldEditorPaneProps> = ({
             {columns.slice(0, Math.max(targetCount, columns.length)).map((col, colIdx) => (
               <div
                 key={colIdx}
-                className="p-3.5 rounded-[6px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)] space-y-2.5"
+                className="p-2.5 rounded-[5px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)] space-y-2"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[12.5px] font-bold text-[var(--studio-accent)]">
@@ -928,50 +928,43 @@ export const SlideFieldEditorPane: React.FC<SlideFieldEditorPaneProps> = ({
       aria-label="슬라이드 내용 입력 폼"
       className="h-full min-h-0 flex flex-col bg-[var(--studio-bg)] border-r border-[var(--studio-border)]"
     >
-      {/* Pane Header: Layout name + Minimal Formatting Bar */}
-      <div className="px-4 sm:px-5 pt-3.5 pb-3 border-b border-[var(--studio-border)] bg-[var(--studio-surface)] shrink-0 space-y-2.5">
-        <div className="flex items-baseline justify-between gap-2">
-          <div className="min-w-0">
-            <h2 className="text-[16px] font-bold text-[var(--studio-ink)] truncate">
-              {spec.nameKo}
-            </h2>
-            <p className="text-[12.5px] text-[var(--studio-ink-muted)] truncate mt-0.5">
-              {spec.description}
-            </p>
-          </div>
-          <span className="text-[12.5px] font-mono tabular-nums font-semibold text-[var(--studio-accent)] shrink-0">
-            {String(slideIndex + 1).padStart(2, '0')} / {String(totalSlides).padStart(2, '0')}
-          </span>
-        </div>
+      {/* Single-Row Compact Header: Layout Title + Minimal Formatting Bar (44px) */}
+      <div className="h-[44px] px-3 sm:px-3.5 border-b border-[var(--studio-border)] bg-[var(--studio-surface)] shrink-0 flex items-center justify-between gap-2 overflow-x-auto luxury-stealth-scroll">
+        <h2
+          className="text-[14px] font-bold text-[var(--studio-ink)] truncate min-w-0 shrink"
+          title={spec.description}
+        >
+          {spec.nameKo}
+        </h2>
 
         {/* Minimal Formatting Buttons */}
         <div
           role="toolbar"
           aria-label="글자 서식 도구"
-          className="flex flex-wrap items-center gap-1.5"
+          className="flex items-center gap-1 shrink-0"
         >
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => wrapSelection('**')}
             title="선택한 글자 굵게"
-            className="h-9 px-2.5 rounded-[4px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)] hover:border-[var(--studio-accent)] text-[13px] font-bold text-[var(--studio-ink)] inline-flex items-center gap-1 cursor-pointer"
+            aria-label="굵게"
+            className="w-7 h-7 rounded-[4px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)] hover:border-[var(--studio-accent)] text-[var(--studio-ink)] inline-flex items-center justify-center cursor-pointer shrink-0"
           >
-            <Bold className="w-3.5 h-3.5" strokeWidth={2.4} />
-            <span>굵게</span>
+            <Bold className="w-3.5 h-3.5" strokeWidth={2.5} />
           </button>
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => wrapSelection('*')}
             title="선택한 글자 기울임"
-            className="h-9 px-2.5 rounded-[4px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)] hover:border-[var(--studio-accent)] text-[13px] font-medium text-[var(--studio-ink)] inline-flex items-center gap-1 cursor-pointer"
+            aria-label="기울임"
+            className="w-7 h-7 rounded-[4px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)] hover:border-[var(--studio-accent)] text-[var(--studio-ink)] inline-flex items-center justify-center cursor-pointer shrink-0"
           >
             <Italic className="w-3.5 h-3.5" strokeWidth={2} />
-            <span>기울임</span>
           </button>
 
-          <span className="h-5 w-px bg-[var(--studio-border-strong)] mx-0.5" aria-hidden="true" />
+          <span className="h-4 w-px bg-[var(--studio-border-strong)] mx-0.5 shrink-0" aria-hidden="true" />
 
           {(
             [
@@ -985,8 +978,9 @@ export const SlideFieldEditorPane: React.FC<SlideFieldEditorPaneProps> = ({
               type="button"
               onClick={() => onUpdateSlide((prev) => ({ ...prev, align: a.id }))}
               title={`${a.label} 정렬`}
+              aria-label={`${a.label} 정렬`}
               aria-pressed={currentAlign === a.id}
-              className={`w-9 h-9 rounded-[4px] border inline-flex items-center justify-center cursor-pointer transition-colors ${
+              className={`w-7 h-7 rounded-[4px] border inline-flex items-center justify-center cursor-pointer transition-colors shrink-0 ${
                 currentAlign === a.id
                   ? 'border-[var(--studio-accent)] bg-[var(--studio-accent)] text-[var(--studio-accent-ink)]'
                   : 'border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)] text-[var(--studio-ink-secondary)] hover:text-[var(--studio-ink)]'
@@ -996,7 +990,7 @@ export const SlideFieldEditorPane: React.FC<SlideFieldEditorPaneProps> = ({
             </button>
           ))}
 
-          <span className="h-5 w-px bg-[var(--studio-border-strong)] mx-0.5" aria-hidden="true" />
+          <span className="h-4 w-px bg-[var(--studio-border-strong)] mx-0.5 shrink-0" aria-hidden="true" />
 
           <select
             aria-label="글자 크기"
@@ -1007,19 +1001,19 @@ export const SlideFieldEditorPane: React.FC<SlideFieldEditorPaneProps> = ({
                 fontSize: e.target.value as SlideData['fontSize'],
               }))
             }
-            className="h-9 px-2.5 rounded-[4px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)] text-[13px] font-semibold text-[var(--studio-ink)] cursor-pointer focus:outline-none focus:border-[var(--studio-accent)]"
+            className="h-7 px-2 rounded-[4px] border border-[var(--studio-border-strong)] bg-[var(--studio-surface-alt)] text-[12px] font-semibold text-[var(--studio-ink)] cursor-pointer focus:outline-none focus:border-[var(--studio-accent)] shrink-0"
           >
             {FONT_SIZE_OPTIONS.map((opt) => (
               <option key={opt.id} value={opt.id}>
-                글자: {opt.label}
+                {opt.label}
               </option>
             ))}
           </select>
         </div>
       </div>
 
-      {/* Scrollable MS Access–Style Form Body */}
-      <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-4 sm:px-5 py-5 space-y-5">
+      {/* Scrollable MS Access–Style Form Body (extra bottom clearance for floating dock) */}
+      <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-3.5 sm:px-4 pt-3.5 pb-20 space-y-3.5">
         {spec.fields.map((field) => renderField(field))}
 
         {/* Collapsible Speaker Notes */}
