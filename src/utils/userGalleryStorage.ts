@@ -1,4 +1,5 @@
 import { OptimizedImageResult } from './imageUtils';
+import { REPORTM_STORAGE_KEYS } from './storageKeys';
 
 export interface UserGalleryImage {
   id: string;
@@ -14,10 +15,11 @@ export interface UserGalleryImage {
   createdAt: number;
 }
 
+// IndexedDB name retained so existing users' uploaded gallery images remain accessible.
 const DB_NAME = 'slideos_user_gallery_db';
 const DB_VERSION = 1;
 const STORE_NAME = 'user_images';
-const FALLBACK_KEY = 'reportm_user_gallery_fallback';
+const FALLBACK_KEY = REPORTM_STORAGE_KEYS.USER_GALLERY_FALLBACK;
 
 /**
  * Open or create the IndexedDB database

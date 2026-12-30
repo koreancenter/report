@@ -6,6 +6,7 @@ import {
   serializeSlidesToMarkdownBackup,
 } from './slideJsonUtils';
 import { hydrateStructuredFields, syncSlideDerivedFields } from '../data/layoutFieldSchemas';
+import { REPORTM_STORAGE_KEYS } from './storageKeys';
 
 export interface DeckProjectRecord {
   id: string;
@@ -18,9 +19,9 @@ export interface DeckProjectRecord {
   createdAt: number;
 }
 
-const LIBRARY_STORAGE_KEY = 'reportm_deck_library_v2_json';
-const LEGACY_LIBRARY_KEY = 'reportm_deck_library_v1';
-const ACTIVE_DECK_ID_KEY = 'reportm_active_deck_id_v1';
+const LIBRARY_STORAGE_KEY = REPORTM_STORAGE_KEYS.DECK_LIBRARY_V2_JSON;
+const LEGACY_LIBRARY_KEY = REPORTM_STORAGE_KEYS.DECK_LIBRARY;
+const ACTIVE_DECK_ID_KEY = REPORTM_STORAGE_KEYS.ACTIVE_DECK_ID;
 const DEFAULT_DOC_TITLE = '2026 동남아시아 선교 사역 보고';
 
 function generateDeckId(): string {
@@ -139,12 +140,10 @@ export function ensureDeckLibraryInitialized(
   let initialTitle = fallbackTitle ?? DEFAULT_DOC_TITLE;
   try {
     if (!initialSlides) {
-      const legacyMd =
-        localStorage.getItem('reportm_slide_markdown') ||
-        localStorage.getItem('retro_slide_markdown');
+      const legacyMd = localStorage.getItem(REPORTM_STORAGE_KEYS.SLIDE_MARKDOWN);
       initialSlides = importLegacyMarkdownToSlides(legacyMd !== null ? legacyMd : DEFAULT_MARKDOWN);
     }
-    const legacyTitle = localStorage.getItem('reportm_slide_title');
+    const legacyTitle = localStorage.getItem(REPORTM_STORAGE_KEYS.SLIDE_TITLE);
     if (legacyTitle && fallbackTitle === undefined) {
       initialTitle = legacyTitle;
     }

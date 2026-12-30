@@ -1,22 +1,22 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject, type Dispatch, type SetStateAction } from 'react';
 
 interface UseSlideHotkeysOptions {
   enabled?: boolean;
   slidesLength: number;
   isFullscreen: boolean;
   isSidebarOpen: boolean;
-  previewContainerRef: React.RefObject<HTMLDivElement | null>;
+  previewContainerRef: RefObject<HTMLDivElement | null>;
   changeSlideIdx: (newIdx: number | ((prev: number) => number)) => void;
   togglePlay: () => void;
   toggleFullscreen: () => void;
   toggleEdgeToEdge: () => void;
   handleManualSave: () => void;
   handleLockSession: () => void;
-  setIsSidebarOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  setIsImageGalleryOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  setShowPrompterModal: React.Dispatch<React.SetStateAction<boolean>>;
-  setIsExportModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  setIsShortcutsOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  setIsSidebarOpen: Dispatch<SetStateAction<boolean>>;
+  setIsImageGalleryOpen: Dispatch<SetStateAction<boolean>>;
+  setShowPrompterModal: Dispatch<SetStateAction<boolean>>;
+  setIsExportModalOpen: Dispatch<SetStateAction<boolean>>;
+  setIsShortcutsOpen: Dispatch<SetStateAction<boolean>>;
   isFocusReadMode?: boolean;
   toggleFocusReadMode?: () => void;
   onPasteCopiedObject?: () => boolean;

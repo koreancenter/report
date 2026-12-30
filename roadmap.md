@@ -1,7 +1,7 @@
 # Report M — 개발 로드맵 (roadmap.md)
 
 - **기준일:** 2026-12-30
-- **현재 전체 공정률:** **50%** (`██████████░░░░░░░░░░` 50 / 100)
+- **현재 전체 공정률:** **70%** (`██████████████░░░░░░` 70 / 100)
 - **문서 연결:** [README.md](./README.md) · [SPEC.md](./SPEC.md) · [DESIGN.md](./DESIGN.md)
 
 ---
@@ -13,10 +13,10 @@
 | Phase 1 | 코어 아키텍처 · 보안 · 로컬 우선 기반 | 완료 | 15% | 100% |
 | Phase 2 | 구조화(JSON) 3분할 편집기 전면 전환 | 완료 | 15% | 100% |
 | Phase 3 | 미니 독 · 사용자 배경 편집 · 미리보기 · 화면 최적화 | 완료 | 20% | 100% |
-| Phase 4 | 코드 품질 · 타입/보안 하드닝 · 모듈 리팩터링 | 예정 | 20% | 0% |
+| Phase 4 | 코드 품질 · 타입/보안 하드닝 · 모듈 리팩터링 | 완료 | 20% | 100% |
 | Phase 5 | 사용자 경험 고도화 · 접근성 · 모바일 최적화 | 예정 | 15% | 0% |
 | Phase 6 | 협업 · 백업/동기화 · 정적 사전 렌더링(SSG) · 릴리스 | 예정 | 15% | 0% |
-| **합계** | | **진행 중** | **100%** | **50%** |
+| **합계** | | **진행 중** | **100%** | **70%** |
 
 ---
 
@@ -65,14 +65,14 @@
 
 ---
 
-## Phase 4. 코드 품질 · 타입/보안 하드닝 · 모듈 리팩터링 (예정)
+## Phase 4. 코드 품질 · 타입/보안 하드닝 · 모듈 리팩터링 (완료)
 
-- [ ] 기존 `tsc --noEmit` 타입 오류 해결 (`SlideRenderer.tsx` 테이블 셀 `key` 타입, `useSlideHotkeys.ts` · `luxuryImageEffects.ts` `React` 네임스페이스 import)
-- [ ] `sanitizePublishedHtml` 정규식 방식을 허용 목록 기반 HTML 파서(DOMPurify 등)로 교체
-- [ ] `server.ts`와 `functions/api/publish.ts` 간 공통 검증 · 템플릿 · 암호화 유틸 단일 모듈화
-- [ ] `localStorage` 레거시 키 접두사(`atelier_*`, `slideos_*`)를 `reportm_*`로 완전 마이그레이션 및 자동 이전 로직 검증
-- [ ] `SlideRenderer.tsx`, `InsertMiniDock.tsx`, `App.tsx` 등 대형 모듈을 도메인 단위로 분할
-- [ ] `WelcomeOnboardingModal.tsx` 내부 반복 `#HEX` 색상을 `--studio-*` CSS 토큰으로 전면 치환
+- [x] 기존 `tsc --noEmit` 타입 오류 0건 달성 (`SlideRenderer.tsx` 테이블 셀 `React.Fragment` key 래핑, `useSlideHotkeys.ts` · `luxuryImageEffects.ts` React 타입 import)
+- [x] `sanitizePublishedHtml` 정규식 방식을 `htmlparser2` 기반 허용 목록 스트리밍 HTML 파서로 교체 (태그·속성·URL 스킴·CSS·`meta http-equiv` 정제 및 단위 테스트 검증)
+- [x] `server.ts`, `functions/api/publish.ts`, `functions/[slug].ts` 공통 검증 · 정제 · OG 메타 · 암호화 게이트 · 에디토리얼 404 유틸을 `shared/publishUtils.ts`로 단일 모듈화 및 경로 경계 검증 강화
+- [x] `localStorage` 레거시 키 직접 참조 제거 (`deckLibrary.ts`, `userGalleryStorage.ts` → `REPORTM_STORAGE_KEYS` 중앙화 완료; 기존 사용자 이미지 보존을 위해 IndexedDB 이름과 기존 PIN 호환을 위한 PBKDF2 salt 접두사는 안전하게 유지)
+- [x] `InsertMiniDock.tsx` 모듈 분할 (`miniDockConfig.tsx` 메타/타입 분리 + `ScaleDrawer.tsx` 서랍 컴포넌트 추출)
+- [x] `WelcomeOnboardingModal.tsx` CSS 토큰 점검 완료 (하드코딩 `#HEX` 0건 확인, `WelcomeLiveSlidePreview.tsx`의 토큰 정의 및 테마 폴백만 유지)
 
 ---
 

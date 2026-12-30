@@ -797,25 +797,26 @@ function SlideRendererComponent({
                   const canEditCells = false;
                   const isCellEditing = false;
                   return (
-                    <InlineTableCell
-                      key={cIdx}
-                      value={cell}
-                      rowIdx={rIdx}
-                      colIdx={cIdx}
-                      totalRows={table.rows.length}
-                      totalCols={table.headers.length}
-                      isEditing={isCellEditing}
-                      editable={canEditCells}
-                      className={`${cellPy} ${cellPx} first:pl-0 last:pr-0 ${cellTextSize} leading-[1.6] align-top tabular-nums ${
-                        isFirstCol ? 'font-medium opacity-95' : numeric ? 'font-medium opacity-90' : 'opacity-84'
-                      }`}
-                      onStartEdit={handleStartTableCellEdit}
-                      onStopEdit={handleStopTableCellEdit}
-                      onNavigateCell={handleNavigateTableCell}
-                      onChangeValue={(rowI, colI, nextVal) => onEditTableCell?.(rowI, colI, nextVal)}
-                    >
-                      {renderContentWithLinks(cell, currentTheme, onNavigateToSlide)}
-                    </InlineTableCell>
+                    <React.Fragment key={cIdx}>
+                      <InlineTableCell
+                        value={cell}
+                        rowIdx={rIdx}
+                        colIdx={cIdx}
+                        totalRows={table.rows.length}
+                        totalCols={table.headers.length}
+                        isEditing={isCellEditing}
+                        editable={canEditCells}
+                        className={`${cellPy} ${cellPx} first:pl-0 last:pr-0 ${cellTextSize} leading-[1.6] align-top tabular-nums ${
+                          isFirstCol ? 'font-medium opacity-95' : numeric ? 'font-medium opacity-90' : 'opacity-84'
+                        }`}
+                        onStartEdit={handleStartTableCellEdit}
+                        onStopEdit={handleStopTableCellEdit}
+                        onNavigateCell={handleNavigateTableCell}
+                        onChangeValue={(rowI, colI, nextVal) => onEditTableCell?.(rowI, colI, nextVal)}
+                      >
+                        {renderContentWithLinks(cell, currentTheme, onNavigateToSlide)}
+                      </InlineTableCell>
+                    </React.Fragment>
                   );
                 })}
               </tr>

@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+
 /**
  * Luxury Image Effects & Automatic Aspect Ratio Optimization Utility
  * 
@@ -172,7 +174,7 @@ export function getLuxuryBackdropStyles(options?: {
       filter: `blur(${blurRadius}px) saturate(${saturation}) brightness(0.9)`,
       transform: `scale(${scale})`,
       opacity
-    } as React.CSSProperties,
+    } as CSSProperties,
     glassScrimClass: 'absolute inset-0 bg-black/20 dark:bg-black/40 backdrop-blur-[2px] pointer-events-none',
     innerVignetteClass: 'absolute inset-0 shadow-[inset_0_0_60px_rgba(0,0,0,0.55)] pointer-events-none z-1',
     foregroundImageClass: 'relative z-10 max-w-full max-h-full object-contain rounded-lg drop-shadow-[0_16px_36px_rgba(0,0,0,0.45)] transition-transform duration-500 ease-out'
